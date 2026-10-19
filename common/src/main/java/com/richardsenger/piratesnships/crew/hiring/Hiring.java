@@ -172,6 +172,8 @@ public final class Hiring {
         crew.setYBodyRot(yaw);
         crew.setCustomName(Component.literal(c.name()));
         crew.setHiredBy(Optional.of(player.getUUID()));
+        // MOB6: an island pirate is a pirate of a rolled kind, with its look and weapon
+        if (c.kind() == CandidateKind.PIRATE) com.richardsenger.piratesnships.mob.pirate.PirateHiring.dress(crew, com.richardsenger.piratesnships.mob.pirate.PirateHiring.roll(crew));
         // morale: a new crew member's stored morale is unset and reads as crew.morale.start (CrewMorale)
         level.addFreshEntity(crew);
         if (charge && c.fee() > 0) player.containerMenu.broadcastChanges();
@@ -183,8 +185,8 @@ public final class Hiring {
 
     /**
      * {@code player} dismisses {@code crew} (sneak-use with the whistle): its hirer, its ship's owner, or anyone when
-     * its ship has no owner. The crew member becomes a neutral sailor where it stands
-     * ({@link CrewReplacement#replace}).
+     * its ship has no owner. The crew member becomes a neutral sailor where it stands, or a pirate of its kind when its
+     * outfit is a pirate's (MOB6, {@link CrewReplacement#replace}).
      */
     public static Result dismiss(Player player, CrewMember crew) {
         String name = crew.getDisplayName().getString();

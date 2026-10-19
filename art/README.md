@@ -2606,6 +2606,13 @@ sheet paints them in its colours). The deckhand's earring was suggested; it is t
   bones and sheet), from `SF.render` after hiding the other `v_` groups and loading the kind's sheet.
 - Known: the beard cube and the headscarf are flat patch colours (no painted detail on the cubes); the hook's cuff hides
   the left hand, so a bosun never holds anything in it (bosuns, pistoleers and musketeers are never left-handed).
+### Hired pirates and villagers keep their looks (MOB6)
+
+A crew member's `outfit` is a sheet name. A pirate recruit has `pirate` (cutthroat) or `pirate_<kind>`
+(`PirateKind.byTexture`); `CrewMemberModel.outfitGeo` then draws it on `geo/pirate.geo.json` and
+`PirateModel.showBones` hides every `v_` bone but the kind's (the same call the pirate model uses). Hired villagers
+carry `villager_<role>_<look>` on the sailor geometry (LIFE1). No geometry or sheet changed.
+
 ### Villager looks, more roles and children (LIFE4)
 
 Still texture variants on the sailor's model, painted by `art/models/entity/seafarer_skins.js` and written with

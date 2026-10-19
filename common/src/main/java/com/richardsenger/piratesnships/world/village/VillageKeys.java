@@ -60,6 +60,12 @@ public final class VillageKeys {
     public static final ResourceKey<StructureTemplatePool> DOCK_BUILDINGS = pool("dock_buildings");
     /** STR12a: what the dock head's {@code shore_out} draws (the lighthouse, beside the quay). */
     public static final ResourceKey<StructureTemplatePool> SHORE_BUILDINGS = pool("shore_buildings");
+    /** STR12c: the lighthouse's two designs (read only by {@code LighthousePlanner}; the jigsaw never draws it). */
+    public static final ResourceKey<StructureTemplatePool> LIGHTHOUSES = pool("lighthouses");
+    /** STR12c: the shore path and its bends (terrain matching, read only by {@code LighthousePlanner}). */
+    public static final ResourceKey<StructureTemplatePool> SHORE_PATHS = pool("shore_paths");
+    /** STR12c: the stone moles (rigid, read only by {@code LighthousePlanner}). */
+    public static final ResourceKey<StructureTemplatePool> MOLES = pool("moles");
 
     private VillageKeys() {
     }

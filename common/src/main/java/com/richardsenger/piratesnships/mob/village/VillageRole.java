@@ -24,6 +24,17 @@ import java.util.Optional;
  *   <li>{@link #LAMPLIGHTER}: the beacon tower; walks the lamp posts with a lantern at dusk and at dawn;</li>
  *   <li>{@link #VENDOR}: a stall of the fish market or the market square; sells and buys its wares.</li>
  * </ul>
+ * LIFE4 adds six roles in the existing buildings ({@link #isExtra}, {@code mobs.villagers.extra_roles}) and the
+ * children ({@link #CHILD}, {@code mobs.villagers.children}):
+ * <ul>
+ *   <li>{@link #CHAPLAIN}: the chapel; at the lectern facing the pews, the square at midday, a pew at dusk;</li>
+ *   <li>{@link #COOPER}: the warehouse's second resident, at its barrels;</li>
+ *   <li>{@link #WASHERWOMAN}: the well square; at the well, then a laundry line if one stands near;</li>
+ *   <li>{@link #OLD_SALT}: the tavern; on a tavern bench from morning to night;</li>
+ *   <li>{@link #SERVING_MAID}: the inn; between the bar and the tables;</li>
+ *   <li>{@link #FISHERMAN}: the fisher's cottage's second resident; the pier's end with a rod, then the yard's rack;</li>
+ *   <li>{@link #CHILD}: half size, no station, no stall, never hired: plays about the square, sleeps at home.</li>
+ * </ul>
  */
 public enum VillageRole implements StringRepresentable {
     VILLAGER,
@@ -33,7 +44,14 @@ public enum VillageRole implements StringRepresentable {
     SHIPWRIGHT,
     INNKEEPER,
     LAMPLIGHTER,
-    VENDOR;
+    VENDOR,
+    CHAPLAIN,
+    COOPER,
+    WASHERWOMAN,
+    OLD_SALT,
+    SERVING_MAID,
+    FISHERMAN,
+    CHILD;
 
     public static final Codec<VillageRole> CODEC = StringRepresentable.fromEnum(VillageRole::values);
 
@@ -53,6 +71,21 @@ public enum VillageRole implements StringRepresentable {
      */
     public String textureName() {
         return this == VILLAGER ? "villager" : "villager_" + id();
+    }
+
+    /** A role LIFE4 added among the adults ({@code mobs.villagers.extra_roles} off: none of them is placed). */
+    public boolean isExtra() {
+        return ordinal() >= CHAPLAIN.ordinal() && this != CHILD;
+    }
+
+    /** The children: half size, no station, no stall, no market visit, never hired. */
+    public boolean isChild() {
+        return this == CHILD;
+    }
+
+    /** The roles LIFE1 placed. */
+    public boolean isLife1() {
+        return ordinal() < CHAPLAIN.ordinal();
     }
 
     /** The stall a villager of this role keeps when the plan gives none ({@code null}: the role keeps no stall). */

@@ -15,7 +15,9 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
@@ -49,12 +51,17 @@ public class VillageResident extends Sailor {
     private static final String TAG_PORT = Constants.MOD_ID + ":port";
     private static final String TAG_PLAN = Constants.MOD_ID + ":plan";
     private static final String TAG_LAMPS = Constants.MOD_ID + ":lamps";
+    private static final String TAG_LOOK = Constants.MOD_ID + ":look";
+    private static final String TAG_MARKET_DAY = Constants.MOD_ID + ":market_day";
+    /** LIFE4: a child is drawn and sized at this scale. */
+    public static final float CHILD_SCALE = 0.5f;
 
     /** Synced pose shown by the client: 0 none, 1 {@code work}, 2 {@code sleep}. */
     public static final byte POSE_NONE = 0, POSE_WORK = 1, POSE_SLEEP = 2;
 
     private static final EntityDataAccessor<Byte> DATA_ROLE = SynchedEntityData.defineId(VillageResident.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_POSE = SynchedEntityData.defineId(VillageResident.class, EntityDataSerializers.BYTE);
+    private static final EntityDataAccessor<Byte> DATA_LOOK = SynchedEntityData.defineId(VillageResident.class, EntityDataSerializers.BYTE);
 
     private static final int POSE_TRANSITION_TICKS = 5;
     private static final Map<CrewPose, RawAnimation> POSE_ANIMATIONS = new EnumMap<>(CrewPose.class);
@@ -74,6 +81,10 @@ public class VillageResident extends Sailor {
     /** Who offered to hire it and until which game time (a second sneak-use within it hires). Memory only. */
     private @Nullable UUID hireOffer;
     private long hireOfferUntil;
+    /** LIFE4: the day of its last market visit (-1 never); saved. */
+    private long marketDay = -1;
+    /** LIFE4: the stall post it is visiting now, or null. Server memory only (the crowd count). */
+    private @Nullable BlockPos visiting;
 
     public VillageResident(EntityType<? extends VillageResident> type, Level level) {
         super(type, level);
@@ -94,6 +105,25 @@ public class VillageResident extends Sailor {
         super.defineSynchedData(builder);
         builder.define(DATA_ROLE, (byte) VillageRole.VILLAGER.ordinal());
         builder.define(DATA_POSE, POSE_NONE);
+        builder.define(DATA_LOOK, (byte) 0);
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (DATA_ROLE.equals(key)) refreshDimensions();
+    }
+
+    /** LIFE4: a child is half the size of an adult (its box, eyes and name tag; the renderer scales the model). */
+    @Override
+    protected EntityDimensions getDefaultDimensions(Pose pose) {
+        EntityDimensions d = super.getDefaultDimensions(pose);
+        return role().isChild() ? d.scale(CHILD_SCALE) : d;
+    }
+
+    /** The scale the client draws it at: {@link #CHILD_SCALE} for a child, else 1. */
+    public float renderScale() {
+        return role().isChild() ? CHILD_SCALE : 1f;
     }
 
     @Override
@@ -140,6 +170,38 @@ public class VillageResident extends Sailor {
 
     public void setRole(VillageRole role) {
         entityData.set(DATA_ROLE, (byte) role.ordinal());
+    }
+
+    /** LIFE4: which of its role's painted looks it wears, 0..{@code VillagerOutfit.LOOKS}-1 (synced, saved). */
+    public int look() {
+        return VillagerLooks.valid(entityData.get(DATA_LOOK));
+    }
+
+    public void setLook(int look) {
+        entityData.set(DATA_LOOK, (byte) VillagerLooks.valid(look));
+    }
+
+    /** The texture name of its outfit and look ({@code villager_cooper_2}). */
+    public String textureName() {
+        return VillagerOutfit.of(role()).texture(look());
+    }
+
+    /** LIFE4: the day of its last market visit (-1: never). */
+    public long marketDay() {
+        return marketDay;
+    }
+
+    public void setMarketDay(long day) {
+        this.marketDay = day;
+    }
+
+    /** LIFE4: the stall post it is on its way to or standing at, or null. */
+    public @Nullable BlockPos visiting() {
+        return visiting;
+    }
+
+    void setVisiting(@Nullable BlockPos post) {
+        this.visiting = post == null ? null : post.immutable();
     }
 
     /** The port of its village ({@code null}: one spawned outside any village, e.g. by a command). */
@@ -280,6 +342,8 @@ public class VillageResident extends Sailor {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString(TAG_ROLE, role().id());
+        tag.putByte(TAG_LOOK, (byte) look());
+        tag.putLong(TAG_MARKET_DAY, marketDay);
         if (port != null) tag.putString(TAG_PORT, port.toString());
         if (plan != null) ResidentPlan.CODEC.encodeStart(NbtOps.INSTANCE, plan).ifSuccess(t -> tag.put(TAG_PLAN, t));
         if (lamps != null) BlockPos.CODEC.listOf().encodeStart(NbtOps.INSTANCE, lamps).ifSuccess(t -> tag.put(TAG_LAMPS, t));
@@ -289,6 +353,8 @@ public class VillageResident extends Sailor {
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
         setRole(VillageRole.byId(tag.getString(TAG_ROLE)).orElse(VillageRole.VILLAGER));
+        setLook(tag.getByte(TAG_LOOK));
+        marketDay = tag.contains(TAG_MARKET_DAY) ? tag.getLong(TAG_MARKET_DAY) : -1;
         port = tag.contains(TAG_PORT) ? ResourceLocation.tryParse(tag.getString(TAG_PORT)) : null;
         plan = tag.contains(TAG_PLAN) ? ResidentPlan.CODEC.parse(NbtOps.INSTANCE, tag.get(TAG_PLAN)).result().orElse(null) : null;
         lamps = tag.contains(TAG_LAMPS) ? BlockPos.CODEC.listOf().parse(NbtOps.INSTANCE, tag.get(TAG_LAMPS)).result().orElse(null) : null;

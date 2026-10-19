@@ -872,9 +872,25 @@ Talk to a vendor or a shipwright (use him) to open his **stall**: the market scr
 rules as the harbor desk's Crew tab, and go aboard your ship moored at the port in their own outfit. A villager who
 died or was hired away is replaced by a newcomer after three days. Villages generated before this update keep
 whoever lived there (vanilla villagers stay vanilla villagers); new chunks of the world get the new people. Operators:
-`/pirates village spawn <role>` puts one down where you stand, `/pirates village respawn` fills free places now.
+`/pirates village spawn <role> [look]` puts one down where you stand (look 0, 1 or 2), `/pirates village respawn`
+fills free places now.
+
+Villages generated since LIFE4 have more people, and two people of one trade rarely look alike: every role comes in
+three looks (skin, hair colour and length, a beard or the lines of age, the colour of a shirt or skirt), always in the
+clothes of the trade. A chaplain in a black cassock works beside the chapel's lectern facing the pews, walks about the
+square at midday and sits in a pew at dusk; a cooper in a flat cap tends the warehouse's barrels; a washerwoman in a
+linen cap works at the well of the square, then at a laundry line if one stands near; an old salt in a tarred hat sits
+on a tavern bench from morning to night with a bottle in hand; a serving maid in a red bodice goes between the inn's bar
+and its tables; and a fisherman in a yellow sou'wester stands at the pier's end with a rod from dawn, then works at his
+cottage's net. Each village also has a child (half the size of a grown-up, in a small cap and a smock) who plays about
+the square, stands by the market at midday and sleeps at home; children have no trade and cannot be hired. Around noon
+every grown-up without a stall pays the market a visit: they walk to a stall of the market square or the fish market,
+stand at the counter for a while (at most three at one place) and go back to their day. A hired villager boards in its
+trade's clothes (for now always in the first look).
+
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
-`respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`).
+`respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
+`market_visits`, `market_visit_ticks`, `market_visit_crowd`).
 
 ### Navy outposts
 Navy outposts are stone forts on beaches, rarer than villages. A sea gate leads to a quay with two berths. The

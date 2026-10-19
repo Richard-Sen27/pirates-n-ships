@@ -4,7 +4,8 @@ import java.util.List;
 
 /**
  * The names of the villagers (LIFE1), pure: a first name and a surname from a seed, women's first names for the
- * fishwife, either for the other roles. The crew's hiring lists ({@code HiringRules}) in spirit: plain English names
+ * fishwife, the washerwoman and the serving maid, men's for the lamplighter, the chaplain, the cooper, the old salt and the
+ * fisherman, either for the other roles (the children too). The crew's hiring lists ({@code HiringRules}) in spirit: plain English names
  * of the age of sail.
  */
 public final class VillageNames {
@@ -23,9 +24,22 @@ public final class VillageNames {
     /** The name of a villager of {@code role} from {@code seed}: the same seed always gives the same name. */
     public static String name(VillageRole role, long seed) {
         long a = mix(seed), b = mix(a ^ 0x9E3779B97F4A7C15L), c = mix(b ^ 0xC2B2AE3D27D4EB4FL);
-        boolean woman = role == VillageRole.FISHWIFE || (role != VillageRole.LAMPLIGHTER && Long.remainderUnsigned(c, 2) == 0);
+        boolean woman = womansRole(role) || !mansRole(role) && Long.remainderUnsigned(c, 2) == 0;
         List<String> first = woman ? WOMEN : MEN;
         return first.get((int) Long.remainderUnsigned(a, first.size())) + " " + SURNAMES.get((int) Long.remainderUnsigned(b, SURNAMES.size()));
+    }
+
+    /** The roles always held by a woman: the fishwife, and LIFE4's washerwoman and serving maid. */
+    public static boolean womansRole(VillageRole role) {
+        return role == VillageRole.FISHWIFE || role == VillageRole.WASHERWOMAN || role == VillageRole.SERVING_MAID;
+    }
+
+    /** The roles always held by a man: the lamplighter, and LIFE4's chaplain, cooper, old salt and fisherman. */
+    public static boolean mansRole(VillageRole role) {
+        return switch (role) {
+            case LAMPLIGHTER, CHAPLAIN, COOPER, OLD_SALT, FISHERMAN -> true;
+            default -> false;
+        };
     }
 
     private static long mix(long z) {

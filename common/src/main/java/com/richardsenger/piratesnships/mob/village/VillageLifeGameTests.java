@@ -179,7 +179,8 @@ public final class VillageLifeGameTests {
                 piece(h, "dock_head", 22, 26));
         ResourceLocation port = fakePort("roles");
         List<ResidentPlan> plans = VillagePlan.plan(pieces);
-        h.assertValueEqual(plans.size(), VillageRole.values().length, "one villager per role, none at the dock head");
+        // LIFE4: the fisher's cottage, the warehouse and the tavern have a second resident (fisherman, cooper, old salt)
+        h.assertValueEqual(plans.size(), 11, "one villager per building of LIFE1 plus three LIFE4 seconds, none at the dock head");
         List<VillageRole> seen = new ArrayList<>();
         for (ResidentPlan plan : plans) {
             VillageResident v = spawn(h, port, plan);
@@ -198,7 +199,8 @@ public final class VillageLifeGameTests {
             h.assertTrue(ResidentRegistry.get(h.getLevel().getServer()).get(port, plan.slot()).map(ResidentRegistry.Entry::alive).orElse(false),
                     "registered alive");
         }
-        h.assertTrue(seen.containsAll(List.of(VillageRole.values())), "every role: " + seen);
+        h.assertTrue(seen.containsAll(java.util.Arrays.stream(VillageRole.values()).filter(VillageRole::isLife1).toList()),
+                "every LIFE1 role: " + seen);
         // the shipwright and the vendor keep stalls
         h.assertTrue(plans.stream().anyMatch(p -> p.stall().equals(Optional.of(StallKind.SHIPWRIGHT))), "the shipwright's stall");
         h.assertTrue(plans.stream().anyMatch(p -> p.stall().equals(Optional.of(StallKind.FISH))), "the fish stall");

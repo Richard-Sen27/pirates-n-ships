@@ -27,7 +27,18 @@ import java.util.Map;
  *   <tr><td>lamplighter</td><td>22500 the lamp round (dawn), 1000 the beacon tower, 10000 sit, 11500 the lamp round
  *   (dusk), 13500 bed</td></tr>
  *   <tr><td>vendor</td><td>1000 the stall, 11000 sit, 12500 bed</td></tr>
+ *   <tr><td>chaplain (LIFE4)</td><td>1000 the lectern, 5000 a stroll about the square, 8000 the lectern, 11000 sit (a pew),
+ *   12500 bed</td></tr>
+ *   <tr><td>cooper</td><td>1000 the barrels, 11000 sit, 12500 bed</td></tr>
+ *   <tr><td>washerwoman</td><td>1000 the well, 5000 the laundry line (the well without one), 10500 sit, 12500 bed</td></tr>
+ *   <tr><td>old salt</td><td>1000 a tavern bench until 17000, then bed</td></tr>
+ *   <tr><td>serving maid</td><td>2000 the bar and the tables in turns of 2000 ticks until 18000, then bed</td></tr>
+ *   <tr><td>fisherman</td><td>23000 the pier's end with a rod, 6000 the rack in the yard, 10500 sit, 12500 bed</td></tr>
+ *   <tr><td>child</td><td>1000 plays about the square, 5000 stands by the market, 7000 plays again, 11000 home,
+ *   12500 bed</td></tr>
  * </table>
+ * Around midday an adult without a stall also pays the market a visit ({@link MarketVisit}); that is not part of the
+ * table, the goal fits it in.
  */
 public final class VillageRoutine {
 
@@ -46,7 +57,11 @@ public final class VillageRoutine {
         /** In bed (the rig's {@code sleep} pose). */
         SLEEP,
         /** The lamplighter's round of the lamp posts, a lantern in hand. */
-        LAMP_ROUND
+        LAMP_ROUND,
+        /** LIFE4: a bounded stroll round the step's station (the children's play, the chaplain's square). */
+        STROLL,
+        /** LIFE4: standing idle at the step's station (a child by the market). */
+        STAND
     }
 
     /** One activity, at station {@code station} when it is {@link Activity#WORK}. */
@@ -93,6 +108,28 @@ public final class VillageRoutine {
         put(VillageRole.VENDOR,
                 span(23500, 1000, Activity.HOME), work(1000, 11000, 0), span(11000, 12500, Activity.SIT),
                 span(12500, 23500, Activity.SLEEP));
+        // LIFE4
+        put(VillageRole.CHAPLAIN,
+                span(23500, 1000, Activity.HOME), work(1000, 5000, 0), at(5000, 8000, Activity.STROLL, 1),
+                work(8000, 11000, 0), span(11000, 12500, Activity.SIT), span(12500, 23500, Activity.SLEEP));
+        put(VillageRole.COOPER,
+                span(23500, 1000, Activity.HOME), work(1000, 11000, 0), span(11000, 12500, Activity.SIT),
+                span(12500, 23500, Activity.SLEEP));
+        put(VillageRole.WASHERWOMAN,
+                span(23500, 1000, Activity.HOME), work(1000, 5000, 0), work(5000, 10500, 1),
+                span(10500, 12500, Activity.SIT), span(12500, 23500, Activity.SLEEP));
+        put(VillageRole.OLD_SALT,
+                span(23000, 1000, Activity.HOME), span(1000, 17000, Activity.SIT), span(17000, 23000, Activity.SLEEP));
+        put(VillageRole.SERVING_MAID,
+                work(2000, 4000, 0), work(4000, 6000, 1), work(6000, 8000, 0), work(8000, 10000, 2),
+                work(10000, 12000, 0), work(12000, 14000, 1), work(14000, 16000, 0), work(16000, 18000, 2),
+                span(18000, 2000, Activity.SLEEP));
+        put(VillageRole.FISHERMAN,
+                work(23000, 6000, 1), work(6000, 10500, 0), span(10500, 12500, Activity.SIT),
+                span(12500, 23000, Activity.SLEEP));
+        put(VillageRole.CHILD,
+                span(23500, 1000, Activity.HOME), at(1000, 5000, Activity.STROLL, 1), at(5000, 7000, Activity.STAND, 2),
+                at(7000, 11000, Activity.STROLL, 1), span(11000, 12500, Activity.HOME), span(12500, 23500, Activity.SLEEP));
     }
 
     private VillageRoutine() {
@@ -100,6 +137,10 @@ public final class VillageRoutine {
 
     private static Span span(int from, int to, Activity activity) {
         return new Span(from, to, Step.of(activity));
+    }
+
+    private static Span at(int from, int to, Activity activity, int station) {
+        return new Span(from, to, new Step(activity, station));
     }
 
     private static Span work(int from, int to, int station) {

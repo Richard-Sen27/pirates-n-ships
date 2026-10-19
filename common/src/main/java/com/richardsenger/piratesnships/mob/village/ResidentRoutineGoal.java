@@ -5,13 +5,17 @@ import com.richardsenger.piratesnships.mob.village.ResidentPosts.Post;
 import com.richardsenger.piratesnships.mob.village.VillageRoutine.Activity;
 import com.richardsenger.piratesnships.mob.village.VillageRoutine.Step;
 import net.minecraft.core.BlockPos;
+import com.richardsenger.piratesnships.Constants;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.goal.Goal;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +38,14 @@ import java.util.List;
  *       the {@code work} pose at each, then home;</li>
  *   <li>{@link Activity#WANDER} (and {@code mobs.villagers.routines} off): the goal stands aside and the villager strolls
  *       as a sailor does.</li>
+ *   <li>LIFE4 {@link Activity#STROLL}: a bounded stroll within {@link #STROLL_RADIUS} blocks of the step's station (the
+ *       children's play, the chaplain's square); {@link Activity#STAND}: idle at the step's station.</li>
+ *   <li>LIFE4 market visit ({@link MarketVisit}, {@code mobs.villagers.market_visits}): once around midday it leaves
+ *       the step, stands at a stall post facing the counter for {@code market_visit_ticks}, then takes the routine up
+ *       again.</li>
  * </ul>
+ * What it holds at a step ({@link ResidentTools}: the lantern, the fisherman's rod, the old salt's bottle) goes into its
+ * main hand on arrival and away when the step ends.
  * A place it cannot reach within {@code mobs.villagers.stuck_ticks} (a bed up a ladder, a crowd in the way) it steps to
  * directly. Panic and the flight from danger have the higher priority: they stop this goal, which gets the villager up
  * from its bed or seat first.
@@ -50,6 +61,12 @@ public class ResidentRoutineGoal extends Goal {
     static final int LAMP_PAUSE = 60;
     /** Ticks between path requests while walking. */
     static final int REPATH = 40;
+    /** LIFE4: blocks round the station a stroll stays within. */
+    static final int STROLL_RADIUS = 6;
+    /** LIFE4: ticks a stroller pauses at each spot (plus up to as many again at random). */
+    static final int STROLL_PAUSE = 40;
+    /** LIFE4: ticks a stroller tries to reach a spot before it picks another. */
+    static final int STROLL_GIVE_UP = 100;
 
     private final VillageResident mob;
     private @Nullable Step step;
@@ -59,6 +76,13 @@ public class ResidentRoutineGoal extends Goal {
     private @Nullable Post seat;
     private int lampIndex;
     private int lampPause;
+    /** The item the routine put in its hand (taken away again when the step ends). */
+    private @Nullable Item given;
+    private @Nullable BlockPos strollTarget;
+    private int strollTimer;
+    /** LIFE4: the market visit under way: its post, and the ticks it has stood there (-1 while walking). */
+    private @Nullable Post visit;
+    private int visitStood;
 
     public ResidentRoutineGoal(VillageResident mob) {
         this.mob = mob;
@@ -72,7 +96,13 @@ public class ResidentRoutineGoal extends Goal {
 
     @Override
     public boolean canUse() {
-        return mob.isAlive() && now().activity() != Activity.WANDER;
+        return mob.isAlive() && (now().activity() != Activity.WANDER || visit != null || visitDue());
+    }
+
+    /** Whether the midday market visit is due now (config read when asked). */
+    boolean visitDue() {
+        if (!VillagerConfig.MARKET_VISITS.get() || !VillagerConfig.ROUTINES.get() || !mob.hasPlan()) return false;
+        return MarketVisit.due(mob.plan(), mob.level().getDayTime(), mob.marketDay(), now().activity());
     }
 
     @Override
@@ -94,11 +124,17 @@ public class ResidentRoutineGoal extends Goal {
     public void stop() {
         leave();
         step = null;
+        endVisit(false);
     }
 
     @Override
     public void tick() {
         if (!(mob.level() instanceof ServerLevel level)) return;
+        if (visit == null && visitDue()) startVisit(level);
+        if (visit != null) {
+            visitTick();
+            return;
+        }
         Step now = now();
         if (!now.equals(step)) {
             leave();
@@ -112,6 +148,8 @@ public class ResidentRoutineGoal extends Goal {
             case SIT -> sit(level, plan);
             case SLEEP -> sleep(plan);
             case LAMP_ROUND -> lampRound(plan);
+            case STROLL -> stroll(plan.station(step.station()));
+            case STAND -> station(plan.station(step.station()), false);
             case WANDER -> {
             }
         }
@@ -126,20 +164,47 @@ public class ResidentRoutineGoal extends Goal {
         seat = null;
         lampIndex = 0;
         lampPause = 0;
+        strollTarget = null;
+        strollTimer = 0;
         if (step.activity() == Activity.SIT) seat = freeSeat(level, mob.plan());
         if (step.activity() == Activity.LAMP_ROUND) {
             if (mob.lamps() == null) mob.setLamps(Residents.lampsNear(level, mob));
-            mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.LANTERN));
+            give(ResidentTools.Tool.LANTERN);
         }
     }
 
-    /** Gets up from bed or seat, ends the work pose, lets go of its facing and puts the lantern away. */
+    /** Gets up from bed or seat, ends the work pose, lets go of its facing and puts away what the routine gave it. */
     private void leave() {
         if (mob.getVehicle() instanceof BenchSeat) mob.stopRiding();
         mob.showPose(VillageResident.POSE_NONE);
         mob.holdYaw(Float.NaN);
-        if (mob.getMainHandItem().is(Items.LANTERN)) mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        takeBack();
         arrived = false;
+    }
+
+    /** Puts {@code tool} in its main hand (when the hand is free or holds what the routine gave it before). */
+    private void give(ResidentTools.Tool tool) {
+        Item item = item(tool);
+        if (item == null) return;
+        ItemStack held = mob.getMainHandItem();
+        if (!held.isEmpty() && (given == null || !held.is(given))) return;
+        mob.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
+        given = item;
+    }
+
+    private void takeBack() {
+        if (given != null && mob.getMainHandItem().is(given)) mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+        given = null;
+    }
+
+    /** The item of {@code tool} (null for none). */
+    static @Nullable Item item(ResidentTools.Tool tool) {
+        return switch (tool) {
+            case NONE -> null;
+            case LANTERN -> Items.LANTERN;
+            case FISHING_ROD -> Items.FISHING_ROD;
+            case RUM -> BuiltInRegistries.ITEM.getOptional(Constants.id("rum")).orElse(null);
+        };
     }
 
     private void station(Post post, boolean work) {
@@ -157,6 +222,7 @@ public class ResidentRoutineGoal extends Goal {
         mob.getNavigation().stop();
         mob.holdYaw(post.facing().toYRot());
         if (work) mob.showPose(VillageResident.POSE_WORK);
+        if (step != null) give(ResidentTools.at(mob.role(), step));
     }
 
     private void sit(ServerLevel level, ResidentPlan plan) {
@@ -181,6 +247,7 @@ public class ResidentRoutineGoal extends Goal {
         }
         arrived = true;
         mob.holdYaw(seat.facing().toYRot());
+        give(ResidentTools.at(mob.role(), step));
     }
 
     private void sleep(ResidentPlan plan) {
@@ -219,9 +286,7 @@ public class ResidentRoutineGoal extends Goal {
     private void lampRound(ResidentPlan plan) {
         List<BlockPos> lamps = mob.lamps();
         if (lamps == null || lampIndex >= lamps.size()) {
-            if (mob.getMainHandItem().is(Items.LANTERN) && lamps != null && lampIndex >= lamps.size()) {
-                mob.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY); // the round is done
-            }
+            if (lamps != null && lampIndex >= lamps.size()) takeBack(); // the round is done
             station(plan.home(), false);
             return;
         }
@@ -243,6 +308,83 @@ public class ResidentRoutineGoal extends Goal {
         mob.showPose(VillageResident.POSE_WORK);
         double dx = lamp.getX() + 0.5 - mob.getX(), dz = lamp.getZ() + 0.5 - mob.getZ();
         mob.holdYaw((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f);
+    }
+
+    // --- LIFE4: strolling and the market visit -------------------------------------------------------------------
+
+    /** A bounded stroll round {@code anchor}: to a random spot within {@link #STROLL_RADIUS}, a pause, the next. */
+    private void stroll(Post anchor) {
+        BlockPos a = anchor.pos();
+        if (strollTarget == null && strollTimer <= 0 && horizontalDistance(a) > STROLL_RADIUS + 2) {
+            // far from its play ground: walk there first
+            walk(a, STROLL_RADIUS);
+            return;
+        }
+        if (strollTimer > 0) {
+            strollTimer--;
+            if (strollTarget != null && (horizontalDistance(strollTarget) <= ARRIVE + 0.5 || mob.getNavigation().isDone())) {
+                mob.getNavigation().stop();
+                strollTarget = null;
+                strollTimer = STROLL_PAUSE + mob.getRandom().nextInt(STROLL_PAUSE);
+            }
+            return;
+        }
+        int dx = mob.getRandom().nextInt(2 * STROLL_RADIUS + 1) - STROLL_RADIUS;
+        int dz = mob.getRandom().nextInt(2 * STROLL_RADIUS + 1) - STROLL_RADIUS;
+        strollTarget = a.offset(dx, 0, dz);
+        mob.getNavigation().moveTo(strollTarget.getX() + 0.5, strollTarget.getY(), strollTarget.getZ() + 0.5, SPEED);
+        strollTimer = STROLL_GIVE_UP;
+    }
+
+    /** Leaves its step for the market: the stall post with room nearest to it, or none when all are full. */
+    private void startVisit(ServerLevel level) {
+        int crowd = VillagerConfig.MARKET_VISIT_CROWD.get();
+        Post post = MarketVisit.choose(mob.plan().market(), mob.blockPosition(), crowd, p -> visitors(level, p.pos()));
+        if (post == null) return; // every stall is crowded: try again next tick
+        leave();
+        step = null;
+        visit = post;
+        visitStood = -1;
+        stuck = 0;
+        repath = 0;
+        mob.setVisiting(post.pos());
+    }
+
+    private void visitTick() {
+        if (visitStood < 0) {
+            if (!walk(visit.pos(), ARRIVE)) return;
+            mob.getNavigation().stop();
+            mob.holdYaw(visit.facing().toYRot());
+            visitStood = 0;
+            return;
+        }
+        if (++visitStood >= VillagerConfig.MARKET_VISIT_TICKS.get()) endVisit(true);
+    }
+
+    /** Ends the visit; {@code done}: it took place, so none until tomorrow. */
+    private void endVisit(boolean done) {
+        if (visit == null) return;
+        if (done) mob.setMarketDay(MarketVisit.day(mob.level().getDayTime()));
+        visit = null;
+        mob.setVisiting(null);
+        mob.holdYaw(Float.NaN);
+        step = null;
+    }
+
+    /** How many villagers visit the stall post {@code post} now (on their way or standing there). */
+    private int visitors(ServerLevel level, BlockPos post) {
+        return level.getEntitiesOfClass(VillageResident.class, new AABB(post).inflate(48),
+                v -> v != mob && post.equals(v.visiting())).size();
+    }
+
+    /** The market visit under way (tests): its post, or null. */
+    @Nullable Post visit() {
+        return visit;
+    }
+
+    /** Whether the visitor stands at its stall post now (tests). */
+    boolean standingAtStall() {
+        return visit != null && visitStood >= 0;
     }
 
     // --- walking ------------------------------------------------------------------------------------------------

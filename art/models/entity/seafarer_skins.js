@@ -500,13 +500,15 @@ Object.assign(SF.C, {
 
 // the shared body of a villager: face, shirt or dress, legs; roles paint their layers over it
 SF.villagerBase = function (s, o) {
+  if (s.lookBase) o = Object.assign({}, o, s.lookBase); // LIFE4: a look's face (beard, hair length) over the role's
   const f = SF.head(s, {skin: o.skin, skin_d: o.skin_d, skin_l: o.skin_l || o.skin, hair: o.hair, hair_d: o.hair_d,
     hairRows: o.hairRows || 2, backRows: o.backRows || 5, brow: o.brow, eye: o.eye});
   const [fx, fy] = f.front;
   if (o.woman) {
     // long hair down the back and over the ears, a softer mouth
-    const bk = f.back; s.rect(bk[0], bk[1], bk[2], 8, o.hair); s.speckle(bk[0], bk[1], bk[2], 8, o.hair_d, 0.3);
-    for (const side of ['right', 'left']) { const r = f[side], back = side === 'right' ? 0 : 4; s.rect(r[0] + back, r[1] + 2, 4, 6, o.hair); s.speckle(r[0] + back, r[1] + 2, 4, 6, o.hair_d, 0.3); }
+    const len = o.shortHair ? 6 : 8; // LIFE4: hair cut to the jaw
+    const bk = f.back; s.rect(bk[0], bk[1], bk[2], len, o.hair); s.speckle(bk[0], bk[1], bk[2], len, o.hair_d, 0.3);
+    for (const side of ['right', 'left']) { const r = f[side], back = side === 'right' ? 0 : 4; s.rect(r[0] + back, r[1] + 2, 4, len - 2, o.hair); s.speckle(r[0] + back, r[1] + 2, 4, len - 2, o.hair_d, 0.3); }
     s.px(fx, fy + 2, o.hair); s.px(fx + 7, fy + 2, o.hair); s.px(fx, fy + 3, o.hair_d); s.px(fx + 7, fy + 3, o.hair_d);
     s.rect(fx + 3, fy + 6, 2, 1, 'mouth'); s.px(fx + 1, fy + 5, o.skin_l || o.skin); s.px(fx + 6, fy + 5, o.skin_l || o.skin);
   } else if (o.beard) {
@@ -575,6 +577,21 @@ SF.villagerHat = function (s, hat) {
       paint('straw', 'straw_d', 'straw_l');
       for (const r of [R.cap_brim, R.cap_crown, R.cap_top]) s.speckle(...r, 'straw_d', 0.2);
       s.rect(R.cap_crown[0], R.cap_crown[1] + 2, 8, 1, 'green'); return ['straw', 'straw_d'];
+    // LIFE4
+    case 'flat_cap':
+      paint('flatcap', 'flatcap_d', 'flatcap_l'); s.rect(R.cap_crown[0], R.cap_crown[1] + 2, 8, 1, 'flatcap_d'); return ['flatcap', 'flatcap_d'];
+    case 'linen_cap':
+      paint('apron', 'apron_d', 'white'); s.rect(R.cap_brim[0], R.cap_brim[1] + 2, 8, 1, 'apron_d'); return ['apron', 'apron_d'];
+    case 'tarred_hat':
+      paint('hat', 'hat_d', 'hat_l'); s.rect(R.cap_crown[0], R.cap_crown[1] + 2, 8, 1, 'hat_l'); return ['hat', 'hat_d'];
+    case 'sou_wester':
+      paint('oilskin', 'oilskin_d', 'oilskin_l'); s.rect(R.cap_brim[0], R.cap_brim[1] + 2, 8, 1, 'oilskin_d'); return ['oilskin', 'oilskin_d'];
+    case 'small_cap':
+      paint('bandana', 'bandana_d', 'bandana_l'); s.rect(R.cap_top[0] + 3, R.cap_top[1] + 3, 2, 2, 'bandana_l'); return ['bandana', 'bandana_d'];
+    case 'hair_ribbon':
+      // no cap: the cap's cubes stay transparent, the ribbon is painted on the head (SF.VILLAGER_EXTRA.serving_maid)
+      for (const r of [R.cap_brim, R.cap_crown, R.cap_top, R.cap_peak]) s.rect(...r, null);
+      return [null, null];
     default: throw new Error('hat ' + hat);
   }
 };
@@ -587,10 +604,14 @@ SF.apron = function (s, c, cd, rows) {
   for (const l of SF.LEGS) { const fr = s.faces(l).front; s.rect(fr[0], fr[1], fr[2], rows.legRows || 8, c); s.speckle(fr[0], fr[1], fr[2], rows.legRows || 8, cd, 0.1); }
 };
 
-SF.villagerSheet = function (role) {
-  const s = new SF.Sheet('villager_' + role), R = SF.REGIONS.sailor;
+SF.villagerSheet = function (role, look) {
+  // LIFE4: look 0 is LIFE1's sheet (same seed, same pixels); looks 1 and 2 have their own seed and SF.villagerLook
+  const s = new SF.Sheet(look ? SF.villagerTexture(role, look) : 'villager_' + role), R = SF.REGIONS.sailor;
+  if (look) SF.villagerLook(s, role, look);
   let patches;
-  if (role === 'villager') {
+  if (SF.VILLAGER_EXTRA && SF.VILLAGER_EXTRA[role]) {
+    patches = SF.VILLAGER_EXTRA[role](s, R);
+  } else if (role === 'villager') {
     // felt cap, brown waistcoat over a linen shirt, brown breeches, grey stockings
     SF.villagerBase(s, {skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'hair', hair_d: 'hair_d', beard: 'hair',
       shirt: 'linen', shirt_d: 'linen_d', rolled: 0, legs: 'wc_brown', legs_d: 'wc_brown_d', stockings: 'stocking', stockings_d: 'stocking_d'});
@@ -692,6 +713,7 @@ SF.villagerSheet = function (role) {
   } else {
     throw new Error('role ' + role);
   }
+  if (s.lookAfter) s.lookAfter(s);
   s.patches(patches);
   return s;
 };
@@ -707,3 +729,236 @@ SF.paint = type => SF[type]();
 SF.VARIANTS = {harbor_master: 'sailor'};
 // LIFE1: the villagers' outfits, one sheet per role on the sailor's model
 for (const r of SF.VILLAGER_ROLES) SF.VARIANTS[r === 'villager' ? 'villager' : 'villager_' + r] = 'sailor';
+
+// --- LIFE4: villager looks, the new roles and the children ----------------------------------------------------
+// Every role has three looks (mob.village.VillagerOutfit.LOOKS): look 0 is LIFE1's sheet (villager_<role>.png, the same
+// pixels), looks 1 and 2 (villager_<role>_1.png, _2.png; the plain villager's villager_1.png, villager_2.png) vary skin
+// tone, hair colour and length, beard or age lines and the shirt or skirt colour, the outfit's layers the same. A look
+// remaps colour names on its sheet (SF.villagerLook: every px of the sheet, the patches too, so the detail cubes follow)
+// and overrides SF.villagerBase's face options (s.lookBase); s.lookAfter adds age lines or a queue. The new roles are
+// painted by SF.VILLAGER_EXTRA[role] inside SF.villagerSheet. Write them with
+//   node tools/paint_seafarer_skins.js villager_chaplain villager_chaplain_1 ...   (SF.LIFE4_SHEETS lists them all)
+Object.assign(SF.C, {
+  dark_d: [96, 62, 42], dark: [124, 82, 56], dark_l: [148, 104, 74],
+  olive_d: [150, 110, 76], olive: [186, 140, 100], olive_l: [206, 162, 120],
+  blond_d: [176, 140, 72], blond: [212, 178, 104],
+  chestnut_d: [92, 46, 26], chestnut: [128, 70, 38],
+  white_hair_d: [196, 194, 188], white_hair: [228, 226, 220],
+  shirt_blue_d: [140, 160, 186], shirt_blue: [172, 190, 212],
+  shirt_ochre_d: [176, 146, 86], shirt_ochre: [204, 176, 112],
+  skirt_red_d: [112, 36, 34], skirt_red: [146, 52, 46],
+  skirt_brown_d: [86, 62, 40], skirt_brown: [116, 86, 56],
+  skirt_grey_d: [84, 90, 100], skirt_grey: [110, 118, 130],
+  cassock_d: [18, 18, 24], cassock: [32, 32, 40], cassock_l: [56, 56, 66],
+  flatcap_d: [60, 50, 44], flatcap: [84, 72, 62], flatcap_l: [108, 94, 82],
+  check_d: [120, 40, 36], check: [168, 72, 60],
+  bodice_d: [110, 24, 30], bodice: [146, 36, 42],
+  oilskin_d: [184, 148, 30], oilskin: [222, 184, 52], oilskin_l: [240, 212, 96],
+  jersey_d: [30, 38, 70], jersey: [44, 56, 98]
+});
+
+SF.TONES = {
+  skin: ['skin_d', 'skin', 'skin_l'], tan: ['tan_d', 'tan', 'tan_l'], pale: ['pale_d', 'pale', 'skin_l'],
+  dark: ['dark_d', 'dark', 'dark_l'], olive: ['olive_d', 'olive', 'olive_l']
+};
+
+// the face each role's look 0 is painted with: its skin tone and its hair (main, shade)
+SF.VILLAGER_FACE = {
+  villager: ['skin', 'hair', 'hair_d'], fishwife: ['pale', 'auburn', 'auburn_d'], net_mender: ['tan', 'grey', 'grey_d'],
+  dockhand: ['tan', 'hair_black', 'black'], shipwright: ['skin', 'ginger', 'ginger_d'], innkeeper: ['pale', 'hair_d', 'hair_black'],
+  lamplighter: ['pale', null, null], vendor: ['skin', 'hair_d', 'hair_black'], chaplain: ['pale', 'grey', 'grey_d'],
+  cooper: ['tan', 'hair_d', 'hair_black'], washerwoman: ['skin', 'chestnut', 'chestnut_d'], old_salt: ['tan', 'white_hair', 'white_hair_d'],
+  serving_maid: ['pale', 'ginger', 'ginger_d'], fisherman: ['skin', 'hair', 'hair_d'], child: ['skin', 'hair', 'hair_d']
+};
+
+// looks 1 and 2 of each role: tone (target), hair (target main, shade), map (more colour names), base (face options),
+// age (lines at the eyes and on the brow), queue (a tied queue down the back)
+SF.VILLAGER_LOOKS = {
+  villager: [{tone: 'tan', hair: ['blond', 'blond_d'], map: {linen: 'shirt_blue', linen_d: 'shirt_blue_d'}, base: {beard: null}},
+    {tone: 'dark', hair: ['grey', 'grey_d'], age: true, base: {beard: null, moustache: 'hair'}}],
+  fishwife: [{tone: 'dark', hair: ['hair_black', 'black'], map: {skirt: 'skirt_red', skirt_d: 'skirt_red_d'}, base: {shortHair: true}},
+    {tone: 'skin', hair: ['grey', 'grey_d'], age: true, map: {skirt: 'skirt_brown', skirt_d: 'skirt_brown_d'}}],
+  net_mender: [{tone: 'dark', hair: ['white_hair', 'white_hair_d'], age: true, base: {beard: null, moustache: 'grey'}},
+    {tone: 'skin', hair: ['chestnut', 'chestnut_d'], map: {smock: 'shirt_ochre', smock_d: 'shirt_ochre_d'}}],
+  dockhand: [{tone: 'dark', hair: ['chestnut', 'chestnut_d'], map: {bandana: 'knit', bandana_d: 'knit_d'}, base: {beard: 'hair_black'}},
+    {tone: 'pale', hair: ['blond', 'blond_d'], queue: true, map: {bandana: 'scarf', bandana_d: 'scarf_d'}}],
+  shipwright: [{tone: 'dark', hair: ['hair_black', 'black'], map: {workshirt: 'shirt_ochre', workshirt_d: 'shirt_ochre_d'}},
+    {tone: 'tan', hair: ['grey', 'grey_d'], age: true, base: {beard: null, moustache: 'ginger'}}],
+  innkeeper: [{tone: 'tan', hair: ['ginger', 'ginger_d'], base: {moustache: null, beard: 'hair_d'}},
+    {tone: 'dark', hair: ['grey', 'grey_d'], age: true}],
+  lamplighter: [{tone: 'skin', base: {hair: 'ginger', hair_d: 'ginger_d', brow: 'ginger_d', beard: 'ginger'}},
+    {tone: 'olive', age: true, base: {hair: 'grey', hair_d: 'grey_d', brow: 'grey_d', moustache: 'grey'}}],
+  vendor: [{tone: 'pale', hair: ['blond', 'blond_d'], base: {shortHair: true}},
+    {tone: 'dark', hair: ['grey', 'grey_d'], age: true}],
+  chaplain: [{tone: 'dark', hair: ['hair_black', 'black'], base: {beard: 'grey'}},
+    {tone: 'tan', hair: ['hair', 'hair_d'], queue: true}],
+  cooper: [{tone: 'pale', hair: ['ginger', 'ginger_d'], map: {check: 'shirt_blue', check_d: 'shirt_blue_d'}},
+    {tone: 'dark', hair: ['grey', 'grey_d'], age: true, base: {beard: null, moustache: 'hair_d'}}],
+  washerwoman: [{tone: 'dark', hair: ['hair_black', 'black'], map: {skirt_grey: 'skirt_red', skirt_grey_d: 'skirt_red_d'}},
+    {tone: 'pale', hair: ['grey', 'grey_d'], age: true, base: {shortHair: true}, map: {skirt_grey: 'skirt_brown', skirt_grey_d: 'skirt_brown_d'}}],
+  old_salt: [{tone: 'dark', hair: ['grey', 'grey_d']},
+    {tone: 'pale', hair: ['ginger', 'ginger_d'], base: {beard: null, moustache: 'white_hair'}}],
+  serving_maid: [{tone: 'skin', hair: ['blond', 'blond_d'], map: {bodice: 'scarf', bodice_d: 'scarf_d'}},
+    {tone: 'dark', hair: ['hair_black', 'black'], base: {shortHair: true}, map: {skirt_brown: 'skirt_grey', skirt_brown_d: 'skirt_grey_d'}}],
+  fisherman: [{tone: 'tan', hair: ['hair_black', 'black'], base: {beard: null}, map: {jersey: 'knit', jersey_d: 'knit_d'}},
+    {tone: 'pale', hair: ['white_hair', 'white_hair_d'], age: true}],
+  child: [{tone: 'pale', hair: ['ginger', 'ginger_d'], base: {woman: true}, map: {bandana: 'scarf', bandana_d: 'scarf_d', bandana_l: 'scarf_l'}},
+    {tone: 'dark', hair: ['hair_black', 'black'], map: {bandana: 'knit', bandana_d: 'knit_d', bandana_l: 'knit_l', smock: 'shirt_blue', smock_d: 'shirt_blue_d'}}]
+};
+
+SF.villagerTexture = (role, look) => (role === 'villager' ? 'villager' : 'villager_' + role) + (look ? '_' + look : '');
+
+// dresses sheet s in look `look` of `role`: the colour map on its pixels, the face options, the touches after
+SF.villagerLook = function (s, role, look) {
+  const spec = SF.VILLAGER_LOOKS[role][look - 1], face = SF.VILLAGER_FACE[role];
+  const map = {};
+  const from = SF.TONES[face[0]], to = SF.TONES[spec.tone || face[0]];
+  from.forEach((c, i) => { if (c !== to[i]) map[c] = to[i]; });
+  if (spec.hair && face[1]) { map[face[1]] = spec.hair[0]; map[face[2]] = spec.hair[1]; }
+  Object.assign(map, spec.map || {});
+  const px = SF.Sheet.prototype.px;
+  s.px = function (x, y, c) { return px.call(this, x, y, c !== null && map[c] ? map[c] : c); };
+  s.lookBase = spec.base || null;
+  const skinD = to[0], skin = to[1], hair = spec.hair ? spec.hair[0] : (spec.base && spec.base.hair) || face[1];
+  s.lookAfter = function (sheet) {
+    const f = sheet.faces(SF.HEAD), [fx, fy] = f.front;
+    if (spec.age) {
+      // crow's feet beside the eyes, a line across the brow where the brow is bare
+      px.call(sheet, fx, fy + 4, skinD); px.call(sheet, fx + 7, fy + 4, skinD);
+      const v = SF.C[skin];
+      for (let x = fx + 2; x < fx + 6; x++) {
+        const k = ((fy + 2) * 64 + x) * 4;
+        if (sheet.d[k] === v[0] && sheet.d[k + 1] === v[1] && sheet.d[k + 2] === v[2]) px.call(sheet, x, fy + 2, skinD);
+      }
+    }
+    if (spec.queue && hair) {
+      const bk = f.back; sheet.rect(bk[0] + 3, bk[1] + 5, 2, 3, hair); px.call(sheet, bk[0] + 3, bk[1] + 5, 'black'); px.call(sheet, bk[0] + 4, bk[1] + 5, 'black');
+    }
+  };
+};
+
+// a long garment on the jacket, sleeve and trousers layers (the lamplighter's coat's way): body rows to `rows`, open
+// at the front column pair when `open`
+SF.longCoat = function (s, c, cd, cl, rows, open) {
+  s.fill(SF.JACKET, c, cd, 0.12);
+  const j = s.faces(SF.JACKET), [jx, jy] = j.front;
+  s.rect(...j.bottom, null); s.rect(...j.top, null);
+  if (rows < 12) for (const k of ['front', 'right', 'left', 'back']) s.rect(j[k][0], j[k][1] + rows, j[k][2], 12 - rows, null);
+  if (open) s.rect(jx + 3, jy, 2, rows, null);
+  for (const a of SF.ARMS) s.fill(a, c, cd, 0.12);
+  for (const sl of SF.SLEEVES) { s.fill(sl, c, cd, 0.12); s.band(sl, 8, 2, cl); s.band(sl, 10, 2, null); s.rect(...s.faces(sl).bottom, null); }
+};
+
+SF.VILLAGER_EXTRA = {
+  // a black cassock buttoned to the neck with white preaching bands, black breeches and stockings, bareheaded, grey hair
+  chaplain: function (s, R) {
+    SF.villagerBase(s, {skin: 'pale', skin_d: 'pale_d', skin_l: 'skin_l', hair: 'grey', hair_d: 'grey_d', brow: 'grey_d', eye: 'eye_brown',
+      shirt: 'cassock', shirt_d: 'cassock_d', rolled: 0, legs: 'cassock', legs_d: 'cassock_d', highNeck: true});
+    SF.villagerHat(s, 'none');
+    SF.hands(s, 'pale', 'pale_d');
+    const [bx, by] = s.faces(SF.BODY).front;
+    s.rect(bx + 3, by, 2, 3, 'white'); s.px(bx + 3, by + 3, 'white'); s.px(bx + 4, by + 3, 'shirt_d');
+    for (let r = 4; r < 12; r += 2) s.px(bx + 4, by + r, 'cassock_l');
+    for (const p of SF.PANTS) { s.band(p, 0, 9, 'cassock', 'cassock_d', 0.12); s.band(p, 8, 1, 'cassock_d'); }
+    s.region(R.slops, 'cassock', 'cassock_d', 0.2); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'cassock_l');
+    return ['white', 'shirt_d', null, 'cassock_d', null, 'cassock_d', 'cassock', 'shoe', 'shoe_d', 'steel', 'steel_d', null, null,
+      'pale', 'pale_d', 'cassock_l', 'cassock_d'];
+  },
+  // a flat cap, a red checked shirt rolled to the elbow under a short leather waist apron, breeches and stockings
+  cooper: function (s, R) {
+    SF.villagerBase(s, {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'hair_d', hair_d: 'hair_black', beard: 'hair_d', brow: 'hair_black',
+      shirt: 'check', shirt_d: 'check_d', rolled: 6, legs: 'breeches', legs_d: 'breeches_d', stockings: 'stocking', stockings_d: 'stocking_d'});
+    const [hat, hat_d] = SF.villagerHat(s, 'flat_cap');
+    for (const b of [SF.BODY, ...SF.ARMS]) {
+      for (const r of s.sides(b)) {
+        for (let x = r[0] + 1; x < r[0] + r[2]; x += 3) for (let y = r[1]; y < r[1] + Math.min(r[3], b === SF.BODY ? 12 : 5); y++) s.px(x, y, 'check_d');
+        for (let y = r[1] + 1; y < r[1] + Math.min(r[3], b === SF.BODY ? 12 : 5); y += 3) s.rect(r[0], y, r[2], 1, 'check_d');
+      }
+    }
+    SF.hands(s, 'tan', 'tan_d');
+    SF.apron(s, 'leather', 'leather_d', {bodyFrom: 7, legRows: 6});
+    const [bx, by] = s.faces(SF.BODY).front; s.rect(bx, by + 7, 8, 1, 'leather_d'); s.px(bx + 6, by + 9, 'steel');
+    s.region(R.slops, 'stocking', 'stocking_d', 0.1); s.rect(R.slops[0], R.slops[1], 8, 1, 'breeches_d');
+    return ['check', 'check_d', null, 'leather_d', null, 'leather', 'brass', 'shoe', 'shoe_d', 'brass', 'brass_d', hat, hat_d,
+      'tan', 'tan_d', 'check', 'check_d'];
+  },
+  // a white linen cap, sleeves rolled high, a grey skirt and a wet white apron, chestnut hair
+  washerwoman: function (s, R) {
+    SF.villagerBase(s, {woman: true, skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'chestnut', hair_d: 'chestnut_d', eye: 'eye_brown',
+      shirt: 'linen', shirt_d: 'linen_d', rolled: 3, legs: 'skirt_grey', legs_d: 'skirt_grey_d', skirt: true, highNeck: false});
+    const [hat, hat_d] = SF.villagerHat(s, 'linen_cap');
+    SF.apron(s, 'apron', 'apron_d', {bodyFrom: 5, bib: true, legRows: 10});
+    for (const l of SF.LEGS) { const fr = s.faces(l).front; s.speckle(fr[0], fr[1] + 6, fr[2], 4, 'shirt_d', 0.3); }
+    s.region(R.slops, 'skirt_grey', 'skirt_grey_d', 0.15); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'skirt_grey_d');
+    return ['linen', 'linen_d', null, 'apron_d', null, 'apron', 'apron', 'shoe', 'shoe_d', 'shoe_d', 'shoe', hat, hat_d,
+      'skin', 'skin_d', 'linen', 'linen_d'];
+  },
+  // an old sailor ashore: white hair and beard, deep lines, a tarred low hat, a navy pea jacket over a blue striped
+  // shirt, canvas slops
+  old_salt: function (s, R) {
+    SF.villagerBase(s, {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'white_hair', hair_d: 'white_hair_d', beard: 'white_hair',
+      brow: 'white_hair_d', shirt: 'white', shirt_d: 'shirt_d', rolled: 0, legs: 'canvas', legs_d: 'canvas_d'});
+    const [hat, hat_d] = SF.villagerHat(s, 'tarred_hat');
+    for (let r = 1; r < 11; r += 2) s.band(SF.BODY, r, 1, 'navy_l', 'navy', 0.15);
+    const f = s.faces(SF.HEAD), [fx, fy] = f.front;
+    s.px(fx, fy + 4, 'tan_d'); s.px(fx + 7, fy + 4, 'tan_d'); s.rect(fx + 2, fy + 2, 4, 1, 'tan_d');
+    SF.longCoat(s, 'navy', 'navy_d', 'navy_l', 9, true);
+    const j = s.faces(SF.JACKET), [jx, jy] = j.front; s.px(jx + 2, jy + 3, 'brass'); s.px(jx + 2, jy + 6, 'brass'); s.px(jx + 5, jy + 3, 'brass'); s.px(jx + 5, jy + 6, 'brass');
+    SF.hands(s, 'tan', 'tan_d');
+    for (const p of SF.PANTS) { s.band(p, 4, 4, 'canvas', 'canvas_d', 0.07); s.band(p, 7, 1, 'canvas_d'); }
+    s.region(R.slops, 'canvas_l', 'canvas', 0.2); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'canvas_d');
+    return ['kerchief', 'kerchief_d', null, 'canvas_d', null, 'belt', 'belt_d', 'shoe', 'shoe_d', 'brass', 'brass_d', hat, hat_d,
+      'tan', 'tan_d', 'navy', 'navy_d'];
+  },
+  // a red laced bodice over a white blouse, a brown skirt and a short white apron, a red ribbon in her ginger hair
+  serving_maid: function (s, R) {
+    SF.villagerBase(s, {woman: true, skin: 'pale', skin_d: 'pale_d', skin_l: 'skin_l', hair: 'ginger', hair_d: 'ginger_d', eye: 'eye',
+      shirt: 'white', shirt_d: 'shirt_d', rolled: 7, legs: 'skirt_brown', legs_d: 'skirt_brown_d', skirt: true, highNeck: false});
+    SF.villagerHat(s, 'hair_ribbon');
+    const h = s.faces(SF.HEAD); s.band(SF.HEAD, 1, 1, 'bodice', 'bodice_d', 0.2); s.rect(h.back[0] + 3, h.back[1] + 2, 2, 2, 'bodice');
+    for (const k of ['front', 'right', 'left', 'back']) { const r = s.faces(SF.BODY)[k]; s.rect(r[0], r[1] + 3, r[2], 7, 'bodice'); s.speckle(r[0], r[1] + 3, r[2], 7, 'bodice_d', 0.15); }
+    const [bx, by] = s.faces(SF.BODY).front;
+    for (let r = 4; r < 10; r += 2) { s.px(bx + 3, by + r, 'white'); s.px(bx + 4, by + r + 1, 'white'); }
+    SF.apron(s, 'apron', 'apron_d', {bodyFrom: 10, legRows: 6});
+    s.region(R.slops, 'skirt_brown', 'skirt_brown_d', 0.15); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'skirt_brown_d');
+    return ['bodice', 'bodice_d', null, 'apron_d', null, 'apron', 'apron', 'shoe', 'shoe_d', 'shoe_d', 'shoe', null, null,
+      'pale', 'pale_d', 'white', 'shirt_d'];
+  },
+  // a yellow sou'wester and an open oilskin coat over a navy jersey, canvas trousers in tall black sea boots
+  fisherman: function (s, R) {
+    SF.villagerBase(s, {skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'hair', hair_d: 'hair_d', beard: 'hair',
+      shirt: 'jersey', shirt_d: 'jersey_d', rolled: 0, legs: 'canvas', legs_d: 'canvas_d', highNeck: true});
+    const [hat, hat_d] = SF.villagerHat(s, 'sou_wester');
+    for (const r of [2, 5, 8]) s.speckle(...s.faces(SF.BODY).front.slice(0, 1), s.faces(SF.BODY).front[1] + r, 8, 1, 'jersey_d', 0.5);
+    SF.longCoat(s, 'oilskin', 'oilskin_d', 'oilskin_l', 10, true);
+    SF.hands(s, 'skin', 'skin_d');
+    for (const l of SF.LEGS) { s.band(l, 6, 6, 'boot', 'boot_l', 0.1); s.rect(...s.faces(l).bottom, 'boot_d'); }
+    for (const p of SF.PANTS) { s.band(p, 6, 2, 'boot', 'boot_l', 0.1); s.band(p, 6, 1, 'boot_l'); }
+    s.region(R.slops, 'boot', 'boot_l', 0.15); s.rect(R.slops[0], R.slops[1], 8, 1, 'boot_l');
+    return ['jersey', 'jersey_d', null, 'canvas_d', null, 'oilskin_d', 'oilskin', 'boot', 'boot_d', 'steel', 'steel_d', hat, hat_d,
+      'skin', 'skin_d', 'oilskin', 'oilskin_d'];
+  },
+  // a child: a small red wool cap, a long oatmeal smock over bare shins, no beard
+  child: function (s, R) {
+    SF.villagerBase(s, {skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'hair', hair_d: 'hair_d', hairRows: 2,
+      shirt: 'smock', shirt_d: 'smock_d', rolled: 0, legs: 'skin', legs_d: 'skin_d'});
+    const [hat, hat_d] = SF.villagerHat(s, 'small_cap');
+    SF.hands(s, 'skin', 'skin_d');
+    const [bx, by] = s.faces(SF.BODY).front; s.rect(bx + 3, by, 2, 2, 'smock_d'); s.px(bx + 2, by + 6, 'smock_d'); s.px(bx + 5, by + 6, 'smock_d');
+    for (const p of SF.PANTS) { s.band(p, 0, 5, 'smock', 'smock_d', 0.1); s.band(p, 4, 1, 'smock_d'); }
+    s.region(R.slops, 'smock', 'smock_d', 0.15); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'smock_d');
+    return ['smock_d', 'smock_d', null, 'smock_d', null, 'bandana', 'bandana_d', 'shoe', 'shoe_d', 'shoe', 'shoe_d', hat, hat_d,
+      'skin', 'skin_d', 'smock', 'smock_d'];
+  }
+};
+
+SF.LIFE4_ROLES = ['chaplain', 'cooper', 'washerwoman', 'old_salt', 'serving_maid', 'fisherman', 'child'];
+SF.LIFE4_SHEETS = [];
+for (const r of [...SF.VILLAGER_ROLES, ...SF.LIFE4_ROLES]) {
+  for (let look = 0; look < 3; look++) {
+    const name = SF.villagerTexture(r, look);
+    if (!SF[name]) SF[name] = () => SF.villagerSheet(r, look);
+    if (look > 0 || SF.LIFE4_ROLES.includes(r)) SF.LIFE4_SHEETS.push(name);
+  }
+}
+Object.assign(SF.VARIANTS, Object.fromEntries(SF.LIFE4_SHEETS.map(n => [n, 'sailor'])));

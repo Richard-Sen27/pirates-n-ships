@@ -2541,6 +2541,60 @@ x 3..4, z 11..12 (open to y 3) for the market notice board (NB2). Rebuilt throug
 render `art/renders/structures/village/street_square_market.png`. The other pieces kept their blocks: the villagers'
 stations, beds and seats are read off their sources (`mob/village/ResidentPosts`).
 
+### Villager looks, more roles and children (LIFE4)
+
+Still texture variants on the sailor's model, painted by `art/models/entity/seafarer_skins.js` and written with
+`node tools/paint_seafarer_skins.js <sheet>...` (`SF.LIFE4_SHEETS` lists the 37 new sheets; they are registered in
+`SF.VARIANTS` by the LIFE4 block at the end of the file). LIFE1's eight sheets stay pixel-identical
+(`--check villager villager_fishwife ...`), as do the sailor's and the harbor master's. No geometry changed: LIFE5
+gives women, elders and children their own once Blockbench is free.
+
+**Looks.** Every role has three: look 0 is `villager_<role>.png` (the plain villager's `villager.png`), looks 1 and 2
+are `villager_<role>_1.png` and `_2.png` (`villager_1.png`, `villager_2.png`). A look is LIFE1's painter run on a sheet
+of its own seed with a colour-name map over every pixel (`SF.villagerLook`: the skin tone set, the hair pair, a shirt,
+skirt, bodice or neckerchief colour; the patches follow, so the skin and cuff cubes match), the face options of
+`SF.villagerBase` overridden (`s.lookBase`: beard, moustache or clean-shaven, `shortHair` for a woman's jaw-length cut,
+another hair colour for the lamplighter), and touches after (`s.lookAfter`: age lines at the eyes and across a bare
+brow, a tied queue down the back). The table is `SF.VILLAGER_LOOKS`; tones are skin, tan, pale and the new dark and
+olive. The look is chosen in the mod from the resident's slot and first station (`mob.village.VillagerLooks`), saved
+and synced; `VillagerModel` picks the sheet per entity.
+
+| role | look 1 | look 2 |
+|---|---|---|
+| villager | tanned, blond, clean-shaven, pale blue shirt | dark skin, grey hair, moustache, age lines |
+| fishwife | dark skin, black hair cut short, red skirt | grey hair, age lines, brown skirt |
+| net mender | dark skin, white hair and moustache, age lines | younger: chestnut hair and beard, ochre smock |
+| dockhand | dark skin, chestnut hair, beard, green neckerchief | pale, blond with a queue, blue neckerchief |
+| shipwright | dark skin, black hair and beard, ochre work shirt | grey moustache, age lines |
+| innkeeper | tanned, ginger hair and full beard | dark skin, grey, age lines |
+| lamplighter | ginger hair and beard | olive skin, grey hair and moustache, age lines |
+| vendor | pale, blond, short hair | dark skin, grey, age lines |
+| chaplain | dark skin, black hair, beard | tanned, brown hair in a queue |
+| cooper | pale, ginger, blue checked shirt | dark skin, grey moustache, age lines |
+| washerwoman | dark skin, black hair, red skirt | pale, grey short hair, age lines, brown skirt |
+| old salt | dark skin, grey hair and beard | pale, ginger hair and moustache |
+| serving maid | fair skin, blond, blue bodice | dark skin, black short hair, grey skirt |
+| fisherman | tanned, black hair, clean-shaven, green jersey | pale, white hair and beard, age lines |
+| child | a girl: pale, ginger long hair, blue cap | dark skin, black hair, green cap, blue smock |
+
+**The new roles' outfits** (`VillagerOutfit`, painted by `SF.VILLAGER_EXTRA[role]` inside `SF.villagerSheet`; new hats
+in `SF.villagerHat`; `SF.longCoat` puts a coat on the jacket, sleeve and trousers layers like the lamplighter's):
+
+| role | hat | coat | clothing | face (look 0) |
+|---|---|---|---|---|
+| chaplain | none (bareheaded) | black cassock buttoned to the neck | white preaching bands, black breeches | grey hair, pale |
+| cooper | brown flat cap | short leather waist apron | red checked shirt rolled to the elbow, breeches, stockings | brown hair and beard, tanned |
+| washerwoman | white linen cap | none | linen sleeves rolled high, grey skirt, wet white bib apron | chestnut hair, long |
+| old salt | tarred low hat | navy pea jacket, brass buttons | blue-and-white striped shirt, canvas slops | white hair and beard, deep lines |
+| serving maid | none: a red ribbon in her hair | red laced bodice | white blouse, brown skirt, short white apron | ginger hair, long |
+| fisherman | yellow sou'wester | open yellow oilskin coat | navy jersey, canvas trousers in tall black sea boots | brown hair, beard |
+| child | small red wool cap | none | long oatmeal smock over bare shins | brown hair, no beard |
+
+**Children** use the same sheets and model at half size: `VillagerRenderer` scales the model, its held items and its
+shadow by `VillageResident.CHILD_SCALE` (0.5), and the entity's box is halved through `getDefaultDimensions`. No bone
+is turned from code. The fisherman's rod and the old salt's bottle are held items on the hand locator (the rig's
+`work` and `sit` clips); check in a playtest that they read well.
+
 ### Shark rig (M4)
 
 The shark (design.md §9, §12) is a GeckoLib model on its own rig. M4 shipped a script placeholder

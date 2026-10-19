@@ -706,6 +706,43 @@ public final class PortStructure extends Structure {
                 report.rerooted += rerooted;
             }
         }
+        // STR13: a trail climbing (or falling) a hill becomes a stair piece instead of a cutting into it
+        if (WorldConfig.HILLS_STAIRS.get()) {
+            boolean[] judged = new boolean[n];
+            while (true) {
+                levels = levelNodes(context, pieces, nodes, keep, naturals);
+                result = TrailLevels.solve(levels, maxCut, padStep);
+                int pick = -1;
+                int rise = 0;
+                for (int i = 1; i < n && pick < 0; i++) {
+                    TrailLevels.Node node = levels.get(i);
+                    int p = node.parent();
+                    if (!keep[i] || judged[i] || node.kind() != TrailLevels.Kind.TRAIL || node.rise() != 0 || p < 0
+                            || result.dropped()[p] || levels.get(p).kind() == TrailLevels.Kind.OTHER) {
+                        continue;
+                    }
+                    judged[i] = true;
+                    BlockPos far = WallRuns.farEnd(pieces, nodes, i, env.templates());
+                    if (far == null) continue;
+                    int out = result.out()[p];
+                    rise = HillRules.riseFor(node.natural() - out, surfaceRow(context, far.getX(), far.getZ()) - out);
+                    if (rise != 0) pick = i;
+                }
+                if (pick < 0) break;
+                int i = pick;
+                int parent = levels.get(i).parent();
+                TrailStairs.Swap swap = null;
+                for (int r = Math.abs(rise); r >= HillRules.MIN_RISE && swap == null; r--) {
+                    swap = TrailStairs.swap(pieces, nodes, keep, why, i, Integer.signum(rise) * r, env,
+                            candidate -> !landRule || PlanRepair.onLand(candidate, parent, false, env.water()));
+                }
+                if (swap == null) continue;
+                why[i] = PlanReport.Reason.STAIRS;
+                report.stairs++;
+                naturals[i] = null;
+                for (int m : swap.moved()) naturals[m] = null;
+            }
+        }
         for (int i = 0; i < n; i++) {
             if (!keep[i]) continue;
             if (result.dropped()[i]) {
@@ -715,7 +752,8 @@ public final class PortStructure extends Structure {
                 continue;
             }
             TrailLevels.Node node = levels.get(i);
-            if (node.kind() == TrailLevels.Kind.TRAIL && Math.abs(result.levelled(node, i) - node.natural()) > TrailLevels.MAX_CUT) {
+            if (node.kind() == TrailLevels.Kind.TRAIL
+                    && Math.abs(result.levelled(node, i) + Math.abs(node.rise()) / 2 - node.natural()) > TrailLevels.MAX_CUT) {
                 report.ramps++;
             }
             int delta = result.delta()[i];
@@ -766,7 +804,9 @@ public final class PortStructure extends Structure {
             } else if (piece instanceof PoolElementStructurePiece p
                     && p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING) {
                 if (naturals[i] == null) naturals[i] = surfaceRow(context, (box.minX() + box.maxX()) / 2, (box.minZ() + box.maxZ()) / 2);
-                levels.add(new TrailLevels.Node(TrailLevels.Kind.TRAIL, parent, box.minY() - 1, naturals[i]));
+                // STR13: a stair piece's rise as seen from its parent
+                int rise = TrailStairs.signedRise(piece, context.structureTemplateManager());
+                levels.add(new TrailLevels.Node(TrailLevels.Kind.TRAIL, parent, box.minY() - 1, naturals[i], rise));
             } else {
                 int row = box.minY();
                 if (piece instanceof PoolElementStructurePiece p && !p.getJunctions().isEmpty() && parent >= 0
@@ -925,10 +965,16 @@ public final class PortStructure extends Structure {
         com.richardsenger.piratesnships.mob.village.Residents.place(level, chunkBox, pieces, port);
         // STR8: last, so the beard's fill, the surface and every piece of this chunk are in place
         if (WorldConfig.STRUCTURE_CLEAR_DOORS.get()) DoorClearing.clear(level, chunkBox, pieces.pieces(), server.getStructureManager());
+        // STR13: retaining walls on the cut faces, after the door clearing (a cleared approach stays open)
+        if (WorldConfig.HILLS_RETAINING_WALLS.get()) {
+            RetainingWalls.place(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind, cold);
+        }
         // STR9: half slabs on the trails' one-row steps, after the doors (a bottom slab before a door is a step, STR6)
         if (WorldConfig.STRUCTURE_TRAIL_SLABS.get() && WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) {
             TrailSlabs.place(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind);
         }
+        // STR13: steps from the doors of buildings standing above their street down into it
+        if (terraform && WorldConfig.HILLS_TERRACES.get()) Terraform.doorSteps(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind);
     }
 
     @Override

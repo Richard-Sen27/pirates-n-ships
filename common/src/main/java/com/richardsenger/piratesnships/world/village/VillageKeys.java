@@ -42,6 +42,8 @@ public final class VillageKeys {
             ResourceKey.create(Registries.PROCESSOR_LIST, Constants.id("village_street_level"));
     /** STR8: what a bend's, a fork's and the crossroads' ways on draw (straights only). */
     public static final ResourceKey<StructureTemplatePool> STREETS_STRAIGHT = pool("streets_straight");
+    /** STR13: the stair streets, read only by the planner on a hill ({@code TrailStairs}). */
+    public static final ResourceKey<StructureTemplatePool> STREETS_STAIRS = pool("streets_stairs");
     /** STR8: the village on a snowy or frozen shore (its own structure set, {@code cold_frequency}). */
     public static final ResourceKey<Structure> SEAFARER_VILLAGE_COLD = ResourceKey.create(Registries.STRUCTURE,
             Constants.id("seafarer_village_cold"));

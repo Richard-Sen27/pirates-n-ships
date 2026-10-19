@@ -47,13 +47,22 @@ public final class TrailLevels {
 
     /**
      * One piece: its kind, the index of the piece it hangs from (-1 for the start), its planned row (see {@link Kind})
-     * and, for a trail, the surface row under its centre ({@code natural}; ignored for the others).
+     * and, for a trail, the surface row under its centre ({@code natural}; ignored for the others). STR13: a stair piece
+     * ({@link TrailStairs}) has a {@code rise}: its out joint lies that many rows above (below, negative) the joint it
+     * hangs from; its {@code row} is its bed row at its low end ({@code box.minY() - 1}).
      */
-    public record Node(Kind kind, int parent, int row, int natural) {
+    public record Node(Kind kind, int parent, int row, int natural, int rise) {
+
+        public Node(Kind kind, int parent, int row, int natural) {
+            this(kind, parent, row, natural, 0);
+        }
     }
 
-    /** Per piece: the vertical move and whether it is dropped. */
-    public record Result(int[] delta, boolean[] dropped) {
+    /**
+     * Per piece: the vertical move, whether it is dropped, and (STR13) the row its children's joint lies on: a trail's
+     * bed row, a stair's row at its far end, the start's and the other pieces' own row.
+     */
+    public record Result(int[] delta, boolean[] dropped, int[] out) {
 
         public int levelled(Node node, int i) {
             return node.row() + delta[i];
@@ -85,7 +94,7 @@ public final class TrailLevels {
     public static Result solve(List<Node> nodes, int maxCut, int maxPadStep) {
         int n = nodes.size();
         int[] delta = new int[n];
-        int[] row = new int[n];
+        int[] out = new int[n];
         boolean[] dropped = new boolean[n];
         for (int i = 0; i < n; i++) {
             Node node = nodes.get(i);
@@ -96,31 +105,33 @@ public final class TrailLevels {
                 continue;
             }
             switch (node.kind()) {
-                case START -> row[i] = node.row();
+                case START -> out[i] = node.row();
                 case TRAIL -> {
                     Kind parentKind = hasParent ? nodes.get(p).kind() : Kind.OTHER;
-                    int level = node.natural();
+                    // STR13: a stair's joint with its parent lies half its rise from its centre
+                    int half = node.rise() / 2;
+                    int in = node.natural() - half;
                     if (parentKind == Kind.START || parentKind == Kind.TRAIL) {
-                        level = Math.max(row[p] - MAX_STEP, Math.min(row[p] + MAX_STEP, level));
+                        in = Math.max(out[p] - MAX_STEP, Math.min(out[p] + MAX_STEP, in));
                     }
-                    if (Math.abs(level - node.natural()) > maxCut) {
+                    if (Math.abs(in + half - node.natural()) > maxCut) {
                         dropped[i] = true;
                         continue;
                     }
-                    row[i] = level;
-                    delta[i] = level - node.row();
+                    out[i] = in + node.rise();
+                    delta[i] = Math.min(in, out[i]) - node.row();
                 }
                 case OTHER -> {
                     if (hasParent && nodes.get(p).kind() == Kind.TRAIL) {
-                        int target = maxPadStep == Integer.MAX_VALUE ? row[p] : TerraformRules.padRow(row[p], node.natural(), maxPadStep);
+                        int target = maxPadStep == Integer.MAX_VALUE ? out[p] : TerraformRules.padRow(out[p], node.natural(), maxPadStep);
                         delta[i] = target - node.row();
                     } else if (hasParent && nodes.get(p).kind() == Kind.OTHER) {
                         delta[i] = delta[p];
                     }
-                    row[i] = node.row() + delta[i];
+                    out[i] = node.row() + delta[i];
                 }
             }
         }
-        return new Result(delta, dropped);
+        return new Result(delta, dropped, out);
     }
 }

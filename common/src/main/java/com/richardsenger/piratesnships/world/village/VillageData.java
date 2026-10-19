@@ -84,6 +84,9 @@ public final class VillageData {
      */
     public static final Map<String, Integer> STREETS_STRAIGHT = weights("street", 3, "street_long", 2);
 
+    /** STR13: the stair streets (2, 3 and 4 rows up), never drawn by the jigsaw: the planner picks one by its rise. */
+    public static final Map<String, Integer> STREETS_STAIRS = weights("street_stairs_2", 1, "street_stairs_3", 1, "street_stairs_4", 1);
+
     /**
      * The streetheads pool (STR3): what the dock head's inland street draws, the pieces that branch at once and still
      * lead on inland (the forks and the crossroads; no end, no bend, no square), with the streets pool's weights. The
@@ -191,6 +194,8 @@ public final class VillageData {
                 VillageKeys.STREET_LEVEL_PROCESSORS, STREETS_STRAIGHT);
         PortStructureData.pool(data, VillageKeys.STREETHEADS, GROUP, terminators, "terrain_matching", VillageKeys.STREET_LEVEL_PROCESSORS,
                 STREETHEADS);
+        PortStructureData.pool(data, VillageKeys.STREETS_STAIRS, GROUP, terminators, "terrain_matching",
+                VillageKeys.STREET_LEVEL_PROCESSORS, STREETS_STAIRS);
         PortStructureData.pool(data, VillageKeys.BUILDINGS, GROUP, "minecraft:empty", "rigid", BUILDINGS);
         PortStructureData.pool(data, VillageKeys.PIER, GROUP, "minecraft:empty", "rigid", weights("pier", 1));
         PortStructureData.pool(data, VillageKeys.PIER_EXTENSION, GROUP, "minecraft:empty", "rigid", weights("pier_extension", 1));

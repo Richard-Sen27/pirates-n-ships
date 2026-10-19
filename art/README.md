@@ -4805,6 +4805,42 @@ town hall (it is 13 by 12 and fits only where a street leaves that much room). T
 python3 tools/render_generated_structure.py /tmp/str11/seafarer_town_*.schem --out art/renders/structures/str11
 ```
 
+### One lighthouse by the quay (STR12a)
+The human, 2026-10-19: "a village had multiple 'light towers', which doesn't make any sense. one is enough and it should
+be close to the water". design.md §10.1 "One lighthouse, by the water".
+
+- **The connector.** The dock head carries a third connector, `pirates_n_ships:shore_out` at [10, 0, 3] facing east
+  (selection priority 1, after the inland street's 3), its final state the quay's stone bricks. It sits on the east
+  edge between the sea edge and the harbor master's hut, so the lighthouse stands flush with the quay's sea edge (dock
+  local x 11 to 17, z 0 to 6) and its door opens onto the paving at [10, 1, 3], between the notice board and the hut.
+  Not on the south edge beside `streethead_out` as first planned: the streetheads (the forks and the crossroads, 11
+  wide) cover dock x -5 to 9 behind the quay, so a 7-wide tower there takes the inland street's room. Nothing else of
+  the dock head moved (`ShorePiecesTest`: desk, notice board, pier and street connectors).
+- **The pool.** `village/shore_buildings`: the lighthouse (weight 3), rigid, with the connections processor. The
+  lighthouse's connector is `shore_in` (was `building_in`) at [3, 0, 0] facing north, before its door; it left
+  `village/buildings` and so the town's pool. The customs house stays at the town's dock forks (STR11): the shore
+  connector stands where an 11 by 11 house would reach into the sea.
+- **The rule.** `world.structure.ShoreBuildings` names the shore buildings (a rigid `lighthouse` hung from a rigid
+  parent). The plan treats one as a land building, but one beside the harbour: its corners must stand on real land
+  (`PlanRepair.shoreOnLand`; its pad reclaims no water, which would fill the berths' basin), it is never shifted or
+  swapped (it stands at the quay or not at all), a STR10 pad under it, and like the dock head it is kept out of the
+  beard (`unbearded_start`), so the beard never raises the shallows beside the pier. After the overlap rule, `PlanRepair.oneLighthouse` keeps the lighthouse nearest the start's
+  shore anchor and drops every other with the reason `LIGHTHOUSE` (`PlanReport.lighthouse`, "lighthouse N (one is
+  kept)" in the STR9 log line); a lighthouse dropped before is never put back. With the pools as they are the rule never
+  fires (one connector, one tower); it guards against datapacks and older pools.
+- **Ladders.** The net loft's ladder ended under the landing's top slab: the slab over the ladder's top is an open
+  spruce trapdoor (facing north, as the ladder), which vanilla climbs as a ladder, and the loft door is beside it. Every
+  other village ladder already ends under air or an open trapdoor of its facing; `ShorePiecesTest.everyLadderLeadsSomewhere`
+  checks all of them.
+- **Layouts changed.** The new connector takes draws of the jigsaw's random, so every village and town lays out anew.
+  A scan of the STR11 seeds (101 to 4040 by 101, towns on a site scoring 1, the flat test beach): every one has its
+  lighthouse. Rescanned after STR10b's keep rule landed (101 to 6060 by 101): STR10b's 3737 kept one square and 4040
+  no town hall, so `VillageLayoutGameTests.TOWN_SEEDS` are now 202 (dock fork), 3333 (crossroads, town hall) and 808
+  (dock fork, town hall); 76, 58 and 67 pieces (the `str11` renders show the old layouts). `BerthDepthGameTests` moved from seed 7 to 1234: seed 7's
+  layout now runs a street over the sloped beach's shallows through berth 1's basin (a street over water a pad could
+  reclaim counts as land since STR10; an open problem of the trail rules, not of the lighthouse).
+- **Renders:** `renders/structures/village/dock_head.png` (the connector on the east edge).
+
 ## The boom and the triangular-sail scene (SAIL5)
 
 **Model `art/models/boom.bbmodel`** (Blockbench, `java_block`, one group per exported model, all at the same

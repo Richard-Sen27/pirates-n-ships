@@ -835,7 +835,9 @@ the castle's rails. Two bilge pumps on the main deck reach the two holds. She fl
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs
 straight out over the water with two ship berths, one on each side halfway out; where the water at its end is
 shallow, it runs on by one or two sections with two more berths each (STR7). Streets lead inland with cottages, a
-tavern and a shipwright's shed, and end in a small cobbled place. A village's market square has the big market
+tavern and a shipwright's shed, and end in a small cobbled place. A village or town has at most one beacon tower (a
+small lighthouse): it stands on the shore beside the quay, east of the harbor master's hut, with its door toward the
+quay, never inland and never two (STR12a). A village's market square has the big market
 notice board beside its west stall (see [Law](#law), Notice board). The harbor master's desk belongs to the village's
 port: use it to open the port's market. A desk you place anywhere inside a village joins that port too. Operators can
 list ports with `/pirates world ports` and find the nearest with `/pirates world port nearest`. Server config

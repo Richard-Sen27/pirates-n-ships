@@ -97,13 +97,16 @@ class StructurePiecesTest {
                     MOD + ":deco_out", List.of(MOD + ":deco_in", MOD + ":village/decorations", "rollable"),
                     MOD + ":deco_in", List.of(MOD + ":deco_out", EMPTY, "rollable"))));
     private static final Set<String> BUILDINGS = Set.of("chapel", "fish_market", "house_fisher", "house_garden",
-            "house_small", "house_tall", "inn", "lighthouse", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
+            "house_small", "house_tall", "inn", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
             "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house");
 
     /** STR11: the village's convention with the dock forks' connector (the customs house) and the pier extension's pair. */
     private static Map<String, List<String>> withDock(Map<String, List<String>> convention) {
         Map<String, List<String>> out = new HashMap<>(withExtension(convention));
         out.put(MOD + ":dock_building_out", List.of(MOD + ":building_in", MOD + ":village/dock_buildings", "rollable"));
+        // STR12a: the dock head's shore connector and the lighthouse
+        out.put(MOD + ":shore_out", List.of(MOD + ":shore_in", MOD + ":village/shore_buildings", "rollable"));
+        out.put(MOD + ":shore_in", List.of(MOD + ":shore_out", EMPTY, "rollable"));
         return Map.copyOf(out);
     }
 
@@ -424,7 +427,7 @@ class StructurePiecesTest {
 
     @Test
     void connectorsPerPiece() throws IOException {
-        assertEquals(Map.of("pier_out", 1, "streethead_out", 1), countNames(jigsaws(village("dock_head"))));
+        assertEquals(Map.of("pier_out", 1, "shore_out", 1, "streethead_out", 1), countNames(jigsaws(village("dock_head"))));
         assertEquals(Map.of("berth", 2, "pier_in", 1), countNames(jigsaws(village("pier"))));
         assertEquals(Map.of("building_out", 2, "street_in", 1, "street_out", 1), countNames(jigsaws(village("street"))));
         // STR3's street network: one street_in per piece; straights and bends lead on once, forks twice, the crossroads
@@ -470,11 +473,17 @@ class StructurePiecesTest {
             assertEquals("north", jigsaws.get(0).front(), building + " faces north");
             assertEquals(0, jigsaws.get(0).pos().getY(), building + ": the connector is on the foundation row");
         }
-        // the dock head's connectors: pier seaward (north), the streethead inland (south), both on the quay row
+        // the dock head's connectors: pier seaward (north), the streethead inland (south), the shore building beside the
+        // quay (east, STR12a), all on the quay row
         for (Jigsaw j : jigsaws(village("dock_head"))) {
-            assertEquals(j.name().endsWith("pier_out") ? "north" : "south", j.front(), j.name());
+            assertEquals(j.name().endsWith("pier_out") ? "north" : j.name().endsWith("shore_out") ? "east" : "south", j.front(), j.name());
             assertEquals(0, j.pos().getY(), j.name());
         }
+        // STR12a: the lighthouse hangs from the shore connector, its door and connector north (toward the quay)
+        List<Jigsaw> tower = jigsaws(village("lighthouse"));
+        assertEquals(Map.of("shore_in", 1), countNames(tower), "lighthouse");
+        assertEquals("north", tower.get(0).front(), "the lighthouse faces the quay");
+        assertEquals(new BlockPos(3, 0, 0), tower.get(0).pos(), "the lighthouse's connector before its door");
     }
 
     @Test

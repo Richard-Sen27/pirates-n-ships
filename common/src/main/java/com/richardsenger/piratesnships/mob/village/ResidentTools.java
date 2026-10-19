@@ -9,8 +9,11 @@ import com.richardsenger.piratesnships.mob.village.VillageRoutine.Step;
  */
 public final class ResidentTools {
 
-    /** A held item: {@link #NONE}, the lamplighter's lantern, the fisherman's rod, the old salt's bottle of rum. */
-    public enum Tool { NONE, LANTERN, FISHING_ROD, RUM }
+    /**
+     * A held item: {@link #NONE}, the lamplighter's lantern, the fisherman's rod, the old salt's bottle of rum; STR11 the
+     * smith's hammer and the clerk's ledger.
+     */
+    public enum Tool { NONE, LANTERN, FISHING_ROD, RUM, HAMMER, LEDGER }
 
     private ResidentTools() {
     }
@@ -20,6 +23,9 @@ public final class ResidentTools {
         if (step.activity() == Activity.LAMP_ROUND) return Tool.LANTERN;
         if (role == VillageRole.FISHERMAN && step.activity() == Activity.WORK && step.station() == 1) return Tool.FISHING_ROD;
         if (role == VillageRole.OLD_SALT && step.activity() == Activity.SIT) return Tool.RUM;
+        // STR11: the smith hammers at the anvil (station 0); the clerk keeps his ledger at the desk
+        if (role == VillageRole.SMITH && step.activity() == Activity.WORK && step.station() == 0) return Tool.HAMMER;
+        if (role == VillageRole.CLERK && step.activity() == Activity.SIT) return Tool.LEDGER;
         return Tool.NONE;
     }
 }

@@ -2728,6 +2728,20 @@ keeps trousers aboard). The full table per look is in `docs/playtests/village-li
   band follows the torso and dips about 1 px under the legs' line. Check both in a playtest.
 - Known: flat patch colours on the small cubes (pipe, bobble, basket); the basket rises with the arm in the `work`
   clip; a hired villager wears look 0 (its outfit is the role id), so its bones are look 0's.
+### The town's smith and clerk (STR11)
+
+Two more roles on the sailor's model, painted the LIFE4 way by a block at the end of `seafarer_skins.js`
+(`SF.VILLAGER_EXTRA.smith` and `.clerk`, `SF.VILLAGER_FACE`, `SF.VILLAGER_LOOKS`, registered in `SF.VARIANTS` through
+`SF.STR11_SHEETS`). Write them with `node tools/paint_seafarer_skins.js villager_smith villager_smith_1
+villager_smith_2 villager_clerk villager_clerk_1 villager_clerk_2`; every earlier sheet stays pixel-identical
+(`--check`). New colours: `soot`, `frock` (claret).
+
+| role | hat | coat | clothing | face (look 0) | look 1 | look 2 |
+|---|---|---|---|---|---|---|
+| smith | none (shaven head) | long scorched leather apron with a bib | sooty shirt rolled to the shoulder, breeches, stockings | black beard, tanned, soot on the forearms | pale, ginger, blue shirt | dark skin, grey moustache, age lines |
+| clerk | none (powdered queue with a black ribbon) | claret frock coat, brass buttons, lapels | white stock, buff waistcoat and breeches, white stockings | grey hair, pale | tanned, chestnut, navy coat | dark skin, black hair, brown coat, age lines |
+
+The smith holds the carpenter's hammer at the anvil, the clerk a book and quill while seated (`ResidentTools`).
 
 ### Shark rig (M4)
 
@@ -4431,6 +4445,110 @@ Grapple and anchor poses (GR4):
   scene in Blockbench's `risky_eval`, no project opened, flat-coloured boxes from the hook's model JSON and the
   anchor's `addBox` calls (parsed from `AnchorRenderer`), posed with a JavaScript copy of the two pose classes,
   written with `fs`.
+
+### Port sites and terraforming (STR10)
+The human, 2026-10-19: find the better spot round the rough location the spread grid gives, then shape the ground so
+the port fits ("actually living cities/villages"). design.md §10.1, "Port sites by pattern and terraforming".
+
+**Site search** (`SiteSearch`, `SiteScore`, `PortStructure.search`; `world.structures.site_search.*`). Points on a
+lattice of `step` (8) within `radius` (48) of the chunk's middle are scored on the noise heightmap (ocean-floor heights,
+cached per search). Per side that `ShoreFacing` would consider: **sea** (water share on three lines out from the shore,
+pier 20 + two extension sections 24 + `ship_clearance`), **berth** (the outer half of the centre line at least
+`berth_depth` deep), **land** (land share of a box behind the shore, 3/8 of `max_distance_from_center` either side and
+half of it inland; water up to `max_fill_depth` counts half), **flat** (`(1 − σ/8)·(1 − mean slope)`); a shore higher
+than `max_shore_height` scores 0. Score = `land · (0.45 sea + 0.2 berth + 0.35 flat) · (1 − 0.25 h/(max_shore_height+1))`.
+The `candidates` (4) best with at least `min_score` (0.3) are planned best first through `plan` (which keeps its side
+ranking and `min_port_share`). The radius is capped at `128 − max_distance_from_center − 24 − 8` so the port stays in
+vanilla's 8-chunk reference window: 32 for the village and island, 0 for the outpost. Log: the STR9 line gains
+`; STR10 site score S offset dx dz (sea, berth, land, flat)`; a chunk turned down logs `STR10: … rejected`.
+`/pirates world site score [x z]` prints the scores round a chunk.
+
+**Pads** (`Terraform`, `TerraformRules`; `world.structures.terraform.*`), in `PortStructure.afterPlace` after the
+pieces and before the berths' basins. For the start piece and every rigid piece hanging from a trail (not the pier,
+jetty, quay, extensions, walls or towers): ring 0 (the footprint) filled under the foundation down to the ground (at
+most `max_fill` 6 rows, from the top) and cleared of natural ground above it where the template has no block; ring 1
+(the apron) filled or cut level with the foundation; rings 2 to `1 + apron` (2) step a block a ring toward the
+terrain. A ring column needing more than `max_fill`, or with terrain more than `max_cut` (4) above the foundation, or
+inside another piece's footprint, or topped by a structure block, is left. Fill: the column's own top (grass on soil,
+sand on sand; sand over water), three rows of filler, stone (sandstone under sand). Water is filled only under
+buildings and only up to `max_fill_depth` (4) deep: in the plan that water counts as land (`LandFilter` water is
+`firstFree ≤ sea − max_fill_depth`), so such buildings are **reclaimed** instead of re-sited or dropped; deeper water
+keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut nor filled. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
+pads; `DoorClearing` still runs last. A building keeps its street's row while that lies within `max_pad_step` (4) of the
+ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
+
+**Harbour front** (`BerthBasins.carveFronts`): with terraforming on, the water ahead of every piece with berths (the
+largest hull's length plus the clearance out, the piece's width plus beam and clearance either side) is carved to the
+berths' depth like the berths, leaving columns that would lose more than `max_basin_cut` (5) rows.
+
+**Renders** (`renders/structures/str10/`, `_top` and `_iso` each): `TerraformGameTests` places each kind on the bumpy
+snowy coast with a three-deep lagoon behind the shore (west of the pier), pads on:
+`str10_seafarer_village_{7,1234,5150}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
+(the houses over the lagoon stand on reclaimed sand). For the comparison, the village on the same shore without the
+lagoon: `str10_off_seafarer_village_{7,1234,5150}` with `terraform.enabled` off (buildings sunk into the snowy bumps,
+76 foundation cells over air and about 1500 terrain blocks inside the buildings for seed 7) and
+`seafarer_village_bumpy_7` (`PortTerrainGameTests`, pads on: none of either). With the lagoon and the pads off the
+village keeps only 5 of its pieces (`theLagoonIsReclaimedInThePlan`), so there is no off render of the lagoon.
+To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests,PortTerrainGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str10
+python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem /tmp/str10/seafarer_village_bumpy_7.schem \
+    --out art/renders/structures/str10
+```
+
+### A town tier (STR11)
+The human, 2026-10-19: "actually living cities/villages, meaning it could be also beneficiary to get more structures".
+design.md §10.1 "Port sites by pattern and terraforming". Village pieces in the ST4a palette under the standing look rule
+(depth on every wall, plinth and trim band, framed windows with sills and shutters, overhangs with rafter ends,
+chimneys, furnished and lit rooms), reviewed from four corners; every box at most 15 high (the door test's arena); the
+door approaches are cave air (`Piece.spec`), one `building_in` on the foundation row facing north.
+
+| piece | size | what | residents (`ResidentPosts`) | loot |
+|---|---|---|---|---|
+| `town_hall` | 13×15×12 | two storeys, council room upstairs with a long table and nine chairs, a bell under the front gable | none (its chairs are seats) | `village/town_hall` |
+| `warehouse_large` | 13×15×14 | two floors of crates and barrels, a hoist beam with chain and crate over the loading door | dockhand (crates), cooper (barrels) | `village/warehouse` |
+| `chandlery` | 11×15×11 | shelves of rope coils, cloth and nails, a counter; the vendor's room upstairs | vendor, chandler's stall | `village/shipwright` |
+| `bakery` | 11×11×11 | brick oven with chimney, racks of loaves (hay, cakes), a counter, a bench outside | vendor, baker's stall | `village/bakery` |
+| `smithy` | 13×13×11 | open forge under a roof on posts (blast furnace, brick hood and chimney), anvil, grindstone, trough; a room with a bed | smith: anvil, forge | `village/smithy` |
+| `customs_house` | 11×15×11 | clerk's desk with lectern and chair, ledger shelves, a public counter by the door | clerk: shelves; desk chair first | `village/customs_house` |
+| `row_houses` | 16×15×9 | three narrow two-storey houses, each its own door, bench, chair, bed and colour | three villagers | `village/house` ×3 |
+| `tower_house` | 8×15×8 | a tall narrow house, floors at y 4 and 8, bed at the top | villager | `village/house` |
+| `street_square_fountain` | 17×7×17 | the second square: a stone brick fountain, a greengrocer's and a spice seller's stall, benches; leads on south | two vendors (greengrocer, spices) | none |
+| `street_fork_dock_left/right` | 11×7×13 | `street_fork_left/right` with `dock_building_out` (pool `village/dock_buildings`, the customs house) in place of the side `building_out` | none | none |
+
+**The tier rule** (`world.village.TownTier`, `PortStructure.plan`): the village structure's JSON carries `town`
+(`size` 9, `max_distance_from_center` 80, `pool_aliases`). A site from the STR10 search whose score is at least
+`world.structures.seafarer_village.town_min_score` (0.6) is planned as a town first: vanilla's jigsaw with a
+`PoolAliasLookup` that turns `village/buildings` into `village/town_buildings` (the village's pool, the bakery, smithy
+and tower house at 2, the town hall 1, the large warehouse and the chandlery 2, the row houses 3), `village/streets` into
+`village/town_streets` (with the fountain square at 2) and `village/streetheads` into `village/town_streetheads` (the
+two dock forks at 2 each and the crossroads 1; their side connector hangs the customs house, near the dock). The town is
+kept when it keeps at least `town_min_share` (0.7) of its pieces after the land, trail and overlap rules; otherwise the
+site is planned as the village. A village keeps size 7 and reach 64, and draws the bakery, the smithy and the tower
+house at 1. The town's reach shrinks with the site's offset from the chunk's middle (`TownTier.within`, at most
+`SiteSearch.radiusCap(0)` − offset) so the town stays inside vanilla's 8-chunk reference window. `towns` off: villages
+only. One structure, one structure set: `/locate` finds towns as villages; the plan's log line says `(STR11 town)`.
+Cold shores get towns too (`seafarer_village_cold` shares the JSON). A building PlanRepair swaps for a smaller one comes
+from the village's pool (it reads the jigsaw's own pool name, not the alias).
+
+**Pads**: the new buildings are rigid pieces hanging from streets, so STR10's pads come with them (`Terraform` takes
+every rigid piece on a trail); the fountain square is a street piece and is laid on its trail bed.
+
+**Renders**: `renders/structures/village/<piece>.png` (the lab's, from `tools/build_structures.py`), and three towns
+placed whole by `VillageLayoutGameTests.townPlaced{1,2,3}` on a 224-block beach (`EMPTY_224_DEEP`):
+`renders/structures/str11/seafarer_town_{202,3434,4040}_{top,iso}.png`. A scan of 40 seeds (101 to 4040) on the flat
+test beach: towns of 29 to 103 pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with
+fewer than two); the 22 that start with a dock fork have their customs house, and they run smaller (median 55 pieces
+against 81 for the crossroads starts: the customs house takes the room beside the fork), five of them smaller than
+their village. To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=VillageLayoutGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str11
+python3 tools/render_generated_structure.py /tmp/str11/seafarer_town_*.schem --out art/renders/structures/str11
+```
 
 ## The boom and the triangular-sail scene (SAIL5)
 

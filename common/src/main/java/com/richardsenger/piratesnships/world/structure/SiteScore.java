@@ -1,0 +1,173 @@
+package com.richardsenger.piratesnships.world.structure;
+
+import net.minecraft.core.Direction;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * How well a point suits a port (STR10, design.md §10.1 "Port sites by pattern and terraforming"). Pure: the heights
+ * come from a {@link PortStructure.Terrain} (the noise heightmap in world generation, a function in the tests).
+ *
+ * <p>For each of the four sides whose first water column lies within {@code maxDistanceFromWater} (the side
+ * {@code ShoreFacing} would consider), with the last land column at most {@code maxShoreHeight} above the sea (else the
+ * side scores 0: a cliff), four parts, each 0 to 1:
+ * <ul>
+ *     <li><b>sea</b>: the share of water columns on three parallel lines (the pier's axis and four blocks either side)
+ *     from the shore out {@code seaRun} blocks (the pier, its extensions and the ship clearance);</li>
+ *     <li><b>berth</b>: the share of the outer half of the centre line's columns with at least {@code berthDepth} rows
+ *     of water (where the berths and the arriving ships lie);</li>
+ *     <li><b>land</b>: the share of land in the footprint box behind the shore ({@code landDepth} inland,
+ *     {@code halfWidth} either side), water at most {@code maxFillDepth} deep counting half (it can be reclaimed);</li>
+ *     <li><b>flat</b>: {@code (1 - σ/8)·(1 - slope)} clamped, σ the standard deviation of the ground rows in the box and
+ *     slope the mean height difference per block between neighbouring samples.</li>
+ * </ul>
+ * The side's score is {@code land · (0.45·sea + 0.2·berth + 0.35·flat) · (1 − 0.25·h/(maxShoreHeight+1))}, {@code h}
+ * the shore's height above the sea (land multiplies, so an islet too small for the port scores low however good its
+ * water is); the point's score is its best side's. Samples are taken on a lattice ({@link #LATTICE} blocks, the shore
+ * walk on every second block) so neighbouring points share them ({@link SiteSearch#cached}).
+ */
+public final class SiteScore {
+
+    /** The spacing of the box and sea samples. */
+    public static final int LATTICE = 4;
+    /** The lateral offset of the two outer sea lines. */
+    public static final int SEA_LINE_OFFSET = 4;
+
+    /** The site rules of one port kind (from its config and its structure's size). */
+    public record Params(int maxDistanceFromWater, int maxShoreHeight, int seaRun, int berthDepth, int halfWidth, int landDepth,
+                         int maxFillDepth) {
+    }
+
+    /** The scored parts of one side (for the candidate's record). */
+    record Side(Direction sea, double score, double seaRun, double berth, double land, double flat) {
+    }
+
+    private SiteScore() {
+    }
+
+    /** The score of the point ({@code x}, {@code z}); {@code dx}, {@code dz}: its offset from the chunk's middle. */
+    public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p) {
+        if (water(terrain, seaSurface, x, z)) return SiteCandidate.none(x, z, dx, dz);
+        Side best = null;
+        for (Direction d : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
+            Side side = side(terrain, seaSurface, x, z, d, p);
+            if (side != null && (best == null || side.score() > best.score())) best = side;
+        }
+        if (best == null) return SiteCandidate.none(x, z, dx, dz);
+        return new SiteCandidate(x, z, dx, dz, best.score(), best.sea(), best.seaRun(), best.berth(), best.land(), best.flat());
+    }
+
+    /** One side's score, or null when its shore is too far (no water within {@code maxDistanceFromWater}). */
+    static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p) {
+        int sx = d.getStepX();
+        int sz = d.getStepZ();
+        int first = -1;
+        for (int i = 1; i <= p.maxDistanceFromWater(); i++) {
+            if (water(terrain, seaSurface, snap(x + sx * i, 2), snap(z + sz * i, 2))) {
+                first = i;
+                break;
+            }
+        }
+        if (first < 0) return null;
+        int ex = x + sx * (first - 1);
+        int ez = z + sz * (first - 1);
+        int h = terrain.firstFree(ex, ez) - 1 - seaSurface;
+        if (h > p.maxShoreHeight()) return new Side(d, 0.0, 0, 0, 0, 0);
+        // lateral axis
+        int lx = -sz;
+        int lz = sx;
+        int seaSamples = 0;
+        int seaWater = 0;
+        int berthSamples = 0;
+        int berthDeep = 0;
+        for (int k = 1; k <= p.seaRun(); k += 2) {
+            for (int off = -SEA_LINE_OFFSET; off <= SEA_LINE_OFFSET; off += SEA_LINE_OFFSET) {
+                int cx = snap(ex + sx * k + lx * off, 2);
+                int cz = snap(ez + sz * k + lz * off, 2);
+                int free = terrain.firstFree(cx, cz);
+                seaSamples++;
+                if (free <= seaSurface) seaWater++;
+                if (off == 0 && k * 2 >= p.seaRun()) {
+                    berthSamples++;
+                    if (seaSurface - free + 1 >= p.berthDepth()) berthDeep++;
+                }
+            }
+        }
+        double sea = seaSamples == 0 ? 0 : (double) seaWater / seaSamples;
+        double berth = berthSamples == 0 ? 1 : (double) berthDeep / berthSamples;
+        // the footprint box behind the shore
+        int rows = p.landDepth() / LATTICE + 1;
+        int cols = 2 * (p.halfWidth() / LATTICE) + 1;
+        int[][] height = new int[rows][cols];
+        boolean[][] dry = new boolean[rows][cols];
+        double landSum = 0;
+        int n = 0;
+        List<Integer> heights = new ArrayList<>();
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                int k = r * LATTICE;
+                int off = (c - cols / 2) * LATTICE;
+                int cx = snap(ex - sx * k + lx * off, LATTICE);
+                int cz = snap(ez - sz * k + lz * off, LATTICE);
+                int free = terrain.firstFree(cx, cz);
+                n++;
+                if (free > seaSurface) {
+                    landSum += 1;
+                    height[r][c] = free - 1;
+                    dry[r][c] = true;
+                } else if (seaSurface - free + 1 <= p.maxFillDepth()) {
+                    landSum += 0.5;
+                    height[r][c] = seaSurface;
+                    dry[r][c] = true;
+                }
+                if (dry[r][c]) heights.add(height[r][c]);
+            }
+        }
+        double land = n == 0 ? 0 : landSum / n;
+        double flat = flatness(height, dry, heights);
+        double shore = 1.0 - 0.25 * Math.max(0, h) / (p.maxShoreHeight() + 1.0);
+        double score = land * (0.45 * sea + 0.2 * berth + 0.35 * flat) * shore;
+        return new Side(d, clamp01(score), sea, berth, land, flat);
+    }
+
+    /** {@code (1 - σ/8)·(1 - slope)}, clamped to 0..1; 0 without land. */
+    static double flatness(int[][] height, boolean[][] dry, List<Integer> heights) {
+        if (heights.isEmpty()) return 0;
+        double mean = 0;
+        for (int v : heights) mean += v;
+        mean /= heights.size();
+        double var = 0;
+        for (int v : heights) var += (v - mean) * (v - mean);
+        double sigma = Math.sqrt(var / heights.size());
+        double slopeSum = 0;
+        int pairs = 0;
+        for (int r = 0; r < height.length; r++) {
+            for (int c = 0; c < height[r].length; c++) {
+                if (!dry[r][c]) continue;
+                if (r + 1 < height.length && dry[r + 1][c]) {
+                    slopeSum += Math.abs(height[r + 1][c] - height[r][c]);
+                    pairs++;
+                }
+                if (c + 1 < height[r].length && dry[r][c + 1]) {
+                    slopeSum += Math.abs(height[r][c + 1] - height[r][c]);
+                    pairs++;
+                }
+            }
+        }
+        double slope = pairs == 0 ? 0 : slopeSum / pairs / LATTICE;
+        return clamp01(1 - sigma / 8.0) * clamp01(1 - slope);
+    }
+
+    static boolean water(PortStructure.Terrain terrain, int seaSurface, int x, int z) {
+        return terrain.firstFree(x, z) <= seaSurface;
+    }
+
+    static int snap(int v, int s) {
+        return Math.floorDiv(v, s) * s;
+    }
+
+    static double clamp01(double v) {
+        return v < 0 ? 0 : v > 1 ? 1 : v;
+    }
+}

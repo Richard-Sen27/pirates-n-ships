@@ -65,6 +65,18 @@ class VillageRoutineTest {
         assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.COOPER, 3000), "the barrels");
     }
 
+    /** STR11: the smith at the anvil (hammer in hand), then the forge; the clerk at his desk with the ledger. */
+    @Test
+    void theTownsSmithAndClerkKeepTheirDays() {
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.SMITH, 2000), "the smith at the anvil");
+        assertEquals(new Step(Activity.WORK, 1), VillageRoutine.step(VillageRole.SMITH, 7000), "at the forge");
+        assertEquals(ResidentTools.Tool.HAMMER, ResidentTools.at(VillageRole.SMITH, VillageRoutine.step(VillageRole.SMITH, 2000)));
+        assertEquals(ResidentTools.Tool.NONE, ResidentTools.at(VillageRole.SMITH, VillageRoutine.step(VillageRole.SMITH, 7000)));
+        assertEquals(Activity.SIT, VillageRoutine.step(VillageRole.CLERK, 3000).activity(), "the clerk at his desk");
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.CLERK, 6500), "at the ledger shelves");
+        assertEquals(ResidentTools.Tool.LEDGER, ResidentTools.at(VillageRole.CLERK, VillageRoutine.step(VillageRole.CLERK, 3000)));
+    }
+
     @Test
     void childrenPlayStandByTheMarketAndSleepAtHome() {
         VillageRole c = VillageRole.CHILD;

@@ -36,6 +36,9 @@ import java.util.Map;
  *   <tr><td>fisherman</td><td>23000 the pier's end with a rod, 6000 the rack in the yard, 10500 sit, 12500 bed</td></tr>
  *   <tr><td>child</td><td>1000 plays about the square, 5000 stands by the market, 7000 plays again, 11000 home,
  *   12500 bed</td></tr>
+ *   <tr><td>smith (STR11)</td><td>1000 the anvil, 6000 the forge, 8000 the anvil, 11000 sit, 12500 bed</td></tr>
+ *   <tr><td>clerk (STR11)</td><td>1000 the ledger shelves, 2000 seated at the desk, 6000 the shelves, 7000 the desk,
+ *   11000 about the town, 12500 bed</td></tr>
  * </table>
  * Around midday an adult without a stall also pays the market a visit ({@link MarketVisit}); that is not part of the
  * table, the goal fits it in.
@@ -130,6 +133,13 @@ public final class VillageRoutine {
         put(VillageRole.CHILD,
                 span(23500, 1000, Activity.HOME), at(1000, 5000, Activity.STROLL, 1), at(5000, 7000, Activity.STAND, 2),
                 at(7000, 11000, Activity.STROLL, 1), span(11000, 12500, Activity.HOME), span(12500, 23500, Activity.SLEEP));
+        // STR11: the smith's stations are the anvil (0) and the forge (1); the clerk's desk is his first seat
+        put(VillageRole.SMITH,
+                span(23500, 1000, Activity.HOME), work(1000, 6000, 0), work(6000, 8000, 1), work(8000, 11000, 0),
+                span(11000, 12500, Activity.SIT), span(12500, 23500, Activity.SLEEP));
+        put(VillageRole.CLERK,
+                span(23500, 1000, Activity.HOME), work(1000, 2000, 0), span(2000, 6000, Activity.SIT), work(6000, 7000, 0),
+                span(7000, 11000, Activity.SIT), span(11000, 12500, Activity.WANDER), span(12500, 23500, Activity.SLEEP));
     }
 
     private VillageRoutine() {

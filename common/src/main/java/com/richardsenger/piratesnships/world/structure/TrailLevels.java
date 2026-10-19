@@ -73,6 +73,16 @@ public final class TrailLevels {
      * than {@code maxCut} rows off its natural row is dropped with what hangs from it.
      */
     public static Result solve(List<Node> nodes, int maxCut) {
+        return solve(nodes, maxCut, Integer.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #solve(List, int)}; STR10: a building or decoration hanging from a trail takes the trail's row only while
+     * it lies within {@code maxPadStep} of its own connector row (the ground at its door, {@link Node#natural}); beyond it,
+     * {@code maxPadStep} from that ground ({@link TerraformRules#padRow}). {@code Integer.MAX_VALUE}: always the trail's row
+     * (STR8, and with {@code world.structures.terraform} off).
+     */
+    public static Result solve(List<Node> nodes, int maxCut, int maxPadStep) {
         int n = nodes.size();
         int[] delta = new int[n];
         int[] row = new int[n];
@@ -102,7 +112,8 @@ public final class TrailLevels {
                 }
                 case OTHER -> {
                     if (hasParent && nodes.get(p).kind() == Kind.TRAIL) {
-                        delta[i] = row[p] - node.row();
+                        int target = maxPadStep == Integer.MAX_VALUE ? row[p] : TerraformRules.padRow(row[p], node.natural(), maxPadStep);
+                        delta[i] = target - node.row();
                     } else if (hasParent && nodes.get(p).kind() == Kind.OTHER) {
                         delta[i] = delta[p];
                     }

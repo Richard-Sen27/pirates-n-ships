@@ -131,3 +131,12 @@ and `art/renders/sailor_3.png`.
 
 Report: screenshots of each role and look front and back, a walking and a sitting woman, a hired fishwife aboard;
 anything floating or clipping (role, look, pose); `logs/latest.log`.
+
+## LIFE6: names follow the look
+
+1. `/pirates village spawn <role> <look>` for every role and look 0..2 (fishwife, vendor, washerwoman, serving maid and the
+   child's look 1 are women): the name tag's first name is a woman's for those, a man's for the others.
+2. At a seafarer village's desk (Crew tab) check today's sailor recruits: after hiring, each one's sheet and name agree
+   (look 3, the woman with the headscarf, has a woman's name; the rest men's).
+3. At a pirate island's desk hire several recruits: a pistoleer (tricorne, woman) has a woman's name, the others men's.
+4. Existing villagers in an old world keep their saved names (no renaming on load).

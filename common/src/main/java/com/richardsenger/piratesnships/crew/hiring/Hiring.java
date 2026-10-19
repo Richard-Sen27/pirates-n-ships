@@ -78,7 +78,7 @@ public final class Hiring {
         if (board.isPresent() && board.get().day() == day) return board.get().candidates();
         CandidateKind kind = CandidateKind.at(port.kind());
         List<Candidate> fresh = HiringRules.candidates(kind, HiringRules.seed(port.id().toString(), day),
-                HiringConfig.CANDIDATES_PER_PORT.get(), HiringConfig.fee(kind));
+                HiringConfig.CANDIDATES_PER_PORT.get(), HiringConfig.fee(kind), id -> CandidateLooks.woman(kind, id));
         data.setBoard(port.id(), new HiringData.Board(day, fresh));
         return fresh;
     }
@@ -144,7 +144,7 @@ public final class Hiring {
      */
     public static Result hireNew(ServerPlayer player, Port port, CandidateKind kind) {
         if (!enabled()) return Result.fail(HiringText.DISABLED, "");
-        Candidate c = HiringRules.candidates(kind, player.getRandom().nextLong(), 1, 0).get(0);
+        Candidate c = HiringRules.candidates(kind, player.getRandom().nextLong(), 1, 0, id -> CandidateLooks.woman(kind, id)).get(0);
         return place(player, port, c, false);
     }
 
@@ -173,7 +173,12 @@ public final class Hiring {
         crew.setCustomName(Component.literal(c.name()));
         crew.setHiredBy(Optional.of(player.getUUID()));
         // MOB6: an island pirate is a pirate of a rolled kind, with its look and weapon
-        if (c.kind() == CandidateKind.PIRATE) com.richardsenger.piratesnships.mob.pirate.PirateHiring.dress(crew, com.richardsenger.piratesnships.mob.pirate.PirateHiring.roll(crew));
+        // LIFE6: its kind (and so its name) came from its id ({@link CandidateLooks}); a village sailor wears its rolled look
+        if (c.kind() == CandidateKind.PIRATE) com.richardsenger.piratesnships.mob.pirate.PirateHiring.dress(crew, CandidateLooks.pirateKind(c.id()));
+        else if (c.kind() == CandidateKind.SAILOR) {
+            int sailorLook = CandidateLooks.sailorLook(c.id());
+            if (sailorLook > 0) crew.setOutfitTexture(com.richardsenger.piratesnships.mob.sailor.SailorLooks.texture(sailorLook));
+        }
         // morale: a new crew member's stored morale is unset and reads as crew.morale.start (CrewMorale)
         level.addFreshEntity(crew);
         if (charge && c.fee() > 0) player.containerMenu.broadcastChanges();

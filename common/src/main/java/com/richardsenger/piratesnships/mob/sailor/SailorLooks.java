@@ -53,6 +53,11 @@ public final class SailorLooks {
         return clamp(look) == 3 ? java.util.Set.of(VillagerOutfit.Bones.HEADSCARF) : java.util.Set.of();
     }
 
+    /** LIFE6: whether the sailor of {@code look} is painted as a woman (look 3; art/README.md). */
+    public static boolean woman(int look) {
+        return clamp(look) == 3;
+    }
+
     /** A random look, or look 0 when the looks are off ({@code mobs.sailors.looks_enabled}). */
     public static int roll(RandomSource random, boolean enabled) {
         return enabled ? random.nextInt(COUNT) : 0;

@@ -4789,8 +4789,9 @@ be close to the water". design.md §10.1 "One lighthouse, by the water".
   checks all of them.
 - **Layouts changed.** The new connector takes draws of the jigsaw's random, so every village and town lays out anew.
   A scan of the STR11 seeds (101 to 4040 by 101, towns on a site scoring 1, the flat test beach): every one has its
-  lighthouse; town 3434 fell to 39 pieces and 4040 to one square, so `VillageLayoutGameTests.TOWN_SEEDS` are now 202,
-  2020 and 505 (the `str11` renders show the old layouts). `BerthDepthGameTests` moved from seed 7 to 1234: seed 7's
+  lighthouse. Rescanned after STR10b's keep rule landed (101 to 6060 by 101): STR10b's 3737 kept one square and 4040
+  no town hall, so `VillageLayoutGameTests.TOWN_SEEDS` are now 202 (dock fork), 3333 (crossroads, town hall) and 808
+  (dock fork, town hall); 76, 58 and 67 pieces (the `str11` renders show the old layouts). `BerthDepthGameTests` moved from seed 7 to 1234: seed 7's
   layout now runs a street over the sloped beach's shallows through berth 1's basin (a street over water a pad could
   reclaim counts as land since STR10; an open problem of the trail rules, not of the lighthouse).
 - **Renders:** `renders/structures/village/dock_head.png` (the connector on the east edge).

@@ -127,9 +127,12 @@ public final class VillageLayoutGameTests {
     /**
      * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 starts with the crossroads, 3737 and 4040
      * with a dock fork and its customs house. STR10b: 3434 (STR11's dock fork seed) is a village under the keep rule
-     * (its town kept fewer pieces than its village) and gave way to 3737.
+     * (its town kept fewer pieces than its village) and gave way to 3737. STR12a: the dock head's shore connector takes
+     * draws of the jigsaw's random, so every layout changed; a scan of 101 to 6060 by 101 (art/README.md "One lighthouse
+     * by the quay (STR12a)") left 3737 and 4040 with one square or no town hall, so the seeds are 202 and 808 (dock forks
+     * with the customs house; 808 with a town hall) and 3333 (the crossroads, a town hall).
      */
-    public static final long[] TOWN_SEEDS = {202L, 3737L, 4040L};
+    public static final long[] TOWN_SEEDS = {202L, 3333L, 808L};
     public static final int MIN_TOWN_PIECES = 40;
     public static final int MIN_TOWN_KINDS = 8;
     /** STR11: the town arena (EMPTY_224_DEEP) and the dock head's site in it. */

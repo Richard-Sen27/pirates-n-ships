@@ -875,7 +875,7 @@ station, seat or bed (a bed up a ladder, a crowd in the way) steps onto it after
 Talk to a vendor or a shipwright (use him) to open his **stall**: the market screen with his wares only (see
 [Markets](#markets)); at night his stall is shut. Everyone else has a word for you. Sneak and use any of them to
 **hire** them: the first time they name the fee, the second time (within ten seconds) they sign on, through the same
-rules as the harbor desk's Crew tab, and go aboard your ship moored at the port in their own outfit. A villager who
+rules as the harbor desk's Crew tab, and go aboard your ship moored at the port in their own outfit and look. A villager who
 died or was hired away is replaced by a newcomer after three days. Villages generated before this update keep
 whoever lived there (vanilla villagers stay vanilla villagers); new chunks of the world get the new people. Operators:
 `/pirates village spawn <role> [look]` puts one down where you stand (look 0, 1 or 2), `/pirates village respawn`
@@ -1258,7 +1258,8 @@ mod on both sides; it is a Blockbench-made sailor (striped shirt, red bandana, n
 Every harbor desk has a **Crew** tab. Each day a port has a few people looking for a berth: sailors at seafarer
 villages, pirates at pirate islands, navy ratings at navy outposts. Each asks a one-time fee (10, 20 or 15 doubloons)
 and then the daily wage. Villagers won't sign on with someone they refuse to trade with. Pirates sign on only with a
-friend of the pirates or a captain of some infamy (Buccaneer and up). Navy ratings sign on only with an enlisted
+friend of the pirates or a captain of some infamy (Buccaneer and up); each is a deckhand, cutthroat, pistoleer,
+musketeer or bosun and keeps that look and its blade aboard (dismissed, it is a pirate of that kind again). Navy ratings sign on only with an enlisted
 officer. Before you hire, moor your own ship at the port: the recruit walks straight aboard and waits on the deck
 nearest the desk. Every crew member needs a free hammock, so hang more hammocks to take on more hands. To let someone
 go, sneak and use your captain's whistle on them: they leave your service as an ordinary sailor. Only you or whoever

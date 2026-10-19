@@ -34,10 +34,10 @@ public final class VillageNames {
         return role == VillageRole.FISHWIFE || role == VillageRole.WASHERWOMAN || role == VillageRole.SERVING_MAID;
     }
 
-    /** The roles always held by a man: the lamplighter, and LIFE4's chaplain, cooper, old salt and fisherman. */
+    /** The roles always held by a man: the lamplighter, LIFE4's chaplain, cooper, old salt and fisherman, STR11's smith. */
     public static boolean mansRole(VillageRole role) {
         return switch (role) {
-            case LAMPLIGHTER, CHAPLAIN, COOPER, OLD_SALT, FISHERMAN -> true;
+            case LAMPLIGHTER, CHAPLAIN, COOPER, OLD_SALT, FISHERMAN, SMITH -> true;
             default -> false;
         };
     }

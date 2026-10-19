@@ -276,7 +276,7 @@ public final class PortTerrainGameTests {
      * ({@code dx}, {@code dz})): stone under the sea and water up to its surface; on land stone, dirt, a snowy grass
      * block on top and a snow layer of one or two.
      */
-    private static void buildBumpyShore(GameTestHelper helper, int seaY, int dx, int dz) {
+    static void buildBumpyShore(GameTestHelper helper, int seaY, int dx, int dz) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         BlockState stone = Blocks.STONE.defaultBlockState();
@@ -303,11 +303,11 @@ public final class PortTerrainGameTests {
         }
     }
 
-    private static boolean insideXZ(BoundingBox area, BoundingBox box) {
+    static boolean insideXZ(BoundingBox area, BoundingBox box) {
         return box.minX() >= area.minX() && box.maxX() <= area.maxX() && box.minZ() >= area.minZ() && box.maxZ() <= area.maxZ();
     }
 
-    private static void clearCeiling(GameTestHelper helper) {
+    static void clearCeiling(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int x = -1; x <= SIZE; x++) {
@@ -321,7 +321,7 @@ public final class PortTerrainGameTests {
     }
 
     /** Places every chunk of {@code start}, as {@code /place structure} does (its {@code afterPlace} included). */
-    private static void place(ServerLevel level, StructureStart start) {
+    static void place(ServerLevel level, StructureStart start) {
         BoundingBox box = start.getBoundingBox();
         ChunkPos min = new ChunkPos(SectionPos.blockToSectionCoord(box.minX()), SectionPos.blockToSectionCoord(box.minZ()));
         ChunkPos max = new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()), SectionPos.blockToSectionCoord(box.maxZ()));
@@ -335,7 +335,7 @@ public final class PortTerrainGameTests {
      * {count, off}: the template's row 0 cells of a levelled trail piece (jigsaws and cave air aside) and how many of
      * them do not hold the template's block on the piece's bed row ({@code box.minY() - 1}).
      */
-    private static int[] bedCells(ServerLevel level, PoolElementStructurePiece piece, StructureTemplateManager templates) {
+    static int[] bedCells(ServerLevel level, PoolElementStructurePiece piece, StructureTemplateManager templates) {
         StructureTemplate template = DoorClearing.template(piece, templates).orElseThrow();
         StructurePlaceSettings settings = new StructurePlaceSettings().setRotation(piece.getRotation());
         net.minecraft.nbt.CompoundTag saved = template.save(new net.minecraft.nbt.CompoundTag());

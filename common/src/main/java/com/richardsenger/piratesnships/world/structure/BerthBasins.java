@@ -150,6 +150,77 @@ public final class BerthBasins {
         return carved;
     }
 
+    /**
+     * STR10: the water in front of each piece with berths (the pier, jetty or quay, or its last extension section), where
+     * arriving ships are put ({@code ShipSpot}'s outward search starts there): from the piece's seaward face (toward its
+     * berths' bow) out the largest hull's length plus {@code clearance}, as wide as the piece plus the hull's beam and the
+     * clearance either side. Pure.
+     */
+    public static List<ShipSpot.Rect> fronts(List<StructurePiece> pieces, StructureTemplateManager templates, int clearance) {
+        List<ShipSpot.Rect> out = new ArrayList<>();
+        ShipSpot.Hull hull = ShipSpots.LARGEST_SHIPPED;
+        for (StructurePiece piece : pieces) {
+            if (!(piece instanceof PoolElementStructurePiece p)) continue;
+            List<Berth> berths = BerthMarkers.fromJigsaws(p.getElement().getShuffledJigsawBlocks(templates, p.getPosition(), p.getRotation(),
+                    RandomSource.create(0L)));
+            if (berths.isEmpty()) continue;
+            out.add(front(p.getBoundingBox(), berths.get(0).bow(), hull, clearance));
+        }
+        return out;
+    }
+
+    /** The front rectangle of a piece's box toward {@code bow} (see {@link #fronts}). */
+    public static ShipSpot.Rect front(BoundingBox box, Direction bow, ShipSpot.Hull hull, int clearance) {
+        int reach = hull.length() + clearance;
+        int side = hull.beam() + clearance;
+        return switch (bow) {
+            case NORTH -> new ShipSpot.Rect(box.minX() - side, box.minZ() - reach, box.maxX() + side, box.minZ() - 1);
+            case SOUTH -> new ShipSpot.Rect(box.minX() - side, box.maxZ() + 1, box.maxX() + side, box.maxZ() + reach);
+            case WEST -> new ShipSpot.Rect(box.minX() - reach, box.minZ() - side, box.minX() - 1, box.maxZ() + side);
+            default -> new ShipSpot.Rect(box.maxX() + 1, box.minZ() - side, box.maxX() + reach, box.maxZ() + side);
+        };
+    }
+
+    /**
+     * STR10: carves the {@link #fronts} of {@code pieces} inside {@code chunkBox} to {@link #depth()} below the berths' sea
+     * surface, as {@link #carve} does the berths, but leaves a column that would lose more than {@code maxCut} rows of
+     * ground (a bank or a reef is not dug through). Returns the columns carved.
+     */
+    public static int carveFronts(WorldGenLevel level, BoundingBox chunkBox, List<StructurePiece> pieces, StructureTemplateManager templates,
+                                  int maxCut) {
+        if (!level.hasChunk(chunkBox.minX() >> 4, chunkBox.minZ() >> 4)) return 0;
+        List<Moored> berths = berths(pieces, templates);
+        if (berths.isEmpty()) return 0;
+        int surface = berths.get(0).berth().pos().getY();
+        int depth = depth();
+        int carved = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        java.util.Set<Long> done = new java.util.HashSet<>();
+        for (ShipSpot.Rect r : fronts(pieces, templates, WorldConfig.PORTS_SHIP_CLEARANCE.get())) {
+            int x0 = Math.max(r.minX(), chunkBox.minX()), x1 = Math.min(r.maxX(), chunkBox.maxX());
+            int z0 = Math.max(r.minZ(), chunkBox.minZ()), z1 = Math.min(r.maxZ(), chunkBox.maxZ());
+            for (int x = x0; x <= x1; x++) {
+                for (int z = z0; z <= z1; z++) {
+                    if (!done.add(BlockPos.asLong(x, 0, z))) continue;
+                    int cx = x, cz = z;
+                    ShipSpots.Column column = y -> level.getBlockState(at.set(cx, y, cz));
+                    if (carvableRows(column, surface, depth) > maxCut) continue;
+                    if (carveColumn(column, (y, s) -> level.setBlock(new BlockPos(cx, y, cz), s, Block.UPDATE_CLIENTS), surface, depth)) carved++;
+                }
+            }
+        }
+        return carved;
+    }
+
+    /** How many rows of a column's ground {@link #carveColumn} would carve. */
+    public static int carvableRows(ShipSpots.Column column, int surface, int depth) {
+        int n = 0;
+        for (int y = surface; y >= surface - depth; y--) {
+            if (carvable(column.at(y))) n++;
+        }
+        return n;
+    }
+
     /** Writes a block of a column. */
     @FunctionalInterface
     public interface Writer {

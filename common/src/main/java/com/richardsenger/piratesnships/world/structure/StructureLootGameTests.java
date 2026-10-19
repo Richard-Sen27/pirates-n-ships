@@ -52,14 +52,24 @@ public final class StructureLootGameTests {
     static final List<String> PLACED = List.of("village/house_small", "village/inn", "village/net_loft", "navy_outpost/barracks",
             "navy_outpost/armoury", "navy_outpost/store_house", "pirate_island/tent", "pirate_island/tavern_hut",
             "pirate_island/captains_hut");
+    /** STR11: one town building per new table, placed by {@link #placedTownChestsGiveLootFromTheirTable}. */
+    static final List<String> PLACED_TOWN = List.of("village/town_hall", "village/customs_house", "village/smithy",
+            "village/bakery", "village/warehouse_large");
 
     private static Map<String, ResourceKey<LootTable>> expected() {
         Map<String, ResourceKey<LootTable>> out = new LinkedHashMap<>();
-        for (String p : List.of("house_small", "house_tall", "house_fisher", "house_garden", "chapel", "warehouse")) {
+        for (String p : List.of("house_small", "house_tall", "house_fisher", "house_garden", "chapel", "warehouse", "row_houses",
+                "tower_house")) {
             out.put("village/" + p, StructureLoot.VILLAGE_HOUSE);
         }
         for (String p : List.of("tavern", "inn")) out.put("village/" + p, StructureLoot.VILLAGE_TAVERN);
-        for (String p : List.of("shipwright", "net_loft")) out.put("village/" + p, StructureLoot.VILLAGE_SHIPWRIGHT);
+        for (String p : List.of("shipwright", "net_loft", "chandlery")) out.put("village/" + p, StructureLoot.VILLAGE_SHIPWRIGHT);
+        // STR11: the town buildings
+        out.put("village/town_hall", StructureLoot.VILLAGE_TOWN_HALL);
+        out.put("village/customs_house", StructureLoot.VILLAGE_CUSTOMS_HOUSE);
+        out.put("village/smithy", StructureLoot.VILLAGE_SMITHY);
+        out.put("village/bakery", StructureLoot.VILLAGE_BAKERY);
+        out.put("village/warehouse_large", StructureLoot.VILLAGE_WAREHOUSE);
         for (String p : List.of("barracks", "barracks_long", "barracks_mess", "brig", "brig_large", "officers_quarters", "fort_gate")) {
             out.put("navy_outpost/" + p, StructureLoot.OUTPOST_BARRACKS);
         }
@@ -129,8 +139,21 @@ public final class StructureLootGameTests {
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200)
     public static void placedChestsGiveLootFromTheirTable(GameTestHelper helper) {
-        for (int i = 0; i < PLACED.size(); i++) {
-            String piece = PLACED.get(i);
+        placeAndOpen(helper, PLACED);
+        helper.succeed();
+    }
+
+    /** STR11: as {@link #placedChestsGiveLootFromTheirTable} for the town buildings' tables. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200)
+    public static void placedTownChestsGiveLootFromTheirTable(GameTestHelper helper) {
+        placeAndOpen(helper, PLACED_TOWN);
+        helper.succeed();
+    }
+
+    /** Places {@code pieces} three to a row and opens the first chest of each. */
+    private static void placeAndOpen(GameTestHelper helper, List<String> pieces) {
+        for (int i = 0; i < pieces.size(); i++) {
+            String piece = pieces.get(i);
             ResourceKey<LootTable> table = EXPECTED.get(piece);
             List<ChestBlockEntity> chests = place(helper, piece, new BlockPos(1 + (i % 3) * 15, 1, 1 + (i / 3) * 15));
             helper.assertTrue(!chests.isEmpty(), piece + ": a chest");
@@ -146,7 +169,6 @@ public final class StructureLootGameTests {
                 helper.assertTrue(allowed.contains(stack.getItem()), piece + ": " + stack + " is not in " + table.location());
             }
         }
-        helper.succeed();
     }
 
     /** With {@code world.structures.loot} off a placed chest has no table and opens empty (own batch: writes the config). */

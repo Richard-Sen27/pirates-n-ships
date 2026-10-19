@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T21:25:00.840737	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-20T00:24:04.873106	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -8892,6 +8892,7 @@ b66e9ebf2cff38bd2513c7de35f294b9d32510b9 data/pirates_n_ships/worldgen/structure
 19df3a4631287ce9176ef03beabdfa5c6145c312 data/pirates_n_ships/worldgen/template_pool/navy_outpost/lane_ends.json
 7732052b99c1e7999d16d6f52434c7c40876a7c4 data/pirates_n_ships/worldgen/template_pool/navy_outpost/laneheads.json
 a1fbbc9f92669df6b63f70c8cd39f658dda07f7f data/pirates_n_ships/worldgen/template_pool/navy_outpost/lanes.json
+8a8c1f228e9deb594a91693c85f79bb02766f01a data/pirates_n_ships/worldgen/template_pool/navy_outpost/lanes_stairs.json
 402cc21bec70e5b88fa2a5a022579f87633f0bd7 data/pirates_n_ships/worldgen/template_pool/navy_outpost/lanes_straight.json
 a4cdbb6ecb2673f333c6fefeea9dcd9b218bc118 data/pirates_n_ships/worldgen/template_pool/navy_outpost/quay.json
 f67b582e10ad4818029b1f2de57125566d501ace data/pirates_n_ships/worldgen/template_pool/navy_outpost/quay_extension.json
@@ -8906,6 +8907,7 @@ b78125180ed9377ba03e9530dfce17c9fb7278ab data/pirates_n_ships/worldgen/template_
 de01a115dac42e3683788ace45dbaf5fc0b9431d data/pirates_n_ships/worldgen/template_pool/pirate_island/jetty.json
 a785ee5c0ae832b1f484dc946383939901e03ce4 data/pirates_n_ships/worldgen/template_pool/pirate_island/jetty_extension.json
 e3c6f7ea162caa57c29b3ef40750b29718ad5019 data/pirates_n_ships/worldgen/template_pool/pirate_island/paths.json
+03053b93e67572955dd76f6f2fd851fa92057089 data/pirates_n_ships/worldgen/template_pool/pirate_island/paths_stairs.json
 e6f7521883eb6e245d3b26835012555c9b5f8096 data/pirates_n_ships/worldgen/template_pool/pirate_island/paths_straight.json
 e70044e027ac769ac594918c838a7b7f9bfdfb91 data/pirates_n_ships/worldgen/template_pool/pirate_island/start.json
 66e60cf52a5939789eec7aff45d5ea0757ab53ba data/pirates_n_ships/worldgen/template_pool/pirate_island/terminators.json
@@ -8919,6 +8921,7 @@ cddc4092bf2d855609cb89c108d9d003d473526a data/pirates_n_ships/worldgen/template_
 2dacc0e10ff1a534919b3a1f5654da57b61755fe data/pirates_n_ships/worldgen/template_pool/village/start.json
 537a6ec439b1fb84d5a4fc03278a79ac4cb8f35a data/pirates_n_ships/worldgen/template_pool/village/streetheads.json
 627be9d905f737f58fa0db43eb7c27152fb17c1f data/pirates_n_ships/worldgen/template_pool/village/streets.json
+49c760b5f3cdbf030419309ae6162a497d5e9f31 data/pirates_n_ships/worldgen/template_pool/village/streets_stairs.json
 642d31cfe451d47039d66cdf7c5c943fbda7c968 data/pirates_n_ships/worldgen/template_pool/village/streets_straight.json
 b31cde9855c84dc0434eeb442db1e4a3c669accf data/pirates_n_ships/worldgen/template_pool/village/terminators.json
 54bea0af5d4da89a12d8f3f01d46a48e99947b81 data/pirates_n_ships/worldgen/template_pool/village/town_buildings.json

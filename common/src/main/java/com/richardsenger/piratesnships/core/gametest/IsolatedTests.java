@@ -370,6 +370,13 @@ final class IsolatedTests {
         c("world.village.BerthDepthGameTests", "Places a whole village, registers a port, delivers and assembles a brig");
         m("world.village.VillageLayoutGameTests", "Placed tests build villages, register ports, spawn harbor master",
                 "villagePlaced1", "villagePlaced2", "villagePlaced3");
+        // TST3: the slow lane (see slow()); each keeps its own batch so its minutes stay its own
+        m("world.structure.RealCoastGameTests", "Plans every smoke-seed port site on the overworld noise: minutes of one tick's CPU",
+                "smokeSeedPortsKeepTheirPieces", "smokeSeedSitesSearch");
+        slow("world.structure.RealCoastGameTests", "147 sites planned twice (STR8 and STR9 rules) on the seed's noise; "
+                + "about 28,000 noise cells sampled once each (SeedTerrain)", "smokeSeedPortsKeepTheirPieces");
+        slow("world.structure.RealCoastGameTests", "36 site searches (a scored lattice of 49 points each) and plans on the seed's "
+                + "noise; about 23,000 noise cells sampled once each (SeedTerrain)", "smokeSeedSitesSearch");
         // TST3: the town placements (STR11) had joined the world module's batch
         m("world.village.VillageLayoutGameTests", "Placed tests build towns on 224 beaches, register ports, place every resident",
                 "townPlaced1", "townPlaced2", "townPlaced3");

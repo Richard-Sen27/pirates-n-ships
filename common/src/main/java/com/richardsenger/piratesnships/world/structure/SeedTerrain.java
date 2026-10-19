@@ -134,13 +134,23 @@ final class SeedTerrain {
         }
 
         /**
-         * Every column of the noise cell holding {@code (x, z)} (4 by 4 columns in the overworld), every heightmap
-         * type, in one pass. {@code NoiseBasedChunkGenerator#getBaseHeight} builds a whole {@link NoiseChunk} (the
-         * noise router wrapped for it) for each column it answers, which is most of its cost; this builds one for the
-         * cell and walks its columns as the generator's chunk fill does (per row: {@code updateForY}, then per x
-         * {@code updateForX}, per z {@code updateForZ}), reading each column top-down for the first block each type's
-         * predicate takes, as {@code iterateNoiseColumn} does: the same interpolated states, so the same heights
-         * ({@code RealCoastGameTests#seedTerrainMatchesTheNoise} checks it against the generator).
+         * Noise cells per side sampled at once ({@link #sampleCell}). One: the planning reads about three columns a cell,
+         * scattered, and evaluating a cell costs more than building its {@link NoiseChunk}; two by two cells made the
+         * smoke seed test slower (303 s against 225 s on the same machine, 2026-10-20).
+         */
+        static final int BLOCK = 1;
+
+        /**
+         * Every column of the {@value #BLOCK} by {@value #BLOCK} noise cells round {@code (x, z)} (a cell is 4 by 4
+         * columns in the overworld), every heightmap type, in one pass. {@code NoiseBasedChunkGenerator#getBaseHeight}
+         * builds and fills a whole {@link NoiseChunk} of one cell for each column it answers; this builds one for the
+         * block, so the columns of a cell share it (the smoke seed test: 434 s with a column at a time, 225 s with a
+         * cell, the same machine and load), and walks it as the generator's chunk fill does (per cell x:
+         * {@code advanceCellX}; per cell z and cell row: {@code selectCellYZ}; per row {@code updateForY}, per x
+         * {@code updateForX}, per z {@code updateForZ}; {@code swapSlices} after each cell x), reading each column
+         * top-down for the first block each type's predicate takes, as {@code iterateNoiseColumn} does: the same
+         * interpolated states, so the same heights ({@code RealCoastGameTests#seedTerrainMatchesTheNoise} checks it
+         * against the generator). A cell stops going down once every column has every height.
          */
         private void sampleCell(int x, int z, LevelHeightAccessor level, RandomState random) {
             NoiseGeneratorSettings settings = noise.generatorSettings().value();
@@ -149,57 +159,64 @@ final class SeedTerrain {
             int cellWidth = ns.getCellWidth();
             int firstCellY = Mth.floorDiv(ns.minY(), cellHeight);
             int cellsY = Mth.floorDiv(ns.height(), cellHeight);
-            int cellX = Math.floorDiv(x, cellWidth);
-            int cellZ = Math.floorDiv(z, cellWidth);
+            int n = Math.max(1, BLOCK);
+            int blockX = Math.floorDiv(Math.floorDiv(x, cellWidth), n) * n;
+            int blockZ = Math.floorDiv(Math.floorDiv(z, cellWidth), n) * n;
             Heightmap.Types[] types = Heightmap.Types.values();
-            int[][] found = new int[types.length][cellWidth * cellWidth];
-            for (int[] f : found) java.util.Arrays.fill(f, level.getMinBuildHeight());
-            boolean[][] done = new boolean[types.length][cellWidth * cellWidth];
-            if (cellsY > 0) {
-                Cell cell = new Cell(random, cellX * cellWidth, cellZ * cellWidth, ns, settings);
-                cell.initializeForFirstCellX();
-                cell.advanceCellX(0);
-                int open = types.length * cellWidth * cellWidth;
-                for (int cy = cellsY - 1; cy >= 0 && open > 0; cy--) {
-                    cell.selectCellYZ(cy, 0);
-                    for (int iy = cellHeight - 1; iy >= 0 && open > 0; iy--) {
-                        int y = (firstCellY + cy) * cellHeight + iy;
-                        cell.updateForY(y, (double) iy / cellHeight);
-                        for (int ix = 0; ix < cellWidth; ix++) {
-                            cell.updateForX(cellX * cellWidth + ix, (double) ix / cellWidth);
-                            for (int iz = 0; iz < cellWidth; iz++) {
-                                cell.updateForZ(cellZ * cellWidth + iz, (double) iz / cellWidth);
-                                BlockState state = cell.state();
-                                if (state == null) state = settings.defaultBlock();
-                                int column = ix * cellWidth + iz;
-                                for (Heightmap.Types type : types) {
-                                    if (done[type.ordinal()][column] || !type.isOpaque().test(state)) continue;
-                                    done[type.ordinal()][column] = true;
-                                    found[type.ordinal()][column] = y + 1;
-                                    open--;
+            int columns = cellWidth * cellWidth;
+            Cell chunk = cellsY > 0 ? new Cell(n, random, blockX * cellWidth, blockZ * cellWidth, ns, settings) : null;
+            if (chunk != null) chunk.initializeForFirstCellX();
+            for (int i = 0; i < n; i++) {
+                if (chunk != null) chunk.advanceCellX(i);
+                for (int j = 0; j < n; j++) {
+                    int cellX = blockX + i;
+                    int cellZ = blockZ + j;
+                    int[][] found = new int[types.length][columns];
+                    for (int[] f : found) java.util.Arrays.fill(f, level.getMinBuildHeight());
+                    boolean[][] done = new boolean[types.length][columns];
+                    int open = chunk == null ? 0 : types.length * columns;
+                    for (int cy = cellsY - 1; cy >= 0 && open > 0; cy--) {
+                        chunk.selectCellYZ(cy, j);
+                        for (int iy = cellHeight - 1; iy >= 0 && open > 0; iy--) {
+                            int y = (firstCellY + cy) * cellHeight + iy;
+                            chunk.updateForY(y, (double) iy / cellHeight);
+                            for (int ix = 0; ix < cellWidth; ix++) {
+                                chunk.updateForX(cellX * cellWidth + ix, (double) ix / cellWidth);
+                                for (int iz = 0; iz < cellWidth; iz++) {
+                                    chunk.updateForZ(cellZ * cellWidth + iz, (double) iz / cellWidth);
+                                    BlockState state = chunk.state();
+                                    if (state == null) state = settings.defaultBlock();
+                                    int column = ix * cellWidth + iz;
+                                    for (Heightmap.Types type : types) {
+                                        if (done[type.ordinal()][column] || !type.isOpaque().test(state)) continue;
+                                        done[type.ordinal()][column] = true;
+                                        found[type.ordinal()][column] = y + 1;
+                                        open--;
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                cell.stopInterpolation();
-            }
-            for (Heightmap.Types type : types) {
-                for (int ix = 0; ix < cellWidth; ix++) {
-                    for (int iz = 0; iz < cellWidth; iz++) {
-                        heights[type.ordinal()].put(ChunkPos.asLong(cellX * cellWidth + ix, cellZ * cellWidth + iz),
-                                found[type.ordinal()][ix * cellWidth + iz]);
+                    for (Heightmap.Types type : types) {
+                        for (int ix = 0; ix < cellWidth; ix++) {
+                            for (int iz = 0; iz < cellWidth; iz++) {
+                                heights[type.ordinal()].put(ChunkPos.asLong(cellX * cellWidth + ix, cellZ * cellWidth + iz),
+                                        found[type.ordinal()][ix * cellWidth + iz]);
+                            }
+                        }
                     }
+                    samples += columns;
+                    cells++;
                 }
+                if (chunk != null) chunk.swapSlices();
             }
-            samples += (long) cellWidth * cellWidth;
-            cells++;
+            if (chunk != null) chunk.stopInterpolation();
         }
 
-        /** One noise cell's {@link NoiseChunk}, as {@code iterateNoiseColumn} builds it, with its block state readable. */
+        /** A block of noise cells' {@link NoiseChunk}, as the generator builds one, with its block state readable. */
         private static final class Cell extends NoiseChunk {
-            Cell(RandomState random, int firstX, int firstZ, NoiseSettings ns, NoiseGeneratorSettings settings) {
-                super(1, random, firstX, firstZ, ns, NO_BEARD, settings, fluids(settings), Blender.empty());
+            Cell(int cells, RandomState random, int firstX, int firstZ, NoiseSettings ns, NoiseGeneratorSettings settings) {
+                super(cells, random, firstX, firstZ, ns, NO_BEARD, settings, fluids(settings), Blender.empty());
             }
 
             /**

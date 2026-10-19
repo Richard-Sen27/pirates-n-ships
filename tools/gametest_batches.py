@@ -26,7 +26,7 @@ COMPLETE = re.compile(r"(\d+) GAME TESTS COMPLETE IN ([\d.]+) min")
 ORIGIN = re.compile(r"GameTest origin [-\d]+, [-\d]+, [-\d]+ (\S+) in (\S+)")
 ISOLATED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "src", "main", "java", "com",
                         "richardsenger", "piratesnships", "core", "gametest", "IsolatedTests.java")
-SLOW_ENTRY = re.compile(r'\bslow\(\s*"([^"]+)",\s*"([^"]+)"((?:\s*,\s*"[^"]+")*)\s*\);')
+SLOW_ENTRY = re.compile(r'\bslow\(\s*"([^"]+)",\s*((?:"[^"]*"\s*\+\s*)*"[^"]*")((?:\s*,\s*"[^"]+")*)\s*\);')
 
 
 def slow_entries(path=ISOLATED):
@@ -38,7 +38,8 @@ def slow_entries(path=ISOLATED):
     except OSError:
         return out
     for m in SLOW_ENTRY.finditer(text):
-        cls, reason = m.group(1), m.group(2)
+        cls = m.group(1)
+        reason = "".join(re.findall(r'"([^"]*)"', m.group(2)))
         for method in re.findall(r'"([^"]+)"', m.group(3)):
             test_id = "pirates_n_ships." + cls.rsplit(".", 1)[-1].lower() + "." + method.lower()
             out[test_id] = (cls + "#" + method, reason)

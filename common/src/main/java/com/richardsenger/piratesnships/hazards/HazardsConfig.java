@@ -87,6 +87,18 @@ public final class HazardsConfig {
     public static final ConfigValue<Double> KRAKEN_CHANCE_PER_DAY = KRAKEN.doubleRange("chance_per_day", 0.05, 0.0, 1.0,
             "Base chance per in-game day, for each player in the deep ocean, that the kraken appears (×mobs.kraken.night_multiplier "
                     + "at night, ×thunder_multiplier in storms; 0.05 is about one kraken per ten days at sea)");
+    // KRK2: the elder kraken and krakens in regular oceans
+    public static final ConfigValue<Double> ELDER_KRAKEN_CHANCE_PER_DAY = KRAKEN.doubleRange("elder_chance_per_day", 0.005, 0.0, 1.0,
+            "Base chance per in-game day, for each player in the deep ocean, that an elder kraken appears instead (rolled before "
+                    + "the kraken; the same night and storm multipliers; 0.005 is a tenth of the kraken's)");
+    public static final ConfigValue<Integer> ELDER_KRAKEN_MIN_WATER_DEPTH = KRAKEN.intRange("elder_min_water_depth", 30, 8, 200,
+            "Blocks of water an elder kraken needs under the surface where it appears");
+    public static final ConfigValue<Integer> ELDER_KRAKEN_MIN_SEPARATION = KRAKEN.intRange("elder_min_separation", 600, 0, 10000,
+            "No elder kraken appears within this many blocks of any kraken, and no kraken within this many blocks of an elder");
+    public static final ConfigValue<Boolean> KRAKEN_OCEAN_SPAWNS = KRAKEN.bool("ocean_spawns", true,
+            "Krakens can also appear in regular (not deep) oceans where the water is deep enough");
+    public static final ConfigValue<Double> KRAKEN_OCEAN_CHANCE_FACTOR = KRAKEN.doubleRange("ocean_chance_factor", 0.3, 0.0, 1.0,
+            "Factor on the chances in a regular ocean, against the deep ocean's");
 
     private static final ConfigSection VISUALS = ModConfigs.client("hazard_visuals", "Client-side look and sound of waterspouts and whirlpools");
     public static final ConfigValue<Double> PARTICLE_DENSITY = VISUALS.doubleRange("particle_density", 1.0, 0.0, 4.0,

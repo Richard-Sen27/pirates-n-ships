@@ -1,0 +1,4 @@
+# Terms UserFacingTextTest lets through in player-visible text although they look like a package id (MOB5, STR10b)
+# or a Java class name (CamelCase). One per line: <term> | <reason>. Only true game or real-world names belong here,
+# never a package id, a class name or a dev word.
+VulkanMod | the name of another mod; the client config warns that the moving sea surface is off with it

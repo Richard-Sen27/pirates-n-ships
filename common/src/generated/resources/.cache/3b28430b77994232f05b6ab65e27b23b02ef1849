@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-12T19:09:33.789499	Block states and models: pirates_n_ships
+// 1.21.1	2026-10-19T19:29:00.623512	Block states and models: pirates_n_ships
 09b44accb692e055e87d96cedda0431ff16bc347 assets/pirates_n_ships/blockstates/acacia_bilge_pump.json
 0127b973c183e1e8551b5db5da0560dbf10ff07f assets/pirates_n_ships/blockstates/acacia_boom.json
 5d7b3674721401a3a4d9a98d2c8614352b4f0fad assets/pirates_n_ships/blockstates/acacia_bulwark.json
@@ -12540,6 +12540,7 @@ d1457152a20b2cd0263a4bbdbc4d737858eb1dbc assets/pirates_n_ships/models/item/ecol
 38b93ac6774b26862afc7c0f25f7d7f4fea2eb69 assets/pirates_n_ships/models/item/ecologics_walnut_stern_window.json
 e35a6400e4af6fe2a1cf9a748290ebef085c4d5b assets/pirates_n_ships/models/item/ecologics_walnut_water_barrel.json
 40a3249e8357c613b4fc052aad339fc6c41f6b41 assets/pirates_n_ships/models/item/ecologics_walnut_yard.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/pirates_n_ships/models/item/elder_kraken_spawn_egg.json
 c2828a89c739dcf7d31509c39dbef0032d04a8c0 assets/pirates_n_ships/models/item/figurehead_eagle.json
 8011b8a61cfe0370674b6b357d92ed5112191a79 assets/pirates_n_ships/models/item/figurehead_lion.json
 9c494019b08c2cdab4ac80af298cd351a0f0e200 assets/pirates_n_ships/models/item/figurehead_mermaid.json

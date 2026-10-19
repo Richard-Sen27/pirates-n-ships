@@ -11,7 +11,7 @@ import com.richardsenger.piratesnships.crew.CrewConfig;
 public final class RailLeanConfig {
 
     private static final ConfigSection S = CrewConfig.sub("rail_lean",
-            "Idle crew lean on the ship's railing for a while (RAIL5)");
+            "Idle crew lean on the ship's railing for a while");
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
             "An idle crew member (no order, no station, not eating or sleeping) walks to a free spot at the ship's railing, faces the sea and leans on the rail for a while. Off = idle crew only stroll about the deck");

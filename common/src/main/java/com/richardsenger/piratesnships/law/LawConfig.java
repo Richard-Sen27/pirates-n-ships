@@ -82,7 +82,7 @@ public final class LawConfig {
             "Blocks from a notice board within which its screen stays open");
 
     private static final ConfigSection NOTICE_BOARD = LAW.section("notice_board",
-            "The market notice board's look (NB2): empty, some or busy by the open postings it shows");
+            "The market notice board's look: empty, some or busy by the open postings it shows");
     public static final ConfigValue<Integer> NOTICE_BOARD_BUSY_THRESHOLD = NOTICE_BOARD.intRange("busy_threshold", 5, 1, 1000,
             "Open postings (bounties listed plus the port's quest offers) from which a market notice board looks busy; "
                     + "one or more looks like some");

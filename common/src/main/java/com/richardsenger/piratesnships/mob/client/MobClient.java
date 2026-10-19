@@ -6,6 +6,8 @@ import com.richardsenger.piratesnships.mob.kraken.KrakenContent;
 import com.richardsenger.piratesnships.mob.kraken.client.KrakenRenderer;
 import com.richardsenger.piratesnships.platform.event.ClientEvents;
 import net.minecraft.client.renderer.entity.NoopRenderer;
+import net.minecraft.util.FastColor;
+import net.minecraft.world.item.SpawnEggItem;
 
 /** Client registration of the mobs (physical client only): the humanoids share one renderer class, a texture each; the shark and the kraken have their own (the kraken's hit-box parts render nothing). */
 public final class MobClient {
@@ -26,5 +28,8 @@ public final class MobClient {
         ClientEvents.registerEntityRenderer(MobContent.SHARK, SharkRenderer::new);
         ClientEvents.registerEntityRenderer(KrakenContent.KRAKEN, KrakenRenderer::new);
         ClientEvents.registerEntityRenderer(KrakenContent.PART, NoopRenderer::new);
+        // KRK2: vanilla tints one egg per entity type (the plain kraken's); the elder's egg gets its tint here
+        ClientEvents.registerItemColor((stack, layer) -> FastColor.ARGB32.opaque(
+                ((SpawnEggItem) stack.getItem()).getColor(layer)), KrakenContent.ELDER_SPAWN_EGG);
     }
 }

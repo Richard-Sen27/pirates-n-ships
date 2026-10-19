@@ -155,6 +155,26 @@ public final class WorldConfig {
             "How far a building's floor may lie above or below the ground at its door to stay level with its street; beyond "
                     + "it the building is set this far from the ground");
 
+    private static final ConfigSection HILLS = STRUCTURES.section("hills",
+            "How new ports use the hills they are built on instead of cutting them away (read at placement)");
+    /** STR13: read by {@code world.structure.PortStructure.plan} ({@code TrailStairs}). */
+    public static final ConfigValue<Boolean> HILLS_STAIRS = HILLS.bool("stairs", true,
+            "A street, trail or lane of a new port that climbs a hill becomes a flight of stone steps between retaining walls "
+                    + "(two to four blocks up) instead of a cutting into the slope (off = it is cut into the hill, rising a block "
+                    + "a piece)");
+    /** STR13: read by {@code world.structure.Terraform} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> HILLS_TERRACES = HILLS.bool("terraces", true,
+            "The ground uphill of a building of a new port is cut level with its floor and held by a retaining wall, and a "
+                    + "building standing above its street gets stone steps down to it (off = the ground steps up a block a ring "
+                    + "round the building, no steps)");
+    public static final ConfigValue<Integer> HILLS_TERRACE_CUT = HILLS.intRange("terrace_cut", 2, 0, 16,
+            "How many blocks the ground round a building may stand above its floor before it is cut level as a terrace");
+    /** STR13: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> HILLS_RETAINING_WALLS = HILLS.bool("retaining_walls", true,
+            "Where a street's bed or a building's pad is cut more than a block into the ground, the face is built as a wall "
+                    + "of the port's stone (mossy and hung with vines on mild shores), at most max_cut blocks high, instead of "
+                    + "bare earth (off = bare earth)");
+
     private static final ConfigSection ISLAND = STRUCTURES.section("pirate_island", "Placement of pirate islands");
 
     /**

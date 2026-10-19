@@ -63,6 +63,7 @@ vanilla trigger otherwise; several joined by "and" or "or") and the experience b
 | `combat/capture` | `combat/board` | Prize Taken | Hold the deck of a ship you boarded. | `cutlass` | goal, hidden | `ship_captured` | 15 XP |
 | `combat/shark` | `combat/fire_cannon` | Shark Bait | Kill a shark. | `shark_spawn_egg` | task | `player_killed_entity shark` | 5 XP |
 | `combat/kraken` | `combat/shark` | Release the Kraken | Slay the kraken. | `kraken_beak` | challenge, hidden | `player_killed_entity kraken` | 40 XP |
+| `combat/elder_kraken` | `combat/kraken` | Leviathan | Take the eye of an elder kraken. | `elder_kraken_eye` | challenge, hidden | `inventory_changed elder_kraken_eye` | 40 XP |
 | `world/landfall` | `root` | Landfall | Visit a port: a village, a navy outpost or a pirate island. | `mooring_ring` | task | `port_visited` | 5 XP |
 | `world/all_ports` | `world/landfall` | Ports of Call | Visit a seafarer village, a navy outpost and a pirate island. | `chart` | challenge | `port_visited kind=seafarer_village and port_visited kind=navy_outpost and port_visited kind=pirate_island` | 40 XP |
 | `world/treasure` | `world/landfall` | X Marks the Spot | Dig up a buried treasure. | `treasure_map` | goal, hidden | `treasure_dug` | 15 XP |

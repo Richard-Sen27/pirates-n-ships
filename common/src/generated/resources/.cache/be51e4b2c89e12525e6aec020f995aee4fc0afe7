@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T10:17:11.915238	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-19T19:29:00.732345	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -12,6 +12,7 @@
 2875688ed448f60bceff85a61f8a56d78f5477cb data/pirates_n_ships/advancement/career/pirate_lord.json
 03a0cba5ed363b3c267de77b5d4d8a3295a2ef05 data/pirates_n_ships/advancement/combat/board.json
 e13404bd7f698c97868062423b399e406864cf55 data/pirates_n_ships/advancement/combat/capture.json
+dee2ac5efb3ca4c33cda82ce4f736ed6c1eb43cf data/pirates_n_ships/advancement/combat/elder_kraken.json
 b370546c12f05f4d8ebb36430e73e0a94f3a33f0 data/pirates_n_ships/advancement/combat/fire_cannon.json
 6508f5e2aa7738a94ed9570fe6d0ec8b3dcfee2c data/pirates_n_ships/advancement/combat/grapple.json
 743149ac1d77f31bc96a9422fdfd58574cba009b data/pirates_n_ships/advancement/combat/hit_ship.json
@@ -5899,6 +5900,7 @@ c7fc331e93ab0052af8ff59fe9738ee18d76b90b data/pirates_n_ships/loot_table/chests/
 2b0e87f3c471dee9ff4d349e44238a74bfe2a9b0 data/pirates_n_ships/loot_table/chests/village/shipwright.json
 0772e84bc398ea87df3119e2bf4aed104f3ccda4 data/pirates_n_ships/loot_table/chests/village/tavern.json
 917a78912c9b82231026bd2ea966eb7535e5da69 data/pirates_n_ships/loot_table/chests/wreck.json
+8f800e2cfcc515e822955dad866df3f2e8e48bb2 data/pirates_n_ships/loot_table/entities/elder_kraken.json
 a36329422f25984fa5698ac8ec14f9a580f2a13a data/pirates_n_ships/loot_table/entities/kraken.json
 fe7053acbb25918c89e2aa78604271fe9aed9b86 data/pirates_n_ships/loot_table/entities/navy_officer.json
 fe7053acbb25918c89e2aa78604271fe9aed9b86 data/pirates_n_ships/loot_table/entities/navy_soldier.json

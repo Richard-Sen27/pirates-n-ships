@@ -9,7 +9,9 @@ import com.richardsenger.piratesnships.hazards.HazardsConfig;
 import com.richardsenger.piratesnships.mob.ai.DuelistDebug;
 import com.richardsenger.piratesnships.mob.entity.Pirate;
 import com.richardsenger.piratesnships.mob.entity.Sailor;
+import com.richardsenger.piratesnships.mob.kraken.Kraken;
 import com.richardsenger.piratesnships.mob.kraken.KrakenContent;
+import com.richardsenger.piratesnships.mob.kraken.KrakenVariant;
 import com.richardsenger.piratesnships.mob.pirate.PirateKind;
 import com.richardsenger.piratesnships.mob.sailor.SailorArming;
 import com.richardsenger.piratesnships.mob.sailor.SailorLooks;
@@ -57,7 +59,7 @@ public final class MobCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pirates").then(Commands.literal("mob").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("spawn").then(sailor()).then(pirateSpawn()).then(Commands.argument("type", StringArgumentType.word())
+                .then(Commands.literal("spawn").then(sailor()).then(pirateSpawn()).then(krakenSpawn()).then(Commands.argument("type", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 Stream.concat(Arrays.stream(MobKind.values()).map(MobKind::id), Stream.of(SHARK, KRAKEN)), b))
                         .executes(c -> spawn(c, 1))
@@ -121,6 +123,34 @@ public final class MobCommands {
                             .executes(c -> spawnPirate(c, kind, IntegerArgumentType.getInteger(c, "count")))));
         }
         return pirate;
+    }
+
+    /**
+     * KRK2: {@code /pirates mob spawn kraken [count]} and {@code /pirates mob spawn kraken elder [count]}: the kraken's
+     * own branch (a literal, taken before the generic {@code type} word), the second one spawns elder krakens.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> krakenSpawn() {
+        return Commands.literal(KRAKEN)
+                .executes(c -> spawnKraken(c, KrakenVariant.KRAKEN, 1))
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
+                        .executes(c -> spawnKraken(c, KrakenVariant.KRAKEN, IntegerArgumentType.getInteger(c, "count"))))
+                .then(Commands.literal(KrakenVariant.ELDER.id())
+                        .executes(c -> spawnKraken(c, KrakenVariant.ELDER, 1))
+                        .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
+                                .executes(c -> spawnKraken(c, KrakenVariant.ELDER, IntegerArgumentType.getInteger(c, "count")))));
+    }
+
+    private static int spawnKraken(CommandContext<CommandSourceStack> c, KrakenVariant variant, int count) {
+        if (!HazardsConfig.KRAKEN_ENABLED.get()) {
+            c.getSource().sendFailure(Component.translatable(KrakenContent.KEY_DISABLED));
+            return 0;
+        }
+        int n = spawn(c.getSource().getLevel(), KrakenContent.KRAKEN.get(), c.getSource().getPosition(), count, mob -> {
+            if (mob instanceof Kraken k) k.setVariant(variant);
+        });
+        String id = variant.elder() ? KrakenContent.ELDER_ID : KRAKEN;
+        c.getSource().sendSuccess(() -> Component.translatable(KEY_SPAWNED, n, id), true);
+        return n;
     }
 
     private static int spawnPirate(CommandContext<CommandSourceStack> c, @Nullable PirateKind kind, int count) {

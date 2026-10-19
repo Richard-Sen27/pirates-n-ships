@@ -62,12 +62,55 @@ public final class KrakenConfig {
     public static final ConfigValue<Integer> MIN_WATER_DEPTH = S.intRange("min_water_depth", 20, 4, 200,
             "Blocks of water a kraken needs under the surface where it appears");
 
+    // --- the elder kraken (KRK2) ---------------------------------------------------------------------------------------
+    private static final ConfigSection ELDER = S.section("elder",
+            "The elder kraken: a much larger, rarer kraken (how often it appears: hazards.kraken.elder_chance_per_day)");
+    public static final ConfigValue<Double> ELDER_SCALE = ELDER.doubleRange("scale", KrakenStats.Elder.DEFAULTS.scale(), 1.0, 4.0,
+            "Size of the elder kraken against the kraken (body, hit boxes and arms)");
+    public static final ConfigValue<Double> ELDER_HEALTH = ELDER.doubleRange("health", KrakenStats.Elder.DEFAULTS.health(), 1.0, 10000.0,
+            "Health of the elder kraken");
+    public static final ConfigValue<Double> ELDER_ARMOUR = ELDER.doubleRange("armour", KrakenStats.Elder.DEFAULTS.armour(), 0.0, 30.0,
+            "Armour of the elder kraken");
+    public static final ConfigValue<Double> ELDER_REACH_FACTOR = ELDER.doubleRange("reach_factor", KrakenStats.Elder.DEFAULTS.reachFactor(), 0.5, 4.0,
+            "Factor on tentacle_reach for the elder kraken");
+    public static final ConfigValue<Double> ELDER_GRIP_FACTOR = ELDER.doubleRange("grip_factor", KrakenStats.Elder.DEFAULTS.gripFactor(), 0.0, 10.0,
+            "Factor on grip_force for the elder kraken");
+    public static final ConfigValue<Double> ELDER_MASS_CAP_FACTOR = ELDER.doubleRange("mass_cap_factor", KrakenStats.Elder.DEFAULTS.massCapFactor(), 0.1, 100.0,
+            "Factor on hazards.max_ship_mass_effect for the elder kraken's grips: heavier ships still feel its full pull");
+    public static final ConfigValue<Integer> ELDER_MAX_GRIPS = ELDER.intRange("max_grips", KrakenStats.Elder.DEFAULTS.maxGrips(), 0, 8,
+            "Most tentacles of the elder kraken gripping a ship's hull at once");
+    public static final ConfigValue<Double> ELDER_MAST_STRIKE_FACTOR = ELDER.doubleRange("mast_strike_factor", KrakenStats.Elder.DEFAULTS.mastStrikeFactor(), 0.05, 10.0,
+            "Factor on mast_strike_interval_ticks for the elder kraken (0.5 = twice as often)");
+    public static final ConfigValue<Double> ELDER_SWIPE_DAMAGE_FACTOR = ELDER.doubleRange("swipe_damage_factor", KrakenStats.Elder.DEFAULTS.swipeDamageFactor(), 0.0, 10.0,
+            "Factor on swipe_damage for the elder kraken");
+    public static final ConfigValue<Double> ELDER_ATTACK_DURATION_FACTOR = ELDER.doubleRange("attack_duration_factor", KrakenStats.Elder.DEFAULTS.attackDurationFactor(), 0.1, 10.0,
+            "Factor on attack_duration_ticks for the elder kraken");
+    public static final ConfigValue<Double> ELDER_RETREAT_HEALTH_FRACTION = ELDER.doubleRange("retreat_health_fraction", KrakenStats.Elder.DEFAULTS.retreatFraction(), 0.0, 1.0,
+            "Below this fraction of its health the elder kraken sinks away (0 = fights to the death)");
+
     private KrakenConfig() {
     }
 
-    /** The brain's parameters from the current config. */
+    /** The brain's parameters of a kraken with {@code stats}. */
+    public static KrakenBrain.Params brain(KrakenStats stats) {
+        return new KrakenBrain.Params(PEACEFUL.get(), stats.retreatFraction(), stats.attackDuration());
+    }
+
+    /** The brain's parameters of the kraken from the current config. */
     public static KrakenBrain.Params brain() {
-        return new KrakenBrain.Params(PEACEFUL.get(), RETREAT_HEALTH_FRACTION.get(), ATTACK_DURATION_TICKS.get());
+        return brain(stats(KrakenVariant.KRAKEN));
+    }
+
+    /** The numbers of {@code variant} from the current config (read live). */
+    public static KrakenStats stats(KrakenVariant variant) {
+        KrakenStats.Base base = new KrakenStats.Base(TENTACLE_REACH.get(), GRIP_FORCE.get(), HazardsConfig.MAX_SHIP_MASS_EFFECT.get(),
+                MAX_GRIPS.get(), MAST_STRIKE_INTERVAL_TICKS.get(), SWIPE_DAMAGE.get(), ATTACK_DURATION_TICKS.get(),
+                RETREAT_HEALTH_FRACTION.get(), Kraken.LURK_DEPTH);
+        KrakenStats.Elder elder = new KrakenStats.Elder(ELDER_SCALE.get(), ELDER_HEALTH.get(), ELDER_ARMOUR.get(),
+                ELDER_REACH_FACTOR.get(), ELDER_GRIP_FACTOR.get(), ELDER_MASS_CAP_FACTOR.get(), ELDER_MAX_GRIPS.get(),
+                ELDER_MAST_STRIKE_FACTOR.get(), ELDER_SWIPE_DAMAGE_FACTOR.get(), ELDER_ATTACK_DURATION_FACTOR.get(),
+                ELDER_RETREAT_HEALTH_FRACTION.get());
+        return KrakenStats.of(variant, base, elder);
     }
 
     /** Loads the class so the values above are declared in time. Called from {@code MobConfig.init()}. */

@@ -235,6 +235,10 @@ public final class MaterializeGameTests {
             h.assertTrue(crew == MaterializeConfig.CREW_PER_SHIP.get() + 1, "crew " + crew);
             h.assertTrue(fighters.size() == MaterializeConfig.FIGHTERS_MERCHANT.get()
                     && fighters.stream().allMatch(f -> f instanceof Sailor s && s.isStationary()), "fighters " + fighters);
+            // MOB5: armed sailors (default weights: cutlass 3, musket 1, unarmed 0) with a weapon in hand and a look
+            h.assertTrue(fighters.stream().allMatch(f -> f instanceof Sailor s && s.isArmed() && !s.getMainHandItem().isEmpty()
+                    && s.look() >= 0), "fighters are not armed sailors with a look: " + fighters.stream()
+                    .map(f -> f instanceof Sailor s ? s.effectiveArming() + "/" + s.look() + "/" + s.getMainHandItem() : f.toString()).toList());
             h.assertTrue(VoyageShips.readLink(ship[0]).map(VoyageLink::voyage).equals(Optional.of(v.id())), "user data link");
             h.assertTrue(VoyageShips.voyageOf(ship[0].id()).equals(Optional.of(v.id())), "memory link");
             h.assertTrue(ShipRegistry.get(h.getLevel().getServer()).find(ship[0].id()).map(ShipData::name).filter(n -> !n.isEmpty()).isPresent(),

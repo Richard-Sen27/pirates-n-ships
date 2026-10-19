@@ -707,3 +707,123 @@ SF.paint = type => SF[type]();
 SF.VARIANTS = {harbor_master: 'sailor'};
 // LIFE1: the villagers' outfits, one sheet per role on the sailor's model
 for (const r of SF.VILLAGER_ROLES) SF.VARIANTS[r === 'villager' ? 'villager' : 'villager_' + r] = 'sailor';
+
+// --- sailor looks (MOB5) ----------------------------------------------------------------------------------------
+// More sheets on the sailor's own model for the plain sailor (mob.sailor.SailorLooks; look 0 is sailor.png, unchanged):
+// 1 a young deckhand, bare-headed with red hair and freckles, a blue and white striped shirt; 2 an old hand with a grey
+// beard, a red woollen cap and a brown coat; 3 a woman with a red kerchief over her hair, a dark braid down her back and
+// a cream shirt. All keep the sailor's canvas slops and shoes. The patch list keeps the sailor's order (its cubes read
+// their colours by position): neckerchief (0, 1), rope belt (2..6), shoes (7, 8), buckles (9, 10), cap fold (11, 12),
+// skin (13, 14), shirt cuffs (15, 16); a null patch hides its cubes (look 1 has no cap).
+Object.assign(SF.C, {
+  sl_red_d: [118, 44, 20], sl_red: [166, 72, 32], sl_freckle: [184, 112, 76],
+  sl_stripe_d: [36, 58, 112], sl_stripe: [52, 82, 150],
+  sl_wool_d: [92, 34, 30], sl_wool: [124, 50, 42], sl_wool_l: [150, 72, 60],
+  sl_coat_d: [70, 46, 28], sl_coat: [98, 66, 40], sl_coat_l: [124, 88, 56],
+  sl_cream_d: [204, 192, 160], sl_cream: [232, 222, 194],
+  sl_scarf_d: [118, 28, 38], sl_scarf: [160, 44, 54], sl_scarf_l: [214, 186, 132],
+  sl_braid_d: [22, 16, 14], sl_braid: [46, 32, 26]
+});
+
+// the sailor's slops and shoes (as SF.sailor paints them)
+SF.sailorLegs = function (s, skin, skin_d) {
+  const R = SF.REGIONS.sailor;
+  for (const l of SF.LEGS) {
+    s.fill(l, 'canvas', 'canvas_d', 0.07); s.band(l, 8, 3, skin, skin_d, 0.08); s.band(l, 11, 1, 'shoe');
+    s.rect(...s.faces(l).bottom, 'shoe_d'); s.column(s.faces(l).front, 2, 1, 6, 'canvas_d');
+  }
+  for (const p of SF.PANTS) { s.band(p, 4, 4, 'canvas', 'canvas_d', 0.07); s.band(p, 7, 1, 'canvas_d'); }
+  s.region(R.slops, 'canvas_l', 'canvas', 0.2); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'canvas_d');
+};
+
+SF.sailorLook = function (n) {
+  const s = new SF.Sheet('sailor_' + n), R = SF.REGIONS.sailor;
+  const knit = (c, cd, cl) => {
+    const rib = r => { s.region(r, c, null, 0); for (let x = r[0]; x < r[0] + r[2]; x += 2) s.rect(x, r[1], 1, r[3], cd); };
+    rib(R.cap_brim); s.rect(R.cap_brim[0], R.cap_brim[1], 8, 1, cl);
+    rib(R.cap_crown); s.region(R.cap_top, c, cd, 0.1); s.rect(R.cap_top[0] + 3, R.cap_top[1] + 3, 2, 2, cd);
+    s.region(R.cap_peak, cd, c, 0.3);
+  };
+  let patches;
+  if (n === 1) {
+    // bare-headed: a red mop of hair, freckles over the nose and cheeks, a blue and white striped shirt
+    const f = SF.head(s, {skin: 'pale', skin_d: 'pale_d', skin_l: 'skin_l', hair: 'sl_red', hair_d: 'sl_red_d', brow: 'sl_red_d', hairRows: 3, backRows: 6});
+    const [fx, fy] = f.front;
+    s.px(fx, fy + 3, 'sl_red'); s.px(fx + 7, fy + 3, 'sl_red'); // the fringe over the temples
+    s.speckle(fx + 1, fy + 6, 6, 1, 'pale_d', 0.3); s.rect(fx + 3, fy + 6, 2, 1, 'mouth');
+    for (const [x, y] of [[1, 5], [2, 5], [5, 5], [6, 5], [0, 5], [7, 5], [2, 6], [5, 6]]) s.px(fx + x, fy + y, 'sl_freckle');
+    for (const side of ['right', 'left']) { const [cx, cy] = SF.cheek(s, f, side); s.px(cx + 1, cy + 5, 'sl_freckle'); s.px(cx + 2, cy + 6, 'sl_freckle'); }
+    for (const r of [R.cap_brim, R.cap_crown, R.cap_top, R.cap_peak]) s.rect(...r, null);
+    s.fill(SF.BODY, 'white', 'shirt_d', 0.08);
+    for (let r = 1; r < 11; r += 2) s.band(SF.BODY, r, 1, 'sl_stripe', 'sl_stripe_d', 0.15);
+    const [bx, by] = s.faces(SF.BODY).front;
+    s.rect(bx + 3, by, 2, 2, 'pale'); s.px(bx + 3, by + 2, 'pale_d');
+    s.band(SF.BODY, 11, 1, 'canvas', 'canvas_d', 0.3);
+    for (const a of SF.ARMS) {
+      s.fill(a, 'pale', 'pale_d', 0.04); s.rect(...s.faces(a).top, 'white');
+      s.band(a, 0, 6, 'white', 'shirt_d', 0.08); s.band(a, 1, 1, 'sl_stripe'); s.band(a, 3, 1, 'sl_stripe'); s.band(a, 5, 1, 'shirt_d');
+      const fr = s.faces(a).front; s.speckle(fr[0], fr[1] + 6, 4, 4, 'sl_freckle', 0.12);
+    }
+    SF.sailorLegs(s, 'pale', 'pale_d');
+    patches = ['kerchief', 'kerchief_d', 'canvas', 'canvas_d', 'canvas_l', 'tan', 'bone', 'shoe', 'shoe_d', 'brass', 'brass_d',
+      null, null, 'pale', 'pale_d', 'white', 'sl_stripe'];
+  } else if (n === 2) {
+    // an old hand: grey hair and a full grey beard, a red woollen cap, a brown coat open over a linen shirt
+    const f = SF.head(s, {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'grey', hair_d: 'grey_d', brow: 'grey_d', hairRows: 2, backRows: 5});
+    const [fx, fy] = f.front;
+    s.rect(fx + 1, fy + 5, 6, 3, 'grey'); s.speckle(fx + 1, fy + 5, 6, 3, 'grey_d', 0.35); s.px(fx, fy + 6, 'grey'); s.px(fx + 7, fy + 6, 'grey');
+    s.rect(fx + 3, fy + 5, 2, 1, 'tan_l'); s.rect(fx + 3, fy + 6, 2, 1, 'mouth');
+    s.px(fx + 1, fy + 2, 'tan_d'); s.px(fx + 6, fy + 2, 'tan_d'); // furrows
+    for (const side of ['right', 'left']) { const [cx, cy] = SF.cheek(s, f, side); s.rect(cx, cy + 4, 4, 4, 'grey'); s.speckle(cx, cy + 4, 4, 4, 'grey_d', 0.3); }
+    knit('sl_wool', 'sl_wool_d', 'sl_wool_l');
+    s.fill(SF.BODY, 'linen', 'linen_d', 0.1);
+    const b = s.faces(SF.BODY), [bx, by] = b.front;
+    s.rect(bx + 3, by, 2, 2, 'grey'); // the beard over the collar
+    s.rect(...b.right, 'sl_coat'); s.rect(...b.left, 'sl_coat'); s.rect(...b.back, 'sl_coat'); s.rect(...b.top, 'sl_coat');
+    for (const k of ['right', 'left', 'back']) s.speckle(...b[k], 'sl_coat_d', 0.12);
+    s.band(SF.BODY, 11, 1, 'canvas', 'canvas_d', 0.3);
+    s.fill(SF.JACKET, 'sl_coat', 'sl_coat_d', 0.12);
+    const j = s.faces(SF.JACKET), [jx, jy] = j.front;
+    s.rect(...j.bottom, null); s.rect(...j.top, null);
+    s.rect(jx + 2, jy, 4, 12, null);
+    for (let r = 0; r < 12; r++) { s.px(jx + 1, jy + r, 'sl_coat_l'); s.px(jx + 6, jy + r, 'sl_coat_l'); }
+    for (const r of [2, 5, 8]) s.px(jx, jy + r, 'bone');
+    s.column(j.back, 3, 7, 5, 'sl_coat_d'); s.rect(j.back[0], j.back[1] + 6, 8, 1, 'sl_coat_d');
+    for (const a of SF.ARMS) { s.fill(a, 'sl_coat', 'sl_coat_d', 0.12); s.band(a, 8, 2, 'sl_coat_l'); }
+    SF.hands(s, 'tan', 'tan_d');
+    for (const sl of SF.SLEEVES) { s.fill(sl, 'sl_coat', 'sl_coat_d', 0.14); s.band(sl, 8, 2, 'sl_coat_l'); s.band(sl, 10, 2, null); s.rect(...s.faces(sl).bottom, null); }
+    SF.sailorLegs(s, 'tan', 'tan_d');
+    patches = ['grey', 'grey_d', 'canvas', 'canvas_d', 'canvas_l', 'tan', 'bone', 'shoe', 'shoe_d', 'steel', 'steel_d',
+      'sl_wool', 'sl_wool_d', 'tan', 'tan_d', 'sl_coat_l', 'sl_coat_d'];
+  } else if (n === 3) {
+    // a woman: a red kerchief tied over her hair, a dark braid down her back, a cream shirt with rolled sleeves
+    const f = SF.villagerBase(s, {woman: true, skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'sl_braid', hair_d: 'sl_braid_d',
+      eye: 'eye_brown', brow: 'sl_braid_d', shirt: 'sl_cream', shirt_d: 'sl_cream_d', rolled: 6, legs: 'canvas', legs_d: 'canvas_d'});
+    // the kerchief on the cap's cubes, pale dots on red
+    const scarf = r => {
+      s.region(r, 'sl_scarf', 'sl_scarf_d', 0.2);
+      for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) if ((x * 2 + y) % 5 === 0) s.px(x, y, 'sl_scarf_l');
+    };
+    scarf(R.cap_brim); s.rect(R.cap_brim[0], R.cap_brim[1], 8, 1, 'sl_scarf_d');
+    scarf(R.cap_crown); scarf(R.cap_top); s.region(R.cap_peak, 'sl_scarf_d', 'sl_scarf', 0.3);
+    // the braid: down the back of the head, then over the shirt's back on the jacket layer (the rest of it transparent)
+    const bk = f.back;
+    s.rect(bk[0] + 3, bk[1] + 4, 2, 4, 'sl_braid'); for (let y = 4; y < 8; y += 2) s.px(bk[0] + 3, bk[1] + y, 'sl_braid_d');
+    const jb = s.faces(SF.JACKET).back;
+    for (let y = 0; y < 8; y++) { s.px(jb[0] + 3, jb[1] + y, y % 2 ? 'sl_braid' : 'sl_braid_d'); s.px(jb[0] + 4, jb[1] + y, y % 2 ? 'sl_braid_d' : 'sl_braid'); }
+    s.px(jb[0] + 3, jb[1] + 8, 'sl_scarf'); s.px(jb[0] + 4, jb[1] + 8, 'sl_scarf'); // tied off with a red rag
+    s.px(jb[0] + 3, jb[1] + 9, 'sl_braid_d');
+    const [bx, by] = s.faces(SF.BODY).front; s.px(bx + 3, by + 3, 'sl_cream_d'); s.px(bx + 4, by + 4, 'sl_cream_d'); // lacing
+    s.band(SF.BODY, 11, 1, 'canvas', 'canvas_d', 0.3);
+    SF.sailorLegs(s, 'skin', 'skin_d');
+    patches = ['sl_scarf', 'sl_scarf_d', 'canvas', 'canvas_d', 'canvas_l', 'tan', 'bone', 'shoe', 'shoe_d', 'brass', 'brass_d',
+      'sl_scarf', 'sl_scarf_d', 'skin', 'skin_d', 'sl_cream', 'sl_cream_d'];
+  } else {
+    throw new Error('sailor look ' + n);
+  }
+  s.patches(patches);
+  return s;
+};
+SF.SAILOR_LOOKS = [1, 2, 3];
+for (const n of SF.SAILOR_LOOKS) SF['sailor_' + n] = () => SF.sailorLook(n);
+Object.assign(SF.VARIANTS, {sailor_1: 'sailor', sailor_2: 'sailor', sailor_3: 'sailor'});

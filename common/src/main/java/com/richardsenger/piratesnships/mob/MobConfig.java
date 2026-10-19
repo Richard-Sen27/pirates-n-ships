@@ -110,6 +110,10 @@ public final class MobConfig {
     public static final ConfigSection VILLAGERS = S.section("villagers",
             "The people of the seafarer villages: roles, outfits, daily routines, the market stalls");
 
+    /** The {@code mobs.sailors} section (MOB5), filled by {@code mob.sailor.SailorConfig}: armed sailors and looks. */
+    public static final ConfigSection SAILORS = S.section("sailors",
+            "Armed sailors (a cutlass or a musket, defending the people around them) and the sailors' painted looks");
+
     /** The {@code mobs.squad} section (MOB2), filled by {@code mob.squad.SquadConfig}. */
     public static final ConfigSection SQUAD = S.section("squad",
             "Navy officers leading squads of their outpost's garrison on patrol");
@@ -183,6 +187,7 @@ public final class MobConfig {
         com.richardsenger.piratesnships.mob.kraken.KrakenConfig.init();
         com.richardsenger.piratesnships.mob.captain.CaptainConfig.init();
         com.richardsenger.piratesnships.mob.harbor.HarborMasterConfig.init();
+        com.richardsenger.piratesnships.mob.sailor.SailorConfig.init(); // MOB5
     }
 
     public static ConfigValue<Boolean> enabled(MobKind kind) {

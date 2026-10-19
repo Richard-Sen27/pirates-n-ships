@@ -2541,6 +2541,26 @@ x 3..4, z 11..12 (open to y 3) for the market notice board (NB2). Rebuilt throug
 render `art/renders/structures/village/street_square_market.png`. The other pieces kept their blocks: the villagers'
 stations, beds and seats are read off their sources (`mob/village/ResidentPosts`).
 
+### Sailor looks (MOB5)
+
+The plain sailor wears one of four sheets on its own geometry (`mob.sailor.SailorLooks`, a synced `look` 0..3): look 0
+is `textures/entity/sailor.png`, unchanged, and looks 1..3 are `sailor_1.png`, `sailor_2.png`, `sailor_3.png`, painted
+by `SF.sailorLook(n)` in a block appended at the end of `art/models/entity/seafarer_skins.js` (registered with
+`Object.assign(SF.VARIANTS, {...})`) and written with `node tools/paint_seafarer_skins.js sailor_1 sailor_2 sailor_3`; the
+sailor's, harbor master's and villagers' sheets stay byte-identical (`--check sailor harbor_master villager`). No
+Blockbench: the geometry and its cubes are the sailor's, recoloured through the patch list in the sailor's order.
+
+| look | head | body | legs | cubes |
+|---|---|---|---|---|
+| 0 `sailor` | grey-blue knitted cap, brown hair, short beard | red and white striped shirt | canvas slops | as before |
+| 1 `sailor_1` | bare-headed, red mop of hair, freckles | blue and white striped shirt, freckled forearms | canvas slops | cap cubes hidden (null patches, transparent cap regions) |
+| 2 `sailor_2` | red ribbed woollen cap, grey hair, full grey beard over the collar | brown coat open over a linen shirt, bone buttons | canvas slops | grey neckerchief, steel buckles, brown cuffs |
+| 3 `sailor_3` | a woman: red kerchief with pale dots on the cap cubes, dark hair, a braid down the back (head back face, then the jacket layer's back, tied off with a red rag) | cream shirt, sleeves rolled, laced front | canvas slops | red neckerchief, cream cuffs |
+
+What varies is only the sheet: the arming (cutlass or musket) is the held item, drawn by the renderer's hand locators as
+for every mob. The client resolves the sheet per entity (`mob/client/SailorModel`); a hired sailor keeps it aboard as
+its crew outfit (`CrewMember.outfit` holds the texture name, `CrewMemberModel` draws it on the sailor geometry).
+
 ### Shark rig (M4)
 
 The shark (design.md §9, §12) is a GeckoLib model on its own rig. M4 shipped a script placeholder

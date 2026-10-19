@@ -2,7 +2,7 @@ package com.richardsenger.piratesnships.mob.ai;
 
 import com.richardsenger.piratesnships.mob.MobConfig;
 import com.richardsenger.piratesnships.mob.MusketRules;
-import com.richardsenger.piratesnships.mob.entity.NavySoldier;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -11,7 +11,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.EnumSet;
 
 /**
- * A navy soldier's musket fight ({@link MusketRules}): keep distance, aim, fire through {@code FirearmService}, reload
+ * A musketeer's fight (the navy soldier, an armed sailor) ({@link MusketRules}): keep distance, aim, fire through {@code FirearmService}, reload
  * ({@code mobs.musket_reload_ticks}, counted by the soldier), and shove a target that closes in with the musket butt
  * (damage and knockback from config). Simple on purpose: no cover, no volleys.
  */
@@ -20,14 +20,17 @@ public class MusketeerGoal extends Goal {
     private static final int REPATH_TICKS = 5;
     private static final double BACK_OFF_DISTANCE = 4.0;
 
-    private final NavySoldier mob;
+    private final PathfinderMob mob;
+    private final Musketeer musketeer;
     private final double speed;
     private int aimed;
     private int shoveCooldown;
     private int repath;
 
-    public MusketeerGoal(NavySoldier mob, double speed) {
+    /** The navy soldier's, and since MOB5 an armed sailor's ({@link Musketeer}). */
+    public <T extends PathfinderMob & Musketeer> MusketeerGoal(T mob, double speed) {
         this.mob = mob;
+        this.musketeer = mob;
         this.speed = speed;
         setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
     }
@@ -36,7 +39,7 @@ public class MusketeerGoal extends Goal {
     public boolean canUse() {
         LivingEntity t = mob.getTarget();
         // keepsTarget: the goal selector ticks before customServerAiStep re-checks a target set from outside
-        return t != null && t.isAlive() && mob.keepsTarget(t);
+        return t != null && t.isAlive() && musketeer.keepsTarget(t);
     }
 
     @Override
@@ -53,7 +56,7 @@ public class MusketeerGoal extends Goal {
     @Override
     public void stop() {
         aimed = 0;
-        mob.setMusketAiming(false);
+        musketeer.setMusketAiming(false);
         mob.getNavigation().stop();
     }
 
@@ -65,7 +68,7 @@ public class MusketeerGoal extends Goal {
         mob.getLookControl().setLookAt(target, 30f, 30f);
         double distance = mob.distanceTo(target);
         boolean sight = mob.getSensing().hasLineOfSight(target);
-        MusketRules.Decision d = MusketRules.decide(distance, sight, mob.musketReady(), aimed, shoveCooldown == 0, MobConfig.musket());
+        MusketRules.Decision d = MusketRules.decide(distance, sight, musketeer.musketReady(), aimed, shoveCooldown == 0, MobConfig.musket());
 
         switch (d.move()) {
             case HOLD -> mob.getNavigation().stop();
@@ -92,17 +95,17 @@ public class MusketeerGoal extends Goal {
         } else {
             aimed = 0;
         }
-        mob.setMusketAiming(d.aim());
+        musketeer.setMusketAiming(d.aim());
 
         if (d.fire()) {
             MobAim.face(mob, target);
-            mob.fireMusket();
+            musketeer.fireMusket();
             aimed = 0;
         }
         if (d.shove()) {
             MobAim.face(mob, target);
             mob.swing(InteractionHand.MAIN_HAND);
-            mob.musketShoved();
+            musketeer.musketShoved();
             target.hurt(mob.damageSources().mobAttack(mob), MobConfig.SHOVE_DAMAGE.get().floatValue());
             target.knockback(MobConfig.SHOVE_KNOCKBACK.get(), mob.getX() - target.getX(), mob.getZ() - target.getZ());
             shoveCooldown = MobConfig.SHOVE_COOLDOWN.get();

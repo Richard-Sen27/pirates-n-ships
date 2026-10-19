@@ -100,6 +100,12 @@ public final class VoyageCrew {
             if (m == null) continue;
             m.setStationary(true);
             m.setPersistenceRequired();
+            // MOB5: a merchant's fighters are armed sailors (preset, so finalizeSpawn does not roll them again)
+            if (faction == Faction.MERCHANTS && m instanceof com.richardsenger.piratesnships.mob.entity.Sailor s) {
+                s.setArming(MaterializeConfig.merchantArming(level.getRandom()));
+                s.setLook(com.richardsenger.piratesnships.mob.sailor.SailorLooks.roll(level.getRandom(),
+                        com.richardsenger.piratesnships.mob.sailor.SailorConfig.LOOKS_ENABLED.get()));
+            }
             if (place(level, ship, m, spots.get(crew + i), voyage, FIGHTER_TAG)) fightersMade++;
         }
         return new Manned(crewMade, fightersMade, helmsman, lookout);

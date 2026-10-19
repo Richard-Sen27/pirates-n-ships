@@ -254,7 +254,10 @@ public class CrewMember extends PathfinderMob implements GeoEntity, Duelist, Mel
         builder.define(DATA_OUTFIT, "");
     }
 
-    /** LIFE1: the role id of the outfit it wears (a hired villager's), or empty for the crew's own look. Synced. */
+    /**
+     * The outfit it wears, as it was set: a village role id (LIFE1, a hired villager's), a texture name of a sheet on the
+     * sailor's geometry (MOB5, a hired sailor's: {@code sailor_2}), or empty for the crew's own look. Synced.
+     */
     public String outfit() {
         return entityData.get(DATA_OUTFIT);
     }
@@ -262,6 +265,26 @@ public class CrewMember extends PathfinderMob implements GeoEntity, Duelist, Mel
     /** LIFE1: dresses it in the outfit of the village role {@code roleId} (empty: the crew's own look). Server side. */
     public void setOutfit(String roleId) {
         entityData.set(DATA_OUTFIT, roleId == null ? "" : roleId);
+    }
+
+    /** MOB5: dresses it in the sheet {@code textures/entity/<name>.png} on the sailor's geometry (empty: its own look). */
+    public void setOutfitTexture(String name) {
+        entityData.set(DATA_OUTFIT, name == null ? "" : name);
+    }
+
+    /** The texture name its outfit draws ({@link #outfitTexture(String)}); empty for the crew's own look. */
+    public String outfitTexture() {
+        return outfitTexture(outfit());
+    }
+
+    /**
+     * MOB5: the texture name of an outfit: a village role id maps to its role's sheet ({@code dockhand} →
+     * {@code villager_dockhand}, also for saves from before MOB5), anything else is a texture name already.
+     */
+    public static String outfitTexture(String outfit) {
+        if (outfit == null || outfit.isEmpty()) return "";
+        return com.richardsenger.piratesnships.mob.village.VillageRole.byId(outfit)
+                .map(com.richardsenger.piratesnships.mob.village.VillageRole::textureName).orElse(outfit);
     }
 
     /** Its synced melee pose (MEL3): the duelist goals' phase while it fights, {@link MeleePose#IDLE} otherwise. */

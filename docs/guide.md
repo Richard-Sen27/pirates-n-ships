@@ -1283,7 +1283,17 @@ before the blow lands to stagger them and riposte. Beware: a pirate sometimes fe
 early parry and striking while your guard is spent. Navy soldiers (blue coat, white cross belts, tricorn) carry muskets:
 they leave you alone unless you are wanted, then keep their distance, aim for a second and fire, and shove you back if
 you get close. Officers (gold trim, bicorne) are skilled saber duelists. Pirates and navy fight each other on sight.
-Sailors never fight and run from danger: from monsters, which hunt them as they hunt villagers, and from pirates.
+Most sailors never fight and run from danger: from monsters, which hunt them as they hunt villagers, and from pirates.
+Some carry a cutlass or a musket (a quarter of them; every fighter of a merchant ship): an **armed sailor** never
+attacks anyone unprovoked, whatever your bounty or flag, but it stands its ground and takes on whoever hits it, whoever
+hurts a sailor, villager, harbor master or crew member near it, and the zombies and illagers that hunt people; with a
+musket it keeps its distance, aims and fires like a navy soldier. Sailors come in four looks (a striped shirt and
+knitted cap; a red-haired, freckled lad; an old grey-bearded hand in a brown coat; a woman with a kerchief and a dark
+braid). In a port, sneak and use a sailor twice to hire it (the first names the fee, as with villagers): it comes
+aboard in its own look with its weapon in hand, and dismissed again it is the same sailor. `/pirates mob spawn sailor
+<unarmed|cutlass|musket> [look]` spawns one. Server config `mobs.sailors`: `arms_enabled` (off: every sailor unarmed
+and running, as before), `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`,
+`defend_players`, `hire_confirm_ticks`; a merchant's fighters by `world_simulation.materialize.merchant_*_weight`.
 Pirates and navy are no prey to monsters, but fight back when one hits them. Hitting or killing navy is a crime;
 killing pirates is not. Pirates drop
 doubloons and sometimes a cutlass; navy drop lead shot and gunpowder. Operators spawn them with `/pirates mob spawn <pirate|sailor|navy_soldier|navy_officer>
@@ -1976,7 +1986,7 @@ other level in use.
 | `/pirates world voyages advance <id> <blocks>`, `… lane <from> <to>`, `… materialize <id>`, `… dematerialize <id>` | Moves a voyage on; prints a sea lane; turns a voyage into real ships and back. |
 | `/pirates world patrols` | The navy patrols. |
 | `/pirates hazard spawn <waterspout\|whirlpool> [pos]`, `/pirates hazard clear [radius]` | Spawns or removes sea hazards. |
-| `/pirates mob spawn <pirate\|sailor\|navy_soldier\|navy_officer\|pirate_captain\|harbor_master\|villager\|shark\|kraken> [count]` | Spawns the mod's mobs. |
+| `/pirates mob spawn <pirate\|sailor\|navy_soldier\|navy_officer\|pirate_captain\|harbor_master\|villager\|shark\|kraken> [count]`, `/pirates mob spawn sailor <unarmed\|cutlass\|musket> [look]` | Spawns the mod's mobs (a sailor with a given arming and look 0..3). |
 | `/pirates village spawn <role>`, `/pirates village respawn` | Puts a villager of a role (`villager`, `fishwife`, `net_mender`, `dockhand`, `shipwright`, `innkeeper`, `lamplighter`, `vendor`) where you stand; fills the free places of the villages now. |
 | `/pirates mob debug on\|off` | Traces what nearby duelists decide. |
 | `/pirates mob captain spawn\|list`, `/pirates mob captain voyage <island>` | Pirate captains; sends an island's captain to sea now. |
@@ -2033,7 +2043,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
 | `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
-| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
+| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |

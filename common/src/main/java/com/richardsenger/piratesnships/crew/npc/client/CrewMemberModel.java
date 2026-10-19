@@ -40,9 +40,27 @@ public class CrewMemberModel extends HumanoidGeoModel<CrewMember> {
         super(GEO, TEXTURE, ANIMATIONS);
     }
 
-    /** The texture of the outfit {@code roleId} ({@link CrewMember#outfit()}), or null for the crew's own look. */
-    public static ResourceLocation outfitTexture(String roleId) {
-        return VillageRole.byId(roleId).map(r -> entityTexture(VillagerOutfit.of(r).texture())).orElse(null);
+    /**
+     * The texture of the outfit {@code outfit} ({@link CrewMember#outfit()}: a village role id, or since MOB5 any texture
+     * name of this mod's {@code textures/entity/}, a hired sailor's look), or null for the crew's own look.
+     */
+    public static ResourceLocation outfitTexture(String outfit) {
+        if (outfit == null || outfit.isEmpty()) return null;
+        return OUTFIT_TEXTURES.computeIfAbsent(outfit, CrewMemberModel::resolve).orElse(null);
+    }
+
+    /** Resolved outfits (render thread; a handful of names). */
+    private static final java.util.Map<String, java.util.Optional<ResourceLocation>> OUTFIT_TEXTURES = new java.util.HashMap<>();
+
+    private static java.util.Optional<ResourceLocation> resolve(String outfit) {
+        return java.util.Optional.ofNullable(resolveNow(outfit));
+    }
+
+    private static ResourceLocation resolveNow(String outfit) {
+        java.util.Optional<VillageRole> role = VillageRole.byId(outfit);
+        if (role.isPresent()) return entityTexture(VillagerOutfit.of(role.get()).texture());
+        String name = CrewMember.outfitTexture(outfit);
+        return ResourceLocation.isValidPath(name) ? entityTexture(name) : null;
     }
 
     @Override

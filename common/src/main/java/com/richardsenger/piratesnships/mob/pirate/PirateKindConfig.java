@@ -18,7 +18,7 @@ import java.util.Map;
 public final class PirateKindConfig {
 
     private static final ConfigSection S = MobConfig.section(MobKind.PIRATE).section("kinds",
-            "Pirate kinds (MOB4): deckhand, cutthroat, pistoleer, musketeer and bosun, each with its weapon, skill, health, look and loot");
+            "Pirate kinds: deckhand, cutthroat, pistoleer, musketeer and bosun, each with its weapon, skill, health, look and loot");
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
             "Pirates come in kinds, rolled at spawn by the weights below (off = every new pirate is a cutthroat, today's cutlass pirate)");

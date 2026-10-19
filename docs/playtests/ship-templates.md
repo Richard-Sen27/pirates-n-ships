@@ -197,3 +197,49 @@ Prepare: creative, a flat stretch of open sea, daytime and then night (`/time se
 
 Report: a screenshot of each template from the quarter, one of the sloop's cabin, one of a net from the deck, and
 `latest.log` (a "net … was not strung" warning is a bug).
+
+## SHIP4a: the cutter
+
+A small, fast single-masted ship: a boomed mainsail abaft the mast and a jib forward of it, both rigged by the
+template when she is placed (`ShipTemplate.stays`, new), a crow's nest with a fan of three ratline nets a side, SHIP3's
+detail set; 250 doubloons at the shipwright. The armed navy and pirate cutters add a cannon a side behind an open
+bulwark port, a shot locker in the hold and two swivels on the taffrail; patrols, raiders and pirate captains draw them
+by weight (`world_simulation.navy.*_weight`, `world_simulation.raids.*_weight`: sloop 2, brig 2, cutter 1).
+Headless: `CutterLayoutTest` (layout, nets, sails, price), `CutterGameTests` (placing north and east, the rest trim,
+a beam reach on both tacks, paths, a patrol on her, the shipwright's list), `ShipNetClimbGameTests` (all three cutters).
+
+Prepare: creative, a flat stretch of open sea, `/pirates wind set 90 8` (from the east).
+1. **Place:** `/pirates ship templates` lists `cutter (Cutter): 7×22×21, helm 3 8 16, waterline row 2, price 250` and
+   the two armed ones (price 0). `/pirates ship place cutter assemble`.
+   - **Expected:** the cutter floats level with about three rows of hull under water (the wale at the surface), no
+     list. The mainsail stands abaft the mast from the head cleat high on the mast to the tack cleat on the post at the
+     taffrail, the boom on the mast over the quarterdeck; the jib from the mast to the bowsprit. No "stay … was not
+     rigged" or "net … was not strung" warning in `latest.log`.
+2. **Set sail:** use the sail winch abaft the mast (full).
+   - **Expected:** both sails fill. With the wind on the beam the boom swings out to leeward (about 45°), the sheet
+     rope from the boom's end to the tack cleat follows it; the cloth bellies to leeward. Steer through the wind
+     (tack) and then away from it until the wind crosses the stern (gybe): the boom crosses over each time, with a bang
+     on the gybe. Use the boom by hand: it steps 15° per click (sneak to centre) and the crew leaves it for 30 s.
+3. **Speed against the sloop:** place `starter_sloop` beside her, set all her sails, and sail both on each point of
+   sail (close-hauled about 50° off the wind, beam reach, broad reach, dead run) in wind 8.
+   - **Expected:** report the speed of each (F3 or the ship info) on each point. The cutter should point higher than the
+     sloop (the sloop's square sail does nothing close-hauled) and hold her own on a reach; on a dead run the sloop may
+     be quicker.
+4. **The nets and the nest:** step from the quarterdeck onto the side rail by a latch and walk forward into the net.
+   - **Expected:** it carries you up to the hoop under the crow's nest and you step into the nest; back out over the
+     hoop the net lets you down. Set the sails and watch the mainsail with the boom out: the cloth may touch the lee
+     nets when the boom is far out (shrouds on a real cutter do the same); report whether it looks wrong.
+5. **Below and aft:** the hatch and ladder forward of the mast into the hold (cargo, the water barrel, two lanterns);
+   the cabin door under the quarterdeck: two hammocks, the chart table, the sea chest, the pantry, lanterns; the helm on
+   the quarterdeck, the bell on the mast's after face, the flag on its staff at the taffrail's port side.
+6. **The armed cutters:** `/pirates ship place navy_cutter_armed assemble` and `pirate_cutter_armed`.
+   - **Expected:** one cannon a side in the waist behind an open bulwark port; a barrel (shot locker) in the hold under
+     the deck's middle; swivel guns on the taffrail's corners. Load and fire a gun: the ball leaves through the port.
+7. **A patrol on a cutter:** in a server config set `world_simulation.navy.sloop_weight` and `brig_weight` to 0, then
+   `/pirates world voyages spawn near patrol` (or wait for a patrol).
+   - **Expected:** a navy cutter appears with both guns loaded, a lookout in the nest, the helm manned, and sails off
+     with both sails set. The same for a raid with `world_simulation.raids.*_weight`.
+8. **Order one:** at a seafarer village's harbor master's desk the **Orders** tab lists the Cutter at 250 doubloons;
+   order, finish with `/pirates ship orders finish <id>` and pick her up: she lies at the berth with both sails rigged.
+
+Report: screenshots of the cutter from the quarter, with the boom out on each tack, and the speeds of step 3.

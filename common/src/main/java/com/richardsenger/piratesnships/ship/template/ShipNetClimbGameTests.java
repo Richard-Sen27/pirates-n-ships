@@ -69,6 +69,21 @@ public final class ShipNetClimbGameTests {
         climb(h, ShipTemplates.PIRATE_BRIG_ARMED_ID);
     }
 
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 500, batch = BATCH + "cutter")
+    public static void aPlayerClimbsTheCuttersNetToTheNest(GameTestHelper h) {
+        climb(h, ShipTemplates.CUTTER_ID);
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 500, batch = BATCH + "navy_cutter")
+    public static void aPlayerClimbsTheNavyCuttersNetToTheNest(GameTestHelper h) {
+        climb(h, ShipTemplates.NAVY_CUTTER_ARMED_ID);
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 500, batch = BATCH + "pirate_cutter")
+    public static void aPlayerClimbsThePirateCuttersNetToTheNest(GameTestHelper h) {
+        climb(h, ShipTemplates.PIRATE_CUTTER_ARMED_ID);
+    }
+
     /** Places {@code id}'s structure on land at [19, 1, 8] of the test, strings its nets and returns the origin. */
     private static BlockPos onLand(GameTestHelper h, ResourceLocation id) {
         ServerLevel level = h.getLevel();

@@ -12,7 +12,6 @@ import com.richardsenger.piratesnships.worldsim.materialize.MaterializeConfig;
 import com.richardsenger.piratesnships.worldsim.materialize.Materializer;
 import com.richardsenger.piratesnships.worldsim.voyage.ConvoyPlanner;
 import com.richardsenger.piratesnships.worldsim.voyage.Voyage;
-import com.richardsenger.piratesnships.worldsim.voyage.VoyageConfig;
 import com.richardsenger.piratesnships.worldsim.voyage.VoyageKind;
 import com.richardsenger.piratesnships.worldsim.voyage.VoyagePlanner;
 import com.richardsenger.piratesnships.worldsim.voyage.Voyages;
@@ -102,7 +101,7 @@ public final class RaidPlanner implements VoyagePlanner {
         for (int i = 0; i < ships; i++) {
             double progress = Math.max(0.0, length - approach - SPACING * i);
             Voyage v = Voyage.depart(UUID.randomUUID(), VoyageKind.RAID, Faction.PIRATES,
-                    Voyages.pickTemplate(VoyageConfig.PIRATE_TEMPLATES.get(), rng), island.map(Port::id).orElse(port.id()),
+                    RaidConfig.pickTemplate(rng), island.map(Port::id).orElse(port.id()),
                     port.id(), route, Map.of(), now).withProgress(progress);
             voyages.add(Voyages.spawn(server, v));
         }

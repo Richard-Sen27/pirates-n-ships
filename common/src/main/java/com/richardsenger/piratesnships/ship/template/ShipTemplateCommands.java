@@ -86,7 +86,10 @@ public final class ShipTemplateCommands {
                 .add(ShipTemplates.PIRATE_SLOOP_ARMED.name(), "Pirate Sloop (armed)")
                 .add(ShipTemplates.BRIG.name(), "Brig")
                 .add(ShipTemplates.NAVY_BRIG_ARMED.name(), "Navy Brig (armed)")
-                .add(ShipTemplates.PIRATE_BRIG_ARMED.name(), "Pirate Brig (armed)");
+                .add(ShipTemplates.PIRATE_BRIG_ARMED.name(), "Pirate Brig (armed)")
+                .add(ShipTemplates.CUTTER.name(), "Cutter")
+                .add(ShipTemplates.NAVY_CUTTER_ARMED.name(), "Navy Cutter (armed)")
+                .add(ShipTemplates.PIRATE_CUTTER_ARMED.name(), "Pirate Cutter (armed)");
     }
 
     /** The template id as typed: a bare path that is not a known {@code minecraft:} id means ours. */

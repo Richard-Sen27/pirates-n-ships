@@ -783,7 +783,7 @@ their berths to that depth and lengthen a pier, jetty or quay by one or two sect
 water. Server config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_search`, `pier_extension`,
 `carve_berths`).
 
-The shipwright offers the starter sloop (400 doubloons), the basic sloop (300) and the **brig** (1250: her hull at the
+The shipwright offers the **cutter** (250 doubloons), the starter sloop (400), the basic sloop (300) and the **brig** (1250: her hull at the
 sloop's price per block, 1224 hull blocks at 400 doubloons per 685, plus her eight cannons at their recipe's cost; she
 takes longer to build and wants more logs and wool). The starter sloop comes fitted out (709 blocks): dark oak
 railings round the forecastle and the quarterdeck with ship's lanterns on their end posts, the ship's bell on the
@@ -804,6 +804,22 @@ guns, plus a crow's nest on the main mast with ratline nets up to it from the qu
 the taffrail. Their armed sloops carry the starter sloop's fittings, four guns, a crow's nest on the mast top and
 on each side a fan of three ratline nets from latches on the quarterdeck rail up to a mast hoop under the nest:
 step onto the rail by a latch and climb into the nest.
+
+The **cutter** is the small, fast one: one mast stepped well forward, 21 blocks long over all and 7 wide (429 blocks, at
+the sloop's price per block: 250 doubloons). Her drive is two triangular sails, rigged when she is built: a **boomed
+mainsail** abaft the mast (the head cleat high on the mast, the boom on the mast over the quarterdeck, the tack cleat on
+a post at the taffrail) and a **jib** forward of it to the bowsprit. The boom swings with the wind: the crew (or the
+ship herself, `sailing.boom_auto_trim`) sheets it out to leeward, so she draws on either tack from close-hauled to a
+run; use the boom to sheet it by hand. Set both sails at the sail winch abaft the mast. Forward of the mast a hatch and
+a ladder lead into the hold, the capstan works the anchor; aft a cabin with two hammocks, a chart table, a pantry and the
+sea chest under a short quarterdeck with the helm. She carries a crow's nest on the masthead with a fan of three ratline
+nets on each side from the quarterdeck rails, the bell, ship's lanterns, rope coils, mooring rings, the lion
+figurehead, name boards and the flag on an ensign staff aft. She floats with about three rows under water and stands
+upright at rest. The navy and the pirates sail armed cutters as their small chasers: one cannon a side in the waist
+behind an open bulwark port, a shot locker in the hold, and swivel guns on the taffrail's corners. Which ship a patrol,
+a raider or a pirate captain sails is drawn by weight: `world_simulation.navy` and `world_simulation.raids`
+(`sloop_weight` 2, `brig_weight` 2, `cutter_weight` 1) over `world_simulation.voyages.navy_templates` and
+`pirate_templates`.
 
 ### Seafarer villages
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs
@@ -989,7 +1005,7 @@ Operators: `/pirates world patrols`. Server config `world_simulation.navy`.
 Stay long at a navy outpost or a seafarer village and the pirates take notice: every minute a player spends there
 raises the chance of a raid a little (capped), and the more bad blood between the Navy and the Pirates, the faster it
 rises. When a raid comes, the settlement hears "Sails on the horizon!" and its bells ring (the fort's alarm bell; a
-village has none and only hears the warning). Pirate sloops under the Jolly Roger sail in from the nearest pirate
+village has none and only hears the warning). Pirate ships (sloops, brigs or cutters) under the Jolly Roger sail in from the nearest pirate
 island, guns ready; off the quay they drop anchor and put their fighters ashore, who fight the garrison and you. Kill
 them all and the raiders are beaten off; if they hold the shore for five minutes they sail off having had their way.
 Either way the ships leave, and the settlement is safe from raids for five days. Raiders do not loot. Operators can

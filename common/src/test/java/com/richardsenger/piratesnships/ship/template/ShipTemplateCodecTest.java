@@ -82,4 +82,18 @@ class ShipTemplateCodecTest {
         assertTrue(!plain.getAsJsonObject().has("nets"), plain.toString());
         assertEquals(6, ShipTemplates.NAVY_BRIG_ARMED.nets().size());
     }
+
+    /** SHIP4a: the optional stays read and write back; a template without stays writes no "stays" key. */
+    @Test
+    void staysRoundTrip() {
+        JsonElement json = ShipTemplate.CODEC.encodeStart(JsonOps.INSTANCE, ShipTemplates.CUTTER).getOrThrow();
+        assertEquals(ShipTemplates.CUTTER, ShipTemplate.CODEC.parse(JsonOps.INSTANCE, json).getOrThrow());
+        assertTrue(json.getAsJsonObject().has("stays"), json.toString());
+        ShipTemplate parsed = ShipTemplate.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
+                "{\"structure\": \"a:b\", \"name\": \"n\", \"stays\": [{\"head\": [3, 19, 9], \"tack\": [3, 9, 19]}]}")).getOrThrow();
+        assertEquals(java.util.List.of(new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19))), parsed.stays());
+        JsonElement plain = ShipTemplate.CODEC.encodeStart(JsonOps.INSTANCE, ShipTemplates.NAVY_BRIG_ARMED).getOrThrow();
+        assertTrue(!plain.getAsJsonObject().has("stays"), plain.toString());
+        assertEquals(2, ShipTemplates.CUTTER.stays().size());
+    }
 }

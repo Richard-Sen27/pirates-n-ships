@@ -9,6 +9,10 @@ import com.richardsenger.piratesnships.ship.assembly.ShipBlockRule;
 import com.richardsenger.piratesnships.ship.rigging.RailingLatchBlock;
 import com.richardsenger.piratesnships.ship.rigging.RatlineNets;
 import com.richardsenger.piratesnships.ship.rigging.RiggingConfig;
+import com.richardsenger.piratesnships.sailing.SailingConfig;
+import com.richardsenger.piratesnships.sailing.rope.RopeLines;
+import com.richardsenger.piratesnships.sailing.sail.StayLinker;
+import com.richardsenger.piratesnships.sailing.sail.TriangularSails;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashSet;
@@ -208,6 +212,7 @@ public final class ShipTemplatePlacer {
             }
         }
         stringNets(level, id, template, rotation, origin);
+        rigStays(level, id, template, rotation, origin);
         BlockPos helmWorld = helmLocal == null ? null : TemplatePlacement.toWorld(helmLocal, rotation, origin);
         AssemblyResult assembly = null;
         if (assemble) {
@@ -258,6 +263,38 @@ public final class ShipTemplatePlacer {
             }
         }
         return strung;
+    }
+
+    /**
+     * SHIP4a: rigs the template's stays ({@link ShipTemplate#stays}) from each head cleat to its tack cleat as a rope
+     * would ({@link RopeLines#rig}, what {@link TriangularSails#rig} does), so a ship whose drive is its triangular sails (the cutter's boomed mainsail
+     * and jib) puts to sea with them rigged. A stay whose ends are not both cleats or that breaks the stay rule
+     * ({@link StayLinker#check} at the configured {@code sailing.sails.stay_*}) is left out with a warning, as is one
+     * that makes no sail (no clew below its head). Returns how many stays were rigged.
+     */
+    static int rigStays(ServerLevel level, ResourceLocation id, ShipTemplate template, Rotation rotation, BlockPos origin) {
+        int rigged = 0;
+        for (ShipTemplate.Stay st : template.stays()) {
+            BlockPos head = TemplatePlacement.toWorld(st.head(), rotation, origin);
+            BlockPos tack = TemplatePlacement.toWorld(st.tack(), rotation, origin);
+            String why = null;
+            if (!RopeLines.isCleat(level, head) || !RopeLines.isCleat(level, tack)) {
+                why = "no cleat at both ends";
+            } else if (StayLinker.check(TriangularSails.point(head), TriangularSails.point(tack), SailingConfig.stayRules())
+                    != StayLinker.Check.OK) {
+                why = "the stay rule refuses it";
+            } else if (!RopeLines.rig(level, head, tack)) {
+                why = "a cleat holds no more ropes";
+            } else if (TriangularSails.sailHeadedAt(level, head, SailingConfig.stayRules()) == null) {
+                why = "it makes no sail";
+            } else {
+                rigged++;
+            }
+            if (why != null) {
+                Constants.LOG.warn("Ship template {}: the stay from {} to {} was not rigged: {}", id, st.head(), st.tack(), why);
+            }
+        }
+        return rigged;
     }
 
     /**

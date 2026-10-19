@@ -784,8 +784,12 @@ water. Server config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_
 `carve_berths`).
 
 The shipwright offers the starter sloop (400 doubloons), the basic sloop (300) and the **brig** (1250: her hull at the
-sloop's price per block, 1215 hull blocks against the sloop's 685, plus her eight cannons at their recipe's cost; she
-takes longer to build and wants more logs and wool). The brig is a two-masted ship 32 blocks long and 9 wide: two
+sloop's price per block, 1224 hull blocks at 400 doubloons per 685, plus her eight cannons at their recipe's cost; she
+takes longer to build and wants more logs and wool). The starter sloop comes fitted out (709 blocks): dark oak
+railings round the forecastle and the quarterdeck with ship's lanterns on their end posts, the ship's bell on the
+mast over the hatch, rope coils on the forecastle, mooring rings on the bulwark and the stem, a cargo hatch over the
+hold, and aft a cabin with two hammocks, a chart table, a pantry, the sea chest, lanterns and three stern windows,
+her name boards on the transom below them; more crates and barrels and two lanterns in the hold. The brig is a two-masted ship 32 blocks long and 9 wide: two
 square sails on each mast (set at the sail winch abaft each mast) and a jib (rig a rope from the head cleat high on
 the fore mast to the bowsprit cleat), ballast stones in her bottom, a hold in three watertight compartments under the
 lower gun deck (hatches and ladders from the gun deck) with a brig cell behind a brig door in the aft hold, a gun deck
@@ -797,7 +801,9 @@ forward works the anchor; the bilge pump on the gun deck reaches the main hold. 
 stairs down through the weather deck, one forward, one abaft the main mast). She is too big to rejoin as one piece
 with the shipwright's toolkit (200 blocks). Navy patrols and pirate raiders also sail armed brigs: the same eight
 guns, plus a crow's nest on the main mast with ratline nets up to it from the quarterdeck rails, and swivel guns on
-the taffrail.
+the taffrail. Their armed sloops carry the starter sloop's fittings, four guns, a crow's nest on the mast top and
+on each side a fan of three ratline nets from latches on the quarterdeck rail up to a mast hoop under the nest:
+step onto the rail by a latch and climb into the nest.
 
 ### Seafarer villages
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs
@@ -869,7 +875,7 @@ station, seat or bed (a bed up a ladder, a crowd in the way) steps onto it after
 Talk to a vendor or a shipwright (use him) to open his **stall**: the market screen with his wares only (see
 [Markets](#markets)); at night his stall is shut. Everyone else has a word for you. Sneak and use any of them to
 **hire** them: the first time they name the fee, the second time (within ten seconds) they sign on, through the same
-rules as the harbor desk's Crew tab, and go aboard your ship moored at the port in their own outfit. A villager who
+rules as the harbor desk's Crew tab, and go aboard your ship moored at the port in their own outfit and look. A villager who
 died or was hired away is replaced by a newcomer after three days. Villages generated before this update keep
 whoever lived there (vanilla villagers stay vanilla villagers); new chunks of the world get the new people. Operators:
 `/pirates village spawn <role> [look]` puts one down where you stand (look 0, 1 or 2), `/pirates village respawn`
@@ -879,7 +885,7 @@ Villages generated since LIFE4 have more people, and two people of one trade rar
 three looks (skin, hair colour and length, a beard or the lines of age, the colour of a shirt or skirt), always in the
 clothes of the trade. A chaplain in a black cassock works beside the chapel's lectern facing the pews, walks about the
 square at midday and sits in a pew at dusk; a cooper in a flat cap tends the warehouse's barrels; a washerwoman in a
-linen cap works at the well of the square, then at a laundry line if one stands near; an old salt in a tarred hat sits
+white kerchief works at the well of the square, then at a laundry line if one stands near; an old salt in a tarred hat sits
 on a tavern bench from morning to night with a bottle in hand; a serving maid in a red bodice goes between the inn's bar
 and its tables; and a fisherman in a yellow sou'wester stands at the pier's end with a rod from dawn, then works at his
 cottage's net. Each village also has a child (half the size of a grown-up, in a small cap and a smock) who plays about
@@ -887,6 +893,12 @@ the square, stands by the market at midday and sleeps at home; children have no 
 every grown-up without a stall pays the market a visit: they walk to a stall of the market square or the fish market,
 stand at the counter for a while (at most three at one place) and go back to their day. A hired villager boards in its
 trade's clothes (for now always in the first look).
+
+The village people have shapes of their own, not only colours: the fishwife, the vendor, the washerwoman and the
+serving maid wear long skirts that swing as they walk, with a bonnet or a kerchief over their hair (the fishwife a
+shawl, the washerwoman an apron's bib, the vendor a basket on her arm); the old people walk with rounded shoulders, the
+old salt and the old net mender wear long beards and the old salt a clay pipe; the children wear a small knitted cap
+and a smock. A woman sailor ties her kerchief over her hair but keeps her trousers aboard.
 
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
@@ -1252,7 +1264,8 @@ mod on both sides; it is a Blockbench-made sailor (striped shirt, red bandana, n
 Every harbor desk has a **Crew** tab. Each day a port has a few people looking for a berth: sailors at seafarer
 villages, pirates at pirate islands, navy ratings at navy outposts. Each asks a one-time fee (10, 20 or 15 doubloons)
 and then the daily wage. Villagers won't sign on with someone they refuse to trade with. Pirates sign on only with a
-friend of the pirates or a captain of some infamy (Buccaneer and up). Navy ratings sign on only with an enlisted
+friend of the pirates or a captain of some infamy (Buccaneer and up); each is a deckhand, cutthroat, pistoleer,
+musketeer or bosun and keeps that look and its blade aboard (dismissed, it is a pirate of that kind again). Navy ratings sign on only with an enlisted
 officer. Before you hire, moor your own ship at the port: the recruit walks straight aboard and waits on the deck
 nearest the desk. Every crew member needs a free hammock, so hang more hammocks to take on more hands. To let someone
 go, sneak and use your captain's whistle on them: they leave your service as an ordinary sailor. Only you or whoever

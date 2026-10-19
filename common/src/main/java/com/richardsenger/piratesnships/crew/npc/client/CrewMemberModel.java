@@ -5,7 +5,10 @@ import com.richardsenger.piratesnships.crew.npc.CrewMember;
 import com.richardsenger.piratesnships.mob.village.VillageRole;
 import com.richardsenger.piratesnships.mob.village.VillagerOutfit;
 import com.richardsenger.piratesnships.mob.client.HumanoidGeoModel;
+import com.richardsenger.piratesnships.mob.client.LookBones;
 import com.richardsenger.piratesnships.mob.client.MeleeTelegraph;
+import com.richardsenger.piratesnships.mob.client.PirateModel;
+import com.richardsenger.piratesnships.mob.pirate.PirateKind;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import software.bernie.geckolib.animation.AnimationState;
@@ -36,6 +39,9 @@ public class CrewMemberModel extends HumanoidGeoModel<CrewMember> {
     /** LIFE1: a hired villager keeps its outfit: the role's texture on the sailor's geometry ({@code VillagerOutfit}). */
     public static final ResourceLocation OUTFIT_GEO = Constants.id("geo/" + VillagerOutfit.geometry() + ".geo.json");
 
+    /** MOB6: a hired pirate keeps its kind's look: the pirate geometry with the kind's {@code v_} bones. */
+    public static final ResourceLocation PIRATE_GEO = Constants.id("geo/pirate.geo.json");
+
     public CrewMemberModel() {
         super(GEO, TEXTURE, ANIMATIONS);
     }
@@ -63,9 +69,16 @@ public class CrewMemberModel extends HumanoidGeoModel<CrewMember> {
         return ResourceLocation.isValidPath(name) ? entityTexture(name) : null;
     }
 
+    /** The geometry of the outfit {@code outfit}: the pirate's for a pirate sheet (MOB6), else the sailor's; null for none. */
+    public static ResourceLocation outfitGeo(String outfit) {
+        if (outfitTexture(outfit) == null) return null;
+        return PirateKind.byTexture(CrewMember.outfitTexture(outfit)).isPresent() ? PIRATE_GEO : OUTFIT_GEO;
+    }
+
     @Override
     public ResourceLocation getModelResource(CrewMember animatable) {
-        return outfitTexture(animatable.outfit()) != null ? OUTFIT_GEO : super.getModelResource(animatable);
+        ResourceLocation geo = outfitGeo(animatable.outfit());
+        return geo != null ? geo : super.getModelResource(animatable);
     }
 
     @Override
@@ -77,6 +90,14 @@ public class CrewMemberModel extends HumanoidGeoModel<CrewMember> {
     @Override
     public void setCustomAnimations(CrewMember animatable, long instanceId, AnimationState<CrewMember> animationState) {
         super.setCustomAnimations(animatable, instanceId, animationState);
+        java.util.Optional<PirateKind> kind = PirateKind.byTexture(animatable.outfitTexture());
+        if (kind.isPresent()) {
+            // MOB6: a hired pirate draws the pirate geometry; show its kind's v_ bones
+            PirateModel.showBones(getAnimationProcessor(), kind.get());
+        } else {
+            // LIFE5: in an outfit it draws the sailor geometry; show its sheet's optional bones (a hired fishwife's skirt)
+            LookBones.show(getAnimationProcessor(), LookBones.forTexture(animatable.outfit()));
+        }
         if (animatable.isResting() && !animatable.isWorking()) {
             GeoBone head = getAnimationProcessor().getBone(HEAD);
             if (head != null) {

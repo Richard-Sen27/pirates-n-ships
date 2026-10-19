@@ -83,3 +83,51 @@ pirates_n_ships:seafarer_village`. `/pirates village spawn <role> [look]` puts a
 
 Report: screenshots of the looks, the rod, the bottle, a child next to a grown-up, a crowd at a stall; any villager
 stuck (role, place, time); `logs/latest.log`.
+
+## LIFE5: own geometry for women, elders and children
+
+Setup: any world (LIFE5 changes only the client model and the sheets, existing villagers pick it up).
+`/pirates village spawn <role> <look>` puts a role down in look 0, 1 or 2. Renders to compare with: `art/renders/villager_<role>_<look>.png`
+and `art/renders/sailor_3.png`.
+
+1. **Every role and look with its bones.** Spawn each in a row and compare with the table:
+
+   | role | look 0 | look 1 | look 2 |
+   |---|---|---|---|
+   | villager | none | none | stoop |
+   | fishwife | skirt, headscarf (blue checks), shawl | same | same + stoop |
+   | net mender | stoop, long grey beard | stoop | none |
+   | dockhand, chaplain | none | none | none |
+   | shipwright | leather apron bib | bib | bib + stoop |
+   | innkeeper, lamplighter, cooper | none | none | stoop |
+   | vendor | skirt, straw bonnet with green ribbons, basket on the left arm | same | same + stoop |
+   | washerwoman | skirt, white headscarf, apron bib | same | same + stoop |
+   | old salt | clay pipe, long white beard, stoop | pipe, long grey beard, stoop | pipe |
+   | serving maid | skirt, white bonnet with red ribbons | same | same |
+   | fisherman | none | none | stoop, long white beard |
+   | child | small cap with bobble, smock | same | same |
+
+   - Expected: only the listed bones show; nobody else (a dockhand, a harbor master, a plain sailor) shows a skirt,
+     beard, basket or bonnet floating around them. No painted cap shows under a bonnet, headscarf or small cap.
+   - The skirt's colour is the look's (fishwife look 1 red, look 2 brown; washerwoman look 1 red; maid look 2 grey).
+2. **Walking.** Follow a fishwife and a vendor walking (`/time set 2000`).
+   - Expected: the skirt's lower panels swing with the legs; between them a gap opens at full stride, but no leg
+     sticks out through the front or the back of the skirt. The vendor's basket swings with her left arm and stays
+     outside the skirt.
+3. **Stairs and benches.** Let a woman walk up stairs and sit on a bench at dusk (`/time set 11500`, the market's
+   benches or a tavern bench for the serving maid).
+   - Expected: sitting, the leg panels lie over the thighs; check how far the skirt's band and the panels' undersides
+     sink into the bench (at most about a pixel is expected). On stairs nothing clips more than while walking.
+4. **Sleeping.** `/time set 14000`: a fishwife or a washerwoman in bed.
+   - Expected: the skirt follows the legs along the bed; the band may dip about a pixel into the mattress.
+5. **Elders.** An old salt sitting on the tavern bench with his bottle; the pipe at the left corner of the mouth, the
+   long beard over the chest (check the bottle and the beard do not cross badly), the rounded back.
+6. **Work poses.** The vendor at her stall and the washerwoman at the well in the work clip: check the basket when the
+   vendor's left arm is raised (it rises with the arm).
+7. **Hiring.** Hire a fishwife onto your ship (sneak-use twice) and go aboard.
+   - Expected: the crew member still wears her skirt, headscarf and shawl (look 0) and swings the skirt walking on deck.
+   - Hire a sailor in look 3 (the woman): aboard she keeps her trousers and shows the red dotted headscarf bone.
+8. **Children.** A child next to a grown-up: half size with its cap and smock, nothing hanging outside the small model.
+
+Report: screenshots of each role and look front and back, a walking and a sitting woman, a hired fishwife aboard;
+anything floating or clipping (role, look, pose); `logs/latest.log`.

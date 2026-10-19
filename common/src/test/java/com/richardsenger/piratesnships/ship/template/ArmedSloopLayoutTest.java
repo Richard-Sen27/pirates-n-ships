@@ -11,6 +11,7 @@ import com.richardsenger.piratesnships.sailing.sail.TriangularSail;
 import com.richardsenger.piratesnships.sailing.sail.YardLinker;
 import com.richardsenger.piratesnships.sailing.sail.YardLookup;
 import com.richardsenger.piratesnships.sailing.sail.YardRules;
+import com.richardsenger.piratesnships.ship.rigging.RatlineNetRules;
 import com.richardsenger.piratesnships.worldsim.materialize.GunStocking;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -43,10 +44,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * The armed sloops (WS4c, TPL2) against the committed starter sloop structure: the only differences are the four guns
  * in the waist (master outboard facing out, rear inboard), the bulwark cut out in front of each muzzle (the gun port),
  * the shot locker in the hold on its stand, within the gun crews' supply range (4) of every gun, and (TPL2) the crow's
- * nest on the mast top where the flag was, the flag on an ensign staff on the taffrail, and a run of ratlines on each
- * side of the mast from the quarterdeck to the masthead that is climbable link by link without a jump (the last
- * sloped link beside the mast, right above and abaft the upper yard's end) and keeps clear of the yards,
- * the square sail's cloth and the jib. TPL3: all three sloops follow the yard rule (the yards one block forward of the
+ * nest on the mast top where the flag was, the flag on an ensign staff on the taffrail, and (SHIP3, in place of RL1's
+ * ladder ratlines) the ratline nets' fittings: railing latches on the quarterdeck's side rails and a mast hoop on each
+ * side of the mast's top block right under the nest, whose nets (the template's {@code nets}, strung on placement)
+ * make one sheet a side, climb into the nest and keep clear of the yards, the square sail's cloth and the jib. TPL3: all three sloops follow the yard rule (the yards one block forward of the
  * mast) and keep a working jib whose head and clew cleats sit above the upper and below the lower yard. Reads the
  * committed {@code .nbt} files ({@code SchemToStructureTest} pins them to their schematics).
  */
@@ -55,18 +56,13 @@ class ArmedSloopLayoutTest {
     private static final int SUPPLY_RANGE = 4;
     private static final String CANNON = "pirates_n_ships:cannon";
     private static final BlockPos LOCKER = new BlockPos(4, 3, 14);
-    private static final String RATLINES = "pirates_n_ships:ratlines";
-    private static final String SLOPE = RATLINES + "[facing=north,kind=slope,waterlogged=false]";
     /** The mast column (x, z) and its top block; the nest sits on it. */
     private static final int MAST_X = 4, MAST_Z = 13, MAST_TOP = 19;
     private static final BlockPos NEST = new BlockPos(MAST_X, MAST_TOP + 1, MAST_Z);
     /** The ensign staff on the taffrail rail (4, 8, 27). */
     private static final BlockPos ENSIGN = new BlockPos(4, 9, 27);
-    /**
-     * Each run's foot on the quarterdeck, its last sloped link (beside the mast, right above and abaft the upper yard's
-     * end) and the hung links' first height (right above the last sloped link).
-     */
-    private static final int FOOT_Z = 22, FOOT_Y = 8, TOP_Z = 13, TOP_Y = 17, HUNG_FROM = 18;
+    /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults (as in BrigLayoutTest). */
+    private static final double NET_MAX_LENGTH = 32.0, NET_MIN_PITCH = 30.0, NET_MAX_SPREAD = 6.0;
     /**
      * The square sail: yards along x at z 12, one block forward of the mast (the yard rule, TPL3), the lower at y 10
      * (x 0..8), the upper at y 16 (x 1..7).
@@ -136,30 +132,22 @@ class ArmedSloopLayoutTest {
         }
         out.put(LOCKER, "minecraft:barrel[facing=up,open=false]");
         out.put(LOCKER.below(), "minecraft:spruce_planks");
-        // TPL2: the nest where the flag was, the flag on the taffrail, the ratlines
+        // TPL2: the nest where the flag was, the flag on the taffrail; SHIP3: the ratline nets' fittings
         out.put(NEST, "pirates_n_ships:crows_nest");
         out.put(ENSIGN, "pirates_n_ships:flagpole[facing=north,flag=none,part=bottom]");
         out.put(ENSIGN.above(), "pirates_n_ships:flagpole[facing=north,flag=none,part=top]");
-        out.putAll(ratlines());
-        return out;
-    }
-
-    /** Both runs: sloped from the quarterdeck toward the bow, then hung on the mast's west / east face. */
-    private static Map<BlockPos, String> ratlines() {
-        Map<BlockPos, String> out = new TreeMap<>();
-        for (int x : new int[] {MAST_X - 1, MAST_X + 1}) {
-            for (int i = 0; i <= FOOT_Z - TOP_Z; i++) out.put(new BlockPos(x, FOOT_Y + i, FOOT_Z - i), SLOPE);
-            String face = x < MAST_X ? "west" : "east";
-            for (int y = HUNG_FROM; y <= MAST_TOP; y++) {
-                out.put(new BlockPos(x, y, MAST_Z), RATLINES + "[facing=" + face + ",kind=wall,waterlogged=false]");
-            }
+        out.put(new BlockPos(MAST_X - 1, MAST_TOP, MAST_Z), "pirates_n_ships:mast_hoop[facing=west,waterlogged=false]");
+        out.put(new BlockPos(MAST_X + 1, MAST_TOP, MAST_Z), "pirates_n_ships:mast_hoop[facing=east,waterlogged=false]");
+        for (int z : new int[] {19, 21, 23}) {
+            out.put(new BlockPos(0, 9, z), "pirates_n_ships:railing_latch[facing=west,waterlogged=false]");
+            out.put(new BlockPos(8, 9, z), "pirates_n_ships:railing_latch[facing=east,waterlogged=false]");
         }
         return out;
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"navy_sloop_armed", "pirate_sloop_armed"})
-    void onlyTheGunsPortsLockerNestAndRatlinesDiffer(String name) throws IOException {
+    void onlyTheGunsPortsLockerNestAndNetFittingsDiffer(String name) throws IOException {
         Map<BlockPos, String> base = blocks("starter_sloop");
         Map<BlockPos, String> armed = blocks(name);
         Map<BlockPos, String> expected = expectedChanges();
@@ -230,7 +218,7 @@ class ArmedSloopLayoutTest {
         for (int y = NEST.getY() + 1; y < NEST.getY() + 4; y++) {
             assertEquals(null, armed.get(new BlockPos(NEST.getX(), y, NEST.getZ())), "something above the nest at y " + y);
         }
-        assertEquals("minecraft:spruce_fence", armed.get(ENSIGN.below()), "the ensign staff does not stand on the taffrail");
+        assertTrue(armed.get(ENSIGN.below()).startsWith("pirates_n_ships:dark_oak_railing["), "the ensign staff does not stand on the taffrail");
         assertEquals(1, armed.values().stream().filter(s -> s.startsWith("pirates_n_ships:flagpole") && s.contains("part=top")).count(),
                 "one flag head");
         assertEquals(2, armed.values().stream().filter(s -> s.startsWith("pirates_n_ships:flagpole")).count(), "one two-block staff");
@@ -244,89 +232,109 @@ class ArmedSloopLayoutTest {
     }
 
     /**
-     * TPL2, RL1b: each run is one climb from the quarterdeck to the nest without a jump: the foot stands on the deck,
-     * every sloped link is one up and one toward the bow from the last, the last sloped link lies on the upper yard's
-     * end (a ratlines anchor) right beside the mast, so a climber in it pushes against the mast and rises, the hung
-     * links start straight above it, every hung link hangs on a mast log, and the cell above the top link is free beside
-     * the nest.
+     * SHIP3: each side's nets: three latches on the quarterdeck's side rail (each on a railing railed on the latch's
+     * edge, the quarterdeck inboard of it free to stand on), all to one mast hoop on the mast's top block right under the
+     * nest; every strand within the default length and pitch; the three join pairwise into one sheet (RL4's fan) whose
+     * cells are all free in the structure; and the cell over the hoop is free and right beside the nest, so a climber
+     * leaves the net at the top (RL3) straight into the nest.
      */
     @ParameterizedTest
     @ValueSource(strings = {"navy_sloop_armed", "pirate_sloop_armed"})
-    void eachRunClimbsFromTheQuarterdeckToTheNest(String name) throws IOException {
-        Map<BlockPos, String> armed = blocks(name);
-        for (int x : new int[] {MAST_X - 1, MAST_X + 1}) {
-            BlockPos foot = new BlockPos(x, FOOT_Y, FOOT_Z);
-            assertEquals(SLOPE, armed.get(foot), "no foot at " + foot);
-            assertEquals("minecraft:spruce_planks", armed.get(foot.below()), "the run at x " + x + " has no deck under its foot");
-            assertEquals(null, armed.get(foot.south()), "no room to step onto the run at x " + x);
-            BlockPos p = foot;
-            while (SLOPE.equals(armed.get(p.above().north()))) p = p.above().north();
-            assertEquals(new BlockPos(x, TOP_Y, TOP_Z), p, "the sloped run at x " + x + " breaks off");
-            // TPL3: the upper yard moved one block forward; the top link stands on the link before it, right above and
-            // abaft the yard's end
-            assertEquals(SLOPE, armed.get(p.below().south()), "the top sloped link has no link under it");
-            assertEquals(null, armed.get(p.below()), "something under the top sloped link at x " + x);
-            assertTrue(String.valueOf(armed.get(p.below().north())).startsWith("pirates_n_ships:yard"),
-                    "the upper yard's end is not right in front of and below the top sloped link at x " + x);
-            assertEquals(UPPER_YARD, p.getY() - 1, "the top sloped link is not right above the upper yard");
-            assertEquals("minecraft:spruce_log[axis=y]", armed.get(new BlockPos(MAST_X, p.getY(), MAST_Z)),
-                    "no mast beside the top sloped link to push against");
-            assertEquals(null, armed.get(p.above().north()), "a block over the top of the slope at x " + x);
-            BlockPos hung = p.above();
-            assertEquals(HUNG_FROM, hung.getY());
-            String face = x < MAST_X ? "west" : "east";
-            for (int y = hung.getY(); y <= MAST_TOP; y++) {
-                BlockPos h = new BlockPos(x, y, MAST_Z);
-                assertEquals(RATLINES + "[facing=" + face + ",kind=wall,waterlogged=false]", armed.get(h), "hung link at " + h);
-                assertEquals("minecraft:spruce_log[axis=y]", armed.get(new BlockPos(MAST_X, y, MAST_Z)), "no mast behind " + h);
+    void eachNetClimbsFromTheQuarterdeckToTheNest(String name) throws IOException {
+        Map<BlockPos, String> ship = blocks(name);
+        assertEquals(6, ShipTemplates.SLOOP_NETS.size());
+        assertEquals(ShipTemplates.SLOOP_NETS, ShipTemplates.NAVY_SLOOP_ARMED.nets());
+        assertEquals(ShipTemplates.SLOOP_NETS, ShipTemplates.PIRATE_SLOOP_ARMED.nets());
+        for (ShipTemplate.Net n : ShipTemplates.SLOOP_NETS) {
+            String latch = ship.get(n.a());
+            assertTrue(String.valueOf(latch).startsWith("pirates_n_ships:railing_latch"), "no latch at " + n.a() + ": " + latch);
+            String facing = BrigLayoutTest.facingOf(latch);
+            String rail = ship.get(n.a().below());
+            assertTrue(rail.startsWith("pirates_n_ships:dark_oak_railing[") && rail.contains(facing + "=true"),
+                    "the latch at " + n.a() + " is not on its railing's edge: " + rail);
+            BlockPos inboard = facing.equals("west") ? n.a().below().east() : n.a().below().west();
+            assertEquals(null, ship.get(inboard), "no deck to stand on beside the net's foot at " + inboard);
+            assertEquals("minecraft:spruce_planks", ship.get(inboard.below()), "no quarterdeck under " + inboard);
+            // the strand leaves its latch's cell toward the bow: the cell there holds no other fitting
+            assertEquals(null, ship.get(n.a().north()), "the cell forward of the latch at " + n.a() + " is taken");
+            String hoop = ship.get(n.b());
+            assertTrue(String.valueOf(hoop).startsWith("pirates_n_ships:mast_hoop"), "no hoop at " + n.b() + ": " + hoop);
+            assertEquals(new BlockPos(MAST_X, MAST_TOP, MAST_Z), BrigLayoutTest.facingOf(hoop).equals("west") ? n.b().east() : n.b().west(),
+                    "the hoop at " + n.b() + " is not on the mast's top block");
+            BlockPos over = n.b().above();
+            assertEquals(null, ship.get(over), "the top exit over the hoop is blocked");
+            assertEquals(null, ship.get(over.above()), "no head room at the top exit");
+            assertEquals(1, over.distManhattan(NEST), "the top exit is not beside the nest");
+            RatlineNetRules.Point ra = BrigLayoutTest.latchRing(n.a(), facing);
+            RatlineNetRules.Point rb = BrigLayoutTest.hoopRing(n.b(), BrigLayoutTest.facingOf(hoop));
+            assertEquals(RatlineNetRules.Verdict.OK, RatlineNetRules.check(ra, rb, NET_MAX_LENGTH, NET_MIN_PITCH), "net " + n);
+        }
+        Map<Integer, BrigLayoutTest.Side> sides = BrigLayoutTest.sides(ship, ShipTemplates.SLOOP_NETS);
+        assertEquals(2, sides.size(), "nets on both sides");
+        for (BrigLayoutTest.Side s : sides.values()) {
+            boolean[] joinable = new boolean[s.feet().size()];
+            java.util.Arrays.fill(joinable, true);
+            int[] partner = RatlineNetRules.sheetPartners(s.feet(), s.hubs(), joinable, NET_MAX_SPREAD);
+            assertEquals(2, java.util.Arrays.stream(partner).filter(p -> p >= 0).count(), "the three strands do not make one sheet: "
+                    + java.util.Arrays.toString(partner));
+            List<RatlineNetRules.SheetCell> cells = RatlineNetRules.sheetCells(s.feet(), s.hubs(), s.cells(), partner, s.fittings());
+            assertTrue(cells.size() > 20, "a thin sheet: " + cells.size());
+            for (RatlineNetRules.SheetCell c : cells) {
+                BlockPos p = new BlockPos(c.cell().x(), c.cell().y(), c.cell().z());
+                assertEquals(null, ship.get(p), "the net's cell " + p + (c.fill() ? " (fill)" : "") + " is taken by " + ship.get(p));
             }
-            BlockPos above = new BlockPos(x, MAST_TOP + 1, MAST_Z);
-            assertEquals(null, armed.get(above), "the way into the nest at x " + x + " is blocked");
-            assertEquals(1, Math.abs(above.getX() - NEST.getX()) + Math.abs(above.getZ() - NEST.getZ()), "the run does not end beside the nest");
         }
     }
 
     /**
-     * TPL2: no ratlines block stands in the jib's plane (x 4: the stay and its cleats) or in the square sail's cloth.
-     * The cloth hangs from the upper yard to the lower one in the yards' plane (z 12, TPL3) and stands off it to either
-     * side by
-     * {@link ClothGeometry#clearance} plus the deepest belly and flutter VIS1b draws at the default
-     * {@code sail_visuals} values (breathing included); the sloped nets' rope plane (the diagonal of their cell) must
-     * stay outside that envelope wherever the wind pushes the cloth, no net stands in the yards' plane, and the hung
-     * nets on the mast lie above the upper yard.
+     * SHIP3: the nets keep clear of the square sail and the jib: no net cell in the jib's plane (x 4) or in or forward of
+     * the yards' plane (z 12), and every point of each side's sheet (the triangles between its strands, sampled) lies
+     * outside the cloth's envelope: the cloth hangs from the upper yard to the lower one in the yards' plane and stands
+     * off it to either side by {@link ClothGeometry#clearance} plus the deepest belly and flutter VIS1b draws at the
+     * default {@code sail_visuals} values (breathing included).
      */
     @Test
-    void ratlinesKeepClearOfTheClothAndTheJib() throws IOException {
+    void netsKeepClearOfTheClothAndTheJib() throws IOException {
         Map<BlockPos, String> armed = blocks("navy_sloop_armed");
         int drop = UPPER_YARD - LOWER_YARD;
         ClothGeometry cloth = new ClothGeometry(true, 3.5f, 3.5f, 4.5f, 4.5f, drop);
         float reach = SailShape.cap(drop, MAX_BELLY) * (1f + SailShape.BREATH) + FLUTTER * 1.5f;
         double axisZ = YARD_Z + 0.5;
-        List<BlockPos> nets = new ArrayList<>();
-        armed.forEach((p, s) -> {
-            if (s.startsWith(RATLINES)) nets.add(p);
-        });
-        assertEquals(24, nets.size(), "two runs of twelve");
-        for (BlockPos p : nets) {
-            assertNotEquals(MAST_X, p.getX(), "a net in the jib's plane at " + p);
-            assertNotEquals(YARD_Z, p.getZ(), "a net in the yards' plane at " + p);
-            if (armed.get(p).contains("kind=wall")) {
-                // the hung links on the mast: all above the upper yard
-                assertEquals(MAST_Z, p.getZ(), "a hung net off the mast at " + p);
-                assertTrue(p.getY() > UPPER_YARD, "a hung net below the upper yard at " + p);
-                continue;
+        for (BrigLayoutTest.Side s : BrigLayoutTest.sides(armed, ShipTemplates.SLOOP_NETS).values()) {
+            for (List<RatlineNetRules.Cell> strand : s.cells()) {
+                for (RatlineNetRules.Cell c : strand) {
+                    assertNotEquals(MAST_X, c.x(), "a net cell in the jib's plane at " + c);
+                    assertTrue(c.z() > YARD_Z, "a net cell in or forward of the yards' plane at " + c);
+                }
             }
-            // the slope rises north: at height t (0..1) in its cell the net is at z = p.z + 1 - t
-            for (int k = 0; k <= 20; k++) {
-                double t = k / 20.0;
-                double y = p.getY() + t;
-                double z = p.getZ() + 1 - t;
-                double v = (UPPER_YARD + 0.5) - y; // depth below the upper yard's axis
-                if (v < 0 || v > drop) continue;   // above the upper yard or below the lower one: no cloth
-                double standoff = cloth.clearance((float) v, drop) + reach * Math.sin(Math.PI * v / drop);
-                assertTrue(Math.abs(z - axisZ) > standoff, "the net at " + p + " meets the cloth at y " + y + " (z " + z
-                        + ", the cloth reaches " + (axisZ + standoff) + ")");
+            RatlineNetRules.Point hub = s.hubs().get(0);
+            for (int k = 0; k + 1 < s.feet().size(); k++) {
+                for (int i = 0; i <= 20; i++) {
+                    for (int j = 0; j <= 20 - i; j++) {
+                        double u = i / 20.0, v = j / 20.0, w = 1 - u - v;
+                        RatlineNetRules.Point a = s.feet().get(k), b = s.feet().get(k + 1);
+                        double y = w * hub.y() + u * a.y() + v * b.y();
+                        double z = w * hub.z() + u * a.z() + v * b.z();
+                        double depth = (UPPER_YARD + 0.5) - y; // depth below the upper yard's axis
+                        if (depth < 0 || depth > drop) continue;
+                        double standoff = cloth.clearance((float) depth, drop) + reach * Math.sin(Math.PI * depth / drop);
+                        assertTrue(Math.abs(z - axisZ) > standoff, "the net meets the cloth at y " + y + ", z " + z
+                                + " (the cloth reaches " + (axisZ + standoff) + ")");
+                    }
+                }
             }
+        }
+    }
+
+    /** SHIP3: the ladder ratlines (RL1) are gone from every sloop; the starter sloop carries no net fittings (no nest). */
+    @ParameterizedTest
+    @ValueSource(strings = {"starter_sloop", "navy_sloop_armed", "pirate_sloop_armed"})
+    void noLadderRatlinesAboard(String name) throws IOException {
+        Map<BlockPos, String> ship = blocks(name);
+        assertTrue(ship.values().stream().noneMatch(s -> s.startsWith("pirates_n_ships:ratlines")), "ladder ratlines aboard " + name);
+        if (name.equals("starter_sloop")) {
+            assertTrue(ship.values().stream().noneMatch(s -> s.startsWith("pirates_n_ships:railing_latch")
+                    || s.startsWith("pirates_n_ships:mast_hoop") || s.startsWith("pirates_n_ships:crows_nest")), "net fittings aboard");
         }
     }
 

@@ -114,6 +114,80 @@ SF.DETAILS.sailor = [
   ...pair(T('right_leg', 'x', [-2.4, 0.5, -2.62], [-1.4, 1.25, -2.45], 'brass', {faces: {down: 'brass_d'}}), 'buckle_right', 'buckle_left').map((c, i) => Object.assign(c, {bone: i ? 'left_leg' : 'right_leg'}))
 ];
 
+// --- LIFE5: village geometry on the sailor's model ------------------------------------------------------------------
+// Optional child bones of the sailor geometry (one geo: villagers, sailors, hired crew in an outfit). The mod shows a
+// sheet's bone set and hides the rest (mob/client/LookBones, VillagerOutfit.bones, SailorLooks.bones); no animation keys
+// them, they follow their parents. The skirt is three bones: a flared band on `waist` and a panel with a hem on each leg,
+// so it swings with the walk; the leg panels meet at x 0 and enclose their legs. Faces read the LIFE5 patch slots
+// (SF.LIFE5_PATCHES, 17..31 of the sailor's list) and the LIFE5 regions of seafarer_skins.js.
+SF.CHILD_BONES.sailor = [
+  ['v_skirt', 'waist', [0, 12, 0]], ['v_skirt_right', 'right_leg', [-1.9, 12, 0]], ['v_skirt_left', 'left_leg', [1.9, 12, 0]],
+  ['v_bonnet', 'hat', [0, 24, 0]], ['v_headscarf', 'hat', [0, 24, 0]], ['v_cap_small', 'hat', [0, 24, 0]],
+  ['v_shawl', 'body', [0, 24, 0]], ['v_apron_bib', 'body', [0, 24, 0]], ['v_stoop', 'body', [0, 24, 0]], ['v_smock', 'body', [0, 24, 0]],
+  ['v_pipe', 'head', [0, 24, 0]], ['v_beard_long', 'head', [0, 24, 0]], ['v_basket', 'left_arm', [5, 22, 0]]
+];
+SF.life5Details = function () {
+  // a leg's skirt panel and hem; written per side in file coordinates (the front halves read different regions)
+  const legPanel = (side) => {
+    const bone = side < 0 ? 'v_skirt_right' : 'v_skirt_left', n = side < 0 ? 'right' : 'left';
+    const x0 = side < 0 ? -4.9 : 0, x1 = side < 0 ? 0 : 4.9, h0 = side < 0 ? -5.3 : 0, h1 = side < 0 ? 0 : 5.3;
+    const outer = side < 0 ? 'west' : 'east', inner = side < 0 ? 'east' : 'west';
+    const f = {north: side < 0 ? 'R:skirt_front_r' : 'R:skirt_front_l', south: 'R:skirt_side', up: 'lv_low_d', down: 'lv_low_d'};
+    f[outer] = 'R:skirt_side'; f[inner] = 'lv_low_d';
+    return [T(bone, 'skirt_' + n, [x0, 2.6, -3.1], [x1, 10.6, 3.1], 'lv_low', {faces: f}),
+      T(bone, 'skirt_hem_' + n, [h0, 1.2, -3.5], [h1, 2.6, 3.5], 'lv_low_d', {faces: {up: 'lv_low'}})];
+  };
+  return [
+    T('v_skirt', 'skirt_band', [-4.6, 10.2, -2.8], [4.6, 12.6, 2.8], 'lv_low',
+      {faces: {north: 'R:skirt_top_front', south: 'R:skirt_top', east: 'R:skirt_top', west: 'R:skirt_top', up: 'lv_low_d', down: 'lv_low_d'}}),
+    ...legPanel(-1), ...legPanel(1),
+    // bonnet: a cloth crown over the top and back of the head, a stiff brim framing the face, ribbons under the chin
+    T('v_bonnet', 'bonnet_crown', [-4.4, 26.2, -2.8], [4.4, 32.7, 4.4], 'lv_hat', {faces: sides('R:hatcloth', {north: null, up: 'lv_hat', down: 'lv_hat_d'})}),
+    T('v_bonnet', 'bonnet_brim_top', [-4.9, 31.6, -5.0], [4.9, 33.1, -2.8], 'lv_hat_l', {faces: {down: 'lv_hat_d', south: null}}),
+    ...pair(T('v_bonnet', 'x', [-4.9, 25.4, -5.0], [-4.4, 31.6, -2.8], 'lv_hat_l', {faces: {up: null, south: null}}), 'bonnet_brim_right', 'bonnet_brim_left'),
+    ...pair(T('v_bonnet', 'x', [-4.45, 23.6, -3.6], [-4.0, 25.4, -3.1], 'lv_hat_d'), 'bonnet_tie_right', 'bonnet_tie_left'),
+    T('v_bonnet', 'bonnet_tie_chin', [-4.0, 23.6, -3.6], [4.0, 24.0, -3.1], 'lv_hat_d', {faces: {up: null}}),
+    T('v_bonnet', 'bonnet_bow', [3.6, 23.0, -4.0], [4.9, 24.4, -3.0], 'lv_hat_d'),
+    // headscarf: a kerchief over the crown (the eyes stay free), a flap down the back, a knot and a tail
+    T('v_headscarf', 'headscarf_crown', [-4.35, 28.6, -4.35], [4.35, 32.4, 4.35], 'lv_hat', {faces: sides('R:hatcloth', {up: 'lv_hat', down: null})}),
+    T('v_headscarf', 'headscarf_back', [-4.35, 25.2, 3.35], [4.35, 28.6, 4.35], 'lv_hat', {faces: sides('R:hatcloth', {up: null, down: 'lv_hat_d'})}),
+    T('v_headscarf', 'headscarf_knot', [-1.2, 26.2, 4.35], [1.2, 28.0, 5.3], 'lv_hat_d', {faces: {south: 'lv_hat'}}),
+    T('v_headscarf', 'headscarf_tail', [-0.9, 23.4, 4.5], [0.6, 26.2, 5.0], 'lv_hat', {rot: [8, 0, -10], origin: [-0.15, 26.2, 4.75]}),
+    // a child's small knitted cap with a rim and a bobble
+    T('v_cap_small', 'cap_small_crown', [-3.6, 31.0, -3.6], [3.6, 33.2, 3.6], 'lv_hat', {faces: {down: null}}),
+    T('v_cap_small', 'cap_small_rim', [-4.3, 30.4, -4.3], [4.3, 31.4, 4.3], 'lv_hat_d', {faces: {down: null}}),
+    T('v_cap_small', 'cap_small_bobble', [-0.8, 33.2, -0.8], [0.8, 34.2, 0.8], 'lv_hat_l'),
+    // shawl: wrapped round the shoulders, a point down the chest and one down the back
+    T('v_shawl', 'shawl_wrap', [-4.55, 19.4, -2.75], [4.55, 24.35, 2.75], 'lv_up', {faces: {down: 'lv_up_d'}}),
+    T('v_shawl', 'shawl_front', [-1.8, 17.4, -2.95], [1.8, 19.4, -2.6], 'lv_up', {faces: {up: null}}),
+    T('v_shawl', 'shawl_front_tip', [-0.8, 16.2, -2.95], [0.8, 17.4, -2.6], 'lv_up_d', {faces: {up: null}}),
+    T('v_shawl', 'shawl_back', [-2.4, 16.8, 2.6], [2.4, 19.4, 2.95], 'lv_up', {faces: {up: null}}),
+    T('v_shawl', 'shawl_back_tip', [-1.2, 15.4, 2.6], [1.2, 16.8, 2.95], 'lv_up_d', {faces: {up: null}}),
+    // an apron's bib on the chest with its straps to the neck (the apron below the waist is painted)
+    T('v_apron_bib', 'apron_bib', [-3.0, 13.6, -2.65], [3.0, 19.8, -2.3], 'lv_apron_d', {faces: {north: 'lv_apron'}}),
+    ...pair(T('v_apron_bib', 'x', [-3.0, 19.8, -2.6], [-2.3, 23.9, -2.3], 'lv_apron_d'), 'apron_strap_right', 'apron_strap_left'),
+    // an elder's rounded upper back
+    T('v_stoop', 'stoop_hump', [-3.6, 18.6, 2.2], [3.6, 24.3, 3.3], 'lv_up', {faces: {down: 'lv_up_d'}}),
+    T('v_stoop', 'stoop_round', [-2.8, 19.6, 3.3], [2.8, 23.6, 3.9], 'lv_up_d', {faces: {south: 'lv_up'}}),
+    // a child's smock flaring over the hips
+    T('v_smock', 'smock', [-4.5, 8.2, -2.6], [4.5, 12.4, 2.6], 'lv_low', {faces: {up: null, down: 'lv_low_d'}}),
+    // a clay pipe from the left corner of the mouth
+    T('v_pipe', 'pipe_stem', [0.6, 25.2, -6.8], [1.1, 25.7, -3.9], 'lv_small'),
+    T('v_pipe', 'pipe_bowl', [0.35, 25.2, -7.8], [1.35, 27.0, -6.8], 'lv_small', {faces: {up: 'lv_small_d'}}),
+    // a long beard below the mouth, tapering to a point
+    T('v_beard_long', 'beard_long', [-3.4, 20.6, -4.55], [3.4, 25.0, -2.5], 'lv_beard', {faces: {north: 'R:beard', up: null, south: null, down: 'lv_beard_d'}}),
+    T('v_beard_long', 'beard_long_lower', [-2.4, 18.8, -4.45], [2.4, 20.6, -2.8], 'lv_beard', {faces: {up: null, down: 'lv_beard_d'}}),
+    T('v_beard_long', 'beard_long_tip', [-1.1, 17.6, -4.3], [1.1, 18.8, -3.1], 'lv_beard_d', {faces: {up: null}}),
+    // a wicker basket hung from the left hand outside the skirt, its load on top, two handle staves up into the hand
+    T('v_basket', 'basket', [5.0, 6.8, -2.6], [9.0, 10.0, 2.0], 'lv_basket', {faces: {up: null, down: 'lv_basket_d'}}),
+    T('v_basket', 'basket_rim', [4.9, 9.8, -2.7], [9.1, 10.3, 2.1], 'lv_basket_d', {faces: {down: null}}),
+    T('v_basket', 'basket_load', [5.4, 9.6, -2.2], [8.6, 10.8, 1.6], 'lv_small', {faces: {down: null, up: 'lv_small_d'}}),
+    T('v_basket', 'basket_handle_a', [5.3, 10.3, -0.5], [5.8, 12.6, 0.0], 'lv_basket_d'),
+    T('v_basket', 'basket_handle_b', [7.5, 10.3, -0.5], [8.0, 12.6, 0.0], 'lv_basket_d')
+  ];
+};
+SF.DETAILS.sailor.push(...SF.life5Details());
+
 // tricorn: three upturned brim walls around a low crown (back wall along x, two front walls meeting at a point)
 SF.tricornWall = function (name, sign) {
   const cx = 2.9 * sign, cz = -1.0, a = 28.4 * sign;

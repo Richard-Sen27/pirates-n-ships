@@ -35,6 +35,8 @@ public class SeafarerModel<T extends SeafarerMob> extends HumanoidGeoModel<T> {
     @Override
     public void setCustomAnimations(T animatable, long instanceId, AnimationState<T> animationState) {
         super.setCustomAnimations(animatable, instanceId, animationState);
+        // LIFE5: the sailor geometry's optional bones are shared by every entity drawing it; set them per entity
+        LookBones.show(getAnimationProcessor(), lookBones(animatable));
         boolean rightMain = animatable.getMainArm() == HumanoidArm.RIGHT;
         GeoBone main = getAnimationProcessor().getBone(rightMain ? RIGHT_ARM : LEFT_ARM);
         GeoBone off = getAnimationProcessor().getBone(rightMain ? LEFT_ARM : RIGHT_ARM);
@@ -54,6 +56,15 @@ public class SeafarerModel<T extends SeafarerMob> extends HumanoidGeoModel<T> {
         }
         // MEL3: shared with the crew; a soldier's shove swings the arm through its own clip, so no punch for him
         MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), punches(animatable));
+    }
+
+    /**
+     * LIFE5: the optional {@code v_} bones of the sailor geometry this entity shows ({@link LookBones}); none by default
+     * (the harbor master; on other geometries the call does nothing, the pirate's kinds are set by {@code PirateModel}
+     * afterwards).
+     */
+    protected java.util.Set<String> lookBones(T animatable) {
+        return java.util.Set.of();
     }
 
     /**

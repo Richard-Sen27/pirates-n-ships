@@ -846,6 +846,22 @@ plunder in a pirate camp's tents, huts and taverns, and in a captain's hut a bla
 and a blade or pistol. Server config `world.structures.loot` (off: new chests generate empty) and
 `world.structures.loot_rolls` (scales how much they hold).
 
+### Seafarer towns
+A village on a good site grows into a **town** (STR11). When the port's site search scores its spot at least
+`town_min_score` (0.6) and the town's plan keeps at least `town_min_share` (0.7) of its pieces on that ground, the port
+is laid out as a town; otherwise it stays a village. A town reaches 80 blocks from its dock head instead of 64, has
+more streets and buildings (about twice a village's pieces), and besides everything a village has it can hold a town
+hall (two storeys, a council room with a long table, a bell on the gable), a large warehouse (two floors of crates and
+barrels, a hoist over the door), a chandlery (rope, cloth and nails on the shelves, a counter), a bakery (a brick oven,
+loaves on racks), a smithy (forge, anvil, grindstone), row houses (three narrow houses in a row, three families) and a
+second square with a fountain and two stalls. Its first street forks at the dock, and a customs house stands there. A
+plain village now and then has a bakery, a smithy or a tower house too. Town and village are one structure: `/locate
+structure pirates_n_ships:seafarer_village` finds both, and the server log names a town (`STR9: seafarer_village (STR11
+town) at ...`). The new buildings' chests hold their own loot: papers, books and coins in the town hall; tobacco,
+spices, rum, cloth and a purse in the customs house; iron, nails, coal and chain at the smithy; bread, wheat and
+hardtack at the bakery; cargo in the large warehouse. Server config `world.structures.seafarer_village` (`towns`, off:
+every new port stays a village; `town_min_score`, `town_min_share`).
+
 ### Village people
 Every seafarer village generated since LIFE1 has its people, one per building, on the sailor's build with an outfit
 of their own trade (hat, coat and clothing): a villager in a felt cap and waistcoat in each of the four houses, a
@@ -887,6 +903,15 @@ the square, stands by the market at midday and sleeps at home; children have no 
 every grown-up without a stall pays the market a visit: they walk to a stall of the market square or the fish market,
 stand at the counter for a while (at most three at one place) and go back to their day. A hired villager boards in its
 trade's clothes (for now always in the first look).
+
+A town has its own people as well (STR11): a smith in a scorched leather apron hammers at the smithy's anvil with a
+hammer in hand, then tends the forge; a customs clerk in a claret frock coat sits at the customs house's desk with his
+ledger and fetches papers from the shelves; a vendor keeps the chandlery's counter (the chandler's wares), another the
+bakery's (bread, pumpkin pie, biscuits, hardtack), and the fountain square has a greengrocer (apples, carrots,
+potatoes, melon) and a spice seller (spices, tobacco, sugar, cocoa: the port's market sets their price where it trades
+them); the large warehouse has a dockhand and a cooper, each of the row houses a family, the tower house one. The town
+hall's council chairs are seats for the evening. The smith and the clerk are extra roles (`extra_roles` off: neither
+comes).
 
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
@@ -2069,7 +2094,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `reputation` | Reputation on/off, decay, thresholds (pirates friendly, navy hostile, villagers trading), price swing, the daily village trade cap; `deeds` (what each deed is worth to each side). |
 | `careers` | Careers on/off, enlistment, desertion, the officer's reach, name prefixes and titles on ships, prize money; `navy.*` and `infamy.*` (what each rank needs), `letter` (letter of marque), `rewards` (gifts, fee waiver, flag right, navy shipyard prices in `navy_ship_price`, infamy prices), `ship_grants`. |
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
-| `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`)), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
+| `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`); STR11: `seafarer_village.towns`, `town_min_score`, `town_min_share`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
 | `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |

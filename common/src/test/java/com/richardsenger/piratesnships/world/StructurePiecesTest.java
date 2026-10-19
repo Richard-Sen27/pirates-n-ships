@@ -81,8 +81,11 @@ class StructurePiecesTest {
                     "net_loft", "pier", "pier_extension", "shipwright", "slipway", "street", "street_bend_left", "street_bend_right",
                     "street_crossroads", "street_end", "street_end_green", "street_end_loop", "street_fork_left",
                     "street_fork_right", "street_long", "street_square_market", "street_square_well", "tavern",
-                    "warehouse", "well"),
-            withExtension(Map.of(
+                    "warehouse", "well",
+                    // STR11: the town buildings, the fountain square and the dock forks
+                    "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house",
+                    "street_square_fountain", "street_fork_dock_left", "street_fork_dock_right"),
+            withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
                     MOD + ":street_straight_out", List.of(MOD + ":street_in", MOD + ":village/streets_straight", "aligned"),
@@ -94,7 +97,15 @@ class StructurePiecesTest {
                     MOD + ":deco_out", List.of(MOD + ":deco_in", MOD + ":village/decorations", "rollable"),
                     MOD + ":deco_in", List.of(MOD + ":deco_out", EMPTY, "rollable"))));
     private static final Set<String> BUILDINGS = Set.of("chapel", "fish_market", "house_fisher", "house_garden",
-            "house_small", "house_tall", "inn", "lighthouse", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well");
+            "house_small", "house_tall", "inn", "lighthouse", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
+            "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house");
+
+    /** STR11: the village's convention with the dock forks' connector (the customs house) and the pier extension's pair. */
+    private static Map<String, List<String>> withDock(Map<String, List<String>> convention) {
+        Map<String, List<String>> out = new HashMap<>(withExtension(convention));
+        out.put(MOD + ":dock_building_out", List.of(MOD + ":building_in", MOD + ":village/dock_buildings", "rollable"));
+        return Map.copyOf(out);
+    }
 
     /** The pirate island (ST2; STR2's path network, building looks and decorations). */
     private static final Group ISLAND = new Group("pirate_island",
@@ -431,6 +442,18 @@ class StructurePiecesTest {
         assertEquals(Map.of("building_out", 2, "deco_out", 2, "street_in", 1, "street_out", 1),
                 countNames(jigsaws(village("street_square_well"))));
         assertEquals(Map.of("building_out", 3, "deco_out", 2, "street_in", 1), countNames(jigsaws(village("street_square_market"))));
+        // STR11: the fountain square leads on; the dock forks hang the customs house where a fork hangs a building
+        assertEquals(Map.of("building_out", 2, "deco_out", 2, "street_in", 1, "street_out", 1),
+                countNames(jigsaws(village("street_square_fountain"))));
+        for (String fork : List.of("street_fork_dock_left", "street_fork_dock_right")) {
+            assertEquals(Map.of("dock_building_out", 1, "deco_out", 1, "street_in", 1, "street_straight_out", 2),
+                    countNames(jigsaws(village(fork))), fork);
+            Jigsaw dock = jigsaws(village(fork)).stream().filter(j -> j.name().endsWith("dock_building_out")).findFirst().orElseThrow();
+            Jigsaw plain = jigsaws(village(fork.replace("_dock", ""))).stream().filter(j -> j.name().endsWith(":building_out"))
+                    .findFirst().orElseThrow();
+            assertEquals(plain.pos(), dock.pos(), fork + ": where the plain fork hangs its building");
+            assertEquals(1, dock.nbt().getInt("selection_priority"), fork);
+        }
         for (String end : List.of("street_end", "street_end_green", "street_end_loop")) {
             assertEquals(Map.of("street_in", 1), countNames(jigsaws(village(end))), end + ": the terminator spawns nothing");
         }

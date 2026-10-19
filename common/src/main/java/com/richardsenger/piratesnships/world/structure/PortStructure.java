@@ -13,6 +13,7 @@ import com.richardsenger.piratesnships.world.port.Port;
 import com.richardsenger.piratesnships.world.port.PortService;
 import com.richardsenger.piratesnships.world.port.TreasureSite;
 import com.richardsenger.piratesnships.world.village.ShoreFacing;
+import com.richardsenger.piratesnships.world.village.TownTier;
 import com.richardsenger.piratesnships.world.village.VillageLayout;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -85,6 +86,10 @@ import java.util.Optional;
  *     ({@link TrailBedProcessor}); the doors' approaches are cleared last ({@link DoorClearing}). A building keeps its
  *     street's row within {@code max_pad_step} of the ground at its door ({@link TrailLevels}). The harbour basin
  *     reaches in front of the pier ({@link BerthBasins#carveFronts}).</li>
+ *     <li><b>Town (STR11).</b> A structure with a {@code town} ({@link TownTier}, the seafarer village) plans a searched
+ *     site whose score reaches {@code town_min_score} as a town first: deeper, wider, with the town's pools through
+ *     {@link TownTier#lookup}; when the town keeps less than {@code town_min_share} of its pieces the site is planned
+ *     as the village ({@link #plan}).</li>
  * </ol>
  * Terrain adaptation comes from the JSON; the village uses {@code none}, because vanilla's beardifier treats every
  * rigid piece alike and would raise land under the pier (see {@code VillageData}); the pirate island (STR2) and the navy
@@ -109,7 +114,8 @@ public final class PortStructure extends Structure {
             Codec.BOOL.optionalFieldOf("unbearded_start", false).forGetter(s -> s.unbeardedStart),
             StructureTemplatePool.CODEC.optionalFieldOf("extension_pool").forGetter(s -> s.extensionPool),
             TagKey.hashedCodec(Registries.BIOME).optionalFieldOf("cold_biomes").forGetter(s -> s.coldBiomes),
-            Codec.BOOL.optionalFieldOf("cold", false).forGetter(s -> s.cold)
+            Codec.BOOL.optionalFieldOf("cold", false).forGetter(s -> s.cold),
+            TownTier.CODEC.optionalFieldOf("town").forGetter(s -> s.town)
     ).apply(i, PortStructure::new));
 
     /** Salt of the frequency roll (independent of the layout random); the port kind is mixed in. */
@@ -126,6 +132,7 @@ public final class PortStructure extends Structure {
     private final Optional<Holder<StructureTemplatePool>> extensionPool;
     private final Optional<TagKey<Biome>> coldBiomes;
     private final boolean cold;
+    private final Optional<TownTier> town;
     private volatile boolean warnedUnconfigured;
 
     public PortStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, int startHeight,
@@ -151,7 +158,16 @@ public final class PortStructure extends Structure {
                          int maxDistanceFromCenter, ShoreAnchor shoreAnchor, PortKind portKind, boolean landPiecesOnLand,
                          boolean unbeardedStart, Optional<Holder<StructureTemplatePool>> extensionPool,
                          Optional<TagKey<Biome>> coldBiomes, boolean cold) {
+        this(settings, startPool, maxDepth, startHeight, maxDistanceFromCenter, shoreAnchor, portKind, landPiecesOnLand, unbeardedStart,
+                extensionPool, coldBiomes, cold, Optional.empty());
+    }
+
+    public PortStructure(StructureSettings settings, Holder<StructureTemplatePool> startPool, int maxDepth, int startHeight,
+                         int maxDistanceFromCenter, ShoreAnchor shoreAnchor, PortKind portKind, boolean landPiecesOnLand,
+                         boolean unbeardedStart, Optional<Holder<StructureTemplatePool>> extensionPool,
+                         Optional<TagKey<Biome>> coldBiomes, boolean cold, Optional<TownTier> town) {
         super(settings);
+        this.town = town;
         this.coldBiomes = coldBiomes;
         this.cold = cold;
         this.extensionPool = extensionPool;
@@ -225,6 +241,11 @@ public final class PortStructure extends Structure {
      */
     public boolean cold() {
         return cold;
+    }
+
+    /** STR11: the town tier ({@link TownTier}), or empty for a structure without towns. */
+    public Optional<TownTier> town() {
+        return town;
     }
 
     /** The salt of this kind's frequency roll; the village's is WG1's, so existing village worlds roll the same. */
@@ -345,6 +366,25 @@ public final class PortStructure extends Structure {
         Optional<WorldConfig.PortPlacement> placement = activePlacement();
         if (placement.isEmpty()) return Optional.empty();
         WorldConfig.PortPlacement config = placement.get();
+        // STR11: a good site is planned as a town first (TownTier); a town that keeps too little gives way to the village
+        if (town.isPresent() && site != null && WorldConfig.SEAFARER_VILLAGE_TOWNS.get()
+                && TownTier.eligible(site.score(), WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SCORE.get())) {
+            // the town's reach shrinks with the site's offset from the chunk's middle, so it stays in vanilla's window
+            TownTier tier = town.get().within(SiteSearch.radiusCap(0) - Math.max(Math.abs(site.dx()), Math.abs(site.dz())));
+            Optional<GenerationStub> asTown = planTier(context, candidate, seaSurface, terrain, tier.size(), site, config, tier);
+            if (asTown.isPresent()) return asTown;
+        }
+        return planTier(context, candidate, seaSurface, terrain, depth, site, config, null);
+    }
+
+    /**
+     * The plan of one tier: the village's ({@code tier} null: the start pool as it is, {@code max_distance_from_center},
+     * {@code min_port_share}) or the town's ({@link TownTier}: its aliases, reach and {@code town_min_share}; nothing is
+     * logged when it falls short, the village is planned next).
+     */
+    private Optional<GenerationStub> planTier(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
+                                              @org.jetbrains.annotations.Nullable SiteCandidate site, WorldConfig.PortPlacement config,
+                                              @org.jetbrains.annotations.Nullable TownTier tier) {
         int cx = candidate.getX();
         int cz = candidate.getZ();
         List<ShoreFacing.Shore> shores = ShoreFacing.ranked((dx, dz) -> terrain.firstFree(cx + dx, cz + dz) <= seaSurface,
@@ -353,17 +393,19 @@ public final class PortStructure extends Structure {
         boolean piersInWater = WorldConfig.STRUCTURE_PIERS_END_IN_WATER.get();
         // STR9: a side where most of the port would be dropped (a spit with a lagoon behind it) gives way to the next
         boolean resite = WorldConfig.STRUCTURE_RESITE_PIECES.get();
-        double minShare = resite ? WorldConfig.STRUCTURE_MIN_PORT_SHARE.get() : 0.0;
+        double minShare = tier != null ? WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SHARE.get()
+                : resite ? WorldConfig.STRUCTURE_MIN_PORT_SHARE.get() : 0.0;
         boolean pierRejected = false;
         PlanReport small = null;
         // STR8: the best side first (WG1's choice); a side whose pier would not stand in the sea gives way to the next
         for (ShoreFacing.Shore shore : piersInWater || resite ? shores : shores.subList(0, 1)) {
-            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater);
+            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater, tier);
             if (result.stub() != null) {
                 PlanReport report = result.report();
                 if (report == null || report.kept >= minShare * report.planned) {
                     if (report != null) {
                         report.site = site;
+                        report.town = tier != null;
                         report.publish();
                         if (LOGGED_SITES.add(siteKey(context.chunkPos()))) Constants.LOG.info(report.line());
                     }
@@ -374,6 +416,11 @@ public final class PortStructure extends Structure {
             }
             pierRejected |= result.pierRejected();
             if (result.stop()) break;
+        }
+        if (tier != null) {
+            if (small != null) Constants.LOG.debug("STR11: {} site at {} {}: the town keeps {} of {} pieces, planned as a village",
+                    portKind.getSerializedName(), cx, cz, small.kept, small.planned);
+            return Optional.empty();
         }
         if (small != null && REJECTED_SITES.add(siteKey(context.chunkPos()))) {
             Constants.LOG.info("STR9: {}{} site at {} {} rejected: its best side keeps {} of {} pieces ({} sites rejected so far)",
@@ -401,7 +448,8 @@ public final class PortStructure extends Structure {
     }
 
     private Facing planFacing(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
-                              WorldConfig.PortPlacement config, ShoreFacing.Shore shore, boolean piersInWater) {
+                              WorldConfig.PortPlacement config, ShoreFacing.Shore shore, boolean piersInWater,
+                              @org.jetbrains.annotations.Nullable TownTier tier) {
         Direction sea = shore.sea();
         Rotation rotation = ShoreFacing.rotationFacing(sea);
         BlockPos edge = VillageLayout.seaEdge(candidate, sea, shore.distance());
@@ -416,8 +464,10 @@ public final class PortStructure extends Structure {
                 context.randomState(), context.structureTemplateManager(),
                 VillageLayout.randomForRotation(context.seed(), context.chunkPos(), rotation),
                 context.seed(), context.chunkPos(), context.heightAccessor(), context.validBiome());
+        // STR11: a town draws from the town's pools (TownTier's aliases) and reaches farther
         Optional<GenerationStub> stub = JigsawPlacement.addPieces(rotated, startPool, Optional.empty(), depth, start, false,
-                Optional.empty(), maxDistanceFromCenter, PoolAliasLookup.EMPTY, DimensionPadding.ZERO, LiquidSettings.APPLY_WATERLOGGING);
+                Optional.empty(), tier == null ? maxDistanceFromCenter : tier.maxDistanceFromCenter(),
+                tier == null ? PoolAliasLookup.EMPTY : tier.lookup(), DimensionPadding.ZERO, LiquidSettings.APPLY_WATERLOGGING);
         if (stub.isEmpty()) return new Facing(null, false, false);
         // STR8: the cold shores have their own structure; the biome is read where vanilla reads it (the stub's position)
         // and out at sea in front of the shore, before the jigsaw runs

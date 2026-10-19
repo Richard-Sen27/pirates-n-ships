@@ -214,6 +214,14 @@ public final class WorldConfig {
                     + "(the quay is built one block above the sea)");
     public static final ConfigValue<Double> SEAFARER_VILLAGE_COLD_FREQUENCY = VILLAGE.doubleRange("cold_frequency", 0.1, 0.0, 1.0,
             coldNote("seafarer villages"));
+    /** STR11: the town tier ({@code world.village.TownTier}). */
+    public static final ConfigValue<Boolean> SEAFARER_VILLAGE_TOWNS = VILLAGE.bool("towns", true,
+            "A village on a good site grows into a town: more pieces, a wider reach, the town buildings and a second square "
+                    + "(off = every village keeps the village size)");
+    public static final ConfigValue<Double> SEAFARER_VILLAGE_TOWN_MIN_SCORE = VILLAGE.doubleRange("town_min_score", 0.6, 0.0, 1.0,
+            "The least site score (site_search) a village needs to be planned as a town");
+    public static final ConfigValue<Double> SEAFARER_VILLAGE_TOWN_MIN_SHARE = VILLAGE.doubleRange("town_min_share", 0.7, 0.0, 1.0,
+            "The least share of its planned pieces a town must keep on its site; a town that keeps less is planned as a village");
     public static final PortPlacement SEAFARER_VILLAGE_PLACEMENT = new PortPlacement(SEAFARER_VILLAGE_ENABLED,
             SEAFARER_VILLAGE.frequency(), SEAFARER_VILLAGE.spacing(), SEAFARER_VILLAGE_SEPARATION, SEAFARER_VILLAGE_SHORE_PROBE,
             SEAFARER_VILLAGE_MAX_DISTANCE_FROM_WATER, SEAFARER_VILLAGE_MAX_SHORE_HEIGHT, SEAFARER_VILLAGE_COLD_FREQUENCY);

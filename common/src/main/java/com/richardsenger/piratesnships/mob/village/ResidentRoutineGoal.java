@@ -204,6 +204,8 @@ public class ResidentRoutineGoal extends Goal {
             case LANTERN -> Items.LANTERN;
             case FISHING_ROD -> Items.FISHING_ROD;
             case RUM -> BuiltInRegistries.ITEM.getOptional(Constants.id("rum")).orElse(null);
+            case HAMMER -> BuiltInRegistries.ITEM.getOptional(Constants.id("carpenters_hammer")).orElse(Items.IRON_AXE);
+            case LEDGER -> Items.WRITABLE_BOOK;
         };
     }
 

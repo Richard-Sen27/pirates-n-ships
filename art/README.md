@@ -2660,6 +2660,21 @@ shadow by `VillageResident.CHILD_SCALE` (0.5), and the entity's box is halved th
 is turned from code. The fisherman's rod and the old salt's bottle are held items on the hand locator (the rig's
 `work` and `sit` clips); check in a playtest that they read well.
 
+### The town's smith and clerk (STR11)
+
+Two more roles on the sailor's model, painted the LIFE4 way by a block at the end of `seafarer_skins.js`
+(`SF.VILLAGER_EXTRA.smith` and `.clerk`, `SF.VILLAGER_FACE`, `SF.VILLAGER_LOOKS`, registered in `SF.VARIANTS` through
+`SF.STR11_SHEETS`). Write them with `node tools/paint_seafarer_skins.js villager_smith villager_smith_1
+villager_smith_2 villager_clerk villager_clerk_1 villager_clerk_2`; every earlier sheet stays pixel-identical
+(`--check`). New colours: `soot`, `frock` (claret).
+
+| role | hat | coat | clothing | face (look 0) | look 1 | look 2 |
+|---|---|---|---|---|---|---|
+| smith | none (shaven head) | long scorched leather apron with a bib | sooty shirt rolled to the shoulder, breeches, stockings | black beard, tanned, soot on the forearms | pale, ginger, blue shirt | dark skin, grey moustache, age lines |
+| clerk | none (powdered queue with a black ribbon) | claret frock coat, brass buttons, lapels | white stock, buff waistcoat and breeches, white stockings | grey hair, pale | tanned, chestnut, navy coat | dark skin, black hair, brown coat, age lines |
+
+The smith holds the carpenter's hammer at the anvil, the clerk a book and quill while seated (`ResidentTools`).
+
 ### Shark rig (M4)
 
 The shark (design.md §9, §12) is a GeckoLib model on its own rig. M4 shipped a script placeholder
@@ -4355,6 +4370,54 @@ To regenerate:
     -Ppirates_n_ships.layout.dir=/tmp/str10
 python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem /tmp/str10/seafarer_village_bumpy_7.schem \
     --out art/renders/structures/str10
+```
+
+### A town tier (STR11)
+The human, 2026-10-19: "actually living cities/villages, meaning it could be also beneficiary to get more structures".
+design.md §10.1 "Port sites by pattern and terraforming". Village pieces in the ST4a palette under the standing look rule
+(depth on every wall, plinth and trim band, framed windows with sills and shutters, overhangs with rafter ends,
+chimneys, furnished and lit rooms), reviewed from four corners; every box at most 15 high (the door test's arena); the
+door approaches are cave air (`Piece.spec`), one `building_in` on the foundation row facing north.
+
+| piece | size | what | residents (`ResidentPosts`) | loot |
+|---|---|---|---|---|
+| `town_hall` | 13×15×12 | two storeys, council room upstairs with a long table and nine chairs, a bell under the front gable | none (its chairs are seats) | `village/town_hall` |
+| `warehouse_large` | 13×15×14 | two floors of crates and barrels, a hoist beam with chain and crate over the loading door | dockhand (crates), cooper (barrels) | `village/warehouse` |
+| `chandlery` | 11×15×11 | shelves of rope coils, cloth and nails, a counter; the vendor's room upstairs | vendor, chandler's stall | `village/shipwright` |
+| `bakery` | 11×11×11 | brick oven with chimney, racks of loaves (hay, cakes), a counter, a bench outside | vendor, baker's stall | `village/bakery` |
+| `smithy` | 13×13×11 | open forge under a roof on posts (blast furnace, brick hood and chimney), anvil, grindstone, trough; a room with a bed | smith: anvil, forge | `village/smithy` |
+| `customs_house` | 11×15×11 | clerk's desk with lectern and chair, ledger shelves, a public counter by the door | clerk: shelves; desk chair first | `village/customs_house` |
+| `row_houses` | 16×15×9 | three narrow two-storey houses, each its own door, bench, chair, bed and colour | three villagers | `village/house` ×3 |
+| `tower_house` | 8×15×8 | a tall narrow house, floors at y 4 and 8, bed at the top | villager | `village/house` |
+| `street_square_fountain` | 17×7×17 | the second square: a stone brick fountain, a greengrocer's and a spice seller's stall, benches; leads on south | two vendors (greengrocer, spices) | none |
+| `street_fork_dock_left/right` | 11×7×13 | `street_fork_left/right` with `dock_building_out` (pool `village/dock_buildings`, the customs house) in place of the side `building_out` | none | none |
+
+**The tier rule** (`world.village.TownTier`, `PortStructure.plan`): the village structure's JSON carries `town`
+(`size` 9, `max_distance_from_center` 80, `pool_aliases`). A site from the STR10 search whose score is at least
+`world.structures.seafarer_village.town_min_score` (0.6) is planned as a town first: vanilla's jigsaw with a
+`PoolAliasLookup` that turns `village/buildings` into `village/town_buildings` (the village's pool, the bakery, smithy
+and tower house at 2, the town hall 1, the large warehouse and the chandlery 2, the row houses 3), `village/streets` into
+`village/town_streets` (with the fountain square at 2) and `village/streetheads` into `village/town_streetheads` (the
+two dock forks at 2 each and the crossroads 1; their side connector hangs the customs house, near the dock). The town is
+kept when it keeps at least `town_min_share` (0.7) of its pieces after the land, trail and overlap rules; otherwise the
+site is planned as the village. A village keeps size 7 and reach 64, and draws the bakery, the smithy and the tower
+house at 1. The town's reach shrinks with the site's offset from the chunk's middle (`TownTier.within`, at most
+`SiteSearch.radiusCap(0)` − offset) so the town stays inside vanilla's 8-chunk reference window. `towns` off: villages
+only. One structure, one structure set: `/locate` finds towns as villages; the plan's log line says `(STR11 town)`.
+Cold shores get towns too (`seafarer_village_cold` shares the JSON). A building PlanRepair swaps for a smaller one comes
+from the village's pool (it reads the jigsaw's own pool name, not the alias).
+
+**Pads**: the new buildings are rigid pieces hanging from streets, so STR10's pads come with them (`Terraform` takes
+every rigid piece on a trail); the fountain square is a street piece and is laid on its trail bed.
+
+**Renders**: `renders/structures/village/<piece>.png` (the lab's, from `tools/build_structures.py`), and three towns
+placed whole by `VillageLayoutGameTests.townPlaced{1,2,3}` on a 224-block beach (`EMPTY_224_DEEP`):
+`renders/structures/str11/seafarer_town_{7,1234,5150}_{top,iso}.png`. To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=VillageLayoutGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str11
+python3 tools/render_generated_structure.py /tmp/str11/seafarer_town_*.schem --out art/renders/structures/str11
 ```
 
 ## The boom and the triangular-sail scene (SAIL5)

@@ -23,6 +23,9 @@ import java.util.Optional;
  *   <tr><td>provisions</td><td>salt pork 4, hardtack 3, rum (trade good)</td></tr>
  *   <tr><td>chandlery</td><td>rope 3, cloth (trade good), nails 2</td></tr>
  *   <tr><td>shipwright</td><td>hull patch 12, shipwright's toolkit 40 (sold only)</td></tr>
+ *   <tr><td>bakery (STR11)</td><td>bread 2, pumpkin pie 4, cookie 1, hardtack 3</td></tr>
+ *   <tr><td>greengrocer (STR11)</td><td>apple 1, carrot 1, potato 1, melon slice 1</td></tr>
+ *   <tr><td>spices (STR11)</td><td>spices, tobacco, sugar, cocoa (trade goods)</td></tr>
  * </table>
  */
 public final class StallWares {
@@ -56,6 +59,22 @@ public final class StallWares {
         WARES.put(StallKind.SHIPWRIGHT, List.of(
                 ware("hull_patch", 12, true),
                 ware("shipwright_toolkit", 40, false)));
+        // STR11
+        WARES.put(StallKind.BAKERY, List.of(
+                vanilla("bread", 2, true),
+                vanilla("pumpkin_pie", 4, true),
+                vanilla("cookie", 1, true),
+                ware("hardtack", 3, true)));
+        WARES.put(StallKind.GREENGROCER, List.of(
+                vanilla("apple", 1, true),
+                vanilla("carrot", 1, true),
+                vanilla("potato", 1, true),
+                vanilla("melon_slice", 1, true)));
+        WARES.put(StallKind.SPICES, List.of(
+                good(TradeGoods.SPICES, Constants.id("spices").toString(), 12),
+                good(TradeGoods.TOBACCO, Constants.id("tobacco").toString(), 5),
+                good(TradeGoods.SUGAR, "minecraft:sugar", 2),
+                good(TradeGoods.COCOA, "minecraft:cocoa_beans", 4)));
     }
 
     private StallWares() {
@@ -63,6 +82,11 @@ public final class StallWares {
 
     private static Ware ware(String item, int price, boolean buysBack) {
         return new Ware(Constants.id(item), Optional.empty(), price, buysBack);
+    }
+
+    /** STR11: a vanilla item that is no trade good. */
+    private static Ware vanilla(String item, int price, boolean buysBack) {
+        return new Ware(ResourceLocation.withDefaultNamespace(item), Optional.empty(), price, buysBack);
     }
 
     private static Ware good(ResourceLocation good, String item, int price) {

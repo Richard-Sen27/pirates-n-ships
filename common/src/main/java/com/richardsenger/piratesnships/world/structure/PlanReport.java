@@ -48,6 +48,8 @@ public final class PlanReport {
     public final java.util.List<String> roots = new java.util.ArrayList<>();
     /** STR10: the search's point this plan was made at (null: the chunk's middle, the search off or a direct plan). */
     public @org.jetbrains.annotations.Nullable SiteCandidate site;
+    /** STR11: whether the plan is a town ({@code world.village.TownTier}). */
+    public boolean town;
 
     public PlanReport(PortKind kind, int x, int z) {
         this.kind = kind;
@@ -90,7 +92,7 @@ public final class PlanReport {
 
     /** The log line: {@code STR9: <kind> at x z: planned N, kept K, dropped: trail T, land L, ...}. */
     public String line() {
-        return "STR9: " + kind.getSerializedName() + " at " + x + " " + z + ": planned " + planned + ", kept " + kept
+        return "STR9: " + kind.getSerializedName() + (town ? " (STR11 town)" : "") + " at " + x + " " + z + ": planned " + planned + ", kept " + kept
                 + ", dropped: trail " + trail + " (bed off its ground), land " + land + " (samples over water), corners " + corners
                 + " (a building's corner over water), wall " + wall + " (run over water), children of dropped " + children + " (of trail " + childrenOf[0] + ", land " + childrenOf[1]
                 + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + "), overlap " + overlap + " (of " + childrenOf[5] + ")"

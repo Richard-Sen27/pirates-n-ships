@@ -4689,6 +4689,29 @@ Grapple and anchor poses (GR4):
   anchor's `addBox` calls (parsed from `AnchorRenderer`), posed with a JavaScript copy of the two pose classes,
   written with `fs`.
 
+### Textured renders (REL8)
+
+`tools/mc_render.py` draws a schematic or region dump through the game's own blockstates, block models and textures:
+vanilla's read at render time from the Minecraft 1.21.1 client jar in the Gradle cache (never copied into the
+repository), ours from `common/src/generated/resources/assets` and `common/src/main/resources/assets`. It needs numpy
+and Pillow in the tools venv (`python3 -m venv tools/.venv`, `tools/.venv/bin/pip install -r tools/requirements.txt`).
+Its docstring lists what it resolves; in short: variants and multiparts, model parents, element and face rotation,
+uvlock, tints, cullfaces, the game's face shade and smooth-lighting occlusion, water, stand-ins for chests and beds,
+and our block-entity parts at rest (helm wheel, cannon barrel, capstan bars, pump handle, bell). Missing blockstates or
+models show as magenta-and-black cubes and are listed on stderr; `--self-test` checks three blocks at known pixels.
+
+```sh
+tools/.venv/bin/python tools/mc_render.py art/schematics/starter_sloop.schem --out /tmp/sloop.png --scale 40 --turn 2
+tools/.venv/bin/python tools/render_generated_structure.py art/schematics/regions/seafarer_village_7.schem \
+    --out /tmp/out --textured --scale 8 --iso-scale 16
+```
+
+`render_generated_structure.py --textured` draws its top and iso views this way. The example
+`art/renders/structures/seafarer_village_7_textured_iso.png` and `_top.png` come from the second command (renamed, the iso view halved to 1875 by 1180 so the file stays near 2 MB);
+the other structure renders under `art/renders/structures/` are still the flat-coloured ones and can be redone the
+same way. `art/schematics/regions/` keeps the region dumps the store banners and that example read
+(`pirate_island_11.schem`, `seafarer_village_7.schem`, copied from a `StructureLayoutGameTests` run).
+
 ### Port sites and terraforming (STR10)
 The human, 2026-10-19: find the better spot round the rough location the spread grid gives, then shape the ground so
 the port fits ("actually living cities/villages"). design.md §10.1, "Port sites by pattern and terraforming".

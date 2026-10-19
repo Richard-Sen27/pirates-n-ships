@@ -8466,6 +8466,7 @@
   "screen.pirates_n_ships.whistle_menu.hint": "Point at an order, then click or release the use key. Esc closes.",
   "screen.pirates_n_ships.whistle_menu.last": "Last order: %s",
   "ship_template.pirates_n_ships.brig": "Brig",
+  "ship_template.pirates_n_ships.merchant_cog": "Merchant Cog",
   "ship_template.pirates_n_ships.navy_brig_armed": "Navy Brig (armed)",
   "ship_template.pirates_n_ships.navy_sloop_armed": "Navy Sloop (armed)",
   "ship_template.pirates_n_ships.pirate_brig_armed": "Pirate Brig (armed)",

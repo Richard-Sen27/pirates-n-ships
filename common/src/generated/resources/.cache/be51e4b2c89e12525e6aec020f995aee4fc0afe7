@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T10:17:11.915238	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-19T14:12:54.621739	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -5917,6 +5917,7 @@ f51d35b4fe313cf899a1835d0076c39c73bec5f8 data/pirates_n_ships/physics_block_prop
 d91efda3e820d55f577f516d9c8fd186dd0f8f42 data/pirates_n_ships/physics_block_properties/water_barrel.json
 699e460eebc13259b7b2e3da5634dc30f7add482 data/pirates_n_ships/physics_block_properties/yard.json
 db50dc0efaf5244a8f854ac6633574fa83fa8976 data/pirates_n_ships/pirates_n_ships/ship_template/brig.json
+e3d90d246e4b5827f63fd8a06017ae69b0118b1d data/pirates_n_ships/pirates_n_ships/ship_template/merchant_cog.json
 9e05dc89eeb9fe169127bb3aa547437a7a4e086a data/pirates_n_ships/pirates_n_ships/ship_template/navy_brig_armed.json
 a3c492ec94645cf4eb61aacf7ef3982f262bc9d6 data/pirates_n_ships/pirates_n_ships/ship_template/navy_sloop_armed.json
 06a04b9e5169134273c05cd286d33d18b0d72076 data/pirates_n_ships/pirates_n_ships/ship_template/pirate_brig_armed.json

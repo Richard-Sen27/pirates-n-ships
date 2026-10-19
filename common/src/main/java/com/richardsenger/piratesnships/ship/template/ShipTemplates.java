@@ -113,10 +113,40 @@ public final class ShipTemplates {
             nameKey(PIRATE_BRIG_ARMED_ID), Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, 0, false,
             BRIG_NETS);
 
+    // ------------------------------------------------------------------ the merchant cog (SHIP4b)
+
+    /** The merchant cog's helm on the castle deck (art/schematics/merchant_cog.py). */
+    public static final BlockPos MERCHANT_COG_HELM = new BlockPos(5, 10, 21);
+    /**
+     * The merchant cog's waterline row: the keel (0), the bottom (1) and three of the hold's four rows (2..4) under water,
+     * the surface at the hold's top row (5), the main deck (6) clear (MerchantCogGameTests measures it).
+     */
+    public static final int MERCHANT_COG_WATERLINE = 4;
+    /**
+     * The merchant cog's ratline nets: a fan of three strands on each side, from the railing latches on the castle's side
+     * rails (x 0 and 10, y 11, z 18, 20, 22: two apart) up to the mast hoops under the crow's nest (x 4 and 6, y 21, z 12).
+     */
+    public static final List<ShipTemplate.Net> MERCHANT_COG_NETS = fans(new int[][] {{0, 4}, {10, 6}}, 11,
+            new int[] {18, 20, 22}, new BlockPos(0, 21, 12));
+
+    public static final ResourceLocation MERCHANT_COG_ID = Constants.id("merchant_cog");
+
+    /**
+     * The merchant cog (SHIP4b, art/schematics/merchant_cog.py): 11×23×26, bow to the north, a beamy, high-sided round
+     * hull with ballast in the bottom, a hold four rows deep in two watertight compartments stowed with empty cargo
+     * crates and barrels, a forecastle with the capstan, the cabin under a sterncastle with the helm, one mast with one
+     * large square sail and a small jib, a crow's nest with the {@link #MERCHANT_COG_NETS}. No guns. Slow by design. The
+     * merchant convoys' ship ({@code world_simulation.voyages.merchant_templates}); sold at the shipwright for
+     * {@link ShipOrderMath#merchantCogPrice()} doubloons.
+     */
+    public static final ShipTemplate MERCHANT_COG = new ShipTemplate(Constants.id("ships/merchant_cog"),
+            nameKey(MERCHANT_COG_ID), Optional.of(MERCHANT_COG_HELM), Optional.of(MERCHANT_COG_WATERLINE), Direction.NORTH,
+            ShipOrderMath.merchantCogPrice(), true, MERCHANT_COG_NETS);
+
     public static final Map<ResourceLocation, ShipTemplate> DEFAULTS = Map.of(STARTER_SLOOP_ID, STARTER_SLOOP,
             STARTER_SLOOP_BASIC_ID, STARTER_SLOOP_BASIC, NAVY_SLOOP_ARMED_ID, NAVY_SLOOP_ARMED,
             PIRATE_SLOOP_ARMED_ID, PIRATE_SLOOP_ARMED, BRIG_ID, BRIG, NAVY_BRIG_ARMED_ID, NAVY_BRIG_ARMED,
-            PIRATE_BRIG_ARMED_ID, PIRATE_BRIG_ARMED);
+            PIRATE_BRIG_ARMED_ID, PIRATE_BRIG_ARMED, MERCHANT_COG_ID, MERCHANT_COG);
 
     private static List<ShipTemplate.Net> brigNets() {
         return fans(new int[][] {{1, 3}, {7, 5}}, 11, new int[] {25, 26, 27}, new BlockPos(0, 25, 19));

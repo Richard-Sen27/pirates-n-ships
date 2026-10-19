@@ -2,180 +2,125 @@
 
 **Maintainer notes (do not paste this part).** One description for both platforms: paste everything below the
 line "PASTE FROM HERE" into the Modrinth description and the CurseForge description (CurseForge: switch the editor
-to Markdown first). Written to survive CurseForge's renderer, which differs from Modrinth's:
+to Markdown first). Run `python3 tools/check_release_texts.py` after any edit; it holds the page to every rule below.
 
-- No tables, no HTML (`<details>`, `<img width>`, `<br>`, comments) and no task lists: CurseForge drops or mangles
-  them. Lists, headings, bold, italics and links work on both.
-- Links are absolute (`https://github.com/Richard-Sen27/pirates-n-ships/...`); relative links break on both stores.
-- Images: none in the text. Screenshots go into each platform's gallery (the list is in the README, "Screenshots").
-- Italics are reserved for in-game names (`*Sail Winch*`), because `tools/check_release_texts.py` checks every italic
-  span against the mod's item, block and mob names; use bold for emphasis.
-- Every feature line was checked against `docs/progress.md` on 2026-10-10. Run
-  `python3 tools/check_release_texts.py` after any edit.
-- The status paragraph names the version: 0.1.0 is the first public release (the human, 2026-10-10), released
-  before the playtest rounds; 1.0.0 follows them and the wood variants. Update it with each release.
+**What the page is for** (the human, 2026-10-19): it is not the feature list, it should make a player want to download
+the mod and give it a go. So it is short, in the second person, a banner per section and a few sentences of one scene
+from play under each. The full list lives in [`docs/features.md`](../features.md), linked from the page as
+"Everything she can do"; add new features there, and to the page only when a section's scene changes.
+
+**Voice rules** (enforced on the pasted part by `tools/check_release_texts.py`):
+
+- **Under 450 words.** Everything after the marker counts except image links, link targets and Markdown marks.
+- **Scenes, not lists.** No bullet or numbered list longer than three items. Each section is two to four sentences
+  of one moment at sea.
+- **Every section opens with the player doing something:** its first sentence starts with "You"/"Your" or with an
+  imperative verb from the checker's list (`OPENING_VERBS`; add a verb there when a new section needs one).
+- **Banned, because they read as machine-written:** "immersive", "seamless(ly)", "robust", "comprehensive",
+  "experience" (as a noun, so the word is banned outright), "whether you're", "look no further", "dive into",
+  "elevate", "unleash", "welcome to", "in this mod", rhetorical questions (no `?` in the prose), adjective triplets
+  ("fast, fun and deep": three bare words joined by commas and "and"/"or"), and em-dashes.
+- **No internal names:** never a work-package id, "GameTest", "playtest", "agent", "package" or "TODO".
+- **Italics only for in-game names** (`*Sail Winch*`): every italic span must be one of the mod's item, block, mob or
+  effect names; use bold for emphasis.
+
+**Images.** The banners are PNGs under `docs/release/images/`, built by `tools/store_banners.py` (see
+`docs/releasing.md`, "Store banners") and referenced by absolute raw URLs on `main`:
+`https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/<name>.png`. The checker
+fails on an image link that is not such a URL or whose file is not committed. Commit and push the banners to `main`
+before pasting the page, or the stores show broken images.
+
+- **Modrinth** renders `![alt](https://…)` in the description from any https host.
+- **CurseForge**, Markdown editor: `![alt](https://…)` with an absolute URL is the form to use. HTML (`<img>`,
+  `width`, `<details>`, `<br>`, comments), tables and task lists are dropped or mangled, so the page has none. If the
+  CurseForge preview shows a broken image (its proxy refuses a host now and then), upload the banners in the
+  project's Images tab and swap the URLs for the ones CurseForge gives there, for that platform only.
+- Relative links break on both stores; every link is absolute.
+- The gallery screenshots (the README's "Screenshots" list) go into each platform's gallery as before; the banners
+  are cut from the same shots once they exist.
+
+**Version line.** "Get aboard" names the release state (0.1.0 is the first public release, the human, 2026-10-10).
+Update it with each release.
 
 PASTE FROM HERE
 
 ---
 
-# Pirates 'n' Ships
+![Pirates 'n' Ships](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/hero.png)
 
-So you mean to go to sea. Lay a hull of planks, set a *Helm* on her deck and she becomes a real ship: she floats,
-heels in a gust, keeps her hold dry below the waterline, and when a cannonball holes her she floods compartment by
-compartment and goes down unless her crew pump and patch. Sail her by the wind, sign on a crew and whistle your
-orders, trade in harbours, run from the navy or serve in it, cross blades with pirates in a duel of timing, and
-meet sharks, waterspouts and the kraken out on the deep water. Every captain before you learned it the hard way;
-you get the *Captain's Almanac*.
+You lay a keel of planks in the shallows, set a *Helm* on her deck and use it. The blocks lift off the sand as one
+ship and rock on the swell. You let out the sail, take the wheel and feel her heel into the first gust.
 
-## Ships and sailing
+## Build her
 
-- **Ships built from any blocks.** No blueprints and no fixed types: build a hull your way, use the *Helm*, and
-  everything joined to it sails as one ship (physics by Sable). Sneak-use the helm to turn her back into blocks.
-- **Dry hulls.** No water inside the hull and no swimming below deck, down to slabs, stairs and trapdoors.
-- **Flooding and sinking.** Breaches let the sea in, water spreads between compartments, the ship lists and sinks.
-  Man the *Bilge Pump* and nail on a *Hull Patch*. A hull shot in two drifts apart as two bodies, and the
-  *Shipwright's Toolkit* joins the pieces again.
-- **Sailing by the wind.** A world-wide wind that follows the weather. Square sails between two *Yards*, triangular
-  sails on a *Rope* between *Cleats*, set furled, half or full at the *Sail Winch*. Dye the canvas or hang a banner
-  on a large sail.
-- **Steering and handling.** Turn the wheel at the helm with the mouse; rudder, keel, heel in a gust, and ships
-  that float level as built. Drop the anchor at the *Capstan*, tie up at a *Mooring Ring*, or row with *Oars*
-  and an *Oak Oar Bench* when the wind dies.
-- **A sea that moves.** Visible waves that rock and heave your ship and spill into low hatches, wind streaks in the
-  air, a wake at the bow and stern.
-- **The ship around you.** A compass, wind, speed and rudder panel, a flood strip for every compartment, and a ship
-  screen at the helm for ship and crew.
-- **Make her yours.** A *Name Board* across the hull with her name readable from afar, figureheads, flags on tall
-  flagpoles, a *Crow's Nest*, *Ratlines* and rope nets up the mast, railings, bulwarks and gun ports, a *Ship's Bell*,
-  lanterns, stern windows, *Hammocks* and a *Sea Cot* to sleep aboard. Cargo weighs her down and trims her.
-- **Ships to order.** No hand for building? A seafarer village's shipwright builds you a sloop for doubloons.
+![Build her](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/build.png)
 
-## Crew
+Build her from whatever blocks you have: an oak hull, a glass cabin, a hold stacked with crates. Use
+the helm and she floats, dry below the waterline and a little deeper with every crate. Sneak at the helm and she
+turns back into blocks.
 
-- **Hire hands** at the *Harbor Master's Desk* and give orders with the *Captain's Whistle*: hoist, reef and furl,
-  pump, load, fire, fire at will, drop or weigh anchor, row, board, and release a hand from its station.
-- **They work the ship themselves.** Free hands take open jobs on their own, walk to their stations, keep a course
-  at the helm, load the guns from the powder and shot nearby, and a lookout in the crow's nest calls out ships, land
-  and sharks with their bearing.
-- **Keep them fed and paid.** Wages, rations from the *Pantry*, water from the *Water Barrel*, rum, morale, a
-  *Hammock* each; scurvy after weeks without fresh food or *Limes*; desertion at port, and mutiny where the server
-  allows it, if you starve them.
+## Sail her
 
-## Combat
+![Sail her](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/sail.png)
 
-- **Swordplay that is about timing.** The *Rapier*, *Cutlass* and *Saber* slash, thrust, guard, parry and riposte
-  on a stamina bar, animated in first and third person. Pirates and navy officers fight the same way, telegraph their
-  blows and feint.
-- **Firearms.** The *Pistol* and the *Musket*: load, aim, fire, and mind the rain.
-- **Cannons.** A two-block *Cannon* on a carriage: powder, then shot, then elevate and fire. *Cannonballs* hole
-  hulls, *Chain Shot* tears sails and rigging, *Grapeshot* sweeps a deck. A *Swivel Gun* mounts on the rail.
-- **Grapple and board.** Throw the *Grappling Hook* or fire it from a musket, haul the other ship alongside, slide
-  across on the rope, or lay a *Boarding Plank* between the decks and order "Board!". Boarding nets along the rail
-  hold the boarders back.
+Turn her bow off the wind and the canvas fills. A squall comes up from the west, so you reef at the *Sail Winch*
+before the gust lays her over. Hold the wheel, watch the compass and ride the swell home.
 
-## The world
+## Keep her afloat
 
-- **Places on the coast and the sea floor.** Seafarer villages with harbours and a harbour master, pirate islands
-  with buried treasure, navy outposts with their garrison, and wrecks on the bottom of the sea.
-- **A living sea.** The navy, the pirates and the merchants keep their own state: convoys sail the sea lanes and move
-  prices, navy patrols hunt the wanted, pirates raid the settlements, and their ships appear around you as real
-  ships you can fight, plunder or capture.
-- **Trade.** *Doubloons*, trade goods, markets with prices that move with supply and demand, delivery contracts,
-  harbour dues, and fences who take plunder. Ship your goods in a *Cargo Crate* or *Cargo Barrel*.
-- **Treasure.** Buy a *Treasure Map* from a fence or find one in a wreck, follow the X and dig.
-- **Charts.** Every coast you sail past is drawn on your own *Chart*, with markers, and onto *Map Tiles* that join
-  into boards for everyone to read.
-- **The deep.** *Sharks* that hunt swimmers, the *Kraken* that grips hulls and breaks masts, waterspouts in
-  thunderstorms and drifting whirlpools.
-- **Seafarers.** *Pirates*, *Sailors*, *Navy Soldiers* with muskets, *Navy Officers* with sabers, and named
-  pirate captains with a price on their head who accept a duel.
-- **Life at sea.** Cold water chills a swimmer, rum warms (*Warm*), swimming makes you hungry; carry your *Sea Chest*
-  on your back, or float it and row it with a *Paddle*.
-- **Quests** at the harbour desks: hunts, deliveries, treasure and escorts.
+![Keep her afloat](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/afloat.png)
 
-## The law
+Take a cannonball below the waterline and you hear it before you see it. The sea pours into one compartment, then the
+next, and she lists. Put a hand on the *Bilge Pump*, nail a *Hull Patch* over the hole, and she rights
+herself, slowly.
 
-- **Crime and bounties.** A criminal score, navy and player bounties, the *Bounty Proof* and the *Notice Board*.
-- **Prisoners.** Take a beaten foe in *Shackles*, lock them behind *Brig Bars* and a *Brig Door* with its *Brig Key*,
-  turn them in, ransom them, or press-gang a sailor into your crew.
-- **Colours.** Fly the *Navy Flag*, the *Merchant Flag* or the *Jolly Roger*; strike your colours to surrender; fly
-  false colours and hope nobody sees through them.
-- **Careers.** Climb the navy ranks from Midshipman to Admiral, or the pirate ladder from Buccaneer to Pirate Lord,
-  or sail under a letter of marque. Reputation with the navy, the pirates and the villagers changes prices, temper
-  and who fires on you.
+## Crew and orders
+
+![Crew and orders](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/crew.png)
+
+Hire hands at a harbour master's desk and they follow you aboard. Blow the *Captain's Whistle* and they run to the
+winch, the pump or the guns; idle hands find work by themselves. Feed and pay them, or they remember it
+at the next port.
+
+## Guns and blades
+
+![Guns and blades](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/guns.png)
+
+Run out the guns, load powder, then shot, and let the broadside go. The *Grappling Hook* hauls her alongside and you
+cross with a *Cutlass* in hand. Her captain feints and parries: watch his blade and answer on the beat.
+
+## The coast
+
+![The coast](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/coast.png)
+
+Follow the coast to seafarer villages, where the shipwright builds to order. Further out,
+pirates guard their island camps and navy patrols hunt the wanted. On a stormy night far from land, the *Kraken*
+finds your hull.
 
 ## The Captain's Almanac
 
-- Every new player gets a *Captain's Almanac* on first join: a leather-bound tome to read in hand or lay open on a
-  table, with an index, chapter bookmarks, illustrations, crafting recipes on the page, and **Show me** buttons that
-  act each mechanic out on a little model ship (Ponder scenes, also on the Ponder key over the item).
-- With JEI installed, every block and item gets an information page and the markets get their own JEI pages.
+![The Captain's Almanac](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/almanac.png)
 
-Every gameplay feature has a server config switch, and every strength and rate is a config value.
+Open the *Captain's Almanac* you carry from your first day, with the recipes on its pages. Press **Show me** and a
+little model ship acts the lesson out.
 
-## Status
+## Get aboard
 
-**Version 0.1.0 is the first public release.** It ships before its in-game playtest rounds, so expect rough edges
-and please report what you find on the
-[issue tracker](https://github.com/Richard-Sen27/pirates-n-ships/issues). Wood variants of every wooden block (all
-vanilla woods and those of known wood mods) are in progress for the next release; 1.0.0 follows once the playtest
-rounds are done.
+1. Install the mod and its dependencies on client and server.
+2. Open the Almanac at "Your first ship".
+3. Lay a hull in the water, place a helm and use it.
 
-## Requirements
+This is the first release: report what you find on the
+[issue tracker](https://github.com/Richard-Sen27/pirates-n-ships/issues).
+[Everything she can do](https://github.com/Richard-Sen27/pirates-n-ships/blob/main/docs/features.md) is on GitHub.
 
-- Minecraft 1.21.1, Java 21.
-- **NeoForge** 21.1.228 or newer, **or Fabric** with Fabric Loader 0.19.3 or newer, Fabric API (built against
-  0.116.12+1.21.1) and Forge Config API Port 21.1.3 or newer (Mod Menu recommended for the config screen).
-- **Sable** 2.0.6 or newer (below 3.0): the ship physics.
-- **GeckoLib** 4.9.3 or newer: the animated mobs.
-- **Player Animation Library** 1.1.6 or newer: the sword and gun animations (on NeoForge only needed on the client).
-- Bundled, nothing to install: Ponder 1.0.87 and Flywheel 1.0.6 (the Almanac's Show me scenes).
-- Optional: JEI 19.39.0.372 or newer.
-- Install the mod and its dependencies on the server and on every client.
+**Needs:** Minecraft 1.21.1 on NeoForge or Fabric (with [Fabric API](https://modrinth.com/mod/fabric-api) and
+[Forge Config API Port](https://modrinth.com/mod/forge-config-api-port)), [Sable](https://modrinth.com/mod/sable),
+[GeckoLib](https://modrinth.com/mod/geckolib) and the
+[Player Animation Library](https://modrinth.com/mod/player-animation-library); [JEI](https://modrinth.com/mod/jei)
+optional.
 
-## How to start
+**Licence:** PolyForm Noncommercial 1.0.0, [source on GitHub](https://github.com/Richard-Sen27/pirates-n-ships).
 
-1. **Read the Almanac.** You get one the first time you join a world; use it to read. Lost it? Craft a new one from
-   a book, two leather and two copper ingots.
-2. **Build your first ship.** Lay a wooden hull in the water with a one-block gap to the shore, place a *Helm*,
-   raise a mast with two rows of *Yards* across it, add a *Sail Winch* and a *Capstan*. Use the helm to launch her,
-   use the winch to set sail, hold right-click on the helm to steer. The Almanac's "Your first ship" chapter walks
-   you through it, with a Show me scene.
-3. **Find a harbour.** Seafarer villages along the coast have a harbour master: hire crew, trade, take contracts and
-   quests, or order a ship.
-
-## Known limits
-
-- Most of the work aboard has no sound of its own yet (sails, pumping, the wheel, flooding); the sea music, creaks,
-  swords, guns and cannons do.
-- With a sword in hand the right mouse button is the guard and parry: swap to another item to open doors or use the
-  helm.
-- Feints are for the NPC duelists only; players cannot feint, and there is no directional attack and parry mode.
-- Triangular sails are not torn by chain shot (only their rope is cut), and the *Swivel Gun* fires neither chain shot
-  nor grapeshot.
-- Every wooden block comes in every vanilla wood and in the woods of eleven wood mods when installed.
-- Not built yet: a ship's logbook, hull paint, a wanted poster of your own.
-- On Fabric the config screen needs Mod Menu (otherwise edit the config files).
-- JEI is held at 19.39.0.372 until the mod moves to a newer NeoForge.
-- Big fleets and many NPC ships cost server time; give a busy server room.
-
-## Licence
-
-PolyForm Noncommercial 1.0.0: free to use, modify and share for any noncommercial purpose. The full text is in the
-[LICENSE](https://github.com/Richard-Sen27/pirates-n-ships/blob/main/LICENSE). Music and sound effects are used
-under their own licence (below). Source, issues and the full guide:
-[github.com/Richard-Sen27/pirates-n-ships](https://github.com/Richard-Sen27/pirates-n-ships).
-
-## Credits
-
-- **Music** (Pixabay Content License): "Leave Her Johnny" by Alexander Nakarada; "The Ghost Of Gallows Reef" by
-  kaazoom; "There Be Pirates - The Quest" and "There Be Pirates - Lost in the Deep" by Pixabay user 44363205.
-- **Sound effects** (Pixabay Content License): sword sounds by DRAGON-STUDIO, sword swipes, the empty gun and the
-  artillery by freesound_community, the pistol shot by mrfriends, the cannon shot by magiazzz, and a hull creak
-  recording from Pixabay. The full list with sources:
-  [docs/credits.md](https://github.com/Richard-Sen27/pirates-n-ships/blob/main/docs/credits.md).
-- **Libraries:** Sable by ryanhcode (ship physics), GeckoLib, the Player Animation Library by ZigyTheBird, Ponder
-  by the Creators of Create and Flywheel by the Engine Room (both MIT, bundled), JEI by mezz, Forge Config API Port
-  by Fuzs, NeoForge, Fabric, Parchment mappings, and the MultiLoader-Template by jaredlll08.
-- Made by Richard Senger.
+**Credits:** music and sounds by Pixabay artists, physics by Sable;
+[the full list](https://github.com/Richard-Sen27/pirates-n-ships/blob/main/docs/credits.md).

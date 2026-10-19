@@ -135,6 +135,7 @@ public final class WorldGameTests {
         helper.assertValueEqual(names.stream().filter("pier"::equals).count(), 1L, "one pier");
         helper.assertValueEqual(names.stream().filter(VillageData.STREETHEADS::containsKey).count(), 1L,
                 "one street piece from the streetheads pool: " + names);
+        // STR12a: the dock head's shore connector hangs the lighthouse beside the quay, so it belongs to the bare village
         helper.assertTrue(names.stream().allMatch(n -> n.equals("dock_head") || n.equals("pier") || n.equals("pier_extension")
                 || VillageData.STREETHEADS.containsKey(n)
                 || VillageData.TERMINATORS.containsKey(n)
@@ -142,6 +143,8 @@ public final class WorldGameTests {
                 || com.richardsenger.piratesnships.world.structure.ShoreBuildings.isLighthouse(n) || n.startsWith("shore_path")
                 || n.startsWith(com.richardsenger.piratesnships.world.structure.ShoreBuildings.MOLE_PREFIX)),
                 "only the dock head, the pier, the street and its ends, the lighthouse and its way: " + names);
+        helper.assertTrue(names.stream().filter(com.richardsenger.piratesnships.world.structure.ShoreBuildings::isLighthouse).count() <= 1L,
+                "at most one lighthouse: " + names);
         List<StructurePiece> inside = planned.stream().filter(p -> insideXZ(area, p.getBoundingBox())).toList();
         StructureStart start = new StructureStart(structure, context.chunkPos(), 0,
                 new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(inside));

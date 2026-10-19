@@ -3,6 +3,9 @@ package com.richardsenger.piratesnships.worldsim.navy;
 import com.richardsenger.piratesnships.core.config.ConfigSection;
 import com.richardsenger.piratesnships.core.config.ConfigValue;
 import com.richardsenger.piratesnships.worldsim.WorldSimConfig;
+import com.richardsenger.piratesnships.worldsim.voyage.TemplateWeights;
+import com.richardsenger.piratesnships.worldsim.voyage.VoyageConfig;
+import com.richardsenger.piratesnships.worldsim.voyage.Voyages;
 
 /**
  * Server config {@code world_simulation.navy} (WS4b, design.md §10.4, §17): navy patrols and the hunt. How many
@@ -42,6 +45,15 @@ public final class NavyConfig {
     public static final ConfigValue<Boolean> ANNOUNCE = S.bool("announce", true,
             "Tell a hunted ship's owner when a patrol gives chase, breaks off, or accepts the surrender");
 
+    // SHIP4a: the ship a patrol sails, by class ({@link TemplateWeights}); a template id with "cutter" in it is a cutter,
+    // with "brig" a brig, anything else weighs as a sloop
+    public static final ConfigValue<Integer> SLOOP_WEIGHT = S.intRange("sloop_weight", 2, 0, 1000,
+            "Weight of the sloops among world_simulation.voyages.navy_templates (0 = never, unless every listed ship weighs 0)");
+    public static final ConfigValue<Integer> BRIG_WEIGHT = S.intRange("brig_weight", 2, 0, 1000,
+            "Weight of the brigs among world_simulation.voyages.navy_templates (0 = never, unless every listed ship weighs 0)");
+    public static final ConfigValue<Integer> CUTTER_WEIGHT = S.intRange("cutter_weight", 1, 0, 1000,
+            "Weight of the cutters, the small fast chasers, among world_simulation.voyages.navy_templates (0 = never, unless every listed ship weighs 0)");
+
     private NavyConfig() {
     }
 
@@ -52,6 +64,16 @@ public final class NavyConfig {
     /** Whether patrols set out and hunt (both toggles). */
     public static boolean active() {
         return WorldSimConfig.ENABLED.get() && ENABLED.get();
+    }
+
+    /** The class weights of the patrols' ships, as configured now (SHIP4a). */
+    public static TemplateWeights.Weights templateWeights() {
+        return new TemplateWeights.Weights(SLOOP_WEIGHT.get(), BRIG_WEIGHT.get(), CUTTER_WEIGHT.get());
+    }
+
+    /** A patrol's ship: one of {@code world_simulation.voyages.navy_templates} by the class weights (SHIP4a). */
+    public static net.minecraft.resources.ResourceLocation pickTemplate(net.minecraft.util.RandomSource rng) {
+        return Voyages.pickTemplate(VoyageConfig.NAVY_TEMPLATES.get(), templateWeights(), rng);
     }
 
     /** The hunt's parameters at the current config. */

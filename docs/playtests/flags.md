@@ -235,3 +235,24 @@ Renders: `art/renders/flag_pedestal.png`, `art/renders/crows_nest_pole.png`.
 9. **On a ship.** Assemble a ship with a nest and a pole on it, sail and turn. Expected: the nest keeps the socketed
    look, the pole and flag ride along, nothing drops during assembly or disassembly.
 10. **Breaking the nest.** Break the nest under the pole. Expected: the pole and its flag come down and drop.
+
+## FLG4: custom faction flags
+
+1. **Plain flags unchanged.** Look at the Jolly Roger, navy and merchant flag items in the inventory, in hand and on
+   the ground. Expected: they look as before (black, blue and off-white bundles with their skull, cross and stripe).
+2. **Crafting.** Make a red banner with a white middle stripe on a loom. Put a Jolly Roger and the banner anywhere in a
+   crafting grid. Expected: the result is a Jolly Roger whose rolled cloth is red (the skull and bones stay bone
+   white); the banner is used up. Its tooltip reads "Field: Red" and "White Fess" in grey, like a
+   shield's.
+3. **Stripping.** Put the red Jolly Roger alone in the grid. Expected: a plain black Jolly Roger. With
+   `flags.custom_faction_flags` off neither recipe works.
+4. **Hoisting.** Hoist the red Jolly Roger on a flagpole (a tall one, 3 blocks). Expected: while it runs up the pole the
+   cloth is already red with the white stripe and the skull and bones; at the top it flies red with the stripe and
+   the device over them. Walk round it: the skull and bones are readable on both faces (mirrored from behind, like
+   the plain flag), the stripe under it, nothing flickers (no z-fighting between field, stripe and device).
+5. **Navy and law.** Sail a ship flying the red Jolly Roger past a navy soldier or outpost. Expected: the navy treats
+   you exactly as under the plain Jolly Roger (attacks, "seen under the Jolly Roger" charge); pirates leave you alone.
+6. **Strike and take down.** Strike the colours (the flag runs down with its field), raise them, then sneak-use to
+   take it down. Expected: you get the red Jolly Roger back with its field and tooltip, not a plain one.
+7. **Navy and merchant.** Repeat 2 and 4 with a navy flag and a blue banner with a border, and a merchant flag with
+   a black banner. Expected: the white cross, resp. the red stripe, over the banner's colour and patterns.

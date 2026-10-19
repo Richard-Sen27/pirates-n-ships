@@ -42,6 +42,10 @@ class ArmedTemplatesNotOrderableTest {
             assertFalse(e.getValue().orderable(), e.getKey() + " is orderable");
         }
         assertTrue(armed >= 2, "the navy and pirate armed sloops are among the defaults");
+        // SHIP4a: the armed cutters fall under the same rule
+        for (ResourceLocation id : List.of(ShipTemplates.NAVY_CUTTER_ARMED_ID, ShipTemplates.PIRATE_CUTTER_ARMED_ID)) {
+            assertTrue(ShipTemplates.DEFAULTS.containsKey(id) && id.getPath().contains("armed"), id + " is not among the armed defaults");
+        }
     }
 
     @Test
@@ -61,5 +65,8 @@ class ArmedTemplatesNotOrderableTest {
             assertFalse(t.orderable(), f.getFileName() + " is orderable");
         }
         assertTrue(armed >= 2, "armed templates found: " + armed);
+        for (String name : List.of("navy_cutter_armed.json", "pirate_cutter_armed.json")) {
+            assertTrue(files.stream().anyMatch(f -> f.getFileName().toString().equals(name)), "no generated " + name);
+        }
     }
 }

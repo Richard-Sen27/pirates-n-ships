@@ -197,3 +197,89 @@ Prepare: creative, a flat stretch of open sea, daytime and then night (`/time se
 
 Report: a screenshot of each template from the quarter, one of the sloop's cabin, one of a net from the deck, and
 `latest.log` (a "net … was not strung" warning is a bug).
+
+## SHIP4a: the cutter
+
+A small, fast single-masted ship: a boomed mainsail abaft the mast and a jib forward of it, both rigged by the
+template when she is placed (`ShipTemplate.stays`, new), a crow's nest with a fan of three ratline nets a side, SHIP3's
+detail set; 250 doubloons at the shipwright. The armed navy and pirate cutters add a cannon a side behind an open
+bulwark port, a shot locker in the hold and two swivels on the taffrail; patrols, raiders and pirate captains draw them
+by weight (`world_simulation.navy.*_weight`, `world_simulation.raids.*_weight`: sloop 2, brig 2, cutter 1).
+Headless: `CutterLayoutTest` (layout, nets, sails, price), `CutterGameTests` (placing north and east, the rest trim,
+a beam reach on both tacks, paths, a patrol on her, the shipwright's list), `ShipNetClimbGameTests` (all three cutters).
+
+Prepare: creative, a flat stretch of open sea, `/pirates wind set 90 8` (from the east).
+1. **Place:** `/pirates ship templates` lists `cutter (Cutter): 7×22×21, helm 3 8 16, waterline row 3, price 250` and
+   the two armed ones (price 0). `/pirates ship place cutter assemble`.
+   - **Expected:** the cutter floats level with three and a half rows of hull under water (the wale at the surface,
+     the main deck about half a block over it), no list. The mainsail stands abaft the mast from the head cleat high on the mast to the tack cleat on the post at the
+     taffrail, the boom on the mast over the quarterdeck; the jib from the mast to the bowsprit. No "stay … was not
+     rigged" or "net … was not strung" warning in `latest.log`.
+2. **Set sail:** use the sail winch abaft the mast (full).
+   - **Expected:** both sails fill. With the wind on the beam the boom swings out to leeward (about 45°), the sheet
+     rope from the boom's end to the tack cleat follows it; the cloth bellies to leeward. Steer through the wind
+     (tack) and then away from it until the wind crosses the stern (gybe): the boom crosses over each time, with a bang
+     on the gybe. Use the boom by hand: it steps 15° per click (sneak to centre) and the crew leaves it for 30 s.
+3. **Speed against the sloop:** place `starter_sloop` beside her, set all her sails, and sail both on each point of
+   sail (close-hauled about 50° off the wind, beam reach, broad reach, dead run) in wind 8.
+   - **Expected:** report the speed of each (F3 or the ship info) on each point. The cutter should point higher than the
+     sloop (the sloop's square sail does nothing close-hauled) and hold her own on a reach; on a dead run the sloop may
+     be quicker.
+4. **The nets and the nest:** step from the quarterdeck onto the side rail by a latch and walk forward into the net.
+   - **Expected:** it carries you up to the hoop under the crow's nest and you step into the nest; back out over the
+     hoop the net lets you down. Set the sails and watch the mainsail with the boom out: the cloth may touch the lee
+     nets when the boom is far out (shrouds on a real cutter do the same); report whether it looks wrong.
+5. **Below and aft:** the hatch and ladder forward of the mast into the hold (cargo, the water barrel, two lanterns);
+   the cabin door under the quarterdeck: two hammocks, the chart table, the sea chest, the pantry, lanterns; the helm on
+   the quarterdeck, the bell on the mast's after face, the flag on its staff at the taffrail's port side.
+6. **The armed cutters:** `/pirates ship place navy_cutter_armed assemble` and `pirate_cutter_armed`.
+   - **Expected:** one cannon a side in the waist behind an open bulwark port; a barrel (shot locker) in the hold under
+     the deck's middle; swivel guns on the taffrail's corners. Load and fire a gun: the ball leaves through the port.
+7. **A patrol on a cutter:** in a server config set `world_simulation.navy.sloop_weight` and `brig_weight` to 0, then
+   `/pirates world voyages spawn near patrol` (or wait for a patrol).
+   - **Expected:** a navy cutter appears with both guns loaded, a lookout in the nest, the helm manned, and sails off
+     with both sails set. The same for a raid with `world_simulation.raids.*_weight`.
+8. **Order one:** at a seafarer village's harbor master's desk the **Orders** tab lists the Cutter at 250 doubloons;
+   order, finish with `/pirates ship orders finish <id>` and pick her up: she lies at the berth with both sails rigged.
+
+Report: screenshots of the cutter from the quarter, with the boom out on each tack, and the speeds of step 3.
+## SHIP4b: the merchant cog
+
+A new template, `merchant_cog`: 11 wide, 26 long, a deep hold in two rooms stowed with crates and barrels, a
+forecastle, a sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with ratline
+nets, no guns; sold at the shipwright (625) and sailed by the merchant convoys. Headless: placed and assembled with
+her six nets, afloat 4.95 rows deep, roll 0.00°, pitch 0.63°, righting from 12° of heel, 0.17 blocks/s on a beam
+reach in wind 6 against the sloop's 0.26, a convoy materialised on her with its cargo in two crates, a mock player up
+a net into the nest, every station reachable from the helm, ordered and picked up (`MerchantCogGameTests`,
+`MerchantCogLayoutTest`). What needs eyes is how she looks, sails and feels.
+
+Prepare: creative, a flat stretch of open sea at least 8 deep, daytime, `/pirates wind set 180 6`.
+1. **Place her:** `/pirates ship place merchant_cog assemble`.
+   - **Expected:** a broad, high-sided hull (dark oak, a stripped log wale at the waterline, a spruce stripe at the
+     deck) with a small railed forecastle forward and a higher sterncastle aft; she settles upright with her wale at the
+     water and the main deck about a row and a half above it; no list.
+2. **The hold and cargo:** go down the hatch by the mast and the hatch abaft the bulkhead.
+   - **Expected:** two rooms divided by a bulkhead, each with a ladder, a lantern over the centre lane, crates two high
+     and barrels along both sides, the lane free; open a crate: empty.
+3. **The cabin and the castle:** in by the door under the castle, then up either stair to the castle deck.
+   - **Expected:** two hammocks against the sides, chart table, sea chest and pantry at the back, a water barrel and a
+     barrel by the door, lanterns on the walls, three stern windows; on the castle the helm, the ensign staff on the
+     taffrail and lanterns on the rail's posts at the taffrail's quarters.
+4. **Her speed against the sloop:** place a starter sloop 30 blocks beside her, set the square sail of both at the
+   winch, wind on the beam (`/pirates wind set <heading + 90> 6`).
+   - **Expected:** both make way; the cog clearly slower (about two thirds of the sloop's speed) and slower to gather
+     way; she heels a little and stands up again when furled. Rig the jib (rope from the head cleat above the upper yard
+     to the bowsprit cleat): it sets.
+5. **The nets and the nest:** step from the castle deck onto the side rail by a latch and walk forward into the net.
+   - **Expected:** three nets a side from the castle rails to a hoop under the nest, behind the square sail (set it:
+     the cloth never touches a net); the net carries you up, you step into the nest, and back out the net lets you down.
+6. **A convoy on a cog:** `/pirates world voyages spawn near convoy` (or meet one at sea).
+   - **Expected:** she is a merchant cog under the merchant flag; armed sailors on deck, a lookout in the nest; her hold
+     has the convoy's goods in one or more crates or barrels; boarding and taking cargo works as on the other hulls.
+7. **Order her:** at a seafarer village's harbour desk, Orders tab.
+   - **Expected:** "Merchant Cog" for 625 doubloons, 53 logs and 20 wool; once built she is delivered at a berth. She is
+     11 wide, two wider than the brig the berths were carved for: report if she is delivered over the quay or the beach
+     or refused where a brig is not.
+
+Report: screenshots from the quarter, the bow, of the hold and the cabin, of a net with the sail set, the speeds seen
+in step 4 (the ship HUD), and `latest.log`.

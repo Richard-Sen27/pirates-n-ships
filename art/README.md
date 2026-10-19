@@ -3085,6 +3085,10 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `brig` | `brig.py` | two-masted brig (SHIP1, reworked in SHIP2): ballast stones in the bottom, hold three rows deep in three compartments, a lower gun deck with eight guns and four shot lockers, the great cabin aft, weather deck, quarterdeck one row over it, 1231 blocks | shipwright (1250), merchant convoys |
 | `navy_brig_armed` | `navy_brig_armed.py` | the brig (her guns and lockers included) with a crow's nest, mast hoops and railing latches on the quarterdeck rails (six ratline nets strung on placement) and two swivel guns on the taffrail, 1242 blocks | navy patrols (not sold) |
 | `pirate_brig_armed` | `pirate_brig_armed.py` | the same blocks and nets as `navy_brig_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
+| `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
+| `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with six ratline nets, no guns, 1051 blocks | shipwright (625), merchant convoys |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3330,6 +3334,126 @@ only), on the centre line or in mirrored pairs (no list at rest), and out of the
   `brig_{se,ne,nw,sw}.png`, `navy_brig_armed_{se,ne,nw,sw}.png` (replacing SHIP2's), and `starter_sloop_cut_{se,nw}.png`
   (cut above y 6: the cabin and the waist). Built through the lab on an agent's own port with its own npm cache
   (`npx --cache <dir>`: a half-installed shared npx cache failed with ENOTEMPTY), then `schem_to_structure.py`.
+
+**The cutter (SHIP4a).** The small, fast ship for the shipwright's list and the navy's and the pirates' small chaser
+(design.md §4.1). Source `art/schematics/cutter.py` (`cutter_cells(armed)`; `navy_cutter_armed.py` and
+`pirate_cutter_armed.py` call its `armed_spec`), built through the lab on an agent's own port and converted like the
+sloop. Bow north, 7 wide, 22 high, 21 long over all (hull z 3..19, the bowsprit z 0..2, the name boards at z 20);
+dark oak planks and a stripped dark oak wale and keel, spruce decks and mast, the railing family in dark oak.
+
+- **Hull:** keel 0 (z 7..16), bottom 1, hold 2..3, main deck 4 with a one-block bulwark (y 5), flush forward; a
+  beamy little hull (half-widths 0, 1, 2, 2 at the bow, then 3 to the square transom). SHIP4a's first try had the
+  sloop's narrow bottom (layer 1 two blocks in, layer 2 one): she floated with 3.98 rows under water and the main deck
+  at the surface (200 kpg). The bottom is now one block fuller each side (layer 1 one in, layer 2 the full width from
+  z 5), so she floats higher and stiffer; the keel is two blocks shorter, the quarterdeck stairs open treads and the
+  hold has no lanterns, which kept her at 449 blocks, 250 doubloons.
+- **Rig:** one mast stepped well forward (z 8, y 1..20). The **mainsail** is a boomed triangular sail (SAIL5) abaft
+  it: the head cleat on the mast's after face [3, 19, 9], the boom on the same face [3, 10, 9] (`facing=south`, over
+  the heads of the crew on the quarterdeck, floor y 7), the tack cleat on a stripped log post in the middle of the
+  taffrail [3, 9, 19]: 0.5 x 9 x 10 = 45 blocks². The **jib** forward: head [3, 19, 7] and clew [3, 7, 7] on the mast's
+  fore face, the tack on the bowsprit [3, 7, 1]: 0.5 x 12 x 6 = 36 blocks². The yard rule (PND3) places a sail's foot in
+  the column forward of the mast; the mainsail stands abaft the mast, so its boom is in the column abaft it. No yards.
+  **Stays on placement:** a rope's ends live in the cleats' block entities, which the lab does not write, so the
+  template definition names the stays (`ShipTemplate.stays`, new: `{"head": [x, y, z], "tack": [x, y, z]}`) and
+  `ShipTemplatePlacer.rigStays` rigs each one after placing (as the rope does, `RopeLines.rig`), before assembling:
+  without them an NPC cutter would put to sea with no sail.
+- **Stations:** the capstan forward [3, 5, 6] (its hand north of it), a hatch and a ladder down the mast's fore face
+  into the hold [3, 4, 7], the sail winch abaft the mast [3, 5, 9] (its hand east of it), the cargo grating [3, 4, 12],
+  the bilge pump [4, 5, 13] and a water barrel [2, 5, 13] against the cabin front, the helm on the quarterdeck
+  [3, 8, 16] facing south.
+- **Detail (SHIP3's set):** the bell on the mast's after face [3, 7, 9], rope coils [1|5, 5, 7], mooring rings on the
+  bulwark [0|6, 6, 12] and the stem head [3, 7, 3], ship's lanterns on the cabin front [2|4, 6, 13], on the cabin's side
+  walls [1|5, 6, 15] and on the taffrail's corner posts [1|5, 9, 19]; the cabin (door [3, 5, 14]): two hammocks fore and
+  aft between a crate and the transom, the chart table, the sea chest and the pantry along the transom, side lights and
+  three stern windows; the lion figurehead, three joined name boards [2..4, 4, 20], the flag on a two-block ensign staff
+  on the taffrail [2, 9..10, 19]; cargo and a water barrel in the hold.
+- **Nest and nets (all three):** the crow's nest on the masthead [3, 21, 8], mast hoops under it [2|4, 20, 8], railing
+  latches on the quarterdeck's side rails [0|6, 9, 14|16|18] (two apart, SHIP2/SHIP3), `ShipTemplates.CUTTER_NETS`: a
+  fan of three strands a side, latch ring y 9.11 to hoop ring y 20.5, 6.5 to 10.5 horizontally (pitch 47° to 60°). No
+  net cell lies in the sails' plane x 3. With the boom swung far out the mainsail's cloth meets the lee nets, as a
+  cutter's mainsail lies against her shrouds (drawn only: the cloth has no collision).
+- **Armed:** a carriage cannon a side in the waist at z 10 (masters at x 1 facing west and x 5 facing east, rears
+  inboard, the centre lane x 3 between them open), an open `dark_oak_bulwark_port` in front of each muzzle, the crew's
+  place north of the muzzle [1|5, 5, 9]; the shot locker (a vanilla barrel on a plank stand) in the hold [3, 3, 10],
+  2.8 blocks from each gun; swivel guns on the taffrail's corner posts [1|5, 9, 19] where the plain cutter carries
+  lanterns.
+- **Afloat (measured, NeoForge, `CutterGameTests`):** mass **210.75** kpg (armed 219.75), centre of mass 4.73 (4.76)
+  rows over the keel's bottom on the centre line, 1.9 forward of z 11; **3.60** rows under water amidships (armed 3.70),
+  the main deck 0.40 (0.30) over the water, so the waterline row is the wale, **3** (`CUTTER_WATERLINE`); roll 0.03°,
+  pitch 0.8 to 1.1° at rest, no ballast. On a beam reach in wind 6 under both sails with the boom auto-trimmed she makes
+  **1.53 to 1.57 blocks/s** on either tack (the boom at sheet 6 and its mirror 2, 30° out to leeward), heeling up to
+  19.3°, dry: she is tender (the brig heels 10°), within `stability.max_heel_degrees`.
+- **Price:** `ShipOrderMath.cutterPrice`: 449 blocks at 400 / 685 = 262.2, rounded to 25: **250**
+  (`CUTTER_BLOCKS`, `CutterLayoutTest.thePriceCountsTheStructuresBlocks`).
+- **NPC choice:** `world_simulation.voyages.navy_templates` and `pirate_templates` list the armed cutters; a voyage
+  draws its ship by class weight (`worldsim.voyage.TemplateWeights`: an id with "cutter" in it is a cutter, "brig" a
+  brig, anything else a sloop) from `world_simulation.navy.{sloop,brig,cutter}_weight` (patrols) and
+  `world_simulation.raids.*` (raiders and pirate captains), 2, 2 and 1 by default.
+- **Tests:** `CutterLayoutTest` (the armed differences, guns and locker, nest and flag, nets, the two sails by the pure
+  rule, the price), `CutterGameTests` (placing north and east, the rest trim of both, a beam reach on both tacks, paths
+  from the helm, a navy patrol on her by weight, the shipwright's list), `ShipNetClimbGameTests` (all three),
+  `SchemToStructureTest`, `TemplateWeightsTest`.
+- **Renders:** the lab previews `art/renders/ships/{cutter,navy_cutter_armed,pirate_cutter_armed}.png` and
+  `tools/iso_render.py` at scale 16: `cutter_{se,ne,nw,sw}.png`, `navy_cutter_armed_{se,ne,nw,sw}.png`.
+**The merchant cog (SHIP4b).** design.md §4.1 "Ship detail and nets": a merchant cog, wide and deep-holded, slow, for
+the shipwright's list and as the convoys' ship. Source `art/schematics/merchant_cog.py` (one generator, no variants),
+built through the lab on port 8776 with its own npm cache and converted like the others. Bow north, **11 wide, 23 high,
+26 long** over all (hull z 3..24, a short bowsprit z 0..3, the name boards at z 25), dark oak and spruce like the sloop
+and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the centre line, out of the walkways).
+
+- **Hull** (`HW`, `BODY`): a bluff, full bow (half-widths 1, 2, 3, 4, 4 from the stem), five either side of the centre
+  line for fifteen rows, a broad stern (4, 3); round below the water: the keel row two in from the bilge (`BODY`
+  reduction 3: the keel log with ballast stones beside it), the bottom two in, the lowest hold row one in. Rows: keel 0,
+  bottom 1, **hold 2..5** (four rows, two deeper than the sloop's), main deck 6, a high bulwark 7 (dark oak, the wale a
+  stripped log at the waterline row 4, the spruce stripe at the deck). Forward a **forecastle** one row up (floor y 7,
+  z 3..8, dark oak railing at y 8, open aft, a stair up at [5, 7, 9]) with the **capstan** [5, 8, 6] (the anchor) and two
+  rope coils; aft the **sterncastle** from z 17: the cabin on the main deck (y 7..8, door [5, 7..8, 17], two side
+  lights, three stern windows in the transom [3|5|7, 8, 24]) under the castle deck (floor y 9, railing y 10, its front
+  rail gapped over the two stairs at x 1 and 9, z 14..16), the **helm** on it at [5, 10, 21] facing south.
+- **Hold:** the bulkhead at z 14 cuts it into two watertight rooms (fore z 4..13, aft z 15..23), each with a hatch and
+  ladder from the main deck (on the mast's fore face [5, 2..5, 11], on the bulkhead's aft face [5, 2..5, 15]) and a ship's
+  lantern on the bulkhead over the lane; a cargo grating forward [5, 6, 9]. **48 cargo containers**, empty in the
+  template: crates two high along both sides (x 2 and 8) and barrels inboard of them (x 3 and 7) at z 8..10 and 17..21,
+  the centre lane x 4..6 and the ladders free; three more in the cabin. A convoy carries one to three goods (64 units
+  each by default), one good a container (`VoyageShips.load` fills the ship's `CargoContainerBlockEntity`s in plot
+  order), so a convoy needs at most three: the hold carries sixteen times that. Two bilge pumps over the two rooms
+  ([1, 7, 10] and [8, 7, 16]; `pump_reach` 4 reaches the hold from the deck row).
+- **Rig:** one mast z 12 (y 1..21); the yard rule: the lower yard 11 long at y 11, the upper 9 long at y 17, both at z 11,
+  one large square sail; the winch abaft the mast [5, 7, 13]; the bell on the mast's fore face [5, 9, 11]. The jib:
+  head cleat [5, 18, 11], clew cleat [5, 10, 11], tack on the bowsprit [5, 9, 1]: 0.5 x 8 x 10 = **40** blocks² (the
+  sloop's 44). Sail area about 60 + 40 against a mass of 713 kpg (the sloop 48 + 44 against 333): under half the
+  sloop's area to displacement.
+- **Nets:** the crow's nest on the masthead [5, 22, 12], mast hoops under it [4|6, 21, 12], railing latches on the
+  castle's side rails [0|10, 11, 18|20|22] (two apart, so a strand leaving its latch's cell through the north face
+  finds the next cell free), `ShipTemplates.MERCHANT_COG_NETS` strung on placement: a fan of three a side. The latch
+  rings stand at y 11.1, the hoop rings at [4.7|6.3, 21.5, 12.5]: strands rise 10.4 over 7.1 to 10.7 horizontally (the
+  sloop's geometry, one row higher). Below the upper yard the sheet stays abaft the cloth with its belly and flutter and
+  off the jib's plane x 5 (`MerchantCogLayoutTest`). Climb: step from the castle deck onto the side rail by a latch and
+  walk forward into the net, over the hoop into the nest.
+- **Details (SHIP3's set):** the dark oak railing family on the forecastle and the castle, four ship's lanterns on the
+  rails' end posts (the forecastle's after corners, the taffrail's quarters), mooring rings on the bulwark cap
+  [0|10, 8, 15], the cabin with two hammocks between a crate and the transom, a chart table, the sea chest and a pantry
+  across its after end (the lane x 5 from the door free), a water barrel and a barrel by the front wall, lanterns on the
+  side walls, the lion figurehead under the bowsprit, three joined name boards [4..6, 6, 25], the flag on a two-block
+  ensign staff on the taffrail [5, 11..12, 24]. No guns (merchants carry armed sailors, MOB5) and no ladder ratlines.
+- **Ballast and trim:** 145 cobbled deepslate stones in the bottom (y 1, inside its planking) and beside the keel log
+  (y 0), mirrored. Measured on NeoForge (`MerchantCogGameTests`): mass **713.1 kpg**, centre of mass 4.02 rows over the
+  keel's bottom on the centre line, 2.15 abaft z 13; at rest **4.95 rows under water** amidships (the surface at the
+  waterline row 4: the keel, the bottom and the hold's three lower rows under water, the hold's top row and the main
+  deck clear; `MERCHANT_COG_WATERLINE` 4, so `ShipSpots.LARGEST_DRAUGHT` 4 holds), roll **0.00°**, pitch 0.63°, four
+  compartments, dry; heeled 12° by hand she is back at 1.1° within 3 s (7.3, 2.4, 0.2 at 1, 2, 3 s) and lies there.
+- **Speed:** a beam reach in wind 6 under the square sail, 400 ticks from rest beside the starter sloop
+  (`theCogIsSlowerThanTheSloopOnABeamReach`): the cog **0.17** blocks/s, the sloop **0.26** (65 %).
+- **Price:** `ShipOrderMath.merchantCogPrice()`: her 1051 blocks at the starter sloop's 400 per 685, no guns, rounded to
+  25: **625** (`MERCHANT_COG_BLOCKS`; `MerchantCogLayoutTest` ties it to the structure). Build time from
+  `ships.build_time_days.merchant_cog` (3 days per 500 blocks).
+- **Convoys:** `world_simulation.voyages.merchant_templates` defaults to the cog alone (read live when a convoy is
+  planned; the sloops and the brig stay selectable there).
+- **Ports:** she is 11 wide, the widest template: `ShipSpots.LARGEST_SHIPPED` is now 11 × 32 (her beam, the brigs'
+  length; `LARGEST_DRAUGHT` 4 unchanged), so a new port's berth basin is 17 columns wide (15 before). Villages generated
+  before SHIP4b keep basins carved for 9.
+- **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
+  `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never

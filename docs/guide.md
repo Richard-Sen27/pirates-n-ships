@@ -783,7 +783,7 @@ their berths to that depth and lengthen a pier, jetty or quay by one or two sect
 water. Server config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_search`, `pier_extension`,
 `carve_berths`).
 
-The shipwright offers the starter sloop (400 doubloons), the basic sloop (300) and the **brig** (1250: her hull at the
+The shipwright offers the **cutter** (250 doubloons), the starter sloop (400), the basic sloop (300) and the **brig** (1250: her hull at the
 sloop's price per block, 1224 hull blocks at 400 doubloons per 685, plus her eight cannons at their recipe's cost; she
 takes longer to build and wants more logs and wool). The starter sloop comes fitted out (709 blocks): dark oak
 railings round the forecastle and the quarterdeck with ship's lanterns on their end posts, the ship's bell on the
@@ -804,6 +804,32 @@ guns, plus a crow's nest on the main mast with ratline nets up to it from the qu
 the taffrail. Their armed sloops carry the starter sloop's fittings, four guns, a crow's nest on the mast top and
 on each side a fan of three ratline nets from latches on the quarterdeck rail up to a mast hoop under the nest:
 step onto the rail by a latch and climb into the nest.
+
+The **cutter** is the small, fast one: one mast stepped well forward, 21 blocks long over all and 7 wide (449 blocks, at
+the sloop's price per block: 250 doubloons). Her drive is two triangular sails, rigged when she is built: a **boomed
+mainsail** abaft the mast (the head cleat high on the mast, the boom on the mast over the quarterdeck, the tack cleat on
+a post at the taffrail) and a **jib** forward of it to the bowsprit. The boom swings with the wind: the crew (or the
+ship herself, `sailing.boom_auto_trim`) sheets it out to leeward, so she draws on either tack from close-hauled to a
+run; use the boom to sheet it by hand. Set both sails at the sail winch abaft the mast. Forward of the mast a hatch and
+a ladder lead into the hold, the capstan works the anchor; aft a cabin with two hammocks, a chart table, a pantry and the
+sea chest under a short quarterdeck with the helm. She carries a crow's nest on the masthead with a fan of three ratline
+nets on each side from the quarterdeck rails, the bell, ship's lanterns, rope coils, mooring rings, the lion
+figurehead, name boards and the flag on an ensign staff aft. She floats with three and a half rows under water (the sea
+at her wale, the main deck just clear of it) and stands upright at rest. The navy and the pirates sail armed cutters as their small chasers: one cannon a side in the waist
+behind an open bulwark port, a shot locker in the hold, and swivel guns on the taffrail's corners. Which ship a patrol,
+a raider or a pirate captain sails is drawn by weight: `world_simulation.navy` and `world_simulation.raids`
+(`sloop_weight` 2, `brig_weight` 2, `cutter_weight` 1) over `world_simulation.voyages.navy_templates` and
+`pirate_templates`.
+The shipwright also sells the **merchant cog** (625 doubloons: her 1051 blocks at the sloop's price per block, no guns;
+she takes about six days to build). She is the merchants' ship: 26 blocks long and 11 wide, beamy and high-sided, slow
+(on a beam reach about two thirds of the sloop's speed), with a deep hold of four rows in two watertight rooms, each
+reached by a hatch and a ladder from the main deck and stowed with 32 cargo crates and 16 cargo barrels. Forward a
+small forecastle carries the capstan (the anchor); aft the sterncastle holds the cabin (two hammocks, a chart table,
+the sea chest, a pantry, a water barrel) under the castle deck with the helm and the flag on its staff on the
+taffrail. One mast carries one large square sail (the winch abaft the mast) and a small jib (rig a rope from the head
+cleat above the upper yard to the bowsprit cleat), and a crow's nest with three ratline nets a side from latches on
+the castle's rails. Two bilge pumps on the main deck reach the two holds. She floats with about five rows under water
+(the hold's lower three rows), upright at rest. She is too big to rejoin as one piece with the shipwright's toolkit.
 
 ### Seafarer villages
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs
@@ -969,7 +995,10 @@ little more for what it bought, the port it reaches pays a little less once it h
 a second, faster before the wind and slower into it. Harbor masters now reckon contract distances along these lanes,
 and routes that pass near a pirate island pay a risk bonus. Two ports send convoys to each other when their centres
 lie 200 to 6000 blocks apart (`convoy_min_distance`, `convoy_max_distance`; 3000 before WG5). Operators can watch the
-traffic with `/pirates world voyages`. Server config `world_simulation.lanes`, `world_simulation.voyages`.
+traffic with `/pirates world voyages`. Server config `world_simulation.lanes`, `world_simulation.voyages`. A convoy
+that meets a player at sea sails a merchant cog with her cargo in the crates and barrels of her hold and armed
+sailors aboard (`merchant_templates`: the cog by default; add `pirates_n_ships:starter_sloop` or
+`pirates_n_ships:brig` to the list for other hulls).
 
 A lane is searched on a map of 32-block cells read from the biomes, so it reaches unexplored sea without loading a
 chunk. It starts in the port's first berth's cell, or the nearest water cell within 8 cells of it, and ends the same
@@ -1011,7 +1040,7 @@ Operators: `/pirates world patrols`. Server config `world_simulation.navy`.
 Stay long at a navy outpost or a seafarer village and the pirates take notice: every minute a player spends there
 raises the chance of a raid a little (capped), and the more bad blood between the Navy and the Pirates, the faster it
 rises. When a raid comes, the settlement hears "Sails on the horizon!" and its bells ring (the fort's alarm bell; a
-village has none and only hears the warning). Pirate sloops under the Jolly Roger sail in from the nearest pirate
+village has none and only hears the warning). Pirate ships (sloops, brigs or cutters) under the Jolly Roger sail in from the nearest pirate
 island, guns ready; off the quay they drop anchor and put their fighters ashore, who fight the garrison and you. Kill
 them all and the raiders are beaten off; if they hold the shore for five minutes they sail off having had their way.
 Either way the ships leave, and the settlement is safe from raids for five days. Raiders do not loot. Operators can
@@ -1395,6 +1424,7 @@ while you strike or take it down it runs down again, over the 3 seconds the work
 | Navy Flag | Navy and merchants friendly, pirates hostile. A false flag if the captain has a bounty or too little navy standing. |
 | Jolly Roger | Pirates friendly, navy hostile, merchants may surrender. Being seen under it is a crime. |
 | any vanilla banner | A custom flag: neutral. The cloth shows the banner's colour and patterns. |
+| a faction flag crafted with a banner | The same faction flag with the banner as its field (see below). |
 
 At the pole:
 - **Use it with a flag item:** hoists that flag after 3 seconds and gives back the old one.
@@ -1421,6 +1451,15 @@ Hoist any banner on a flagpole to fly a custom flag: the cloth takes the banner'
 of the banner, as if the banner were hung sideways from the pole (its top edge at the pole, its length along the
 cloth); the back of the flag shows the design mirrored, like a real flag. Client config `flag_visuals.banner_upright`
 stands the design upright instead (its top at the top of the cloth, stretched to the cloth's length).
+
+**Custom faction flags.** Put a Jolly Roger, navy flag or merchant flag in a crafting grid together with any banner:
+you get the same flag back with the banner as its **field**, and the banner is used up. The flag keeps its device
+(the skull and bones, the navy cross, the merchant stripe) drawn over the banner's base colour and patterns, on the
+pole on both faces and while it is hoisted; the item takes the banner's colour and its tooltip lists the field's
+colour and patterns, like a shield's. It is still the same flag for everyone: a red Jolly Roger is a Jolly Roger to
+the navy, the pirates and the law. Striking and taking it down give it back with its field. Craft it again with
+another banner to change the field, or alone to get the plain flag back. Server config `flags.custom_faction_flags`
+(off: the recipe is refused).
 
 ## 6. Provisions
 
@@ -2073,7 +2112,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `provisions` | Consumption on/off and rate, food and water per crew and day, rum ration and morale, drunkenness, hunger and thirst effects, scurvy, spoilage, water barrel capacity, rain refill, weights. |
 | `survival` | `cold_water` (on/off, freeze rate, warm effect length), `swim_hunger` and its multiplier. |
 | `sea_chest` | Sea chest on/off, worn speed, sink pull, wind drift and its cap, draft; paddling on/off, speed, backing speed, turn rate, hunger. |
-| `flags` | Hoisting delay, flags following the wind (land and ship update intervals), banners as flags, stacked poles and the pole height limit. |
+| `flags` | Hoisting delay, flags following the wind (land and ship update intervals), banners as flags, custom faction flags, stacked poles and the pole height limit. |
 | `cargo_trade` | Cargo weight on ships, weight factor and interval, the treasure map price; `containers`, `load_levels`, `market`, `market_backend`, `contracts`, `plunder`, `harbor_desks`, `port_fees`. |
 | `law` | Criminal score on/off, thresholds, decay, fines (`officer_fines`, cost per point), bounties (navy and player), plunder notices, ransom at a port; `severity` and `repeat_cooldown_seconds` per crime, `world` (crime detection, theft witnesses, navy hostility), `flags` (seeing flags, blown cover), `bounty` (officer turn-ins, notice boards), `notice_board` (the market board's look: `busy_threshold`, `refresh_ticks`), `pirate_turn_in` (rewards per kind). |
 | `flags_brig` | False-colours detection (ranges, rates, crow's nest observers), the navy flag's minimum standing, NPC surrender, capturing players, prisoner escapes and interactions. |

@@ -10,11 +10,9 @@ import com.richardsenger.piratesnships.worldsim.lane.Lane;
 import com.richardsenger.piratesnships.worldsim.lane.Lanes;
 import com.richardsenger.piratesnships.worldsim.voyage.ConvoyPlanner;
 import com.richardsenger.piratesnships.worldsim.voyage.Voyage;
-import com.richardsenger.piratesnships.worldsim.voyage.VoyageConfig;
 import com.richardsenger.piratesnships.worldsim.voyage.VoyageKind;
 import com.richardsenger.piratesnships.worldsim.voyage.VoyagePlanner;
 import com.richardsenger.piratesnships.worldsim.voyage.VoyageRules;
-import com.richardsenger.piratesnships.worldsim.voyage.Voyages;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 
@@ -117,7 +115,7 @@ public final class PatrolPlanner implements VoyagePlanner {
                 ? PatrolRoutes.outAndBack(lane.waypoints(), NavyConfig.PATROL_RADIUS.get())
                 : lane.waypoints();
         return Voyage.depart(UUID.randomUUID(), VoyageKind.PATROL, VoyageKind.PATROL.defaultFaction(),
-                Voyages.pickTemplate(VoyageConfig.NAVY_TEMPLATES.get(), rng), plan.outpost(),
+                NavyConfig.pickTemplate(rng), plan.outpost(),
                 plan.outAndBack() ? plan.outpost() : plan.other(), route, Map.of(), server.overworld().getGameTime());
     }
 }

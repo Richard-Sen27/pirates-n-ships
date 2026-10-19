@@ -46,6 +46,32 @@ public final class HillRules {
     }
 
     /**
+     * The signed rise of the stair a dead end (a trail piece with no way on) becomes, or 0: {@code beyondGap} is the ground
+     * just beyond its far side minus its parent's joint row. Its ramp would end against a face of {@code |beyondGap| - 1}
+     * rows; from three rows on it climbs as a stair the whole way, at most {@value #MAX_RISE}.
+     */
+    public static int riseForEnd(int beyondGap) {
+        if (Math.abs(beyondGap) < 3) return 0;
+        return Integer.signum(beyondGap) * Math.min(MAX_RISE, Math.abs(beyondGap));
+    }
+
+    /**
+     * The signed rise of the stair hung on a trail's open way on (a connector nothing hangs from), or 0:
+     * {@code beyondGap} is the ground just beyond it minus the trail's row there, the face it would end against; from two
+     * rows on a stair climbs it, at most {@value #MAX_RISE}.
+     */
+    public static int riseForOpenEnd(int beyondGap) {
+        if (Math.abs(beyondGap) < 2) return 0;
+        return Integer.signum(beyondGap) * Math.min(MAX_RISE, Math.abs(beyondGap));
+    }
+
+    /**
+     * The most pieces a trail piece that would be kept as a ramp may lose to become a stair (the side pieces it has no
+     * connector for: a short street's two buildings); one that would be dropped may lose any.
+     */
+    public static final int MAX_STAIR_LOSS = 2;
+
+    /**
      * The crown's walk row at {@code z} (0 at the in end, {@code length - 1} at the out end) of a stair rising
      * {@code rise} rows: a landing at both ends, one row a block between them, centred (the generator's
      * {@code _trail_stairs.step_row}).

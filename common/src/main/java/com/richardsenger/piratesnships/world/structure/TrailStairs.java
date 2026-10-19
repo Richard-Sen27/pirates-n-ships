@@ -132,6 +132,16 @@ public final class TrailStairs {
      */
     public static @Nullable Swap swap(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
                                       int i, int signedRise, PlanRepair.Env env, Predicate<PoolElementStructurePiece> accept) {
+        return swap(pieces, nodes, keep, why, i, signedRise, env, accept, Integer.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #swap(List, List, boolean[], PlanReport.Reason[], int, int, PlanRepair.Env, Predicate)}, but only when the
+     * stair loses at most {@code maxLoss} kept pieces (the children it cannot carry with what hangs from them) and carries
+     * on the old piece's way on (its child in line with the far end), if it had one.
+     */
+    public static @Nullable Swap swap(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
+                                      int i, int signedRise, PlanRepair.Env env, Predicate<PoolElementStructurePiece> accept, int maxLoss) {
         if (signedRise == 0 || !(pieces.get(i) instanceof PoolElementStructurePiece old) || old.getJunctions().isEmpty()) return null;
         StructureTemplateManager templates = env.templates();
         StructureTemplate.StructureBlockInfo jigsaw = PlanRepair.connector(pieces, nodes, i, templates);
@@ -148,38 +158,54 @@ public final class TrailStairs {
         StructureTemplate.StructureBlockInfo far = end(stair, templates, signedRise < 0);
         if (far == null) return null;
         Direction ahead = JigsawBlock.getFrontFacing(far.state());
-        stair.addJunction(old.getJunctions().get(0));
-        // the children: the one in line with the far end hangs on (moved back if the old piece was longer), the rest go
-        List<Integer> moved = new ArrayList<>();
+        // the children's fates, before anything changes: the one in line with the far end hangs on (moved back if the old
+        // piece was longer, when nothing kept stands in the way), the rest go with what hangs from them
+        List<int[]> stay = new ArrayList<>();
+        List<Integer> go = new ArrayList<>();
+        int lost = 0;
         for (int j = i + 1; j < pieces.size(); j++) {
             if (!keep[j] || nodes.get(j).parent() != i) continue;
-            boolean stays = false;
+            int[] fate = null;
+            boolean inLine = false;
             if (pieces.get(j) instanceof PoolElementStructurePiece child && !child.getJunctions().isEmpty()) {
                 JigsawJunction up = child.getJunctions().get(0);
                 StructureTemplate.StructureBlockInfo theirs = WallRuns.jigsawAt(old, templates, up.getSourceX(), up.getSourceZ());
                 if (theirs != null && JigsawBlock.getFrontFacing(theirs.state()) == ahead) {
                     int dx = far.pos().getX() - theirs.pos().getX();
                     int dz = far.pos().getZ() - theirs.pos().getZ();
-                    boolean inLine = ahead.getAxis() == Direction.Axis.X ? dz == 0 : dx == 0;
-                    if (inLine) {
-                        JigsawJunction down = junctionTo(old, child, up);
-                        if (dx == 0 && dz == 0) {
-                            stays = true;
-                        } else if (shiftable(pieces, nodes, keep, i, j, dx, dz, stair.getBoundingBox())) {
-                            moved.addAll(shift(pieces, nodes, keep, j, dx, dz));
-                            stays = true;
-                        }
-                        if (stays && down != null) {
-                            stair.addJunction(new JigsawJunction(down.getSourceX() + dx, down.getSourceGroundY(), down.getSourceZ() + dz,
-                                    down.getDeltaY(), down.getDestProjection()));
-                        }
+                    inLine = ahead.getAxis() == Direction.Axis.X ? dz == 0 : dx == 0;
+                    if (inLine && (dx == 0 && dz == 0 || shiftable(pieces, nodes, keep, i, j, dx, dz, stair.getBoundingBox()))) {
+                        fate = new int[] {j, dx, dz};
                     }
                 }
             }
-            if (!stays) {
-                keep[j] = false;
-                why[j] = PlanReport.Reason.CHILD;
+            if (fate != null) {
+                stay.add(fate);
+                continue;
             }
+            // the way on cannot be carried: no stair here
+            if (inLine) return null;
+            go.add(j);
+            lost += subtree(nodes, keep, j).size();
+        }
+        if (lost > maxLoss) return null;
+        stair.addJunction(old.getJunctions().get(0));
+        List<Integer> moved = new ArrayList<>();
+        for (int[] fate : stay) {
+            int j = fate[0];
+            int dx = fate[1];
+            int dz = fate[2];
+            PoolElementStructurePiece child = (PoolElementStructurePiece) pieces.get(j);
+            JigsawJunction down = junctionTo(old, child, child.getJunctions().get(0));
+            if (dx != 0 || dz != 0) moved.addAll(shift(pieces, nodes, keep, j, dx, dz));
+            if (down != null) {
+                stair.addJunction(new JigsawJunction(down.getSourceX() + dx, down.getSourceGroundY(), down.getSourceZ() + dz,
+                        down.getDeltaY(), down.getDestProjection()));
+            }
+        }
+        for (int j : go) {
+            keep[j] = false;
+            why[j] = PlanReport.Reason.CHILD;
         }
         pieces.set(i, stair);
         LandFilter.Node node = nodes.get(i);
@@ -192,6 +218,49 @@ public final class TrailStairs {
             }
         }
         return new Swap(stair, moved);
+    }
+
+    /**
+     * Whether a trail piece's connector leads on to another trail: an out connector that is not a building's, a hut's,
+     * a decoration's, nor the pier's, jetty's or quay's.
+     */
+    public static boolean leadsOnConnector(StructureTemplate.StructureBlockInfo jigsaw) {
+        if (jigsaw.nbt() == null) return false;
+        String name = jigsaw.nbt().getString("name");
+        if (!name.endsWith("_out")) return false;
+        for (String other : new String[] {"building", "hut", "deco", "pier", "jetty", "quay", "wall", "gate", "flank", "end_"}) {
+            if (name.contains(other)) return false;
+        }
+        return true;
+    }
+
+    /**
+     * A stair of {@code signedRise} rows hung on {@code trail}'s open connector {@code end} (climbing away from it when
+     * positive), its first junction from that connector; null when the kind has none, it overlaps a kept piece or is not
+     * {@code accept}ed. The caller adds it to the pieces.
+     */
+    public static @Nullable PoolElementStructurePiece extend(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep,
+                                                             PoolElementStructurePiece trail, StructureTemplate.StructureBlockInfo end,
+                                                             int signedRise, PlanRepair.Env env, Predicate<PoolElementStructurePiece> accept) {
+        if (signedRise == 0) return null;
+        StructureTemplateManager templates = env.templates();
+        Optional<Holder.Reference<StructureTemplatePool>> pool = pool(end, env.pools());
+        if (pool.isEmpty()) return null;
+        StructurePoolElement element = null;
+        for (StructurePoolElement e : PlanRepair.bySize(pool.get(), templates)) {
+            if (rise(StructureLayout.templateName(e.toString())) == Math.abs(signedRise)) element = e;
+        }
+        if (element == null) return null;
+        PoolElementStructurePiece stair = attach(end, element, signedRise > 0, trail, templates);
+        if (stair == null) return null;
+        BoundingBox box = stair.getBoundingBox();
+        for (int j = 0; j < pieces.size(); j++) {
+            if (keep[j] && pieces.get(j) != trail && pieces.get(j).getBoundingBox().intersects(box)) return null;
+        }
+        if (!accept.test(stair)) return null;
+        stair.addJunction(new JigsawJunction(end.pos().getX(), end.pos().getY(), end.pos().getZ(), 0,
+                StructureTemplatePool.Projection.TERRAIN_MATCHING));
+        return stair;
     }
 
     /** The old piece's junction toward {@code child} (it starts at the child's connector cell, in front of {@code up}). */

@@ -58,21 +58,23 @@ public final class RetainingWalls {
         for (int x = chunk.minX(); x <= chunk.maxX(); x++) {
             for (int z = chunk.minZ(); z <= chunk.maxZ(); z++) {
                 if (insideAny(boxes, x, z)) continue;
-                int floor = Integer.MAX_VALUE;
+                // every worked neighbour's floor, lowest first: each face of natural ground over one gets its wall
+                java.util.TreeSet<Integer> under = new java.util.TreeSet<>();
                 for (Direction side : SIDES) {
                     Integer f = floors.get(TrailStairs.column(x + side.getStepX(), z + side.getStepZ()));
-                    if (f != null) floor = Math.min(floor, f);
+                    if (f != null) under.add(f);
                 }
-                if (floor == Integer.MAX_VALUE) continue;
-                int top = floor;
-                while (top - floor < cap && solidGround(level.getBlockState(at.set(x, top + 1, z)))) top++;
-                int[] rows = HillRules.wallRows(floor, top, cap);
-                if (rows[0] > rows[1]) continue;
-                for (int y = rows[0]; y <= rows[1]; y++) {
-                    level.setBlock(at.set(x, y, z), wallBlock(kind, cold, x, y, z), Block.UPDATE_CLIENTS);
-                    placed++;
+                for (int floor : under) {
+                    int top = floor;
+                    while (top - floor < cap && solidGround(level.getBlockState(at.set(x, top + 1, z)))) top++;
+                    int[] rows = HillRules.wallRows(floor, top, cap);
+                    if (rows[0] > rows[1]) continue;
+                    for (int y = rows[0]; y <= rows[1]; y++) {
+                        level.setBlock(at.set(x, y, z), wallBlock(kind, cold, x, y, z), Block.UPDATE_CLIENTS);
+                        placed++;
+                    }
+                    if (!cold) placed += vines(level, chunk, floors, x, z, rows[1]);
                 }
-                if (!cold) placed += vines(level, chunk, floors, x, z, rows[1]);
             }
         }
         return placed;
@@ -89,7 +91,32 @@ public final class RetainingWalls {
                 for (Map.Entry<Long, Integer> e : TrailStairs.floors(trail, templates).entrySet()) {
                     int x = (int) (e.getKey() >> 32);
                     int z = (int) (long) e.getKey();
-                    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) out.merge(e.getKey(), e.getValue(), Math::max);
+                    if (x >= x0 && x <= x1 && z >= z0 && z <= z1) out.merge(e.getKey(), e.getValue(), Math::min);
+                }
+            }
+        }
+        // the ramps cut beyond the trails' open ends (TrailEnds)
+        if (WorldConfig.STRUCTURE_LEVEL_TRAILS.get() && WorldConfig.HILLS_STAIRS.get()) {
+            TrailEnds.floors(TrailEnds.ends(pieces, templates), pieces, x0, z0, x1, z1, out);
+        }
+        // a door's approach is cleared down to the row under its sill (DoorClearing): its sides are faces as well
+        if (WorldConfig.STRUCTURE_CLEAR_DOORS.get()) {
+            for (StructurePiece piece : pieces) {
+                if (!(piece instanceof PoolElementStructurePiece p)
+                        || !piece.getBoundingBox().inflatedBy(DoorClearing.DEPTH + 1).intersects(x0, z0, x1, z1)) {
+                    continue;
+                }
+                for (DoorClearing.Door door : DoorClearing.doors(p, templates)) {
+                    for (Direction side : new Direction[] {door.facing(), door.facing().getOpposite()}) {
+                        for (int d = 1; d <= DoorClearing.DEPTH; d++) {
+                            BlockPos cell = door.pos().relative(side, d);
+                            approach(out, cell, door.pos().getY() - 1, x0, z0, x1, z1);
+                            if (d == 1) {
+                                approach(out, cell.relative(side.getClockWise()), door.pos().getY() - 1, x0, z0, x1, z1);
+                                approach(out, cell.relative(side.getCounterClockWise()), door.pos().getY() - 1, x0, z0, x1, z1);
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -113,11 +140,16 @@ public final class RetainingWalls {
                     if (top == Integer.MIN_VALUE || top - foundation > rules.maxCut()) continue;
                     int target = terraceCut >= 0 && HillRules.terraced(top, foundation, terraceCut, rules.maxCut())
                             ? foundation : TerraformRules.cutTarget(ring, foundation);
-                    out.merge(TrailStairs.column(x, z), Math.min(top, target), Math::max);
+                    out.merge(TrailStairs.column(x, z), Math.min(top, target), Math::min);
                 }
             }
         }
         return out;
+    }
+
+    private static void approach(Map<Long, Integer> out, BlockPos cell, int floor, int x0, int z0, int x1, int z1) {
+        if (cell.getX() < x0 || cell.getX() > x1 || cell.getZ() < z0 || cell.getZ() > z1) return;
+        out.merge(TrailStairs.column(cell.getX(), cell.getZ()), floor, Math::min);
     }
 
     /** The highest solid block of column (x, z) from {@code from} down to {@code to}, or {@code Integer.MIN_VALUE}. */
@@ -143,7 +175,7 @@ public final class RetainingWalls {
             int cx = x + side.getStepX();
             int cz = z + side.getStepZ();
             Integer f = floors.get(TrailStairs.column(cx, cz));
-            if (f == null || cx < chunk.minX() || cx > chunk.maxX() || cz < chunk.minZ() || cz > chunk.maxZ()) continue;
+            if (f == null || f >= top - 1 || cx < chunk.minX() || cx > chunk.maxX() || cz < chunk.minZ() || cz > chunk.maxZ()) continue;
             // the vine hangs from the wall's top down to two above the floor
             for (int y = top; y >= f + 2; y--) {
                 if (hash(cx, y, cz, 17) % 100 >= 45) break;

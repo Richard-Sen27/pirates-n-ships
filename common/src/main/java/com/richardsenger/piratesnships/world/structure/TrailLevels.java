@@ -92,6 +92,15 @@ public final class TrailLevels {
      * (STR8, and with {@code world.structures.terraform} off).
      */
     public static Result solve(List<Node> nodes, int maxCut, int maxPadStep) {
+        return solve(nodes, maxCut, maxPadStep, Integer.MAX_VALUE);
+    }
+
+    /**
+     * As {@link #solve(List, int, int)}; STR13: a building or decoration hanging from a trail stands at most
+     * {@code maxAbove} rows above the trail's row at the joint (its door steps climb that far, {@link HillRules#doorSteps}),
+     * cut deeper into the hill instead. {@code Integer.MAX_VALUE}: no bound (terraces off).
+     */
+    public static Result solve(List<Node> nodes, int maxCut, int maxPadStep, int maxAbove) {
         int n = nodes.size();
         int[] delta = new int[n];
         int[] out = new int[n];
@@ -124,6 +133,7 @@ public final class TrailLevels {
                 case OTHER -> {
                     if (hasParent && nodes.get(p).kind() == Kind.TRAIL) {
                         int target = maxPadStep == Integer.MAX_VALUE ? out[p] : TerraformRules.padRow(out[p], node.natural(), maxPadStep);
+                        if (maxAbove != Integer.MAX_VALUE) target = Math.min(target, out[p] + maxAbove);
                         delta[i] = target - node.row();
                     } else if (hasParent && nodes.get(p).kind() == Kind.OTHER) {
                         delta[i] = delta[p];

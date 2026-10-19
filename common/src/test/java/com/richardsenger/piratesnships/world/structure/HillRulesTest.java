@@ -41,6 +41,23 @@ class HillRulesTest {
     }
 
     @Test
+    void aDeadEndClimbsTheWholeWay() {
+        assertEquals(0, HillRules.riseForEnd(2), "the ramp ends a block under the ground beyond");
+        assertEquals(3, HillRules.riseForEnd(3));
+        assertEquals(4, HillRules.riseForEnd(4));
+        assertEquals(4, HillRules.riseForEnd(7), "at most four");
+        assertEquals(-3, HillRules.riseForEnd(-3));
+    }
+
+    @Test
+    void anOpenWayOnGetsAStairFromTwoRows() {
+        assertEquals(0, HillRules.riseForOpenEnd(1), "a block: a step");
+        assertEquals(2, HillRules.riseForOpenEnd(2));
+        assertEquals(4, HillRules.riseForOpenEnd(6));
+        assertEquals(-2, HillRules.riseForOpenEnd(-2), "the ground falls away");
+    }
+
+    @Test
     void aBumpOrAHollowIsNoClimb() {
         assertEquals(0, HillRules.riseFor(3, -3), "up under the centre, down at the end");
         assertEquals(0, HillRules.riseFor(-2, 4));

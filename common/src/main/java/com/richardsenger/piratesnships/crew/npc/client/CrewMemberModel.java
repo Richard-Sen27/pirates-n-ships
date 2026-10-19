@@ -5,6 +5,7 @@ import com.richardsenger.piratesnships.crew.npc.CrewMember;
 import com.richardsenger.piratesnships.mob.village.VillageRole;
 import com.richardsenger.piratesnships.mob.village.VillagerOutfit;
 import com.richardsenger.piratesnships.mob.client.HumanoidGeoModel;
+import com.richardsenger.piratesnships.mob.client.LookBones;
 import com.richardsenger.piratesnships.mob.client.MeleeTelegraph;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -77,6 +78,8 @@ public class CrewMemberModel extends HumanoidGeoModel<CrewMember> {
     @Override
     public void setCustomAnimations(CrewMember animatable, long instanceId, AnimationState<CrewMember> animationState) {
         super.setCustomAnimations(animatable, instanceId, animationState);
+        // LIFE5: in an outfit it draws the sailor geometry; show its sheet's optional bones (a hired fishwife's skirt)
+        LookBones.show(getAnimationProcessor(), LookBones.forTexture(animatable.outfit()));
         if (animatable.isResting() && !animatable.isWorking()) {
             GeoBone head = getAnimationProcessor().getBone(HEAD);
             if (head != null) {

@@ -879,7 +879,7 @@ Villages generated since LIFE4 have more people, and two people of one trade rar
 three looks (skin, hair colour and length, a beard or the lines of age, the colour of a shirt or skirt), always in the
 clothes of the trade. A chaplain in a black cassock works beside the chapel's lectern facing the pews, walks about the
 square at midday and sits in a pew at dusk; a cooper in a flat cap tends the warehouse's barrels; a washerwoman in a
-linen cap works at the well of the square, then at a laundry line if one stands near; an old salt in a tarred hat sits
+white kerchief works at the well of the square, then at a laundry line if one stands near; an old salt in a tarred hat sits
 on a tavern bench from morning to night with a bottle in hand; a serving maid in a red bodice goes between the inn's bar
 and its tables; and a fisherman in a yellow sou'wester stands at the pier's end with a rod from dawn, then works at his
 cottage's net. Each village also has a child (half the size of a grown-up, in a small cap and a smock) who plays about
@@ -887,6 +887,12 @@ the square, stands by the market at midday and sleeps at home; children have no 
 every grown-up without a stall pays the market a visit: they walk to a stall of the market square or the fish market,
 stand at the counter for a while (at most three at one place) and go back to their day. A hired villager boards in its
 trade's clothes (for now always in the first look).
+
+The village people have shapes of their own, not only colours: the fishwife, the vendor, the washerwoman and the
+serving maid wear long skirts that swing as they walk, with a bonnet or a kerchief over their hair (the fishwife a
+shawl, the washerwoman an apron's bib, the vendor a basket on her arm); the old people walk with rounded shoulders, the
+old salt and the old net mender wear long beards and the old salt a clay pipe; the children wear a small knitted cap
+and a smock. A woman sailor ties her kerchief over her hair but keeps her trousers aboard.
 
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,

@@ -228,7 +228,8 @@ class VillageDataTest {
             assertEquals(VillageKeys.PIER_EXTENSION.location().toString(),
                     generated("worldgen/structure/seafarer_village").getAsJsonObject().get("extension_pool").getAsString());
             for (Map<String, Integer> pool : List.of(streets, VillageData.BUILDINGS, VillageData.TERMINATORS, VillageData.DECORATIONS,
-                    VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS)) {
+                    VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS,
+                    VillageData.STREETS_STAIRS)) {
                 drawn.addAll(pool.keySet());
             }
             files.forEach(f -> {

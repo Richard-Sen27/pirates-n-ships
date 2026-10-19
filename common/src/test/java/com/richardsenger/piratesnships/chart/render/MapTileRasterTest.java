@@ -120,17 +120,30 @@ class MapTileRasterTest {
     }
 
     @Test
-    void selectionStaysOnTheChartedArea() {
-        // charted cells 0..299, a selection of 128
+    void selectionKeepsAtLeastOneChartedCell() {
+        // charted cells 0..299, a selection of 128 (smaller than the area): overlap of one cell at either end
         assertEquals(50, MapTileRaster.clampAxis(50, 128, 0, 299));
-        assertEquals(0, MapTileRaster.clampAxis(-40, 128, 0, 299), "not past the west edge");
-        assertEquals(172, MapTileRaster.clampAxis(250, 128, 0, 299), "not past the east edge");
-        // charted cells 10..59 (less than the selection): it must cover them all
-        assertEquals(-68, MapTileRaster.clampAxis(-200, 128, 10, 59), "at most so far west that 59 is the last cell");
-        assertEquals(10, MapTileRaster.clampAxis(200, 128, 10, 59), "at most so far east that 10 is the first cell");
-        assertEquals(-20, MapTileRaster.clampAxis(-20, 128, 10, 59), "free in between");
-        // exactly as wide: one place only
-        assertEquals(5, MapTileRaster.clampAxis(99, 128, 5, 132));
+        assertEquals(-127, MapTileRaster.clampAxis(-400, 128, 0, 299), "only its last cell on the west edge");
+        assertEquals(299, MapTileRaster.clampAxis(900, 128, 0, 299), "only its first cell on the east edge");
+        // larger than the charted area (cells 10..59): free from last-cell-at-west to first-cell-at-east
+        assertEquals(-117, MapTileRaster.clampAxis(-200, 128, 10, 59));
+        assertEquals(59, MapTileRaster.clampAxis(200, 128, 10, 59));
+        assertEquals(-20, MapTileRaster.clampAxis(-20, 128, 10, 59));
+        // at the largest zoom (a 512-cell frame)
+        assertEquals(-501, MapTileRaster.clampAxis(-900, 512, 10, 59));
+        assertEquals(59, MapTileRaster.clampAxis(900, 512, 10, 59));
+        // nothing charted: no limit
+        assertEquals(-900, MapTileRaster.clampAxis(-900, 128, 1, 0));
+    }
+
+    @Test
+    void chartedAreaCanLieAtTheFramesRightSide() {
+        // the report: the coast (cells 100..199) must be placeable at the frame's east end, so the frame starts west of it
+        int size = 128;
+        int origin = MapTileRaster.clampAxis(100 - size + 20, size, 100, 199);
+        assertEquals(-8, origin, "20 charted cells at the right side, not pinned to the left border");
+        // and at its west end (frame starts near the area's east edge)
+        assertEquals(180, MapTileRaster.clampAxis(180, size, 100, 199));
     }
 
     @Test

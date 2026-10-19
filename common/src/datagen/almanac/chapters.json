@@ -3411,6 +3411,10 @@
         "key": "pirates_n_ships.almanac.combat.p29.text2"
        },
        {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p29.text3"
+       },
+       {
         "type": "spotlight3d",
         "subject": "entity",
         "id": "pirates_n_ships:kraken"
@@ -3819,7 +3823,8 @@
          "pirates_n_ships.almanac.inventory.p6.list1_3",
          "pirates_n_ships.almanac.inventory.p6.list1_4",
          "pirates_n_ships.almanac.inventory.p6.list1_5",
-         "pirates_n_ships.almanac.inventory.p6.list1_6"
+         "pirates_n_ships.almanac.inventory.p6.list1_6",
+         "pirates_n_ships.almanac.inventory.p6.list1_7"
         ]
        }
       ]
@@ -4409,7 +4414,7 @@
   "pirates_n_ships.almanac.trade.p7.text2": "Keep them in your inventory; markets take them from there.",
   "pirates_n_ships.almanac.trade.p8.heading": "Harbours",
   "pirates_n_ships.almanac.trade.p8.text1": "Every port has a harbour master's desk and a name of its own, such as Port Marlow, Saltmarsh Quay, Fort St. Anne or Skull Cove. The harbour master, contracts and quests call it by that name.",
-  "pirates_n_ships.almanac.trade.p8.list1_1": "**Seafarer villages:** a quay and a pier on a beach, then cobbled streets that bend and branch inland past cottages, taverns, a shipwright, a market and often a chapel or a beacon tower.",
+  "pirates_n_ships.almanac.trade.p8.list1_1": "**Seafarer villages:** a quay and a pier on a beach, then cobbled streets that bend and branch inland past cottages, taverns, a shipwright, a market and often a chapel. A single beacon tower stands on the shore beside the quay.",
   "pirates_n_ships.almanac.trade.p8.list1_2": "**Navy outposts:** rarer stone forts with cannon and a garrison: a sea gate and quay, walls that bend inland round bastions and towers, and inside them lanes, barracks, a brig and a parade ground under the navy ensign.",
   "pirates_n_ships.almanac.trade.p8.list1_3": "**Pirate islands:** rarer still, camps under the Jolly Roger: a rough jetty, then tents, huts and a tavern along winding trails up from the beach. Strangers are not welcome.",
   "pirates_n_ships.almanac.trade.p9.heading": "Village folk",
@@ -4593,8 +4598,9 @@
   "pirates_n_ships.almanac.combat.p28.heading": "The captain's boots",
   "pirates_n_ships.almanac.combat.p28.text1": "The {item:pirates_n_ships:captains_boots}**captain's boots** finish the suit.",
   "pirates_n_ships.almanac.combat.p29.heading": "Monsters of the deep",
-  "pirates_n_ships.almanac.combat.p29.text1": "The **kraken** rises beside ships in the deep ocean, most often at night and in storms. It drags hulls down and smashes masts. Strike its eyes.",
+  "pirates_n_ships.almanac.combat.p29.text1": "The **kraken** rises beside ships in the deep ocean, most often at night and in storms, and now and then in any deep stretch of open sea. It drags hulls down and smashes masts. Strike its eyes.",
   "pirates_n_ships.almanac.combat.p29.text2": "It leaves a {item:pirates_n_ships:kraken_beak}**kraken beak** and {item:pirates_n_ships:kraken_ink}**kraken ink**.",
+  "pirates_n_ships.almanac.combat.p29.text3": "Rarest of all is the **elder kraken**: twice the size, black and barnacled, with glowing eyes, six arms on your hull and a far longer fight. Its {item:pirates_n_ships:elder_kraken_eye}**eye** is a trophy few captains own.",
   "pirates_n_ships.almanac.combat.p30.heading": "Sharks",
   "pirates_n_ships.almanac.combat.p30.text1": "Sharks hunt swimmers, and blood drives them into a frenzy. Stay on deck or in a boat and they leave you alone.",
   "pirates_n_ships.almanac.combat.p31.heading": "Waterspouts and whirlpools",
@@ -4703,6 +4709,7 @@
   "pirates_n_ships.almanac.inventory.p6.list1_4": "{item:pirates_n_ships:treasure_map}**Treasure map:** leads to buried treasure.",
   "pirates_n_ships.almanac.inventory.p6.list1_5": "{item:pirates_n_ships:shipwright_toolkit}**Shipwright's toolkit,** from the {item:pirates_n_ships:carpenters_hammer}**carpenter's hammer,** {item:pirates_n_ships:saw}**saw** and {item:pirates_n_ships:nails}**nails:** joins a broken ship.",
   "pirates_n_ships.almanac.inventory.p6.list1_6": "{item:pirates_n_ships:kraken_beak}**Kraken beak,** {item:pirates_n_ships:kraken_ink}**kraken ink:** spoils of the deep.",
+  "pirates_n_ships.almanac.inventory.p6.list1_7": "{item:pirates_n_ships:elder_kraken_eye}**Elder kraken eye:** the elder kraken's trophy.",
   "pirates_n_ships.almanac.inventory.p7.heading": "Dress",
   "pirates_n_ships.almanac.inventory.p7.list1_1": "{item:pirates_n_ships:pirate_hat}**Pirate hat,** {item:pirates_n_ships:bandana}**bandana,** {item:pirates_n_ships:navy_hat}**navy tricorn,** {item:pirates_n_ships:officer_hat}**officer's bicorne,** {item:pirates_n_ships:captains_hat}**captain's hat:** hats.",
   "pirates_n_ships.almanac.inventory.p7.list1_2": "{item:pirates_n_ships:captains_coat}**Captain's coat,** {item:pirates_n_ships:captains_breeches}**breeches,** {item:pirates_n_ships:captains_boots}**boots:** a pirate captain's finery.",

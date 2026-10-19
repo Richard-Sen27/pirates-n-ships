@@ -9,7 +9,11 @@ pyramid roof of brick stairs with a lightning rod. A barrel and a coil of rope b
 
 STR6 (the human, 2026-10-12: "replace half slabs at Leuchtturm with full blocks, looks strange and detached"): the
 gallery floor was a ring of bottom slabs, which read as a thin plate floating on the corbels; it is a course of full
-stone bricks now. The lantern room's door is a pane: it opened straight onto the light, there is no room inside."""
+stone bricks now. The lantern room's door is a pane: it opened straight onto the light, there is no room inside.
+
+STR12a (the human, 2026-10-19: "a village had multiple 'light towers' ... one is enough and it should be close to the
+water"): the tower left the buildings pools; its connector is ``shore_in``, hung from the dock head's ``shore_out``
+(pool ``village/shore_buildings``), so it stands beside the quay with its door toward it, one per village."""
 from _style import PALETTE, door_frame, jit, stairs_state, window
 from buildspec import Piece
 
@@ -88,6 +92,6 @@ p.put(3, ROOF + 2, LZ, "minecraft:lightning_rod[facing=up,powered=false,waterlog
 p.put(5, 1, 0, "minecraft:barrel[facing=up,open=false]")
 p.put(1, 1, 0, "pirates_n_ships:rope_coil[facing=north,layers=2]")
 
-p.connector(3, 0, 0, "building_in", "north", "minecraft:cobblestone")
+p.connector(3, 0, 0, "shore_in", "north", "minecraft:cobblestone")
 p.emit("a small lighthouse: a render tower banded with brick, a gallery with a rail, a glazed lantern room",
-       ["Faces north: the door and the building_in connector are on the -z side."])
+       ["Faces north: the door and the shore_in connector are on the -z side (it hangs from the dock head's shore_out)."])

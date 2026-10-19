@@ -21,7 +21,8 @@ import static com.richardsenger.piratesnships.world.structure.PortStructureData.
  * a crossroads, a well square and a market square, ending in one of three turning places), fourteen buildings
  * ({@link #BUILDINGS}: four houses, two taverns, two shipwrights and the warehouse, net loft, fish market, beacon tower,
  * chapel and well; STR11 adds the bakery, the smithy and the tower house at a low weight) and a decoration pool ({@link #DECORATIONS}). The dock head's inland street draws from
- * {@link #STREETHEADS} (no ends, no bends), so every village climbs inland from the shore anchor (WG1).
+ * {@link #STREETHEADS} (no ends, no bends), so every village climbs inland from the shore anchor (WG1). STR12a: the
+ * beacon tower hangs from the dock head's shore connector instead ({@link #SHORE_BUILDINGS}), one per village.
  *
  * <p><b>Terrain.</b> Terrain adaptation {@code beard_thin}: the buildings and decorations (rigid, sunk one block onto
  * the surface row) get their ground levelled and the slope round them eased, the streets follow the terrain (terrain
@@ -58,14 +59,23 @@ public final class VillageData {
      * Weights of the buildings pool (STR3, art/README.md "Natural layout of the village (STR3)"): the four houses make
      * about half of a village, the two taverns, the two shipwrights and the warehouse, net loft, fish market and chapel
      * turn up once or twice. Big pieces only fit where the streets leave room (the jigsaw tries the next one), so a small
-     * piece that fits anywhere is drawn more often than its weight says: the well and the beacon tower (7 by 7) have
-     * half the weight of the rest, so a village has about one of each rather than three.
+     * piece that fits anywhere is drawn more often than its weight says: the well (7 by 7) has half the weight of the
+     * rest, so a village has about one rather than three. STR12a: the beacon tower left this pool (and the town's) for
+     * {@link #SHORE_BUILDINGS}.
      */
     public static final Map<String, Integer> BUILDINGS = weights(
             "house_small", 6, "house_tall", 4, "house_garden", 4, "house_fisher", 4,
             "tavern", 2, "inn", 2, "shipwright", 2, "slipway", 2,
-            "warehouse", 2, "net_loft", 2, "fish_market", 2, "lighthouse", 1, "chapel", 2, "well", 1,
+            "warehouse", 2, "net_loft", 2, "fish_market", 2, "chapel", 2, "well", 1,
             "bakery", 1, "smithy", 1, "tower_house", 1);
+
+    /**
+     * STR12a (the human, 2026-10-19: "one is enough and it should be close to the water"): what the dock head's
+     * {@code shore_out} draws, beside the quay: the lighthouse, one per village or town. The customs house stays at the
+     * town's dock forks ({@link #DOCK_BUILDINGS}): STR11 placed it there, three rows inland of the quay, and the shore
+     * connector stands where an 11 by 11 house would reach into the sea.
+     */
+    public static final Map<String, Integer> SHORE_BUILDINGS = weights("lighthouse", 3);
 
     /**
      * Weights of the streets pool (STR3): straights are 5 of 16 draws, and a street piece leads on to 1.3 street
@@ -211,6 +221,8 @@ public final class VillageData {
         PortStructureData.pool(data, VillageKeys.TOWN_STREETHEADS, GROUP, terminators, "terrain_matching",
                 VillageKeys.STREET_LEVEL_PROCESSORS, TOWN_STREETHEADS);
         PortStructureData.pool(data, VillageKeys.DOCK_BUILDINGS, GROUP, "minecraft:empty", "rigid", DOCK_BUILDINGS);
+        // STR12a: the dock head's shore building (the lighthouse)
+        PortStructureData.pool(data, VillageKeys.SHORE_BUILDINGS, GROUP, "minecraft:empty", "rigid", SHORE_BUILDINGS);
         // the STR3 list stays: the streets of villages planned before STR8 name it and keep their look
         data.json(PackOutput.Target.DATA_PACK, "worldgen/processor_list", VillageKeys.STREET_PROCESSORS.location(),
                 VillageData::streetProcessors);

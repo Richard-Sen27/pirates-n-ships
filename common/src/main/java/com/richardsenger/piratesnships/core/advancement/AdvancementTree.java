@@ -196,6 +196,10 @@ public final class AdvancementTree {
                 killed("shark", "player_killed_entity shark", m + "shark"));
         node("combat/kraken", "combat/shark", "Release the Kraken", "Slay the kraken.", "kraken_beak", Frame.CHALLENGE, true,
                 killed("kraken", "player_killed_entity kraken", m + "kraken"));
+        // KRK2: the elder kraken is the same entity type; its unique drop marks the deed
+        add("combat/elder_kraken", "combat/kraken", "Leviathan", "Take the eye of an elder kraken.", "elder_kraken_eye",
+                Frame.CHALLENGE, true, Join.ALL,
+                hasItems("elder_kraken_eye", "inventory_changed elder_kraken_eye", List.of(m + "elder_kraken_eye")).toArray(Crit[]::new));
         // --- The world
         task("world/landfall", "root", "Landfall", "Visit a port: a village, a navy outpost or a pirate island.",
                 "mooring_ring", Crit.mod(TriggerIds.PORT_VISITED));

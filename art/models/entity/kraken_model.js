@@ -41,6 +41,15 @@ KRK.BONES = (function () {
     B.push(['tentacle_' + i + '_2', 'tentacle_' + i + '_1', [x, KRK.RING_Y + KRK.SEG, z]]);
     B.push(['tentacle_' + i + '_3', 'tentacle_' + i + '_2', [x, KRK.RING_Y + 2 * KRK.SEG, z]]);
   }
+  // KRK2: the elder kraken's extra bones (shown for the elder only, KrakenModel.elderBones): the spined crown, barnacles
+  // on the head and on each arm's first segment (a child of tentacle_<i>_1, so it follows the aim), the torn fin edge
+  B.push(['v_crown', 'mantle', [0, 86, 0]]);
+  B.push(['v_barnacles', 'mantle', [0, 40, 0]]);
+  B.push(['v_fin_torn', 'mantle', [-24, 74, 0]]);
+  for (let i = 0; i < KRK.N; i++) {
+    const a = KRK.ang(i), x = Math.round(-Math.sin(a) * KRK.RING * 10000) / 10000 + 0, z = Math.round(-Math.cos(a) * KRK.RING * 10000) / 10000 + 0;
+    B.push(['v_barnacles_' + i, 'tentacle_' + i + '_1', [x, 20, z]]);
+  }
   return B;
 })();
 KRK.FACES = ['north', 'south', 'east', 'west', 'up', 'down'];
@@ -142,6 +151,85 @@ KRK.tentacleCanon = function () {
   return out;
 };
 
+// ---- KRK2: the elder kraken's extra cubes ----------------------------------------------------------------------------
+// Head barnacles in file coordinates (mirrored like the body): [layer radius, face (+x, -x or +z file), y, lateral, size].
+// A barnacle is a base box on the flat side of a round layer (0.5 px sunk) and a smaller rim box on top; barnacles of one
+// face and size share their rectangles.
+KRK.HEAD_BARNACLES = [
+  [21.4, 'z', 36, -4, 2.4], [21.4, 'z', 38.6, -1.6, 1.8], [21.4, 'z', 35, 1.2, 2.0], [21.4, 'z', 40.5, 5, 2.6],
+  [21.4, 'z', 43.4, 2.6, 1.6], [21.4, 'z', 33, 8, 1.8], [21.4, 'x', 33, 4, 2.2], [21.4, 'x', 36.2, 6.6, 1.6],
+  [21.4, 'x', 34.6, 9.8, 2.4], [21.4, 'x', 39, 2, 1.8], [21.4, '-x', 40, 2, 2.0], [21.4, '-x', 43, -1, 1.6],
+  [21.4, '-x', 44, 5, 2.4], [15.6, 'z', 56, 2, 2.0], [15.6, 'z', 54.4, -3, 1.6], [13.2, 'z', 63, 0.5, 1.8],
+  [13.2, 'x', 62, 3, 1.6], [21.4, 'x', 41, -6, 2.0], [21.4, '-x', 35, -8, 1.8], [21.4, '-x', 32, -3, 2.2], [18.4, 'x', 25, -5, 1.6]];
+// arm barnacles on the canonical tentacle's outer face (-z; the suckers are +z): [segment cube half width, y, x, size]
+KRK.ARM_BARNACLES = [[3.5, 21, -1.2, 2.2], [3.5, 24.6, 1.4, 1.8], [3.5, 27.8, -0.2, 2.4], [3.1, 33.2, 0.9, 1.6], [3.1, 37, -0.8, 1.4]];
+// crown spines (internal coordinates): rings [count, y, radius, tilt deg, phase deg, lower w/l, upper w/l]
+KRK.SPINES = [[9, 80, 8.0, 32, 0, [1.8, 5.2], [1.0, 4.6]], [5, 87.6, 4.0, 18, 36, [1.4, 4.2], [0.8, 3.8]]];
+// torn fin edge (internal +x is the file's right fin): [y centre, outer x, length, height, droop deg]
+KRK.TORN = [[69.3, 20.8, 2.4, 1.3, 12], [71.4, 22.5, 4.2, 1.5, 22], [73.4, 23.7, 3.0, 1.2, 8], [75.5, 24.3, 4.6, 1.6, 28],
+  [77.2, 23.8, 2.0, 1.2, 15], [79.2, 22.2, 3.6, 1.4, 20]];
+KRK.elderParts = function () {
+  const P = [];
+  const R = v => Math.round(v * 1000) / 1000 + 0;
+  // head barnacles: file coordinates, then mirrored in x like the body
+  KRK.HEAD_BARNACLES.forEach(([r, face, y, lat, s], k) => {
+    const h = s / 2, t = s * 0.32, key = face + '_' + s;
+    const box = (d0, d1, w) => face === 'z' ? [[lat - w, y - w, r + d0], [lat + w, y + w, r + d1]]
+      : face === 'x' ? [[r + d0, y - w, lat - w], [r + d1, y + w, lat + w]] : [[-r - d1, y - w, lat - w], [-r - d0, y + w, lat + w]];
+    const [f0, t0] = box(-0.5, 0.7, h), [f1, t1] = box(0.7, 1.2, t);
+    for (const [n, from, to] of [['b', f0, t0], ['t', f1, t1]]) {
+      const name = 'barn_' + k + n;
+      const shareName = 'barn_' + KRK.HEAD_BARNACLES.findIndex(q => q[1] + '_' + q[4] === key) + n;
+      const fi = [-R(to[0]), R(from[1]), R(from[2])], ti = [-R(from[0]), R(to[1]), R(to[2])];
+      P.push({bone: 'v_barnacles', name, from: fi, to: ti, rot: [0, 0, 0], origin: fi.map((v, j) => R((v + ti[j]) / 2)),
+        tag: n === 'b' ? 'barnacle' : 'barnacle_top', grp: 'f', share: shareName !== name ? shareName : undefined,
+        // the face towards the body (internal: file x is mirrored) is never seen
+        hide: [face === 'z' ? 'north' : face === 'x' ? 'east' : 'west'], elder: true, out: face});
+    }
+  });
+  // crown spines: a lower and an upper box per spine, turned out by `tilt` about the spine's foot
+  KRK.SPINES.forEach(([count, y0, r, tilt, phase, lo, up], ring) => {
+    for (let k = 0; k < count; k++) {
+      const phi = phase + k * 360 / count, a = phi * Math.PI / 180;
+      const B = [R(r * Math.sin(a)), y0, R(r * Math.cos(a))];
+      const rot = [tilt, R(phi > 180 ? phi - 360 : phi), 0];
+      [[lo, 0, 'l'], [up, lo[1] - 0.3, 'u']].forEach(([[w, l], at, n]) => {
+        const name = 'spine_' + ring + '_' + k + n;
+        P.push({bone: 'v_crown', name, from: [R(B[0] - w / 2), R(y0 + at), R(B[2] - w / 2)], to: [R(B[0] + w / 2), R(y0 + at + l), R(B[2] + w / 2)],
+          rot, origin: B, tag: 'spine', grp: 'f', share: k > 0 ? 'spine_' + ring + '_0' + n : undefined, hide: n === 'u' ? ['down'] : [],
+          elder: true, spineBase: y0, spineLen: lo[1] + up[1]});
+      });
+    }
+  });
+  // torn fin edge: ragged shreds hanging off the right fin's outer edge
+  KRK.TORN.forEach(([yc, x, L, h, droop], k) => {
+    P.push({bone: 'v_fin_torn', name: 'torn_' + k, from: [R(x - 0.4), R(yc - h / 2), -0.25], to: [R(x + L), R(yc + h / 2), 0.25],
+      rot: [0, 0, -droop], origin: [R(x - 0.2), yc, 0], tag: 'torn', grp: 'f', hide: [], elder: true, outer: x + L});
+  });
+  // arm barnacles: on the canonical tentacle, then placed on every arm like the tentacle cubes (arms > 0 share arm 0's)
+  const canon = [];
+  KRK.ARM_BARNACLES.forEach(([hw, y, x, s], k) => {
+    const h = s / 2, t = s * 0.32;
+    canon.push({name: 'armbarn' + k + 'b', origin: [0, y, 0], from: [x - h, y - h, -hw - 0.7], to: [x + h, y + h, -hw + 0.5], tag: 'barnacle'});
+    canon.push({name: 'armbarn' + k + 't', origin: [0, y, 0], from: [x - t, y - t, -hw - 1.2], to: [x + t, y + t, -hw - 0.7], tag: 'barnacle_top'});
+  });
+  for (let i = 0; i < KRK.N; i++) {
+    const a = KRK.ang(i), phi = -a;
+    const A = [Math.sin(a) * KRK.RING, 0, -Math.cos(a) * KRK.RING];
+    const c = Math.cos(phi), s = Math.sin(phi);
+    const ry = v => [c * v[0] + s * v[2], v[1], -s * v[0] + c * v[2]];
+    const yaw = Math.round(-((i + 0.5) * 45) * 1000) / 1000;
+    for (const q of canon) {
+      const o2 = ry(q.origin).map((v, k) => v + A[k]);
+      const d = o2.map((v, k) => v - q.origin[k]);
+      P.push({bone: 'v_barnacles_' + i, name: 't' + i + '_' + q.name, from: q.from.map((v, k) => v + d[k]), to: q.to.map((v, k) => v + d[k]),
+        rot: [0, yaw < -180 ? yaw + 360 : yaw, 0], origin: o2, tag: q.tag, grp: 'f', hide: ['south'], tentacle: i, canon: q.name,
+        canonFrom: q.from, canonTo: q.to, elder: true});
+    }
+  }
+  return P;
+};
+
 // ---- full part list (internal coordinates) -----------------------------------------------------------------------
 KRK.mirrorFace = f => f === 'east' ? 'west' : f === 'west' ? 'east' : f;
 KRK.parts = function () {
@@ -166,7 +254,7 @@ KRK.parts = function () {
         hide: q.hide, tentacle: i, canon: q.name, canonFrom: q.from, canonTo: q.to});
     }
   }
-  return P;
+  return P.concat(KRK.elderParts());
 };
 KRK.dims = (from, to, f) => {
   const d = [to[0] - from[0], to[1] - from[1], to[2] - from[2]];
@@ -192,6 +280,7 @@ KRK.layout = function (P) {
   const vis = (n, f) => !hidden[n].includes(f);
   const twin = (p, f) => {
     if (p.tentacle > 0) return ['t0_' + p.canon, f, ''];
+    if (p.share) return [p.share, f, ''];
     if (p.mirrorOf) return [p.mirrorOf, KRK.mirrorFace(f), 'u'];
     if (p.twinZ) return [p.twinZ, f === 'north' ? 'south' : f === 'south' ? 'north' : f, f === 'up' || f === 'down' ? 'v' : 'u'];
     if (!p.body) return null;
@@ -273,7 +362,10 @@ KRK.lint = function () {
   };
   const body = KRK.bodyParts().map(p => ({name: p.name, from: p.from, to: p.to}));
   const tent = KRK.tentacleCanon().filter(q => q.tilt === 0);
-  return check(body).concat(check(tent));
+  // KRK2: the unrotated elder cubes of each bone (head barnacles; arm 0's barnacles stand for every arm)
+  const elder = KRK.elderParts().filter(p => p.rot.every(v => v === 0) && (p.tentacle === undefined || p.tentacle === 0));
+  const bones = [...new Set(elder.map(p => p.bone))];
+  return check(body).concat(check(tent)).concat(...bones.map(b => check(elder.filter(p => p.bone === b))));
 };
 
 KRK.build = function () {
@@ -392,8 +484,88 @@ KRK.colour = function (pr, p, n) {
       const ex = p[0] < 0 ? -12 : 12, d = Math.hypot(p[0] - ex, y - 40);
       return d < 2.4 ? C.iris_d : d < 3.6 ? C.iris : d < 4.4 ? C.iris_pale : C.iris_d;
     }
+    // KRK2: the elder's cubes (hidden on the kraken; its sheet paints them all the same)
+    case 'spine': return KRK.mix(C.spot, C.skin_d, KRK.smooth(0, 1, (y - pr.spineBase) / pr.spineLen));
+    case 'barnacle': return KRK.noise(p, 0.7) < 0.45 ? C.pale_d : C.pale;
+    case 'barnacle_top': return C.pale_d;
+    case 'torn': return KRK.mix(C.skin_d, C.fin_edge, 0.5);
   }
   return [255, 0, 255];
+};
+
+// ---- KRK2: the elder kraken's sheet -------------------------------------------------------------------------------
+// The same mesh painted dark (the kraken's colours mapped by brightness onto a blue-black ramp, so its patterns stay),
+// crusted with barnacles on the upper body and the arms' outer sides, scarred (pale seams where a few planes cut the
+// head and mantle), with a torn fin edge (transparent notches: the model renders cut out) and glowing eyes and crown
+// spots (also written to the glow mask, kraken_elder_glowmask.png, for GeckoLib's glow layer).
+KRK.CE = {
+  dark: [22, 19, 30], light: [92, 80, 98], spot: [66, 214, 176], crust: [70, 78, 70], crust_l: [120, 126, 108],
+  scar: [168, 136, 138], scar_d: [92, 58, 68], iris: [80, 255, 206], iris_pale: [208, 255, 236], iris_c: [26, 150, 120],
+  iris_d: [14, 56, 50], rim: [34, 24, 34], rim_l: [70, 52, 66], spine: [222, 212, 180], spine_d: [52, 42, 40],
+  barn: [182, 184, 166], barn_d: [104, 108, 94], torn: [58, 36, 48], torn_d: [30, 18, 26], lip: [74, 46, 58],
+  sucker: [150, 136, 140], sucker_rim: [40, 28, 40]
+};
+// scars: [centre, plane normal, half length] in internal coordinates
+KRK.SCARS = [[[-10, 40, 18], [0.3, 1, 0.2], 9], [[0, 70, 10], [1, 0.25, 0], 8], [[-18, 30, -6], [0, 1, 0.6], 7],
+  [[14, 44, 12], [0.6, 0.5, -1], 8], [[7, 58, -12], [1, 0.8, 0.3], 6]];
+KRK.colourElder = function (pr, p, n) {
+  const C = KRK.C, E = KRK.CE, y = p[1];
+  KRK.glowHit = false;
+  const base = KRK.colour(pr, p, n);
+  const ramp = c => {
+    const L = (0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]) / 255;
+    return KRK.mix(E.dark, E.light, KRK.smooth(0.08, 0.72, L));
+  };
+  const crust = () => KRK.mix(E.crust, E.crust_l, KRK.smooth(0.3, 0.8, KRK.noise(p, 0.9)) * 0.8);
+  switch (pr.tag) {
+    case 'skin': {
+      if (base === C.spot) { KRK.glowHit = true; return E.spot; }
+      let c = ramp(base);
+      if (n[1] > -0.5 && y > 20 && KRK.noise(p.map(v => v + 41.7), 2.8) > 0.7) c = crust();
+      for (const [ctr, nn, len] of KRK.SCARS) {
+        const L = Math.hypot(...nn), q = [p[0] - ctr[0], p[1] - ctr[1], p[2] - ctr[2]];
+        const d = Math.abs(q[0] * nn[0] + q[1] * nn[1] + q[2] * nn[2]) / L, r = Math.hypot(...q);
+        if (r > len) continue;
+        const w = 0.55 * (1 - 0.6 * r / len);
+        if (d < w) return E.scar;
+        if (d < w + 0.45) c = E.scar_d;
+      }
+      return c;
+    }
+    case 'fin': {
+      // the outer edge torn: notches cut out of the last 2.4 px
+      if (Math.abs(p[0]) > pr.outer - 2.4 && KRK.noise(p.map(v => v * 1.0 + 7.1), 0.9) > 0.62 - 0.12 * (Math.abs(p[0]) - pr.outer + 2.4)) return null;
+      return ramp(base);
+    }
+    case 'tent': {
+      const ax = [Math.sin(KRK.ang(pr.tentacle)) * KRK.RING, -Math.cos(KRK.ang(pr.tentacle)) * KRK.RING];
+      const inw = [-ax[0], -ax[1]], L = Math.hypot(...inw);
+      const dot = (n[0] * inw[0] + n[2] * inw[1]) / L;
+      if (dot < 0.1 && y < 48 && KRK.noise(p.map(v => v + 13.3), 2.4) > 0.72) return crust();
+      return ramp(base);
+    }
+    case 'lip': return KRK.mix(E.lip, E.dark, KRK.smooth(0.3, 0.9, KRK.noise(p, 1.0)) * 0.5);
+    case 'beak': return base;
+    case 'eye_rim': return base === C.rim ? E.rim : E.rim_l;
+    case 'iris': {
+      if (n[2] > -0.5) return E.iris_d;
+      const ex = p[0] < 0 ? -12 : 12, d = Math.hypot(p[0] - ex, y - 40);
+      KRK.glowHit = d < 4.4;
+      return d < 2.4 ? E.iris_c : d < 3.6 ? E.iris : d < 4.4 ? E.iris_pale : E.iris_d;
+    }
+    case 'spine': {
+      const t = KRK.smooth(0.15, 1, (y - pr.spineBase) / pr.spineLen);
+      const band = KRK.noise(p, 0.8) < 0.3 ? 0.25 : 0;
+      return KRK.mix(KRK.mix(E.spine, E.spine_d, t), E.spine_d, band);
+    }
+    case 'barnacle': return KRK.mix(E.barn, E.barn_d, KRK.smooth(0.3, 0.7, KRK.noise(p, 0.5)));
+    case 'barnacle_top': return KRK.mix(E.barn_d, E.dark, KRK.noise(p, 0.4) * 0.6);
+    case 'torn': {
+      const edge = KRK.smooth(pr.outer - 1.2, pr.outer, Math.abs(p[0]));
+      return KRK.mix(E.torn, E.torn_d, Math.max(edge, KRK.noise(p, 0.7) < 0.35 ? 0.6 : 0));
+    }
+  }
+  return ramp(base);
 };
 KRK.FACE_ORDER = ['east', 'west', 'up', 'down', 'south', 'north'];
 KRK.corners = function (cube) {
@@ -412,13 +584,16 @@ KRK.corners = function (cube) {
   });
   return out;
 };
-KRK.paintPixels = function () {
+KRK.paintPixels = function (elder) {
   Animator.showDefaultPose && Animator.showDefaultPose();
   const px = new Uint8ClampedArray(KRK.W * KRK.H * 4);
+  const glow = new Uint8ClampedArray(KRK.W * KRK.H * 4);
   const owner = new Array(KRK.W * KRK.H).fill(null);
   let overlaps = 0;
-  const C = KRK.C;
+  const C = elder ? Object.assign({}, KRK.C, {sucker: KRK.CE.sucker, sucker_rim: KRK.CE.sucker_rim}) : KRK.C;
+  const colour = elder ? KRK.colourElder : KRK.colour;
   const put = (u, v, c) => { const k = (v * KRK.W + u) * 4; px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255; };
+  const lit = (u, v, c) => { const k = (v * KRK.W + u) * 4; glow[k] = c[0]; glow[k + 1] = c[1]; glow[k + 2] = c[2]; glow[k + 3] = 255; };
   const solid = (u, v, n, c) => { for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) put(u + i, v + j, c); };
   const [su, sv] = KRK.PATCHES.sucker;
   for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) put(su + i, sv + j, (i === 0 || j === 0 || i === 3 || j === 3) ? C.sucker_rim : C.sucker);
@@ -453,13 +628,16 @@ KRK.paintPixels = function () {
         const U = Math.round(u0) + i, V = Math.round(v0) + j;
         if (owner[V * KRK.W + U] !== null) { overlaps++; continue; }
         owner[V * KRK.W + U] = cube.name + '.' + f;
-        put(U, V, KRK.colour(pr, p, nw).map(Math.round));
+        const c = colour(pr, p, nw);
+        if (c === null) continue; // a torn notch: left transparent
+        put(U, V, c.map(Math.round));
+        if (elder && KRK.glowHit) lit(U, V, c.map(Math.round));
       }
     }
   }
   let free = 0;
-  for (let k = 0; k < KRK.W * KRK.H; k++) if (px[k * 4 + 3] === 0) free++;
-  return {px, overlaps, free};
+  for (let k = 0; k < KRK.W * KRK.H; k++) if (owner[k] === null && px[k * 4 + 3] === 0) free++;
+  return {px, glow, overlaps, free};
 };
 KRK.toCanvas = function (px) {
   const cv = document.createElement('canvas'); cv.width = KRK.W; cv.height = KRK.H;
@@ -476,6 +654,12 @@ KRK.paint = function () {
   for (const cube of Cube.all) for (const f in cube.faces) if (cube.faces[f].texture !== null) cube.faces[f].texture = tex.uuid;
   Canvas.updateAll();
   KRK.png = url;
+  // KRK2: the elder's sheet and its glow mask (not project textures: exported beside kraken.png)
+  const elder = KRK.paintPixels(true);
+  KRK.elderPx = elder.px;
+  KRK.elderPng = KRK.toCanvas(elder.px).toDataURL('image/png');
+  KRK.glowPng = KRK.toCanvas(elder.glow).toDataURL('image/png');
+  KRK.pixels = px;
   return {overlaps, free, fit: KRK.fitInfo};
 };
 
@@ -497,6 +681,8 @@ KRK.export = function () {
   const anim = KRK.round(Animator.buildFile(null, KRK.ANIMS));
   fs.writeFileSync(root + KRK.ASSETS + 'animations/kraken.animation.json', autoStringify(anim));
   fs.writeFileSync(root + KRK.ASSETS + 'textures/entity/kraken.png', Buffer.from(KRK.png.split(',')[1], 'base64'));
+  fs.writeFileSync(root + KRK.ASSETS + 'textures/entity/kraken_elder.png', Buffer.from(KRK.elderPng.split(',')[1], 'base64'));
+  fs.writeFileSync(root + KRK.ASSETS + 'textures/entity/kraken_elder_glowmask.png', Buffer.from(KRK.glowPng.split(',')[1], 'base64'));
   const proj = Codecs.project.compile({raw: true});
   for (const t of proj.textures) {
     t.path = ''; t.relative_path = '../../../' + KRK.ASSETS + 'textures/entity/kraken.png';
@@ -540,8 +726,66 @@ KRK.splay = function (deg) {
     g.mesh.updateMatrixWorld(true);
   }
 };
+// KRK2: the elder's extra bones are hidden in the kraken's pictures
+KRK.showElderBones = function (on) {
+  for (const g of Group.all) if (g.name.startsWith('v_') && g.mesh) g.mesh.visible = on;
+};
+// KRK2: art/renders/kraken_elder.png: the elder (its sheet, its bones, 2.2 times the size) beside the kraken, front
+// three-quarter view at the attack rest; both drawn with a plain lit material on the painted sheets (KRK.paint first).
+// panels: [label, camera, look-at, [[position, scale, elder], ...]]
+KRK.ELDER_PANELS = [
+  ['front three-quarter: the elder (scale 2.2) beside the kraken, arms at the attack rest', [-520, 260, -470], [75, 95, -40],
+    [[[150, 0, -170], 1, false], [[-40, 0, 60], 2.2, true]]],
+  ['back three-quarter from above: spined crown, barnacles, torn fin, glowing crown spots', [330, 330, 330], [0, 120, 0],
+    [[[0, 0, 0], 2.2, true]]]];
+KRK.renderElder = function (file, panels) {
+  KRK.check();
+  const W = 900, H = 700, ps = panels || KRK.ELDER_PANELS;
+  const r = new THREE.WebGLRenderer({preserveDrawingBuffer: true, alpha: false, antialias: true});
+  r.setSize(W, H); r.setClearColor(0xd7dde3, 1); r.autoClear = false;
+  const mat = px => {
+    const t = new THREE.CanvasTexture(KRK.toCanvas(px));
+    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+    return new THREE.MeshLambertMaterial({map: t, alphaTest: 0.5, side: THREE.DoubleSide});
+  };
+  const mats = {false: mat(KRK.pixels), true: mat(KRK.elderPx)};
+  const amb = new THREE.AmbientLight(0xffffff, 0.75), sun = new THREE.DirectionalLight(0xffffff, 0.9);
+  sun.position.set(-0.6, 1.4, -1.0);
+  scene.add(amb); scene.add(sun);
+  const grid = typeof three_grid !== 'undefined' ? three_grid.visible : null;
+  if (grid !== null) three_grid.visible = false;
+  const root = Project.model_3d, pos0 = root.position.clone(), sc0 = root.scale.clone();
+  const out = document.createElement('canvas'); out.width = W * ps.length; out.height = H;
+  const ctx = out.getContext('2d');
+  Animator.showDefaultPose();
+  KRK.splay(50);
+  ps.forEach(([label, camAt, look, krakens], i) => {
+    const cam = new THREE.PerspectiveCamera(38, W / H, 1, 5000);
+    cam.position.set(...camAt); cam.lookAt(new THREE.Vector3(...look));
+    r.clear();
+    for (const [at, s, elder] of krakens) {
+      KRK.showElderBones(elder);
+      root.position.set(...at); root.scale.setScalar(s); root.updateMatrixWorld(true);
+      scene.overrideMaterial = mats[elder];
+      r.render(scene, cam);
+    }
+    ctx.drawImage(r.domElement, i * W, 0);
+    ctx.fillStyle = '#333'; ctx.font = '16px sans-serif'; ctx.fillText(label, i * W + 10, 22);
+  });
+  scene.overrideMaterial = null;
+  root.position.copy(pos0); root.scale.copy(sc0); root.updateMatrixWorld(true);
+  KRK.showElderBones(true);
+  scene.remove(amb); scene.remove(sun);
+  if (grid !== null) three_grid.visible = grid;
+  Animator.showDefaultPose();
+  r.dispose();
+  const url = out.toDataURL('image/png');
+  require('fs').writeFileSync(KRK.REPO + '/art/renders/' + (file || 'kraken_elder.png'), Buffer.from(url.split(',')[1], 'base64'));
+  return file || 'kraken_elder.png';
+};
 KRK.render = function (file, views) {
   KRK.check();
+  KRK.showElderBones(false);
   const W = 480, H = 540, vs = views || KRK.VIEWS;
   const r = new THREE.WebGLRenderer({preserveDrawingBuffer: true, alpha: true, antialias: false});
   r.setSize(W, H); r.setClearColor(0x000000, 0);
@@ -561,6 +805,7 @@ KRK.render = function (file, views) {
   Animator.showDefaultPose();
   if (grid !== null) three_grid.visible = grid;
   r.dispose();
+  KRK.showElderBones(true);
   require('fs').writeFileSync(KRK.REPO + '/art/renders/' + (file || 'kraken.png'), Buffer.from(out.toDataURL('image/png').split(',')[1], 'base64'));
   return file || 'kraken.png';
 };

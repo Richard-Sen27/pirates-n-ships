@@ -24,7 +24,12 @@ final class KrakenTestSupport {
 
     /** A kraken with its feet at the test-relative position, discarded (with its parts) when the test ends. */
     static Kraken kraken(GameTestHelper helper, Vec3 relative) {
-        Kraken k = KrakenSpawner.spawn(helper.getLevel(), helper.absoluteVec(relative), MobSpawnType.COMMAND);
+        return kraken(helper, relative, KrakenVariant.KRAKEN);
+    }
+
+    /** A kraken of {@code variant} with its feet at the test-relative position, discarded when the test ends. */
+    static Kraken kraken(GameTestHelper helper, Vec3 relative, KrakenVariant variant) {
+        Kraken k = KrakenSpawner.spawn(helper.getLevel(), helper.absoluteVec(relative), MobSpawnType.COMMAND, variant);
         if (k == null) throw new AssertionError("could not spawn the kraken");
         onEnd(helper, k::discard);
         return k;

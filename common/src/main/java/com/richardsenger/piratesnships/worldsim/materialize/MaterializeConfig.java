@@ -43,7 +43,7 @@ public final class MaterializeConfig {
     public static final ConfigValue<Integer> FIGHTERS_MERCHANT = S.intRange("fighters_merchant", 2, 0, 16,
             "Armed sailors guarding a merchant ship");
     public static final ConfigValue<Integer> MERCHANT_CUTLASS_WEIGHT = S.intRange("merchant_cutlass_weight", 3, 0, 100,
-            "Weight of a cutlass among a merchant ship's fighters (MOB5; with mobs.sailors.arms_enabled off they are unarmed)");
+            "Weight of a cutlass among a merchant ship's fighters (with mobs.sailors.arms_enabled off they are unarmed)");
     public static final ConfigValue<Integer> MERCHANT_MUSKET_WEIGHT = S.intRange("merchant_musket_weight", 1, 0, 100,
             "Weight of a musket among a merchant ship's fighters");
     public static final ConfigValue<Integer> MERCHANT_UNARMED_WEIGHT = S.intRange("merchant_unarmed_weight", 0, 0, 100,

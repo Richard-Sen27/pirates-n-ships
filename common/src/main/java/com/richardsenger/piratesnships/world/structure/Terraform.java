@@ -25,7 +25,7 @@ import java.util.function.Predicate;
  * final ground.
  *
  * <p><b>Which pieces.</b> The start piece and every rigid piece hanging from a trail (a building, a hut, a decoration,
- * {@code PortStructure.sinksIntoTerrain}); never the pier, jetty, quay or their extensions (their piles reach the floor,
+ * {@code PortStructure.sinksIntoTerrain}) and, since STR12a, the shore buildings ({@link ShoreBuildings}); never the pier, jetty, quay or their extensions (their piles reach the floor,
  * PIER1), nor the walls and towers of the outpost's rigid chain. The trails' own pads are {@link TrailBedProcessor}'s
  * (their bed is cut and filled as they are placed).
  *
@@ -67,7 +67,8 @@ public final class Terraform {
         if (p.getElement().getProjection() != net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID) {
             return false;
         }
-        return i == 0 || PortStructure.sinksIntoTerrain(piece);
+        // STR12a: the lighthouse on the dock head's shore connector stands on its own pad like a building on a street
+        return i == 0 || PortStructure.sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece);
     }
 
     /** Shapes the pads of {@code pieces} inside {@code chunkBox}; returns the blocks changed. */
@@ -76,7 +77,9 @@ public final class Terraform {
         int changed = 0;
         for (int i = 0; i < pieces.size(); i++) {
             if (!padded(pieces, i)) continue;
-            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules, i > 0);
+            // STR12a: a shore building stands beside the harbour like the start: it reclaims no water (the berths' room)
+            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules,
+                    i > 0 && !ShoreBuildings.isShoreBuilding(pieces.get(i)));
         }
         return changed;
     }

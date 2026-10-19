@@ -88,4 +88,61 @@ public final class KrakenRules {
                                     double chancePerCheck, double roll) {
         return enabled && deepOcean && nearestKraken >= minSeparation && roll < chancePerCheck;
     }
+
+    // ------------------------------------------------------------------ KRK2: where, and which variant
+
+    /** The water a player is on, as the spawner sees it. */
+    public enum Waters {
+        /** Not at sea (or not under the open sky). */
+        NONE,
+        /** An ocean biome ({@code #minecraft:is_ocean}) that is not deep. */
+        OCEAN,
+        /** A deep-ocean biome ({@code #minecraft:is_deep_ocean}). */
+        DEEP_OCEAN
+    }
+
+    /**
+     * The factor on the deep-ocean chance in {@code waters}: 1 in the deep ocean, {@code oceanFactor} in a regular ocean
+     * when {@code oceanSpawns} is on (else 0), 0 elsewhere.
+     */
+    public static double watersFactor(Waters waters, boolean oceanSpawns, double oceanFactor) {
+        return switch (waters) {
+            case DEEP_OCEAN -> 1.0;
+            case OCEAN -> oceanSpawns ? Math.max(0, Math.min(1, oceanFactor)) : 0.0;
+            case NONE -> 0.0;
+        };
+    }
+
+    /**
+     * Which variant a spawn check rolls (KRK2): the elder first, with {@code elderRoll} against {@code elderChance};
+     * if that misses, the kraken with {@code krakenRoll} against {@code krakenChance}; null when both miss. Rolls are
+     * uniform in [0, 1).
+     */
+    public static KrakenVariant pick(double elderChance, double elderRoll, double krakenChance, double krakenRoll) {
+        if (elderRoll < elderChance) return KrakenVariant.ELDER;
+        if (krakenRoll < krakenChance) return KrakenVariant.KRAKEN;
+        return null;
+    }
+
+    /**
+     * Whether a kraken of {@code variant} may appear with the nearest kraken {@code nearestKraken} and the nearest elder
+     * {@code nearestElder} blocks away (infinity when none): an elder keeps {@code elderSeparation} from any kraken,
+     * a kraken keeps {@code separation} from any kraken and {@code elderSeparation} from an elder.
+     */
+    public static boolean separated(KrakenVariant variant, double nearestKraken, double nearestElder, double separation,
+                                    double elderSeparation) {
+        double any = Math.min(nearestKraken, nearestElder);
+        if (variant == KrakenVariant.ELDER) return any >= elderSeparation;
+        return any >= separation && nearestElder >= elderSeparation;
+    }
+
+    /**
+     * Where a kraken's feet go under the surface of a column {@code waterDepth} blocks deep, or NaN when the column is
+     * shallower than {@code minDepth}: {@code lurkDepth} under the surface, at most {@code minDepth - 4} (so the body
+     * is clear of the floor), at least 1.
+     */
+    public static double placeDepth(int waterDepth, int minDepth, double lurkDepth) {
+        if (waterDepth < minDepth) return Double.NaN;
+        return Math.max(1.0, Math.min(lurkDepth, minDepth - 4));
+    }
 }

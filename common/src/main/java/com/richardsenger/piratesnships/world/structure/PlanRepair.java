@@ -95,7 +95,9 @@ public final class PlanRepair {
             if (!node.land() || LandFilter.onLand(node, env.water())) continue;
             PlanReport.Reason reason = node.building() && LandFilter.onLand(new LandFilter.Node(node.box(), parent, true), env.water())
                     ? PlanReport.Reason.CORNERS : PlanReport.Reason.LAND;
-            if (resite) {
+            // STR12a: a shore building stands at the quay or not at all (a shift would take it away from the quay, its pool
+            // has nothing smaller)
+            if (resite && !ShoreBuildings.isShoreBuilding(pieces.get(i))) {
                 // a re-sited piece stays with its reason in why (its lost children are counted against it)
                 why[i] = reason;
                 if (node.building()) {
@@ -118,6 +120,65 @@ public final class PlanRepair {
             }
             keep[i] = false;
             why[i] = reason;
+        }
+    }
+
+    /**
+     * STR12a (design.md §10.1 "One lighthouse, by the water"): of the kept lighthouses ({@link ShoreBuildings#LIGHTHOUSE},
+     * wherever they hang) the one nearest the sea, the column ({@code anchorX}, {@code anchorZ}) of the start's shore
+     * anchor, stays; every other is dropped ({@link PlanReport.Reason#LIGHTHOUSE}) with what hangs from it
+     * ({@link PlanReport.Reason#CHILD}). A lighthouse dropped before (its shore connector failed, the land rule) is not
+     * put back. Returns how many were dropped.
+     */
+    public static int oneLighthouse(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
+                                    int anchorX, int anchorZ) {
+        List<Integer> towers = new ArrayList<>();
+        List<BoundingBox> boxes = new ArrayList<>();
+        for (int i = 1; i < pieces.size(); i++) {
+            if (keep[i] && ShoreBuildings.LIGHTHOUSE.equals(ShoreBuildings.name(pieces.get(i)))) {
+                towers.add(i);
+                boxes.add(pieces.get(i).getBoundingBox());
+            }
+        }
+        if (towers.size() < 2) return 0;
+        int kept = towers.get(ShoreBuildings.nearest(boxes, anchorX, anchorZ));
+        int dropped = 0;
+        for (int i : towers) {
+            if (i == kept) continue;
+            keep[i] = false;
+            why[i] = PlanReport.Reason.LIGHTHOUSE;
+            dropped++;
+        }
+        for (int j = 1; j < pieces.size(); j++) {
+            int p = nodes.get(j).parent();
+            if (keep[j] && p >= 0 && p < j && !keep[p]) {
+                keep[j] = false;
+                why[j] = PlanReport.Reason.CHILD;
+            }
+        }
+        return dropped;
+    }
+
+    /**
+     * STR12a: every kept shore building ({@link ShoreBuildings}) whose corners are not on land by {@code water} (the
+     * plain sea, not the water a pad could reclaim: a shore building's pad reclaims none, it would fill the berths'
+     * room) is dropped ({@link PlanReport.Reason#CORNERS}) with what hangs from it.
+     */
+    public static void shoreOnLand(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
+                                   LandFilter.Water water) {
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!keep[i] || !ShoreBuildings.isShoreBuilding(pieces.get(i))) continue;
+            LandFilter.Node node = nodes.get(i);
+            if (LandFilter.onLand(new LandFilter.Node(node.box(), node.parent(), true, true), water)) continue;
+            keep[i] = false;
+            why[i] = PlanReport.Reason.CORNERS;
+        }
+        for (int j = 1; j < pieces.size(); j++) {
+            int p = nodes.get(j).parent();
+            if (keep[j] && p >= 0 && p < j && !keep[p]) {
+                keep[j] = false;
+                why[j] = PlanReport.Reason.CHILD;
+            }
         }
     }
 

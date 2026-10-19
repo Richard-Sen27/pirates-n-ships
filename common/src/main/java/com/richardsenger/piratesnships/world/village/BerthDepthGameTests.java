@@ -71,7 +71,12 @@ public final class BerthDepthGameTests {
     static final int SLOPE = 5;
     static final int PLAN_X = 12200;
     static final int PLAN_SHORE_Z = 12256;
-    static final long SEED = 7L;
+    /**
+     * STR12a: was 7; the dock head's shore connector changed every layout, and seed 7's now runs a street out over the
+     * sloped beach's shallows west of the pier, through berth 1's basin (a street over reclaimable water counts as land,
+     * STR10), so the test of the basins moved to 1234.
+     */
+    static final long SEED = 1234L;
 
     private BerthDepthGameTests() {
     }

@@ -2985,6 +2985,51 @@ lurking; nothing is keyed for that).
   | `surface` (2 s, once) | `mantle` rises 3 px with a 0.8 px overshoot at 1.2 s, scale from folded `[0.84, 0.9, 0.86]` to spread `[1.08, 1.04, 1.04]` at 1 s and back to 1; eyes open at 0.8–1.1 s; arms unfurl from curl 45° (`_2`) / 70° (`_3`) |
   | `grab` (1 s, once) | every `_2` curls 38°, `_3` 62° by 0.35 s (`easeOutQuad`), held to 0.55 s, relaxed by 1 s |
   | `submerge` (2 s, hold) | `mantle` sinks 3 px and contracts to `[0.82, 0.86, 0.88]` (fins folded), eyes close by 0.6 s, arms draw in (curl 20° / 32°) |
+### The elder kraken (KRK2)
+
+The elder kraken is the kraken's rig drawn at the variant's scale (`mobs.kraken.elder.scale`, 2.2: the entity's
+`SCALE` attribute, which `GeoEntityRenderer` applies through `LivingEntity#getScale`) with its own sheet and extra
+bones that only the elder shows. Sources: `kraken_model.js` (`KRK.elderParts`, `KRK.colourElder`, `KRK.renderElder`),
+rebuilt with the K1b recipe above (now 689 cubes, 39 bones); render `renders/kraken_elder.png` (front three-quarter
+beside the kraken at the attack rest, and the elder from behind and above), drawn offscreen with a lit material on the
+painted sheets.
+
+- **Bones** (`KrakenModel.elderBones`, hidden with `GeoBone#setHidden` for the kraken; `KrakenRigTest` checks names,
+  parents and pivots): `v_crown` (mantle, [0, 86, 0]): two rings of spines on the mantle's crest, 9 at y 80 on radius 8
+  tilted 32° out and 5 at y 87.6 on radius 4 tilted 18°, each a lower and an upper box turned about the spine's foot
+  (cube rotation `[tilt, phi, 0]`); `v_barnacles` (mantle, [0, 40, 0]): 21 barnacles (a base box 0.5 px sunk into the
+  flat side of a round layer and a smaller rim box) on the back and both sides of the head and the lower mantle, clear
+  of the eyes; `v_fin_torn` (mantle, file [-24, 74, 0]): six ragged shreds hanging off the right fin's outer edge,
+  drooping 8° to 28° (rotation about z); `v_barnacles_<i>` (child of `tentacle_<i>_1`, its pivot): five barnacles on
+  the outer (non-sucker) face of each arm's first segment, so they follow the aim and the stretch. No bone has a rest
+  rotation and no animation keys a `v_` bone; the contract bones are unchanged.
+- **UV.** The elder cubes are packed with the rest (fine scale, 1 texel per px); barnacles of one face and size and all
+  spines of a ring share one set of rectangles, arms 1-7 share arm 0's, the faces towards the body are left out. The
+  body density went from 0.66 to 0.62 to make room, so `kraken.png` was repainted (same look, a little coarser body).
+- **Sheets.** `kraken.png` paints the `v_` cubes too (never shown). `kraken_elder.png` is painted from the same mesh by
+  `KRK.colourElder`: the kraken's colours mapped by brightness onto a blue-black ramp (its mottle and crown pattern
+  stay), grey-green barnacle crust in patches on the upper body and the arms' outer sides, five pale scars where planes
+  cut the head and mantle (a dark seam beside each), the fins' outer 2.4 px torn by transparent notches (the model
+  renders cut out, so they are real holes; both fins share their texels), ivory spines darkening to the tip, pale
+  barnacles with dark rims, the crown spots and the irises sea-green. `kraken_elder_glowmask.png` holds the glowing
+  texels (irises, crown spots) in the elder's colours, everything else transparent; GeckoLib's `AutoGlowingGeoLayer`
+  draws it at full brightness, for the elder only (`KrakenRenderer`). The skin is painted in Blockbench like the
+  kraken's since K1b, not by `tools/gen_kraken.py` (that script only writes the loot sprites).
+- **Scale in code.** The server scales the anchor ring (`Kraken.ANCHOR_RING` 1.4 blocks), the eyes, the rest arm length
+  (`TENTACLE_LENGTH` 3.75), the standoff and the attack depth, the contact and swipe radii and the hit boxes
+  (`KrakenPart`'s synced scale) by the variant's scale; `KrakenModel` divides a part's world offset by
+  `LivingEntity#getScale` before `KrakenAim.reach` (the renderer scales the whole model). The elder's reach is 20
+  blocks against an arm of 8.25 blocks at rest, so its arms stretch at most about 2.4 times (the kraken's 2.7).
+  `KrakenWorldPoseTest#theEldersArmsEndOnTheirTargetsAtItsScale` composes the scaled pose (scale, the `180 - bodyYaw`
+  turn, the baked model) and puts every elder arm's end on its target within a scaled 1/16 block for five yaws, its
+  roots on the server's ring times the scale.
+- **Rebuild.** As K1b, then `KRK.renderElder()` for the render. `KRK.render()` (the kraken's pictures) hides the `v_`
+  bones.
+- **Item: the elder kraken's eye.** No Blockbench source: `ElderKrakenEyeModel` (datagen) writes a small 3D model of
+  unrotated boxes on the item palettes (`palette` bone, black and red; `palette_5` flag_red_dark lid, map_sea iris with
+  a map_sea_dark rim, flag_white glint): a pale ball of three crossed boxes with red veins, the lid ring, the iris and a
+  slit pupil on the front.
+
 ## The Captain's Almanac (ART14)
 
 The tome, its item and the book screen replace the ALM1/ALM3 placeholders (design.md §3.4: "a thick leather-bound tome
@@ -4817,6 +4862,42 @@ town hall (it is 13 by 12 and fits only where a street leaves that much room). T
     -Ppirates_n_ships.layout.dir=/tmp/str11
 python3 tools/render_generated_structure.py /tmp/str11/seafarer_town_*.schem --out art/renders/structures/str11
 ```
+
+### One lighthouse by the quay (STR12a)
+The human, 2026-10-19: "a village had multiple 'light towers', which doesn't make any sense. one is enough and it should
+be close to the water". design.md §10.1 "One lighthouse, by the water".
+
+- **The connector.** The dock head carries a third connector, `pirates_n_ships:shore_out` at [10, 0, 3] facing east
+  (selection priority 1, after the inland street's 3), its final state the quay's stone bricks. It sits on the east
+  edge between the sea edge and the harbor master's hut, so the lighthouse stands flush with the quay's sea edge (dock
+  local x 11 to 17, z 0 to 6) and its door opens onto the paving at [10, 1, 3], between the notice board and the hut.
+  Not on the south edge beside `streethead_out` as first planned: the streetheads (the forks and the crossroads, 11
+  wide) cover dock x -5 to 9 behind the quay, so a 7-wide tower there takes the inland street's room. Nothing else of
+  the dock head moved (`ShorePiecesTest`: desk, notice board, pier and street connectors).
+- **The pool.** `village/shore_buildings`: the lighthouse (weight 3), rigid, with the connections processor. The
+  lighthouse's connector is `shore_in` (was `building_in`) at [3, 0, 0] facing north, before its door; it left
+  `village/buildings` and so the town's pool. The customs house stays at the town's dock forks (STR11): the shore
+  connector stands where an 11 by 11 house would reach into the sea.
+- **The rule.** `world.structure.ShoreBuildings` names the shore buildings (a rigid `lighthouse` hung from a rigid
+  parent). The plan treats one as a land building, but one beside the harbour: its corners must stand on real land
+  (`PlanRepair.shoreOnLand`; its pad reclaims no water, which would fill the berths' basin), it is never shifted or
+  swapped (it stands at the quay or not at all), a STR10 pad under it, and like the dock head it is kept out of the
+  beard (`unbearded_start`), so the beard never raises the shallows beside the pier. After the overlap rule, `PlanRepair.oneLighthouse` keeps the lighthouse nearest the start's
+  shore anchor and drops every other with the reason `LIGHTHOUSE` (`PlanReport.lighthouse`, "lighthouse N (one is
+  kept)" in the STR9 log line); a lighthouse dropped before is never put back. With the pools as they are the rule never
+  fires (one connector, one tower); it guards against datapacks and older pools.
+- **Ladders.** The net loft's ladder ended under the landing's top slab: the slab over the ladder's top is an open
+  spruce trapdoor (facing north, as the ladder), which vanilla climbs as a ladder, and the loft door is beside it. Every
+  other village ladder already ends under air or an open trapdoor of its facing; `ShorePiecesTest.everyLadderLeadsSomewhere`
+  checks all of them.
+- **Layouts changed.** The new connector takes draws of the jigsaw's random, so every village and town lays out anew.
+  A scan of the STR11 seeds (101 to 4040 by 101, towns on a site scoring 1, the flat test beach): every one has its
+  lighthouse. Rescanned after STR10b's keep rule landed (101 to 6060 by 101): STR10b's 3737 kept one square and 4040
+  no town hall, so `VillageLayoutGameTests.TOWN_SEEDS` are now 202 (dock fork), 3333 (crossroads, town hall) and 808
+  (dock fork, town hall); 76, 58 and 67 pieces (the `str11` renders show the old layouts). `BerthDepthGameTests` moved from seed 7 to 1234: seed 7's
+  layout now runs a street over the sloped beach's shallows through berth 1's basin (a street over water a pad could
+  reclaim counts as land since STR10; an open problem of the trail rules, not of the lighthouse).
+- **Renders:** `renders/structures/village/dock_head.png` (the connector on the east edge).
 
 ## The boom and the triangular-sail scene (SAIL5)
 

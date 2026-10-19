@@ -27,6 +27,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -66,7 +67,13 @@ class KrakenWorldPoseTest {
 
     /** The world pose of the renderer's model frame for a body yaw. */
     private static PoseStack entityPose(float bodyYaw) {
+        return entityPose(bodyYaw, 1f);
+    }
+
+    /** KRK2: with the entity's scale, as {@code GeoEntityRenderer} applies {@code LivingEntity#getScale} before the turn. */
+    private static PoseStack entityPose(float bodyYaw, float scale) {
         PoseStack pose = new PoseStack();
+        pose.scale(scale, scale, scale);
         pose.mulPose(Axis.YP.rotationDegrees(180f - bodyYaw));
         return pose;
     }
@@ -77,8 +84,12 @@ class KrakenWorldPoseTest {
 
     /** The world position of the root of arm {@code i} (its first bone's pivot). */
     private static Vector3f rootOf(BakedGeoModel model, int i, float bodyYaw) {
+        return rootOf(model, i, bodyYaw, 1f);
+    }
+
+    private static Vector3f rootOf(BakedGeoModel model, int i, float bodyYaw, float scale) {
         GeoBone b = model.getBone(KrakenModel.tentacleBone(i, 1)).orElseThrow();
-        PoseStack pose = entityPose(bodyYaw);
+        PoseStack pose = entityPose(bodyYaw, scale);
         RenderUtil.prepMatrixForBone(pose, model.getBone("root").orElseThrow());
         return at(pose, b.getPivotX(), b.getPivotY(), b.getPivotZ());
     }
@@ -89,17 +100,23 @@ class KrakenWorldPoseTest {
      * tilted tip cubes (both averaged, then measured from the axis point at the same height in the rest pose).
      */
     private static Arm draw(int i, float bodyYaw, Vector3f target) throws IOException {
+        return draw(i, bodyYaw, target, 1f);
+    }
+
+    /** As {@link #draw(int, float, Vector3f)} for a kraken of {@code scale}: KrakenModel divides the offset by it. */
+    private static Arm draw(int i, float bodyYaw, Vector3f target, float scale) throws IOException {
         BakedGeoModel model = baked();
         GeoBone first = model.getBone(KrakenModel.tentacleBone(i, 1)).orElseThrow();
         double px = first.getPivotX(), py = first.getPivotY(), pz = first.getPivotZ();
-        KrakenAim.Reach reach = KrakenAim.reach(new double[]{px, py, pz}, new double[]{target.x, target.y, target.z},
+        KrakenAim.Reach reach = KrakenAim.reach(new double[]{px, py, pz},
+                new double[]{target.x / scale, target.y / scale, target.z / scale},
                 bodyYaw, KrakenModel.TENTACLE_LENGTH, MIN_STRETCH, MAX_STRETCH);
         first.setRotX(reach.rot()[0]);
         first.setRotY(reach.rot()[1]);
         first.setRotZ(reach.rot()[2]);
         first.setScaleY(reach.stretch());
 
-        PoseStack pose = entityPose(bodyYaw);
+        PoseStack pose = entityPose(bodyYaw, scale);
         RenderUtil.prepMatrixForBone(pose, model.getBone("root").orElseThrow());
         Vector3f root = at(pose, px, py, pz);
         Vector3f sucker = new Vector3f(), curl = new Vector3f(), tip = new Vector3f();
@@ -217,5 +234,34 @@ class KrakenWorldPoseTest {
                 assertTrue(steep.curl().dot(out) > 0.8 && steep.curl().y < 0, what + ": the tip curls " + steep.curl());
             }
         }
+    }
+
+    /**
+     * KRK2: the elder kraken is the same rig drawn at its scale (2.2): its arms root on the server's anchor ring times
+     * the scale, end on their targets (out to twice the kraken's reach), and hang below their roots when aimed down.
+     */
+    @Test
+    void theEldersArmsEndOnTheirTargetsAtItsScale() throws IOException {
+        float scale = (float) KrakenStats.Elder.DEFAULTS.scale();
+        double reach = 10 * KrakenStats.Elder.DEFAULTS.reachFactor();
+        BakedGeoModel model = baked();
+        for (float yaw : YAWS) {
+            for (int i = 0; i < KrakenTentacles.COUNT; i++) {
+                Vector3f root = rootOf(model, i, yaw, scale), out = outward(root);
+                assertEquals(Kraken.ANCHOR_RING * scale, Math.hypot(root.x, root.z), 1e-3, "elder arm " + i + " ring radius");
+                for (Vector3f dir : new Vector3f[]{new Vector3f(out).mul((float) (reach * 0.8)).add(0, (float) (reach * 0.6), 0),
+                        new Vector3f(out).mul(4).add(0, 4, 0), new Vector3f(0, -6, 0)}) {
+                    Vector3f target = new Vector3f(root).add(dir);
+                    Arm arm = draw(i, yaw, target, scale);
+                    assertTrue(arm.end().distance(target) < scale / 16, "yaw " + yaw + " elder arm " + i + ": ends at " + arm.end()
+                            + ", not at " + target);
+                }
+                Arm down = draw(i, yaw, new Vector3f(root).add(0, -6, 0), scale);
+                assertTrue(down.tipCentroid().y < root.y - 4.0, "elder arm " + i + " does not hang");
+            }
+        }
+        // the elder's full reach stays within the model's stretch: reach / (rest length x scale)
+        double stretch = reach / (Kraken.TENTACLE_LENGTH * scale);
+        assertTrue(stretch < MAX_STRETCH, "stretch " + stretch);
     }
 }

@@ -4347,7 +4347,7 @@ inside another piece's footprint, or topped by a structure block, is left. Fill:
 sand on sand; sand over water), three rows of filler, stone (sandstone under sand). Water is filled only under
 buildings and only up to `max_fill_depth` (4) deep: in the plan that water counts as land (`LandFilter` water is
 `firstFree ≤ sea − max_fill_depth`), so such buildings are **reclaimed** instead of re-sited or dropped; deeper water
-keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut nor filled. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
+keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut; STR10b: a footprint cell under the foundation that lies in another piece's box (a trail's, a decoration's) is filled when that piece's template has no block there and the cell is air or water (`TerraformRules.fillsForeign`); before, such a column was left and `house_garden` of seed 5150 stood on three cells of air. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
 pads; `DoorClearing` still runs last. A building keeps its street's row while that lies within `max_pad_step` (4) of the
 ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
 
@@ -4357,13 +4357,16 @@ berths' depth like the berths, leaving columns that would lose more than `max_ba
 
 **Renders** (`renders/structures/str10/`, `_top` and `_iso` each): `TerraformGameTests` places each kind on the bumpy
 snowy coast with a three-deep lagoon behind the shore (west of the pier), pads on:
-`str10_seafarer_village_{7,1234,5150}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
+`str10_seafarer_village_{7,1234,5150,27182}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
 (the houses over the lagoon stand on reclaimed sand). For the comparison, the village on the same shore without the
 lagoon: `str10_off_seafarer_village_{7,1234,5150}` with `terraform.enabled` off (buildings sunk into the snowy bumps,
-76 foundation cells over air and about 1500 terrain blocks inside the buildings for seed 7) and
+135 foundation cells over air and about 930 terrain blocks inside the buildings for seed 7 after STR11's pool change)
+and
 `seafarer_village_bumpy_7` (`PortTerrainGameTests`, pads on: none of either). With the lagoon and the pads off the
 village keeps only 5 of its pieces (`theLagoonIsReclaimedInThePlan`), so there is no off render of the lagoon.
-To regenerate:
+STR10b regenerated every render (STR11 changed the village pool, so every seed's layout) and added seed 27182, whose
+house stood on a cell of air before the foreign-cell rule; no foundation cell of any padded piece is over air (the
+start's only over its quay's water) on any seed the test covers. To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests,PortTerrainGameTests \
@@ -4405,18 +4408,27 @@ house at 1. The town's reach shrinks with the site's offset from the chunk's mid
 `SiteSearch.radiusCap(0)` − offset) so the town stays inside vanilla's 8-chunk reference window. `towns` off: villages
 only. One structure, one structure set: `/locate` finds towns as villages; the plan's log line says `(STR11 town)`.
 Cold shores get towns too (`seafarer_village_cold` shares the JSON). A building PlanRepair swaps for a smaller one comes
-from the village's pool (it reads the jigsaw's own pool name, not the alias).
+from the pool the jigsaw drew from: STR10b routes the jigsaw's pool name through the plan's aliases (`PlanRepair.Env`,
+`PlanRepair.poolKey`), so a town swaps from `town_buildings` (before, from the village's pool).
+
+**The keep rule (STR10b)**: `world.structures.seafarer_village.town_must_outgrow` (on): for an eligible site the
+village is planned as well (one extra jigsaw run) and the town is kept only when it keeps at least as many pieces
+(`TownTier.outgrows`); otherwise the village is the port. Weights (STR10b): the town hall 2 (was 1; it missed a test
+town), the fountain square 4 in `town_streets` (was 2; a third of the scanned towns had fewer than two squares).
 
 **Pads**: the new buildings are rigid pieces hanging from streets, so STR10's pads come with them (`Terraform` takes
 every rigid piece on a trail); the fountain square is a street piece and is laid on its trail bed.
 
 **Renders**: `renders/structures/village/<piece>.png` (the lab's, from `tools/build_structures.py`), and three towns
 placed whole by `VillageLayoutGameTests.townPlaced{1,2,3}` on a 224-block beach (`EMPTY_224_DEEP`):
-`renders/structures/str11/seafarer_town_{202,3434,4040}_{top,iso}.png`. A scan of 40 seeds (101 to 4040) on the flat
-test beach: towns of 29 to 103 pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with
-fewer than two); the 22 that start with a dock fork have their customs house, and they run smaller (median 55 pieces
-against 81 for the crossroads starts: the customs house takes the room beside the fork), five of them smaller than
-their village. To regenerate:
+`renders/structures/str11/seafarer_town_{202,3737,4040}_{top,iso}.png` (STR10b: 3737 replaced 3434, which the keep
+rule makes a village). STR11's scan of 40 seeds (101 to 4040, every 101st) on the flat test beach: towns of 29 to 103
+pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with fewer than two); the 22 that
+start with a dock fork have their customs house, and they run smaller (median 55 pieces against 81 for the crossroads
+starts: the customs house takes the room beside the fork), five of them smaller than their village. STR10b's scan of
+the same seeds with the keep rule and the new weights: 26 towns (46 to 94 pieces, each at least its village's), 14
+villages (the town kept fewer pieces than the village, or less than `town_min_share`); 21 of the 26 towns have two squares or more, 7 a
+town hall (it is 13 by 12 and fits only where a street leaves that much room). To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=VillageLayoutGameTests \

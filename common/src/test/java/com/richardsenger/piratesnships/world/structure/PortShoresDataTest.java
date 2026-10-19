@@ -142,15 +142,16 @@ class PortShoresDataTest {
             }
             assertEquals(e.getValue(), types, e.getKey());
         }
-        for (String pool : List.of("village/streets", "village/streets_straight", "village/streetheads", "village/terminators")) {
+        for (String pool : List.of("village/streets", "village/streets_straight", "village/streetheads", "village/terminators",
+                "village/streets_stairs")) {
             assertProcessors(pool, "pirates_n_ships:village_street_level");
         }
         for (String pool : List.of("pirate_island/paths", "pirate_island/paths_straight", "pirate_island/trailheads",
-                "pirate_island/terminators")) {
+                "pirate_island/terminators", "pirate_island/paths_stairs")) {
             assertProcessors(pool, "pirates_n_ships:pirate_island_trail_level");
         }
         for (String pool : List.of("navy_outpost/lanes", "navy_outpost/lanes_straight", "navy_outpost/laneheads",
-                "navy_outpost/lane_ends")) {
+                "navy_outpost/lane_ends", "navy_outpost/lanes_stairs")) {
             assertProcessors(pool, "pirates_n_ships:navy_outpost_lane");
         }
     }
@@ -160,6 +161,14 @@ class PortShoresDataTest {
         assertEquals(Set.of("street", "street_long"), elements("village/streets_straight"));
         assertEquals(Set.of("path", "path_long"), elements("pirate_island/paths_straight"));
         assertEquals(Set.of("lane", "lane_long"), elements("navy_outpost/lanes_straight"));
+        // STR13: the stairs pools hold the three stair pieces of their set, and no other pool draws them
+        assertEquals(Set.of("street_stairs_2", "street_stairs_3", "street_stairs_4"), elements("village/streets_stairs"));
+        assertEquals(Set.of("path_stairs_2", "path_stairs_3", "path_stairs_4"), elements("pirate_island/paths_stairs"));
+        assertEquals(Set.of("lane_stairs_2", "lane_stairs_3", "lane_stairs_4"), elements("navy_outpost/lanes_stairs"));
+        for (String pool : List.of("village/streets", "village/streets_straight", "village/streetheads", "pirate_island/paths",
+                "pirate_island/paths_straight", "navy_outpost/lanes", "navy_outpost/lanes_straight", "navy_outpost/laneheads")) {
+            for (String element : elements(pool)) assertFalse(element.contains("_stairs_"), pool + " draws " + element);
+        }
         Map<String, String> turns = Map.ofEntries(
                 Map.entry("village/street_bend_left", "village/streets_straight"),
                 Map.entry("village/street_bend_right", "village/streets_straight"),

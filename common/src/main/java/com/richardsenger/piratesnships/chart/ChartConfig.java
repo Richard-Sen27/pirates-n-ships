@@ -28,7 +28,7 @@ public final class ChartConfig {
     public static final ConfigValue<Boolean> OPEN_WITHOUT_ITEM = S.bool("open_without_item", false,
             "The chart key (default M) opens the chart without a chart in hand");
     public static final ConfigValue<Integer> MAX_MARKERS = S.intRange("max_markers", 0, 0, 4096,
-            "Most markers a player can put on their chart; 0 = no limit (CHART2; an old config file keeps its old number until it is changed)");
+            "Most markers a player can put on their chart; 0 = no limit (an old config file keeps its old number until it is changed)");
     public static final ConfigValue<Integer> MAX_ZOOM_OUT = S.intRange("max_zoom_out", 3, 0, 5,
             "Zoom-out steps beyond one pixel per cell, each halving the scale (3 at 4-block cells: 32 blocks per pixel, about 13,000 blocks across the screen); 0 = the old widest view");
     public static final ConfigValue<Boolean> SHOW_SHIPS = S.bool("show_ships", true,
@@ -40,17 +40,17 @@ public final class ChartConfig {
     public static final ConfigValue<Integer> STRUCTURE_REVEAL_DISTANCE = S.intRange("structure_reveal_distance", 96, 8, 512,
             "Wrecks and the mod's other structures (and ports, without ports_always_known) go on your chart for good once you came this many blocks near them (horizontal distance to their bounds)");
     public static final ConfigValue<Boolean> HELD_OPEN = S.bool("held_open", true,
-            "CHART3: a player reading their chart holds it unrolled in both hands, and everyone around sees it unroll; false: the chart stays rolled up in the hand");
+            "A player reading their chart holds it unrolled in both hands, and everyone around sees it unroll; false: the chart stays rolled up in the hand");
 
     public static final ConfigValue<ChartStyle> STYLE = S.enumValue("style", ChartStyle.INK,
-            "CHART4/CHART5: how the chart draws land; INK: the parchment inks of the pirate chart, with built cells (planks, bricks, glass, cobblestone, wool, this mod's blocks) in their map colour so a settlement shows; COLOURED: every land cell in the colours of its blocks as on a vanilla map, softened onto the parchment; PLAIN: pure ink, built cells too. The sea keeps its wash in all; map tiles always draw in ink");
+            "How the chart draws land; INK: the parchment inks of the pirate chart, with built cells (planks, bricks, glass, cobblestone, wool, this mod's blocks) in their map colour so a settlement shows; COLOURED: every land cell in the colours of its blocks as on a vanilla map, softened onto the parchment; PLAIN: pure ink, built cells too. The sea keeps its wash in all; map tiles always draw in ink");
     public static final ConfigValue<Integer> COLOUR_COLUMNS = S.intRange("colour_columns", 4, 1, 16,
-            "CHART4: columns per cell side read for a cell's map colour (capped at cell_blocks; 4 at 4-block cells reads every column like a vanilla map, fewer is cheaper)");
+            "Columns per cell side read for a cell's map colour (capped at cell_blocks; 4 at 4-block cells reads every column like a vanilla map, fewer is cheaper)");
 
     public static final ConfigValue<Integer> BUILT_COLUMNS = S.intRange("built_columns", 2, 1, 16,
-            "CHART5: a land cell counts as built (drawn in colour in the ink style) when at least this many of its sampled columns have a man-made block on top (planks, bricks, glass, cobblestone, wool, this mod's blocks; never logs, leaves, stone or sand); capped at the columns read per cell (colour_columns squared)");
+            "A land cell counts as built (drawn in colour in the ink style) when at least this many of its sampled columns have a man-made block on top (planks, bricks, glass, cobblestone, wool, this mod's blocks; never logs, leaves, stone or sand); capped at the columns read per cell (colour_columns squared)");
 
-    private static final ConfigSection TILES = S.section("tiles", "Map tiles (work package MAP2): a part of a player's chart drawn onto a block for everyone to see");
+    private static final ConfigSection TILES = S.section("tiles", "Map tiles: a part of a player's chart drawn onto a block for everyone to see");
 
     public static final ConfigValue<Boolean> TILES_ENABLED = TILES.bool("enabled", true,
             "Players can draw their chart onto map tiles (false: drawn tiles keep their drawing, but nothing new is drawn)");

@@ -85,3 +85,32 @@ def fork(left: bool):
     p.emit(f"a fork of the trail ({side}): on south, and a branch sweeping off to the {out_face}",
            [f"path_in at [{x}, 0, 0], path_out at [{x}, 0, 10] (south) and [{out[0]}, 0, {out[1]}] ({out_face}), "
             f"deco_out at [{deco[0]}, 0, {deco[1]}] ({deco[2]}), hut_out at [{hut[0]}, 0, {hut[1]}] ({hut[2]})."])
+
+
+def stairs(rise: int):
+    """STR13: a stair trail (7x7) rising ``rise`` rows from ``path_in`` (north) to ``path_out`` (south): rough cobblestone
+    steps in a crown of cobbles and trodden dirt, cobble kerbs, retaining walls of cobblestone and mossy cobblestone on
+    both sides one block above the steps, a lantern on a driftwood stake on the west wall at the top
+    (``_trail_stairs``)."""
+    from _style import jit
+    from _trail_stairs import L, W, build
+
+    p = Piece(f"pirate_island_path_stairs_{rise}", f"Pirate Trail (stairs, {rise} up)", (W, rise + 5, L), PALETTE)
+
+    def mix(x, y, z, salt, mossy):
+        return "mossy" if jit(x, y, z, salt) < mossy else "cobble"
+
+    build(p, rise, {
+        "wall": lambda x, y, z: mix(x, y, z, 451 + rise, 420),
+        "crown": lambda x, z: "coarse" if jit(x, 0, z, 461 + rise) < 300 else mix(x, 0, z, 462 + rise, 250),
+        "kerb": lambda x, z: mix(x, 0, z, 471 + rise, 550),
+        "fill": "cobble",
+        "step": "minecraft:cobblestone_stairs",
+        "lamp": lambda piece, x, y, z: lantern_post(piece, x, y, z, height=1, post="drift"),
+        "connect": lambda piece, x, y, z, name, facing, final: piece.connector(x, y, z, name, facing, final),
+        "in": "path_in", "out": "path_out",
+        "final_in": "minecraft:gravel", "final_out": "minecraft:gravel",
+    })
+    p.emit(f"a stair trail rising {rise} rows between rough cobblestone retaining walls",
+           [f"path_in at [3, 0, 0] (north, row 0), path_out at [3, {rise}, 6] (south, row {rise}).",
+            "Laid only by the planner on a hill (STR13), never drawn by the jigsaw."])

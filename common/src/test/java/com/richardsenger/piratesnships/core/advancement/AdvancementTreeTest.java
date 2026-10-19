@@ -86,7 +86,7 @@ class AdvancementTreeTest {
     @Test
     void hiddenAreTheKrakenTheTreasureAndTheCapture() {
         List<String> hidden = AdvancementTree.nodes().stream().filter(AdvancementTree.Node::hidden).map(AdvancementTree.Node::path).toList();
-        assertEquals(List.of("combat/capture", "combat/kraken", "world/treasure"), hidden.stream().sorted().toList());
+        assertEquals(List.of("combat/capture", "combat/elder_kraken", "combat/kraken", "world/treasure"), hidden.stream().sorted().toList());
     }
 
     @Test

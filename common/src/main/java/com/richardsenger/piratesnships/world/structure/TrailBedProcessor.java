@@ -45,7 +45,10 @@ public final class TrailBedProcessor extends StructureProcessor {
     public static final TrailBedProcessor INSTANCE = new TrailBedProcessor();
     public static final MapCodec<TrailBedProcessor> CODEC = MapCodec.unit(() -> INSTANCE);
 
-    /** Rows of natural ground cut away above the bed row (STR8; since STR9 at least {@link #rows()}). */
+    /**
+     * Rows of natural ground cut away above the bed row (STR8; since STR9 at least {@link #rows()}; STR13: over a stair
+     * piece's column that many more as its blocks stand above row 1, so the bed follows the steps).
+     */
     public static final int CUT_ROWS = 6;
     /** Rows of air filled under the bed row (STR8; since STR9 at least {@link #rows()}). */
     public static final int FILL_ROWS = 6;
@@ -72,6 +75,9 @@ public final class TrailBedProcessor extends StructureProcessor {
         List<StructureBlockInfo> out = new ArrayList<>(processedBlockInfos.size() + 64);
         Set<BlockPos> own = new HashSet<>();
         Set<Long> bed = new HashSet<>();
+        // STR13: the highest own block per column above row 0 (a stair's steps): the cut reaches that much higher
+        java.util.Map<Long, Integer> tops = new java.util.HashMap<>();
+        boolean stair = false;
         int minX = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
         int bedRow = offset.getY() - 1;
         for (int i = 0; i < processedBlockInfos.size(); i++) {
@@ -81,6 +87,9 @@ public final class TrailBedProcessor extends StructureProcessor {
             out.add(new StructureBlockInfo(rigid, processed.state(), processed.nbt()));
             own.add(rigid);
             if (original.pos().getY() == 0) bed.add(column(rigid.getX(), rigid.getZ()));
+            tops.merge(column(rigid.getX(), rigid.getZ()), original.pos().getY(), Math::max);
+            // a stair piece: a connector above row 0
+            if (original.pos().getY() > 0 && original.state().is(Blocks.JIGSAW)) stair = true;
             minX = Math.min(minX, rigid.getX());
             maxX = Math.max(maxX, rigid.getX());
             minZ = Math.min(minZ, rigid.getZ());
@@ -95,7 +104,8 @@ public final class TrailBedProcessor extends StructureProcessor {
                 if (!onBed && !nearBed(bed, x, z)) continue;
                 if (chunk != null && (x < chunk.minX() || x > chunk.maxX() || z < chunk.minZ() || z > chunk.maxZ())) continue;
                 // cut: natural ground above the bed row where the template has nothing
-                for (int y = bedRow + 1; y <= bedRow + rows; y++) {
+                int reach = bedRow + rows + (stair && onBed ? Math.max(0, tops.getOrDefault(column(x, z), 0) - 1) : 0);
+                for (int y = bedRow + 1; y <= reach; y++) {
                     cursor.set(x, y, z);
                     if (own.contains(cursor)) continue;
                     BlockState here = level.getBlockState(cursor);

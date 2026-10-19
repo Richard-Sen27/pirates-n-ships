@@ -40,6 +40,13 @@ public final class KrakenShipForces {
         }
     }
 
+    /** The forces kraken {@code kraken} set for the current game tick (empty when none; tests compare grips). */
+    public static synchronized List<PointForce> forces(ServerLevel level, UUID kraken) {
+        Map<UUID, Entry> m = BY_LEVEL.get(level);
+        Entry e = m == null ? null : m.get(kraken);
+        return e == null ? List.of() : e.forces();
+    }
+
     /** Physics substep hook: records the current forces as impulses. */
     public static synchronized void onPhysicsTick(ServerLevel level, double timeStep) {
         Map<UUID, Entry> m = BY_LEVEL.get(level);

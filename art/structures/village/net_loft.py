@@ -3,7 +3,7 @@ building connector is on the north (-z) side; row z 0 holds the ladder's foot.
 
 A boarded loft room on four spruce log posts with knee braces, under a dark shingle roof; below it, between the
 posts, fishing nets hang to dry from the floor beams (cobwebs), with barrels, a lobster pot and coils of rope on the
-gravel. A ladder against a front post climbs to a slab landing before the loft door; inside the loft, net in heaps
+gravel. A ladder against a front post climbs through a hatch (an open trapdoor) in a slab landing before the loft door; inside the loft, net in heaps
 (cobwebs), a chest, barrels, a lantern."""
 from _style import DARK, PALETTE, corner_post, jit, lantern_post, rafter_ends, stairs_state, window
 from buildspec import Piece
@@ -43,6 +43,9 @@ p.fill(2, FLOOR, 0, 4, FLOOR, 0, "minecraft:spruce_slab[type=top]")
 p.fill(2, FLOOR + 1, 0, 2, FLOOR + 1, 0, "fence")
 p.fill(4, FLOOR + 1, 0, 4, FLOOR + 1, 0, "fence")
 p.fill(3, 1, 0, 3, FLOOR - 1, 0, "minecraft:ladder[facing=north,waterlogged=false]")
+# STR12a (the human, 2026-10-19: the ladder ended under the landing): a hatch in the landing over the ladder's top, an
+# open trapdoor the climb carries on through (vanilla climbs an open trapdoor over a ladder of the same facing)
+p.put(3, FLOOR, 0, "minecraft:spruce_trapdoor[facing=north,half=top,open=true,powered=false,waterlogged=false]")
 p.put(4, FLOOR + 2, 0, "lantern")
 for x in (1, 5):
     window(p, x, FLOOR + 2, Z0, "north", shutters=False)

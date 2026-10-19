@@ -4,13 +4,19 @@ prints the BuildSpec as JSON.
 The sea is to the north: ``pier_out`` on the north edge hangs the pier from the quay (the pier deck is level with the
 paving, row y 0, which sits one block above sea level), ``streethead_out`` on the south edge leads inland (STR3: it draws from the streetheads pool, which never ends or bends, so every village climbs inland). The hut (east
 half) has its door on the north side; inside, the harbor master's desk faces the door (its customer side north), and
-the notice board stands on the quay beside the door, its notices facing the quay."""
+the notice board stands on the quay beside the door, its notices facing the quay.
+
+STR12a: ``shore_out`` on the east edge (row z 3, between the sea edge and the hut) hangs one shore building from
+``village/shore_buildings``: the lighthouse, flush with the quay's sea edge, its door facing the quay. Not on the south
+edge beside the inland street: the streetheads (the forks and the crossroads, 11 wide) cover x -5 to 9 behind the
+quay, so a tower there would take the inland street's room."""
 from _style import DARK, PALETTE, corner_post, door_frame, lantern_post, plinth, rafter_ends, trim_band, window
 from buildspec import Piece
 
 S = 11
 HX0, HX1, HZ0, HZ1 = 5, 10, 4, 9      # the hut's walls
 TOP = 3                               # last wall row
+SHORE_Z = 3                           # STR12a: the shore connector's row on the east edge (the lighthouse's door)
 
 p = Piece("village_dock_head", "Seafarer Dock Head", (S, 8, S), PALETTE)
 
@@ -77,7 +83,10 @@ p.put(3, 2, 9, "minecraft:flower_pot")
 
 p.connector(5, 0, 0, "pier_out", "north", "minecraft:chiseled_stone_bricks")
 p.connector(2, 0, S - 1, "streethead_out", "south", "minecraft:stone_bricks")
+# STR12a: the shore building (the lighthouse) beside the quay on the east, its door on the paving between the notice
+# board and the hut
+p.connector(S - 1, 0, SHORE_Z, "shore_out", "east", "minecraft:stone_bricks")
 
 p.emit("stone quay with the harbor master's hut, a notice board, lanterns and cargo",
-       ["Start piece. Sea to the north: pier_out at [5, 0, 0], streethead_out at [2, 0, 10].",
+       ["Start piece. Sea to the north: pier_out at [5, 0, 0], streethead_out at [2, 0, 10], shore_out at [10, 0, 3] (east).",
         "The paving (y 0) sits one block above sea level; the pier's deck continues it."])

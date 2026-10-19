@@ -11,7 +11,7 @@ import com.richardsenger.piratesnships.rpg.career.InfamyRank;
 public final class HiringConfig {
 
     private static final ConfigSection S = CrewConfig.sub("hiring",
-            "Hiring crew at the Crew tab of a harbor desk: sailors at villages, pirates at islands, navy ratings at outposts (CRW1)");
+            "Hiring crew at the Crew tab of a harbor desk: sailors at villages, pirates at islands, navy ratings at outposts");
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
             "Harbor desks have a Crew tab where crew can be hired, and sneak-using the whistle on a crew member dismisses it. Off = no tab, no hiring, no dismissal");

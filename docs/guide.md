@@ -1382,6 +1382,7 @@ while you strike or take it down it runs down again, over the 3 seconds the work
 | Navy Flag | Navy and merchants friendly, pirates hostile. A false flag if the captain has a bounty or too little navy standing. |
 | Jolly Roger | Pirates friendly, navy hostile, merchants may surrender. Being seen under it is a crime. |
 | any vanilla banner | A custom flag: neutral. The cloth shows the banner's colour and patterns. |
+| a faction flag crafted with a banner | The same faction flag with the banner as its field (see below). |
 
 At the pole:
 - **Use it with a flag item:** hoists that flag after 3 seconds and gives back the old one.
@@ -1408,6 +1409,15 @@ Hoist any banner on a flagpole to fly a custom flag: the cloth takes the banner'
 of the banner, as if the banner were hung sideways from the pole (its top edge at the pole, its length along the
 cloth); the back of the flag shows the design mirrored, like a real flag. Client config `flag_visuals.banner_upright`
 stands the design upright instead (its top at the top of the cloth, stretched to the cloth's length).
+
+**Custom faction flags.** Put a Jolly Roger, navy flag or merchant flag in a crafting grid together with any banner:
+you get the same flag back with the banner as its **field**, and the banner is used up. The flag keeps its device
+(the skull and bones, the navy cross, the merchant stripe) drawn over the banner's base colour and patterns, on the
+pole on both faces and while it is hoisted; the item takes the banner's colour and its tooltip lists the field's
+colour and patterns, like a shield's. It is still the same flag for everyone: a red Jolly Roger is a Jolly Roger to
+the navy, the pirates and the law. Striking and taking it down give it back with its field. Craft it again with
+another banner to change the field, or alone to get the plain flag back. Server config `flags.custom_faction_flags`
+(off: the recipe is refused).
 
 ## 6. Provisions
 
@@ -2060,7 +2070,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `provisions` | Consumption on/off and rate, food and water per crew and day, rum ration and morale, drunkenness, hunger and thirst effects, scurvy, spoilage, water barrel capacity, rain refill, weights. |
 | `survival` | `cold_water` (on/off, freeze rate, warm effect length), `swim_hunger` and its multiplier. |
 | `sea_chest` | Sea chest on/off, worn speed, sink pull, wind drift and its cap, draft; paddling on/off, speed, backing speed, turn rate, hunger. |
-| `flags` | Hoisting delay, flags following the wind (land and ship update intervals), banners as flags, stacked poles and the pole height limit. |
+| `flags` | Hoisting delay, flags following the wind (land and ship update intervals), banners as flags, custom faction flags, stacked poles and the pole height limit. |
 | `cargo_trade` | Cargo weight on ships, weight factor and interval, the treasure map price; `containers`, `load_levels`, `market`, `market_backend`, `contracts`, `plunder`, `harbor_desks`, `port_fees`. |
 | `law` | Criminal score on/off, thresholds, decay, fines (`officer_fines`, cost per point), bounties (navy and player), plunder notices, ransom at a port; `severity` and `repeat_cooldown_seconds` per crime, `world` (crime detection, theft witnesses, navy hostility), `flags` (seeing flags, blown cover), `bounty` (officer turn-ins, notice boards), `notice_board` (the market board's look: `busy_threshold`, `refresh_ticks`), `pirate_turn_in` (rewards per kind). |
 | `flags_brig` | False-colours detection (ranges, rates, crow's nest observers), the navy flag's minimum standing, NPC surrender, capturing players, prisoner escapes and interactions. |

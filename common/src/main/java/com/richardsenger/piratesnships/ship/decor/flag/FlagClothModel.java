@@ -3,6 +3,7 @@ package com.richardsenger.piratesnships.ship.decor.flag;
 import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.law.flag.FlagKind;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -74,6 +75,31 @@ public final class FlagClothModel {
     /** Only the custom (banner) flag's cloth takes the banner's colour; the other flags keep their own textures. */
     public static boolean tinted(FlagKind kind) {
         return kind == FlagKind.CUSTOM;
+    }
+
+    /**
+     * FLG4: the cloth texture file a flag of {@code kind} made from {@code item} is drawn with: the plain custom cloth
+     * (tinted with the field's base colour, {@link FlagTint}) for a customised faction flag ({@link FlagField}), the
+     * kind's own cloth otherwise.
+     */
+    public static ResourceLocation clothFile(FlagKind kind, ItemStack item) {
+        return textureFile(FlagField.of(kind, item) != null ? FlagKind.CUSTOM : kind);
+    }
+
+    /**
+     * FLG4: the device of a faction flag alone, {@code pirates_n_ships:block/flag_<kind>_device} (as a sprite name):
+     * the cloth texture's layout with the field transparent and the device (skull and bones, the navy cross, the
+     * merchant stripe) opaque, drawn over a customised flag's field.
+     */
+    public static ResourceLocation deviceTexture(FlagKind kind) {
+        if (!FlagField.faction(kind)) throw new IllegalArgumentException("no device for " + kind);
+        return Constants.id("block/flag_" + kind.getSerializedName() + "_device");
+    }
+
+    /** The device texture file: {@code pirates_n_ships:textures/block/flag_<kind>_device.png}. */
+    public static ResourceLocation deviceFile(FlagKind kind) {
+        ResourceLocation t = deviceTexture(kind);
+        return ResourceLocation.fromNamespaceAndPath(t.getNamespace(), "textures/" + t.getPath() + ".png");
     }
 
     /** The cloth's faces, pointing north (yaw 0). */

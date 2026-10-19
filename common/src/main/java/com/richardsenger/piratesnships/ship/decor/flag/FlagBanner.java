@@ -55,12 +55,20 @@ public final class FlagBanner {
 
     /**
      * The pattern layers drawn on the cloth of a flag of {@code kind} made from {@code item}, bottom to top: the
-     * banner's {@link DataComponents#BANNER_PATTERNS}, at most {@link #MAX_LAYERS}. Empty for anything but a custom
-     * flag. The base colour is not a layer here: it is the cloth's tint ({@link FlagTint#clothTint}).
+     * banner's {@link DataComponents#BANNER_PATTERNS}, or (FLG4) a customised faction flag's {@link FlagField}
+     * patterns, at most {@link #MAX_LAYERS}. Empty for a plain faction flag or no flag. The base colour is not a layer
+     * here: it is the cloth's tint ({@link FlagTint#clothTint}).
      */
     public static List<BannerPatternLayers.Layer> layers(FlagKind kind, ItemStack item) {
-        if (kind != FlagKind.CUSTOM || item.isEmpty()) return List.of();
-        List<BannerPatternLayers.Layer> all = item.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers();
+        if (item.isEmpty()) return List.of();
+        List<BannerPatternLayers.Layer> all;
+        if (kind == FlagKind.CUSTOM) {
+            all = item.getOrDefault(DataComponents.BANNER_PATTERNS, BannerPatternLayers.EMPTY).layers();
+        } else {
+            FlagField field = FlagField.of(kind, item); // FLG4: a customised faction flag's field
+            if (field == null) return List.of();
+            all = field.patterns().layers();
+        }
         return all.size() > MAX_LAYERS ? all.subList(0, MAX_LAYERS) : all;
     }
 

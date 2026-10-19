@@ -131,3 +131,36 @@ and `art/renders/sailor_3.png`.
 
 Report: screenshots of each role and look front and back, a walking and a sitting woman, a hired fishwife aboard;
 anything floating or clipping (role, look, pose); `logs/latest.log`.
+
+## LIFE7: work clips that fit the station
+
+Setup: a new world (or a village generated after this build; older villages get the role's default kinds), a seafarer
+village and a town (`/locate structure pirates_n_ships:seafarer_village`), creative, `/gamerule doDaylightCycle false`.
+Strips of every clip without the game: `art/renders/anim_villager_<kind>.png`.
+
+1. **Morning (`/time set 2000`).** Visit every role at its station:
+   - villager at the house bench, vendors at their stalls, the cooper at the barrels, the shipwright at the bench:
+     both hands on the top, the right planing; no hand or forearm sinks into the bench or counter.
+   - dockhand at the warehouse crates: bends to the top of the crate, lifts to the chest, sets down.
+   - net mender: hands in front of the chest pulling the net's lines.
+   - fisherman at the pier's end: the rod points out over the water, tip down, a slow lift.
+   - fishwife at the drying rack: both arms up at the rails.
+   - innkeeper and serving maid at the bar: the right hand lifts and tips over the left hand on the counter.
+   - chaplain at the lectern: leaning over the book, hands on it, a page turned.
+   - washerwoman at the well: bent over, scrubbing; the hands should be over or in the well's rim, not through its side.
+   - smith at the anvil (town): the hammer goes up over the head and comes down onto the anvil's top; the hammer's head
+     should meet the anvil, not stop in the air above it or go through it.
+   - clerk at the ledger shelves: reading standing; then `/time set 3000`: seated at his desk, leaning over the
+     ledger with both hands on it (`sit_read`), legs as in the plain sitting pose.
+   - lamplighter at the beacon's foot and, at `/time set 11600`, at each lamp post: reaching up to the lantern.
+2. **Afternoon (`/time set 7000`).** The fishwife at the fish market's counter (bench clip, hands on the counter), the
+   fisherman at the rack in his yard (arms up), the dockhand at the pier's cargo (lifting), the shipwright at the
+   hull, the smith at the forge (6000–8000: both hands on the bellows, pulling down), the
+   washerwoman at the laundry line (arms up, hanging the washing), the serving maid at the tables (bench clip).
+3. **Config.** Set `mobs.villagers.station_animations = false` and wait for a villager to arrive at a station again
+   (`/time set 1000`, then `/time set 2000`): every one plays the old hand-over-hand work motion.
+4. **Crew untouched.** Hire a villager onto a ship and post it at the helm, a gun and a winch: the ship clips (helm,
+   cannon, hand over hand at the winch) as before.
+
+Report: a screenshot per role at each station (front and side), anything that clips through a counter, bench, anvil or
+well, a clip that does not fit its station; `logs/latest.log`.

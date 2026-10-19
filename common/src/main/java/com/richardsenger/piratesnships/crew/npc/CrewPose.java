@@ -37,7 +37,33 @@ public enum CrewPose {
     /** OAR1: standing at the rail without a bench, facing aft, pulling the oar. */
     ROW_STANDING("row_standing"),
     /** RAIL5: idle at the rail, forearms on the top rail, weight on the right leg (the head turn comes from code). */
-    LEAN("lean");
+    LEAN("lean"),
+    // LIFE7: the village people's work clips, one per mob.village.WorkKind ({@link #choose} never picks them; the
+    // villager's model maps its synced work kind to them). The crew keeps WORK.
+    /** LIFE7: hands at a waist-high surface (bench, counter, desk, barrels). */
+    WORK_BENCH("work_bench"),
+    /** LIFE7: bend to a crate, lift it, set it down. */
+    WORK_LIFT("work_lift"),
+    /** LIFE7: pulling a line at the net. */
+    WORK_MEND("work_mend"),
+    /** LIFE7: the rod held out over the water. */
+    WORK_FISH("work_fish"),
+    /** LIFE7: pouring at the bar. */
+    WORK_POUR("work_pour"),
+    /** LIFE7: hands on the book at the lectern or the ledger. */
+    WORK_READ("work_read"),
+    /** LIFE7: bent over the tub, scrubbing. */
+    WORK_WASH("work_wash"),
+    /** LIFE7: hammer strikes at the anvil. */
+    WORK_HAMMER("work_hammer"),
+    /** LIFE7: working the forge's bellows. */
+    WORK_FORGE("work_forge"),
+    /** LIFE7: reaching up to a lantern. */
+    WORK_LAMP("work_lamp"),
+    /** LIFE7: hanging fish or washing on a rack, arms up. */
+    WORK_RACK("work_rack"),
+    /** LIFE7: seated at a desk with a ledger (the clerk). */
+    SIT_READ("sit_read");
 
     /** Station poses in the order of their synced id ({@link #stationId()}); never reorder, append only. */
     private static final CrewPose[] STATION = {HELM, HELM_TURN_LEFT, HELM_TURN_RIGHT, CANNON_AIM, CANNON_LOAD, CANNON_FIRE, CAPSTAN_PUSH,

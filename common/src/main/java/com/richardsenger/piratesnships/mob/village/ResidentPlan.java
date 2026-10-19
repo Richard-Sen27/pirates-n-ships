@@ -42,8 +42,23 @@ public record ResidentPlan(String slot, VillageRole role, List<Post> work, Optio
             BED_CODEC.optionalFieldOf("bed").forGetter(ResidentPlan::bed),
             POST_CODEC.listOf().optionalFieldOf("seats", List.of()).forGetter(ResidentPlan::seats),
             StallKind.CODEC.optionalFieldOf("stall").forGetter(ResidentPlan::stall),
-            POST_CODEC.listOf().optionalFieldOf("market", List.of()).forGetter(ResidentPlan::market)
-    ).apply(i, ResidentPlan::new));
+            POST_CODEC.listOf().optionalFieldOf("market", List.of()).forGetter(ResidentPlan::market),
+            WorkKind.CODEC.listOf().optionalFieldOf("kinds").forGetter(p -> Optional.of(p.work().stream().map(Post::kind).toList()))
+    ).apply(i, ResidentPlan::decode));
+
+    /**
+     * LIFE7: the work posts' kinds are saved as a list beside them ({@code kinds}); a plan saved before has none, so its
+     * posts get {@link WorkKind#fallback} of the role.
+     */
+    private static ResidentPlan decode(String slot, VillageRole role, List<Post> work, Optional<Bed> bed, List<Post> seats,
+                                       Optional<StallKind> stall, List<Post> market, Optional<List<WorkKind>> kinds) {
+        List<Post> kinded = new java.util.ArrayList<>(work.size());
+        for (int n = 0; n < work.size(); n++) {
+            WorkKind kind = kinds.isPresent() && n < kinds.get().size() ? kinds.get().get(n) : WorkKind.fallback(role, n);
+            kinded.add(work.get(n).with(kind));
+        }
+        return new ResidentPlan(slot, role, kinded, bed, seats, stall, market);
+    }
 
     public ResidentPlan {
         work = List.copyOf(work);
@@ -76,6 +91,6 @@ public record ResidentPlan(String slot, VillageRole role, List<Post> work, Optio
     /** A plan for a villager spawned by hand ({@code /pirates mob spawn villager}, a test): its own spot, nothing else. */
     public static ResidentPlan standalone(VillageRole role, BlockPos at, Direction facing) {
         return new ResidentPlan("standalone@" + at.getX() + "," + at.getY() + "," + at.getZ() + "#0", role,
-                List.of(new Post(at.immutable(), facing)), Optional.empty(), List.of(), Optional.ofNullable(role.defaultStall()));
+                List.of(new Post(at.immutable(), facing, WorkKind.fallback(role, 0))), Optional.empty(), List.of(), Optional.ofNullable(role.defaultStall()));
     }
 }

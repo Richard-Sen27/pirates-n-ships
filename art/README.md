@@ -2064,6 +2064,7 @@ GeckoLib project). Every keyframe uses GeckoLib's `easeInOutSine` easing. Source
 | `sleep` | lying in a hammock (ART1d; `CrewMember#isResting`) | 4 s: on the back in the hammock, see "Hammock (ART1d)" above |
 | `helm_hold`, `helm_turn_left/right`, `cannon_aim`, `cannon_load`, `cannon_fire`, `capstan_push` | at a station (ART7) | see "Crew station animations (ART7)" below |
 | `lean` | idle, leaning on the rail (RAIL5; `CrewMember#isLeaning`) | see "Leaning on the rail (RAIL5)" below |
+| `work_bench`, `work_lift`, `work_mend`, `work_fish`, `work_pour`, `work_read`, `work_wash`, `work_hammer`, `work_forge`, `work_lamp`, `work_rack`, `sit_read` | a village person at a work post of that kind (LIFE7; `mob.village.WorkKind`, synced with the pose) | see "Work clips that fit the station (LIFE7)" below |
 
 Priority: station pose (ART7) > `work` > `sleep` > `sit` > `lean` > `walk` > `idle` (`crew/npc/CrewPose`). One controller (`body`) plays them with a 5-tick
 blend. A mob with more states adds animations with new names and its own controller logic; triggered one-shots
@@ -2743,6 +2744,57 @@ villager_smith_2 villager_clerk villager_clerk_1 villager_clerk_2`; every earlie
 | clerk | none (powdered queue with a black ribbon) | claret frock coat, brass buttons, lapels | white stock, buff waistcoat and breeches, white stockings | grey hair, pale | tanned, chestnut, navy coat | dark skin, black hair, brown coat, age lines |
 
 The smith holds the carpenter's hammer at the anvil, the clerk a book and quill while seated (`ResidentTools`).
+
+### Work clips that fit the station (LIFE7)
+
+Twelve more clips on the crew rig, in `crew_member.animation.json`, so a village person works the way its station asks
+instead of the crew's hand-over-hand `work`. Every work post (`ResidentPosts.Post`) carries a `mob.village.WorkKind`;
+the routine syncs it with the pose (`VillageResident`'s pose byte: pose in the low two bits, `WorkKind.code` above), and
+`WorkKind.apply` turns the crew's `work` into the kind's clip and a seated `READ` (the clerk with his ledger) into
+`sit_read`. The crew and a hired villager keep `work` and the ART7 station clips. `mobs.villagers.station_animations`
+off syncs no kind: the generic `work` everywhere.
+
+- **Source.** `models/entity/crew_member_animations.js`, the LIFE7 block after `M2.buildAnimations()`: `M2.WORK_ANIMS`
+  (file convention, `easeInOutSine`), `M2.buildWork()` builds them into the open crew-rig project (eval only the part
+  before `M2.ANIMS` and the LIFE7 block, so the five base clips keep their uuids), `M2.exportWork(repo)` writes
+  Blockbench's own export of them into the animation file (every other entry unchanged), `M2.renderWork(repo)` the
+  strips. Built in `crew_member.bbmodel` (2026-10-19); the project file got the twelve entries appended (the rest of the
+  file byte for byte). The seafarer projects (`sailor`, `pirate`, ...) do not carry them (they share the file).
+- **Never the head.** READ and the bent kinds look down through the waist's lean (the head rides on the waist; its
+  look turn from code is relative to it). The `hat` bone is not keyed either: turning the hat layer alone opens a gap
+  over the face.
+- **Lean and arm.** The arms hang from the waist, so a forward lean of the waist swings a hanging arm *back* by the same
+  angle: an arm's angle forward of straight down in the world is its own x (negated) minus the waist's lean. A right
+  hand key (`right_hand` x) of +a tips the held item the same way as the arm's −a.
+- **Proved** by `mob/village/WorkPoseRigTest` (GeckoLib's loader and baked rig, `RenderUtil.prepMatrixForBone`,
+  `HumanoidGeoRenderer.ItemFrame`, the item's third-person transform; the worker facing north, the station the next
+  block ahead): at the bench, bar, lectern and bellows both hands stay above a 16 px top wherever they are over it and
+  no higher than the chest; the dockhand reaches the top of a crate and lifts by more than 2 px; the washerwoman's hands
+  are low and ahead; the net mender's at the chest; the lamp hand over the head, both rack hands at the rails; the
+  `carpenters_hammer`'s striking face over the head when raised and on the anvil's top (15.5–19.5 px, 9–22 px ahead) at
+  the strike; the fishing rod (vanilla `handheld_rod` entry) ahead and its tip lower than its butt all through the loop.
+
+| Clip | Kind (posts) | Length | What moves |
+|---|---|---|---|
+| `work_bench` | BENCH: house benches, counters and stalls, the cooper's barrels, the shipwright's bench and hull, the maid's tables, the fish market for the fishwife | 2 s | waist 10–13° forward; both hands on the top a block ahead (17–19 px up), the right planing forward and back (arm −64 → −76°), the left holding |
+| `work_lift` | LIFT: the warehouse crates, the pier's cargo, the kitchen garden | 3 s | bent 25° to the crate's top (hands 17 px up, 13 px ahead), lifted to the chest by 0.9 s and held leaning back 4° at 1.6 s, set down at 2.3 s; feet apart, root dips 0.5 px |
+| `work_mend` | MEND: the net mender's nets | 2 s | hands at the chest pulling a line, one after the other (arms −66 to −90°, turned in up to 24°), waist twisting ±3° |
+| `work_fish` | FISH: the pier's end | 3 s | both hands on the rod low in front (right −30 → −42°), `right_hand` +80 → +70° so the rod points down at the water, a slow lift and back |
+| `work_pour` | POUR: the innkeepers' bars, the serving maid's bar | 2 s | the right hand lifts the jug (−56 → −82°) and tips it inwards (z −14°) over the mug the left holds on the counter |
+| `work_read` | READ: the chaplain's lectern, the clerk's ledger shelves | 3 s | leaning 14–16° over the book, both hands on it (−65°), the right turning a page at 1.6 s |
+| `work_wash` | WASH: the washerwoman at the well | 2 s | bent 35–37°, root 1 px back, the hands scrubbing forward and back by turns (−80 ↔ −95°) |
+| `work_hammer` | HAMMER: the smith at the anvil | 1.5 s | hammer raised overhead (−150 → −165°, leaning back 4–6°), struck at 0.8 s (arm −86°, wrist +68°, lean 16°), held to 0.95 s, raised again; the left hand on the work |
+| `work_forge` | FORGE: the smith at the forge | 2 s | both hands on the bellows' handle, pulled down (−81 → −64°, lean 8 → 18°) and let up |
+| `work_lamp` | LAMP: the lamplighter at the beacon and on the lamp round | 2.5 s | right arm up to the lantern (−158 → −172°), on tiptoe (root +0.6 px) at the top of the reach, the left at the side |
+| `work_rack` | RACK: the fishwife's drying rack, the fisherman's rack in the yard, the washerwoman's laundry line | 2.5 s | both arms up at the rails (−112 to −132°), one hand after the other |
+| `sit_read` | the clerk seated at his desk with his ledger | 4 s | the `sit` legs, leaning 12–14° over the ledger, both hands on it (−70°), a page turned at 2.6 s |
+
+Renders (`renders/anim_villager_<kind>.png`, `anim_villager_sit_read.png`): three frames (0, 1/3, 2/3 of the loop),
+top row front three-quarter, bottom row the worker's right side, with a proxy of the station for the shot only (a
+waist-high block, a crate, a tub, a rail, a lantern post, the water). The proxies are plain boxes at the heights the
+rig test uses; the real stations differ (a lectern's slope, a cauldron's rim), so the playtest checks clipping.
+- Known: the clips are drawn on the crew member's texture in the strips; a villager wears its outfit (LIFE5 bones such
+  as the vendor's basket ride the left arm and rise with it in `work_bench`).
 
 ### Shark rig (M4)
 

@@ -7,7 +7,10 @@ import com.mojang.brigadier.context.CommandContext;
 import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.hazards.HazardsConfig;
 import com.richardsenger.piratesnships.mob.ai.DuelistDebug;
+import com.richardsenger.piratesnships.mob.entity.Sailor;
 import com.richardsenger.piratesnships.mob.kraken.KrakenContent;
+import com.richardsenger.piratesnships.mob.sailor.SailorArming;
+import com.richardsenger.piratesnships.mob.sailor.SailorLooks;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -19,13 +22,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|kraken> [count]} (permission 2): spawns mobs
+ * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|kraken> [count]} (permission 2; a sailor also
+ * {@code sailor <unarmed|cutlass|musket> [look]}, MOB5): spawns mobs
  * around the source position, up to {@link #MAX_COUNT} at once. Disabled types ({@code mobs.<type>.enabled}) are
  * refused. The humanoids' natural spawning waits for the world structures (docs/design.md §10.1); sharks also spawn
  * naturally in oceans.
@@ -50,7 +55,7 @@ public final class MobCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pirates").then(Commands.literal("mob").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("spawn").then(Commands.argument("type", StringArgumentType.word())
+                .then(Commands.literal("spawn").then(sailor()).then(Commands.argument("type", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 Stream.concat(Arrays.stream(MobKind.values()).map(MobKind::id), Stream.of(SHARK, KRAKEN)), b))
                         .executes(c -> spawn(c, 1))
@@ -59,6 +64,42 @@ public final class MobCommands {
                 .then(Commands.literal("debug")
                         .then(Commands.literal("on").executes(c -> debug(c.getSource(), true)))
                         .then(Commands.literal("off").executes(c -> debug(c.getSource(), false))))));
+    }
+
+    /**
+     * MOB5: {@code /pirates mob spawn sailor [count]} as for every type, and {@code /pirates mob spawn sailor <arming>
+     * [look]} for one sailor with that arming ({@code unarmed}, {@code cutlass}, {@code musket}) and look (0..3; else
+     * rolled). A literal beside the {@code type} argument, which brigadier prefers when the word matches.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> sailor() {
+        var node = Commands.literal(MobKind.SAILOR.id())
+                .executes(c -> spawnSailor(c, 1, null, -1))
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
+                        .executes(c -> spawnSailor(c, IntegerArgumentType.getInteger(c, "count"), null, -1)));
+        for (SailorArming a : SailorArming.values()) {
+            node.then(Commands.literal(a.id())
+                    .executes(c -> spawnSailor(c, 1, a, -1))
+                    .then(Commands.argument("look", IntegerArgumentType.integer(0, SailorLooks.COUNT - 1))
+                            .executes(c -> spawnSailor(c, 1, a, IntegerArgumentType.getInteger(c, "look")))));
+        }
+        return node;
+    }
+
+    private static int spawnSailor(CommandContext<CommandSourceStack> c, int count, @Nullable SailorArming arming, int look) {
+        String id = MobKind.SAILOR.id();
+        if (!MobConfig.enabled(MobKind.SAILOR).get()) {
+            c.getSource().sendFailure(Component.translatable(KEY_DISABLED, id));
+            return 0;
+        }
+        ServerLevel level = c.getSource().getLevel();
+        Vec3 at = c.getSource().getPosition();
+        int n = spawn(level, MobContent.SAILOR.get(), at, count, mob -> {
+            if (!(mob instanceof Sailor s)) return;
+            if (arming != null) s.setArming(arming);
+            if (look >= 0) s.setLook(look);
+        });
+        c.getSource().sendSuccess(() -> Component.translatable(KEY_SPAWNED, n, id), true);
+        return n;
     }
 
     /**
@@ -122,6 +163,11 @@ public final class MobCommands {
 
     /** Spawns {@code count} mobs of {@code type} around {@code at}; returns how many were added. */
     public static int spawn(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, int count) {
+        return spawn(level, type, at, count, mob -> { });
+    }
+
+    /** Spawns {@code count} mobs of {@code type} around {@code at}, each preset by {@code preset} before finalizeSpawn. */
+    public static int spawn(ServerLevel level, EntityType<? extends Mob> type, Vec3 at, int count, java.util.function.Consumer<Mob> preset) {
         RandomSource random = level.getRandom();
         int added = 0;
         for (int i = 0; i < count; i++) {
@@ -130,6 +176,7 @@ public final class MobCommands {
             double x = at.x + (count == 1 ? 0 : (random.nextDouble() * 2 - 1) * SPREAD);
             double z = at.z + (count == 1 ? 0 : (random.nextDouble() * 2 - 1) * SPREAD);
             mob.moveTo(x, at.y, z, random.nextFloat() * 360f, 0);
+            preset.accept(mob);
             mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(x, at.y, z)), MobSpawnType.COMMAND, null);
             if (level.addFreshEntity(mob)) added++;
         }

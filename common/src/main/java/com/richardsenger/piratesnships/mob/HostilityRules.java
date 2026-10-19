@@ -14,6 +14,8 @@ import org.jetbrains.annotations.Nullable;
  *       never other navy.</li>
  *   <li>Sailors never attack; they flee from monsters, from pirates that are not peaceful and from anything that
  *       targets them.</li>
+ *   <li>Armed sailors (MOB5) attack nobody on sight either: they {@link #defends defend} themselves and the people around
+ *       them against attackers and villager-hunting monsters.</li>
  *   <li>Peaceful types ({@code mobs.<type>_peaceful}) attack nobody and don't retaliate.</li>
  *   <li>Creative and spectator players are never targets.</li>
  *   <li>Flags (FL2, docs/design.md §4.7): people aboard a ship that struck its colours ({@link ShipStance#SURRENDERED})
@@ -149,5 +151,34 @@ public final class HostilityRules {
     public static boolean flees(MobFaction self, Target t, boolean targetsMe, boolean piratesThreatening) {
         if (self != MobFaction.CIVILIAN || t.exempt()) return false;
         return targetsMe || t.monster() || t.faction() == MobFaction.PIRATE && piratesThreatening;
+    }
+
+    /**
+     * What an armed civilian (MOB5) knows about why it might fight {@code t}.
+     *
+     * @param attackedMe     {@code t} hit the civilian within {@code mobs.grudge_ticks} (its grudge)
+     * @param attackedPeople {@code t} hit a civilian (sailor, villager, harbor master) or a crew member near it a moment ago
+     * @param hunter         {@code t} is one of the monsters that hunt the mod's people ({@code #pirates_n_ships:hunts_npcs})
+     * @param inRange        {@code t} is within {@code mobs.sailors.defend_range}
+     */
+    public record Provocation(boolean attackedMe, boolean attackedPeople, boolean hunter, boolean inRange) {
+        public static final Provocation NONE = new Provocation(false, false, false, false);
+    }
+
+    /**
+     * Whether an armed civilian ({@code self}: a sailor with a cutlass or a musket) fights {@code t} (MOB5). It keeps the
+     * civilian stance: it never attacks anyone unprovoked, whatever their bounty, flag or faction. It fights its own
+     * attacker (the grudge), anyone who attacked the people around it within range, and the villager-hunting monsters
+     * within range. Creative and spectator players, and anyone it holds a truce with, are never fought; with
+     * {@code defendPlayers} off ({@code mobs.sailors.defend_players}) no player is.
+     */
+    public static boolean defends(MobFaction self, Target t, Provocation why, boolean defendPlayers) {
+        if (self != MobFaction.CIVILIAN || t.exempt() || t.truce()) return false;
+        if (t.player() && !defendPlayers) return false;
+        if (t.faction() == MobFaction.CIVILIAN) return false; // people never fight their own kind
+        if (why.attackedMe()) return true;
+        if (!why.inRange()) return false;
+        if (why.attackedPeople()) return true;
+        return why.hunter() && !t.player();
     }
 }

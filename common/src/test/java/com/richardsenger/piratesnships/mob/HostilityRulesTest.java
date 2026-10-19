@@ -86,4 +86,62 @@ class HostilityRulesTest {
         assertFalse(HostilityRules.flees(MobFaction.CIVILIAN, INNOCENT, false, true));
         assertFalse(HostilityRules.flees(MobFaction.PIRATE, Target.ofMonster(), true, true), "only sailors flee");
     }
+
+    // --- MOB5: armed civilians defend, never attack unprovoked ------------------------------------------------------
+
+    private static HostilityRules.Provocation why(boolean me, boolean people, boolean hunter, boolean inRange) {
+        return new HostilityRules.Provocation(me, people, hunter, inRange);
+    }
+
+    @Test
+    void armedCiviliansNeverAttackAPlayerWhoDidNothing() {
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, INNOCENT, HostilityRules.Provocation.NONE, true));
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, WANTED, why(false, false, false, true), true), "a bounty is no reason");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofPlayer(false, false, com.richardsenger.piratesnships.law.flag.ShipStance.JOLLY_ROGER),
+                why(false, false, false, true), true), "nor a Jolly Roger");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.PIRATE), why(false, false, false, true), true),
+                "nor a pirate standing by");
+    }
+
+    @Test
+    void armedCiviliansFightTheirOwnAttacker() {
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, INNOCENT, why(true, false, false, false), true), "a player who hit it");
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.PIRATE), why(true, false, false, false), true));
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.NAVY), why(true, false, false, false), true));
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, CREATIVE, why(true, false, false, true), true), "creative is exempt");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, INNOCENT.withTruce(true), why(true, false, false, true), true), "a truce");
+    }
+
+    @Test
+    void armedCiviliansFightAttackersOfTheirPeopleInRange() {
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.PIRATE), why(false, true, false, true), true));
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, INNOCENT, why(false, true, false, true), true), "a player who hit a villager");
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, new Target(null, false, false, false, false), why(false, true, false, true), true),
+                "a crew member who hit one");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.PIRATE), why(false, true, false, false), true),
+                "out of range");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.CIVILIAN), why(true, true, false, true), true),
+                "never its own kind");
+    }
+
+    @Test
+    void armedCiviliansFightHuntingMonstersInRange() {
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMonster(), why(false, false, true, true), true));
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMonster(), why(false, false, true, false), true), "out of range");
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMonster(), why(false, false, false, true), true),
+                "a monster that hunts no people (a creeper, a skeleton) is left to the player");
+    }
+
+    @Test
+    void defendPlayersOffIgnoresPlayerAttackersOnly() {
+        assertFalse(HostilityRules.defends(MobFaction.CIVILIAN, INNOCENT, why(true, true, false, true), false));
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMob(MobFaction.PIRATE), why(true, false, false, true), false));
+        assertTrue(HostilityRules.defends(MobFaction.CIVILIAN, Target.ofMonster(), why(false, false, true, true), false));
+    }
+
+    @Test
+    void onlyCiviliansDefendThisWay() {
+        assertFalse(HostilityRules.defends(MobFaction.PIRATE, Target.ofMonster(), why(true, true, true, true), true));
+        assertFalse(HostilityRules.defends(MobFaction.NAVY, INNOCENT, why(true, true, true, true), true));
+    }
 }

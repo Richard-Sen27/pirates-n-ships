@@ -36,6 +36,10 @@ public final class CrewReplacement {
             if (crew.hasCustomName()) mob.setCustomName(crew.getCustomName());
             mob.setNoAi(crew.isNoAi());
             mob.setPersistenceRequired();
+            // MOB5: a sailor again keeps the look of a sailor sheet and the arming of the weapon in hand
+            if (mob instanceof com.richardsenger.piratesnships.mob.entity.Sailor sailor) {
+                com.richardsenger.piratesnships.mob.sailor.SailorHiring.undress(sailor, crew);
+            }
             level.addFreshEntity(mob);
         }
         crew.discard();

@@ -42,7 +42,13 @@ public final class MaterializeConfig {
             "One of an NPC ship's deckhands keeps watch in its crow's nest (if it has one), so the nest counts as manned (a navy observer's wider false-colours watch). Off = nobody goes up; the deckhand works the sails");
     public static final ConfigValue<Integer> FIGHTERS_MERCHANT = S.intRange("fighters_merchant", 2, 0, 16,
             "Armed sailors guarding a merchant ship");
-    public static final ConfigValue<Integer> FIGHTERS_NAVY = S.intRange("fighters_navy", 4, 0, 16,
+    public static final ConfigValue<Integer> MERCHANT_CUTLASS_WEIGHT = S.intRange("merchant_cutlass_weight", 3, 0, 100,
+            "Weight of a cutlass among a merchant ship's fighters (MOB5; with mobs.sailors.arms_enabled off they are unarmed)");
+    public static final ConfigValue<Integer> MERCHANT_MUSKET_WEIGHT = S.intRange("merchant_musket_weight", 1, 0, 100,
+            "Weight of a musket among a merchant ship's fighters");
+    public static final ConfigValue<Integer> MERCHANT_UNARMED_WEIGHT = S.intRange("merchant_unarmed_weight", 0, 0, 100,
+            "Weight of an unarmed sailor among a merchant ship's fighters (all weights 0 = a cutlass)");
+    public static final ConfigValue<Integer> FIGHTERS_NAVY =S.intRange("fighters_navy", 4, 0, 16,
             "Navy soldiers on a navy ship (the first is an officer)");
     public static final ConfigValue<Integer> FIGHTERS_PIRATE = S.intRange("fighters_pirate", 4, 0, 16,
             "Pirates on a pirate ship");
@@ -83,6 +89,12 @@ public final class MaterializeConfig {
     public static int clampRadius(int configured, int viewDistanceChunks) {
         int loaded = Math.max(32, (viewDistanceChunks - 1) * 16);
         return Math.min(configured, loaded);
+    }
+
+    /** MOB5: the arming of one merchant fighter, by the {@code merchant_*_weight} values. */
+    public static com.richardsenger.piratesnships.mob.sailor.SailorArming merchantArming(net.minecraft.util.RandomSource random) {
+        return com.richardsenger.piratesnships.mob.sailor.SailorArming.weighted(random, MERCHANT_CUTLASS_WEIGHT.get(),
+                MERCHANT_MUSKET_WEIGHT.get(), MERCHANT_UNARMED_WEIGHT.get());
     }
 
     /** Fighters aboard a fresh ship of {@code faction}. */

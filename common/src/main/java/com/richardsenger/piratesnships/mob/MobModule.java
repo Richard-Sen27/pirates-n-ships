@@ -91,7 +91,12 @@ public final class MobModule implements ModModule {
                     .item(MobContent.SHARK_SPAWN_EGG, "Shark Spawn Egg")
                     .add(MobCommands.KEY_SPAWNED, "Spawned %s × %s")
                     .add(MobCommands.KEY_UNKNOWN, "Unknown mob: %s (pirate, sailor, navy_soldier, navy_officer, pirate_captain, shark or kraken)")
-                    .add(MobCommands.KEY_DISABLED, "%s is disabled in the server config (mobs)");
+                    .add(MobCommands.KEY_DISABLED, "%s is disabled in the server config (mobs)")
+                    // MOB5: hiring a sailor in a port by sneak-using it twice (chat, like the villagers')
+                    .add(com.richardsenger.piratesnships.mob.sailor.SailorHiring.HIRE_OFFER,
+                            "%s would sign on for %s doubloons. Sneak-use again to hire.")
+                    .add(com.richardsenger.piratesnships.mob.sailor.SailorHiring.NO_PORT, "%s only signs on in a port.")
+                    .add(com.richardsenger.piratesnships.mob.sailor.SailorHiring.NOT_NOW, "%s has no time for that now!");
         });
     }
 
@@ -101,6 +106,8 @@ public final class MobModule implements ModModule {
 
     @Override
     public List<Class<?>> gameTestClasses() {
-        return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, MonstersGameTests.class);
+        return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, MonstersGameTests.class,
+                com.richardsenger.piratesnships.mob.sailor.SailorArmingGameTests.class,
+                com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class);
     }
 }

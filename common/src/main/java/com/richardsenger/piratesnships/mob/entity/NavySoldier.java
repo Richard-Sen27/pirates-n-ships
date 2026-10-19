@@ -8,6 +8,7 @@ import com.richardsenger.piratesnships.combat.firearms.FirearmsConfig;
 import com.richardsenger.piratesnships.mob.MobConfig;
 import com.richardsenger.piratesnships.mob.MobKind;
 import com.richardsenger.piratesnships.mob.MusketAction;
+import com.richardsenger.piratesnships.mob.ai.Musketeer;
 import com.richardsenger.piratesnships.mob.ai.MusketeerGoal;
 import com.richardsenger.piratesnships.mob.squad.SquadMemberGoal;
 import net.minecraft.nbt.CompoundTag;
@@ -38,7 +39,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * rig's {@code musket_aim} (held), {@code musket_reload} (once, stretched to the reload time) on an arm controller over
  * the body animations, and {@code musket_shove} on a third controller on top (M6).
  */
-public class NavySoldier extends SeafarerMob {
+public class NavySoldier extends SeafarerMob implements Musketeer {
 
     private static final String TAG_RELOAD = "pirates_n_ships:reload";
     private static final String TAG_SHOTS_USED = "pirates_n_ships:shots_used";

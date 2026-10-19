@@ -53,6 +53,9 @@ public class SeafarerModel<T extends SeafarerMob> extends HumanoidGeoModel<T> {
             return;
         }
         // MEL3: shared with the crew; a soldier's shove swings the arm through its own clip, so no punch for him
-        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), !(animatable instanceof NavySoldier));
+        // MOB5: a sailor with a musket shoves through the same clip
+        boolean musket = animatable instanceof NavySoldier
+                || animatable.getMainHandItem().is(com.richardsenger.piratesnships.combat.content.CombatContent.MUSKET.get());
+        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), !musket);
     }
 }

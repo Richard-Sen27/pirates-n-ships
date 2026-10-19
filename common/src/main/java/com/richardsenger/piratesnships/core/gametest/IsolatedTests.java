@@ -180,6 +180,7 @@ final class IsolatedTests {
         c("mob.captain.CaptainGameTests", "Writes the global captain and port registries; AI pirates, navy and players in duels");
         c("mob.harbor.HarborMasterGameTests", "Global harbor master and port registries; harbor masters with AI walk back to posts");
         c("mob.kraken.KrakenGameTests", "AI kraken targets ships and swimmers; assembled ships; level-wide entity queries");
+        c("mob.kraken.ElderKrakenGameTests", "AI elder kraken grips a hull and the spawner places it; level-wide entity queries");
         m("mob.monsters.MonstersGameTests", "AI mobs, a ship, harbor masters and markets",
                 "aZombieHuntsASailor", "withTheToggleOffAZombieIgnoresASailor", "anArmedCrewMemberFightsBack",
                 "anUnarmedCrewMemberRuns", "aBlowFromAMonsterWakesASleeper",
@@ -339,6 +340,7 @@ final class IsolatedTests {
                 "navyOutpostPlaced1", "navyOutpostPlaced2", "navyOutpostPlaced3");
         c("world.structure.PileFootingsGameTests", "buildSea writes 2 blocks past the cell edge, over the barrier");
         c("world.structure.TerraformGameTests", "Plans and places whole ports on synthetic coasts; registers ports; writes region dumps");
+        c("world.structure.HillGameTests", "Plans and places whole ports on a synthetic hill coast; registers ports; writes region dumps");
         m("world.structure.PortTerrainGameTests", "Bumpy-shore tests place whole ports and register them",
                 "villageOnBumpySnowyShore", "islandOnBumpySnowyShore", "outpostOnBumpySnowyShore");
         m("world.structure.StructureLayoutGameTests", "Placed tests build islands on 160 beaches and register ports",

@@ -27,15 +27,19 @@ import org.jetbrains.annotations.Nullable;
  *   "orderable": false,    // optional: whether shipwrights build it (default true; NPC-only ships say false)
  *   "nets": [              // optional (SHIP1): ratline nets strung when the template is placed, template positions
  *     {"a": [0, 10, 22], "b": [3, 25, 19]}   //   of the two fittings (railing latch, chainplate or mast hoop)
+ *   ],
+ *   "stays": [             // optional (SHIP4a): triangular sails' stays rigged when the template is placed, template
+ *     {"head": [3, 19, 9], "tack": [3, 9, 19]}  // positions of the head cleat and the tack cleat
  *   ]
  * }
  * }</pre>
- * A structure template cannot carry a strung net (its cells and fittings name each other through block entity data
- * the schematic lab does not write), so a template holds the fittings and names the nets between them; the placer
- * strings them ({@link ShipTemplatePlacer}) as the ratline net item would, before the ship is assembled.
+ * A structure template cannot carry a strung net or a rigged rope (its cells and fittings, its cleats, name each other
+ * through block entity data the schematic lab does not write), so a template holds the fittings and names the nets and
+ * stays between them; the placer strings and rigs them ({@link ShipTemplatePlacer}) as the ratline net item and the
+ * rope would, before the ship is assembled.
  */
 public record ShipTemplate(ResourceLocation structure, String name, Optional<BlockPos> helm, Optional<Integer> waterline,
-                           Direction bow, int price, boolean orderable, List<Net> nets) {
+                           Direction bow, int price, boolean orderable, List<Net> nets, List<Stay> stays) {
 
     /** A ratline net from fitting {@code a} to fitting {@code b} (template positions). */
     public record Net(BlockPos a, BlockPos b) {
@@ -45,8 +49,20 @@ public record ShipTemplate(ResourceLocation structure, String name, Optional<Blo
         ).apply(i, Net::new));
     }
 
+    /**
+     * The stay of a triangular sail (SHIP4a) from the head cleat {@code head} down to the tack cleat {@code tack}
+     * (template positions); its clew (a cleat or a boom) stands below the head in the structure.
+     */
+    public record Stay(BlockPos head, BlockPos tack) {
+        public static final Codec<Stay> CODEC = RecordCodecBuilder.create(i -> i.group(
+                BlockPos.CODEC.fieldOf("head").forGetter(Stay::head),
+                BlockPos.CODEC.fieldOf("tack").forGetter(Stay::tack)
+        ).apply(i, Stay::new));
+    }
+
     public ShipTemplate {
         nets = List.copyOf(nets);
+        stays = List.copyOf(stays);
     }
 
     private static final Codec<Direction> HORIZONTAL = Direction.CODEC.comapFlatMap(
@@ -61,8 +77,15 @@ public record ShipTemplate(ResourceLocation structure, String name, Optional<Blo
             HORIZONTAL.optionalFieldOf("bow", Direction.NORTH).forGetter(ShipTemplate::bow),
             Codec.intRange(0, Integer.MAX_VALUE).optionalFieldOf("price", 0).forGetter(ShipTemplate::price),
             Codec.BOOL.optionalFieldOf("orderable", true).forGetter(ShipTemplate::orderable),
-            Net.CODEC.listOf().optionalFieldOf("nets", List.of()).forGetter(ShipTemplate::nets)
+            Net.CODEC.listOf().optionalFieldOf("nets", List.of()).forGetter(ShipTemplate::nets),
+            Stay.CODEC.listOf().optionalFieldOf("stays", List.of()).forGetter(ShipTemplate::stays)
     ).apply(i, ShipTemplate::new));
+
+    /** A template with nets and no stays. */
+    public ShipTemplate(ResourceLocation structure, String name, Optional<BlockPos> helm, Optional<Integer> waterline,
+                        Direction bow, int price, boolean orderable, List<Net> nets) {
+        this(structure, name, helm, waterline, bow, price, orderable, nets, List.of());
+    }
 
     /** A template without nets. */
     public ShipTemplate(ResourceLocation structure, String name, Optional<BlockPos> helm, Optional<Integer> waterline,

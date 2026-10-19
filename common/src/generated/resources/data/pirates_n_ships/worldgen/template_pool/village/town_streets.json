@@ -88,7 +88,7 @@
         "processors": "pirates_n_ships:village_street_level",
         "projection": "terrain_matching"
       },
-      "weight": 2
+      "weight": 4
     }
   ],
   "fallback": "pirates_n_ships:village/terminators"

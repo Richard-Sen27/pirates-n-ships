@@ -33,9 +33,12 @@ public final class MobConfig {
             "Blocks within which sailors run from pirates, monsters and anyone targeting them");
 
     // --- monsters and NPCs (MOB3) -------------------------------------------------------------------------------
-    public static final ConfigValue<Boolean> MONSTERS_ATTACK_NPCS = S.bool("monsters_attack_npcs", true,
+    // MOB7 (the human, 2026-10-19): off by default, so a village does not die off night after night; the village watch
+    // fights the monsters that come anyway, and the toggle brings the hunt back for a harder world
+    public static final ConfigValue<Boolean> MONSTERS_ATTACK_NPCS = S.bool("monsters_attack_npcs", false,
             "Zombies, husks, drowned, zombie villagers, illagers and ravagers (#pirates_n_ships:hunts_npcs) treat crew "
-                    + "members, sailors and harbor masters like villagers; a person aboard a ship only by a monster on the same ship");
+                    + "members, sailors, villagers and harbor masters like vanilla villagers; a person aboard a ship only by a "
+                    + "monster on the same ship. Off by default, so the villages are not emptied by every night's monsters");
     public static final ConfigValue<Boolean> CREW_FIGHT_MONSTERS = S.bool("crew_fight_monsters", true,
             "Crew members with a weapon in hand fight monsters that hunt or hit them; unarmed ones run (off = they stand)");
     public static final ConfigValue<Double> CREW_DEFENCE_RANGE = S.doubleRange("crew_defence_range", 12.0, 1.0, 32.0,
@@ -117,6 +120,9 @@ public final class MobConfig {
     /** The {@code mobs.squad} section (MOB2), filled by {@code mob.squad.SquadConfig}. */
     public static final ConfigSection SQUAD = S.section("squad",
             "Navy officers leading squads of their outpost's garrison on patrol");
+    /** The {@code mobs.village_watch} section (MOB7), filled by {@code mob.watch.WatchConfig}. */
+    public static final ConfigSection VILLAGE_WATCH = S.section("village_watch",
+            "The village watch: armed watchmen who guard every seafarer village by day and walk its streets at night");
     private static final Map<MobKind, ConfigSection> SECTIONS = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> ENABLED = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> PEACEFUL = new EnumMap<>(MobKind.class);
@@ -191,6 +197,7 @@ public final class MobConfig {
         com.richardsenger.piratesnships.mob.harbor.HarborMasterConfig.init();
         com.richardsenger.piratesnships.mob.sailor.SailorConfig.init(); // MOB5
         com.richardsenger.piratesnships.mob.pirate.PirateKindConfig.init(); // MOB4
+        com.richardsenger.piratesnships.mob.watch.WatchConfig.init(); // MOB7
     }
 
     /** The section {@code mobs.<kind>} of a type (MOB4: {@code mobs.pirate.kinds} lives under the pirate's). */

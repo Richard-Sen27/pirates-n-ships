@@ -60,3 +60,12 @@ the port's area, one crew member per bunk (hammocks × `crew.max_crew_multiplier
 2. `/pirates crew dismiss @e[type=pirates_n_ships:crew_member,limit=1,sort=nearest]`: it becomes a sailor.
 3. Set `crew.hiring.enabled = false` in the server config and reopen a desk: no Crew tab; sneak-using the whistle on
    crew behaves like plain use.
+
+## 7. Hired pirates and villagers keep their looks (MOB6)
+1. At a pirate island desk (infamy Buccaneer), hire three pirates. Expected: each stands on your deck in its own look
+   (a headscarf deckhand, a bandana-and-eyepatch cutthroat, a tricorne pistoleer, a bearded musketeer, a bosun with a
+   hook), holding a blade (a pistoleer a cutlass, no pistol; a musketeer its musket) and with only its own extra bones.
+2. Sneak-use the whistle on one. Expected: a pirate of the same kind stands where it was (same look, same
+   weapon), not a sailor. Let the ship starve until they desert or mutiny: pirates come back in their kind.
+3. Hire a village cooper twice (look 1 or 2, `/pirates village spawn cooper 2`). Expected: the crew member wears that
+   exact sheet; dismissed, a plain sailor comes back.

@@ -309,3 +309,12 @@ ink, ink with built cells, coloured): `art/renders/chart_styles.png`.
 6. **Styles:** `chart.style = "COLOURED"` shows all land in colour again (CHART4); `"PLAIN"` shows pure ink with no
    built colours; reopen the chart to see the change.
 7. **Map board:** a board drawn over the village is pure ink (by design).
+
+## CHART6
+
+The draw frame drags freely.
+
+1. Open a map tile (or board) draw screen with a charted coast somewhere, zoom 1.
+2. Drag the frame so the charted coast sits at its right edge, then its top, bottom and left edges. Expected: the frame follows the pointer; it only stops when not a single charted cell would remain inside it.
+3. Draw at each position. Expected: the tile shows the coast on that side.
+4. Repeat at zoom 4 (frame four times as large).

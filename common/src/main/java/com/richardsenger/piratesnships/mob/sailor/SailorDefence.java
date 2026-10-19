@@ -7,6 +7,8 @@ import com.richardsenger.piratesnships.mob.MobFaction;
 import com.richardsenger.piratesnships.mob.entity.Sailor;
 import com.richardsenger.piratesnships.mob.entity.SeafarerMob;
 import com.richardsenger.piratesnships.mob.monsters.MonsterTargets;
+import com.richardsenger.piratesnships.mob.watch.WatchConfig;
+import com.richardsenger.piratesnships.mob.watch.Watchman;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.AABB;
 
@@ -31,6 +33,19 @@ public final class SailorDefence {
         return SailorConfig.DEFEND_RANGE.get();
     }
 
+    /** {@code sailor}'s defend range: a village watchman's is {@code mobs.village_watch.defend_range} (MOB7). */
+    public static double range(Sailor sailor) {
+        return Watchman.is(sailor) ? WatchConfig.DEFEND_RANGE.get() : range();
+    }
+
+    /**
+     * Whether {@code e} is one of the enemies {@code sailor} takes on in range unprovoked: a villager-hunting monster,
+     * and for a village watchman also a hostile pirate ({@link Watchman#huntsPirate}, MOB7).
+     */
+    public static boolean hunter(Sailor sailor, LivingEntity e) {
+        return e.getType().is(MonsterTargets.HUNTS_NPCS) || Watchman.huntsPirate(sailor, e);
+    }
+
     /** {@code e} is one of the people an armed sailor defends. */
     public static boolean isProtege(LivingEntity e) {
         return e instanceof CrewMember || e instanceof SeafarerMob m && m.faction() == MobFaction.CIVILIAN;
@@ -38,7 +53,7 @@ public final class SailorDefence {
 
     /** The people within the defend range of {@code sailor}, itself excluded. */
     public static List<LivingEntity> people(Sailor sailor) {
-        double r = range();
+        double r = range(sailor);
         AABB box = sailor.getBoundingBox().inflate(r, r / 2, r);
         return sailor.level().getEntitiesOfClass(LivingEntity.class, box,
                 e -> e != sailor && e.isAlive() && isProtege(e) && sailor.distanceToSqr(e) <= r * r);
@@ -57,8 +72,8 @@ public final class SailorDefence {
 
     /** What {@code sailor} knows about {@code e}, with {@code e} counted in range within {@code factor} × the range. */
     public static HostilityRules.Provocation provocation(Sailor sailor, LivingEntity e, List<LivingEntity> attackers, double factor) {
-        double r = range() * factor;
-        return new HostilityRules.Provocation(sailor.hasGrudge(e), attackers.contains(e), e.getType().is(MonsterTargets.HUNTS_NPCS),
+        double r = range(sailor) * factor;
+        return new HostilityRules.Provocation(sailor.hasGrudge(e), attackers.contains(e), hunter(sailor, e),
                 sailor.distanceToSqr(e) <= r * r);
     }
 

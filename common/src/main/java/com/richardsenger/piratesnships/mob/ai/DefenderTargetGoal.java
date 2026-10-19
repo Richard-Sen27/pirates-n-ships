@@ -48,11 +48,11 @@ public class DefenderTargetGoal extends TargetGoal {
     private void scan() {
         found = null;
         List<LivingEntity> attackers = SailorDefence.attackersOf(SailorDefence.people(sailor));
-        double r = SailorDefence.range();
+        double r = SailorDefence.range(sailor);
         List<LivingEntity> candidates = new ArrayList<>(attackers);
         AABB box = mob.getBoundingBox().inflate(r, r / 2, r);
-        candidates.addAll(mob.level().getEntitiesOfClass(LivingEntity.class, box, e -> e.getType().is(
-                com.richardsenger.piratesnships.mob.monsters.MonsterTargets.HUNTS_NPCS)));
+        // the villager-hunting monsters; for a village watchman (MOB7) also the hostile pirates
+        candidates.addAll(mob.level().getEntitiesOfClass(LivingEntity.class, box, e -> SailorDefence.hunter(sailor, e)));
         double bestSq = Double.MAX_VALUE;
         for (LivingEntity e : candidates) {
             if (e == mob || !e.isAlive()) continue;
@@ -82,6 +82,6 @@ public class DefenderTargetGoal extends TargetGoal {
 
     @Override
     protected double getFollowDistance() {
-        return SailorDefence.range() * SailorDefence.KEEP_RANGE_FACTOR;
+        return SailorDefence.range(sailor) * SailorDefence.KEEP_RANGE_FACTOR;
     }
 }

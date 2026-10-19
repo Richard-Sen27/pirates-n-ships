@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-12T19:09:33.851594	Recipes
+// 1.21.1	2026-10-19T14:33:39.165517	Recipes
 e1289c0eb7525c60669f4203ccd8af0d9d7b0744 data/pirates_n_ships/advancement/recipes/building_blocks/hull_patch.json
 1a1c9af891502991ea7e1c95967ce746b8f5ff58 data/pirates_n_ships/advancement/recipes/combat/acacia_cannon.json
 0c049e59da4760dea2b935c38c94a90517016fd6 data/pirates_n_ships/advancement/recipes/combat/bamboo_cannon.json
@@ -584,6 +584,7 @@ e07e7b793190f2f198fdec16b686daccd2430a87 data/pirates_n_ships/recipe/dark_oak_ro
 912a8693b1f153c44081373a9b492ccfbcadffbe data/pirates_n_ships/recipe/figurehead_lion.json
 a45bf208e422724c8cd80b70e6c4d79e99380b02 data/pirates_n_ships/recipe/figurehead_mermaid.json
 83cdc3fb82141f16ab65856b33c20e123ca9deb0 data/pirates_n_ships/recipe/figurehead_skull.json
+56250028a4b50911f180abb9d33e638af31e2895 data/pirates_n_ships/recipe/flag_banner.json
 a7cbcf35eb0edb3f0e4ceb4f020356b32dd12306 data/pirates_n_ships/recipe/flag_pedestal.json
 7779bfd65ab06764beafd21b756f5cb93f182664 data/pirates_n_ships/recipe/flagpole.json
 680bbcc9491f3fc87ae16314fdb43c59186d56be data/pirates_n_ships/recipe/grapeshot.json

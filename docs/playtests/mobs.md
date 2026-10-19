@@ -89,7 +89,8 @@ Addendum (M6b, `/difficulty normal`, wanted): **aim** 8–15 blocks from a soldi
 
 
 ## MOB3: monsters and the mod's people, the pirate island's fence
-Survival, `/difficulty normal`, at night (`/time set midnight`). Defaults: `mobs.monsters_attack_npcs`,
+Survival, `/difficulty normal`, at night (`/time set midnight`). Since MOB7 `mobs.monsters_attack_npcs` is off by
+default: turn it on in the server config toml (then restart) for the steps below. Defaults otherwise:
 `crew_fight_monsters`, `sharks_attack_npcs`, `kraken_takes_crew` on, `mobs.harbor_master.fears_pirates_at_islands` off.
 1. **Zombie and sailor ashore.** `/pirates mob spawn sailor`, then a zombie 6 blocks away: the zombie walks at the
    sailor and hits him; the sailor runs from it. With `mobs.monsters_attack_npcs` off (in the server config toml, then

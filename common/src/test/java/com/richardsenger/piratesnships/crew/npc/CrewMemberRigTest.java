@@ -142,7 +142,9 @@ class CrewMemberRigTest {
         assertEquals(Set.of("idle", "walk", "work", "sit", "sleep", "musket_aim", "musket_reload", "musket_shove",
                 "helm_hold", "helm_turn_left", "helm_turn_right", "cannon_aim", "cannon_load", "cannon_fire", "capstan_push",
                 "row_seated", "row_standing", // OAR1
-                "lean"), // RAIL5
+                "lean", // RAIL5
+                "work_bench", "work_lift", "work_mend", "work_fish", "work_pour", "work_read", "work_wash", "work_hammer",
+                "work_forge", "work_lamp", "work_rack", "sit_read"), // LIFE7
                 baked.animations().keySet());
         assertEquals(Animation.LoopType.LOOP, baked.getAnimation("capstan_push").loopType(), "capstan_push loops");
     }

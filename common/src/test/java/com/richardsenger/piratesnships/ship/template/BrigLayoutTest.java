@@ -209,7 +209,7 @@ class BrigLayoutTest {
     // ------------------------------------------------------------------ the ratline nets
 
     /** The ring of a railing latch at {@code pos} on its edge {@code facing} ({@link RailingLatchBlock#ring}). */
-    private static Point latchRing(BlockPos pos, String facing) {
+    static Point latchRing(BlockPos pos, String facing) {
         int sx = facing.equals("west") ? -1 : facing.equals("east") ? 1 : 0;
         int sz = facing.equals("north") ? -1 : facing.equals("south") ? 1 : 0;
         double out = 0.5 - RailingLatchBlock.RING_INSET;
@@ -217,14 +217,14 @@ class BrigLayoutTest {
     }
 
     /** The ring of a mast hoop at {@code pos} facing {@code facing} (away from the mast; {@code MastHoopBlock#ring}). */
-    private static Point hoopRing(BlockPos pos, String facing) {
+    static Point hoopRing(BlockPos pos, String facing) {
         int sx = facing.equals("west") ? -1 : facing.equals("east") ? 1 : 0;
         int sz = facing.equals("north") ? -1 : facing.equals("south") ? 1 : 0;
         double back = 0.5 - NetFitting.RING_FROM_SUPPORT;
         return new Point(pos.getX() + 0.5 - sx * back, pos.getY() + 0.5, pos.getZ() + 0.5 - sz * back);
     }
 
-    private static String facingOf(String state) {
+    static String facingOf(String state) {
         int i = state.indexOf("facing=") + 7;
         int end = i;
         while (end < state.length() && Character.isLetter(state.charAt(end))) end++;
@@ -232,12 +232,12 @@ class BrigLayoutTest {
     }
 
     /** One side's strands: foot rings, hub rings and their cells. */
-    private record Side(List<Point> feet, List<Point> hubs, List<List<Cell>> cells, Set<Cell> fittings) {
+    record Side(List<Point> feet, List<Point> hubs, List<List<Cell>> cells, Set<Cell> fittings) {
     }
 
-    private static Map<Integer, Side> sides(Map<BlockPos, String> ship) {
+    static Map<Integer, Side> sides(Map<BlockPos, String> ship, List<ShipTemplate.Net> nets) {
         Map<Integer, Side> out = new TreeMap<>();
-        for (ShipTemplate.Net n : ShipTemplates.BRIG_NETS) {
+        for (ShipTemplate.Net n : nets) {
             String latch = ship.get(n.a()), hoop = ship.get(n.b());
             assertNotNull(latch, "no latch at " + n.a());
             assertNotNull(hoop, "no hoop at " + n.b());
@@ -284,7 +284,7 @@ class BrigLayoutTest {
             Point ra = latchRing(n.a(), facingOf(latch)), rb = hoopRing(n.b(), facingOf(hoop));
             assertEquals(RatlineNetRules.Verdict.OK, RatlineNetRules.check(ra, rb, NET_MAX_LENGTH, NET_MIN_PITCH), "net " + n);
         }
-        Map<Integer, Side> sides = sides(ship);
+        Map<Integer, Side> sides = sides(ship, ShipTemplates.BRIG_NETS);
         assertEquals(2, sides.size(), "nets on both sides");
         for (Side s : sides.values()) {
             boolean[] joinable = new boolean[s.feet().size()];
@@ -312,7 +312,7 @@ class BrigLayoutTest {
     void netsKeepClearOfTheClothAndTheJib() throws IOException {
         Map<BlockPos, String> ship = blocks("navy_brig_armed");
         double axisZ = MAIN_Z - 1 + 0.5;
-        for (Side s : sides(ship).values()) {
+        for (Side s : sides(ship, ShipTemplates.BRIG_NETS).values()) {
             for (List<Cell> strand : s.cells()) {
                 for (Cell c : strand) {
                     assertNotEquals(MAIN_Z - 1, c.z(), "a net cell in the main yards' plane at " + c);

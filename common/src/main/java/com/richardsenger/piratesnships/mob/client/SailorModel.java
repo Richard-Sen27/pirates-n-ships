@@ -7,15 +7,16 @@ import net.minecraft.resources.ResourceLocation;
 
 /**
  * The plain sailor's model (MOB5): the sailor's geometry with the sheet of its synced look ({@link Sailor#look()}:
- * {@code sailor.png} for look 0 and before the roll, {@code sailor_<n>.png} otherwise). Villagers and harbor masters
+ * {@code sailor.png} for look 0 and before the roll, {@code sailor_<n>.png} otherwise, MOB7's {@code sailor_watch.png}
+ * for the village watchman). Villagers and harbor masters
  * have their own renderers.
  */
 public class SailorModel extends SeafarerModel<Sailor> {
 
-    private static final ResourceLocation[] TEXTURES = new ResourceLocation[SailorLooks.COUNT];
+    private static final ResourceLocation[] TEXTURES = new ResourceLocation[SailorLooks.ALL];
 
     static {
-        for (int i = 0; i < SailorLooks.COUNT; i++) TEXTURES[i] = entityTexture(SailorLooks.texture(i));
+        for (int i = 0; i < SailorLooks.ALL; i++) TEXTURES[i] = entityTexture(SailorLooks.texture(i));
     }
 
     public SailorModel() {
@@ -30,5 +31,11 @@ public class SailorModel extends SeafarerModel<Sailor> {
     @Override
     public ResourceLocation getTextureResource(Sailor animatable) {
         return texture(animatable.look());
+    }
+
+    /** LIFE5: the look's bones (the woman's headscarf). */
+    @Override
+    protected java.util.Set<String> lookBones(Sailor animatable) {
+        return SailorLooks.bones(animatable.look());
     }
 }

@@ -97,9 +97,26 @@ public enum PirateKind {
         return bones;
     }
 
+    /** LIFE6: whether the kind is painted as a woman (the pistoleer); names follow it. */
+    public boolean woman() {
+        return this == PISTOLEER;
+    }
+
     /** Its sheet: {@code textures/entity/<name>.png}; the cutthroat keeps the pirate's {@code pirate.png}. */
     public String textureName() {
         return this == CUTTHROAT ? "pirate" : "pirate_" + id();
+    }
+
+    /**
+     * MOB6: the kind whose sheet is {@code texture} (a crew member's outfit: {@code pirate} for the cutthroat,
+     * {@code pirate_<id>} for the others; {@code pirate_cutthroat} too). Shared by the crew model (geometry and
+     * {@code v_} bones) and {@code CrewReplacement}.
+     */
+    public static Optional<PirateKind> byTexture(@Nullable String texture) {
+        if (texture == null || texture.isEmpty()) return Optional.empty();
+        for (PirateKind k : VALUES) if (k.textureName().equals(texture)) return Optional.of(k);
+        if (texture.equals("pirate_cutthroat")) return Optional.of(CUTTHROAT);
+        return Optional.empty();
     }
 
     public static Optional<PirateKind> byId(String id) {

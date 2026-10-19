@@ -1,6 +1,16 @@
 package com.richardsenger.piratesnships.mob.sailor;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.crew.hiring.Candidate;
+import com.richardsenger.piratesnships.mob.entity.Pirate;
+import com.richardsenger.piratesnships.mob.pirate.PirateKind;
+import com.richardsenger.piratesnships.mob.pirate.PirateKindConfig;
+import com.richardsenger.piratesnships.mob.village.ResidentInteractions;
+import com.richardsenger.piratesnships.mob.village.ResidentPlan;
+import com.richardsenger.piratesnships.mob.village.Residents;
+import com.richardsenger.piratesnships.mob.village.VillageResident;
+import com.richardsenger.piratesnships.mob.village.VillageRole;
+import net.minecraft.world.item.Item;
 import com.richardsenger.piratesnships.combat.content.CombatContent;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
@@ -51,6 +61,7 @@ import java.util.UUID;
 public final class ArmedHiringGameTests {
 
     private static final String BATCH = "pirates_n_ships_sailor_hiring";
+    private static final String CONFIG_BATCH = "pirates_n_ships_config_pirate_hiring";
 
     private ArmedHiringGameTests() {
     }
@@ -117,6 +128,141 @@ public final class ArmedHiringGameTests {
             PortRegistry.get(h.getLevel().getServer()).remove(port.id());
             TradeData.get(h.getLevel().getServer()).removeMarket(port.id());
             HiringData.get(h.getLevel().getServer()).forget(port.id());
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ LIFE6
+
+    private static String firstName(CrewMember crew) {
+        return crew.getCustomName().getString().split(" ")[0];
+    }
+
+    /** LIFE6: a look-3 sailor (the woman) signs on under a woman's name, a look-2 sailor under a man's. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 300, batch = BATCH)
+    public static void aWomanSailorSignsOnUnderAWomansName(GameTestHelper h) {
+        ServerPlayer p = player(h, "life6_hiring_captain", 100);
+        Fixture f = fixture(h, p, PortKind.SEAFARER_VILLAGE, "life6_sailor");
+        Sailor woman = h.spawnWithNoFreeWill(MobContent.SAILOR.get(), new BlockPos(10, 5, 20));
+        woman.setLook(3);
+        h.runAfterDelay(3, () -> {
+            Hiring.Result r = SailorHiring.hireNow(p, woman, f.port());
+            h.assertTrue(r.done(), "hired: " + r.key());
+            h.assertValueEqual(r.crew().outfit(), "sailor_3", "in the woman's look");
+            h.assertTrue(com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(r.crew())),
+                    "a woman's name: " + r.crew().getCustomName().getString());
+            r.crew().discard();
+            forget(h, f.port());
+            h.succeed();
+        });
+    }
+
+    /** LIFE6: the desk's sailor recruits are named by the look they wear . */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 300, batch = BATCH)
+    public static void aDeskSailorRecruitIsNamedByItsLook(GameTestHelper h) {
+        ServerPlayer p = player(h, "life6_desk_captain", 1000);
+        Fixture f = fixture(h, p, PortKind.SEAFARER_VILLAGE, "life6_desk");
+        h.runAfterDelay(3, () -> {
+            Hiring.Result r = Hiring.hireNew(p, f.port(), com.richardsenger.piratesnships.crew.hiring.CandidateKind.SAILOR);
+            h.assertTrue(r.done(), "hired: " + r.key());
+            int look = SailorLooks.ofTexture(r.crew().outfit()).orElse(0);
+            boolean named = com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(r.crew()));
+            h.assertValueEqual(named, SailorLooks.woman(look), "the name follows the look " + look + ": " + r.crew().getCustomName().getString());
+            r.crew().discard();
+            forget(h, f.port());
+            h.succeed();
+        });
+    }
+
+    // ------------------------------------------------------------------ MOB6
+
+    private record Fixture(ShipBody ship, Port port) {
+    }
+
+    /** The player's ship (one hammock, fence post) moored at a registered port of {@code kind}; stone on the desk side. */
+    private static Fixture fixture(GameTestHelper h, ServerPlayer p, PortKind kind, String what) {
+        StationGameTests.Fixture f = StationGameTests.ship(h, false, x -> {
+            x.setBlock(new BlockPos(18, 7, 19), Blocks.OAK_FENCE);
+            BlockState foot = CrewContent.HAMMOCK.get().defaultBlockState().setValue(HammockBlock.FACING, Direction.EAST);
+            x.setBlock(new BlockPos(19, 7, 19), foot.setValue(HammockBlock.PART, BedPart.FOOT));
+            x.setBlock(new BlockPos(20, 7, 19), foot.setValue(HammockBlock.PART, BedPart.HEAD));
+        });
+        ShipRegistry registry = ShipRegistry.get(h.getLevel().getServer());
+        registry.put(registry.find(f.ship().id()).orElseThrow().withOwner(Optional.of(p.getUUID())));
+        Port port = new Port(Constants.id("gametest/" + what + "_" + UUID.randomUUID().toString().substring(0, 8)), kind,
+                h.getLevel().dimension(), h.absolutePos(new BlockPos(20, 5, 20)),
+                BoundingBox.fromCorners(h.absolutePos(BlockPos.ZERO), h.absolutePos(new BlockPos(39, 20, 39))), Climate.TEMPERATE, List.of());
+        PortService.register(h.getLevel().getServer(), port);
+        for (int x = 8; x < 15; x++) for (int z = 18; z < 23; z++) h.setBlock(new BlockPos(x, 4, z), Blocks.STONE);
+        return new Fixture(f.ship(), port);
+    }
+
+    private static void forget(GameTestHelper h, Port port) {
+        PortRegistry.get(h.getLevel().getServer()).remove(port.id());
+        TradeData.get(h.getLevel().getServer()).removeMarket(port.id());
+        HiringData.get(h.getLevel().getServer()).forget(port.id());
+    }
+
+    /**
+     * An island pirate recruit rolls a kind: its outfit is the kind's sheet and it holds the kind's melee weapon (a
+     * pistoleer its cutlass, no pistol); dismissed it is a pirate of that kind again. All five kinds are tried.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 400, batch = CONFIG_BATCH)
+    public static void anIslandPirateRecruitKeepsItsKindAndDismissalGivesItBack(GameTestHelper h) {
+        ServerPlayer p = player(h, "pirate_hiring_captain", 100);
+        Fixture f = fixture(h, p, PortKind.PIRATE_ISLAND, "pirate_hiring");
+        // the weights pinned to the pistoleer: its cutlass in hand, its pistol left behind
+        PirateKind want = PirateKind.PISTOLEER;
+        for (PirateKind k : PirateKind.values()) {
+            com.richardsenger.piratesnships.core.gametest.ConfigOverrides.during(h, PirateKindConfig.weight(k), k == want ? 1 : 0);
+        }
+        h.runAfterDelay(3, () -> {
+            Hiring.Result r = Hiring.hireNew(p, f.port(), com.richardsenger.piratesnships.crew.hiring.CandidateKind.PIRATE);
+            h.assertTrue(r.done(), "hired: " + r.key());
+            CrewMember crew = r.crew();
+            h.assertValueEqual(crew.outfit(), want.textureName(), "in the kind's sheet");
+            h.assertTrue(com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(crew)),
+                    "LIFE6: a pistoleer is a woman, her name " + crew.getCustomName().getString());
+            Item main = switch (want.weapon()) {
+                case CUTLASS, PISTOL -> CombatContent.CUTLASS.get();
+                case SABER -> CombatContent.SABER.get();
+                case MUSKET -> CombatContent.MUSKET.get();
+            };
+            h.assertTrue(crew.getMainHandItem().is(main), want + " holds " + main + ": " + crew.getMainHandItem());
+            h.assertTrue(!crew.getMainHandItem().is(CombatContent.PISTOL.get()) && !crew.getOffhandItem().is(CombatContent.PISTOL.get()),
+                    "no pistol: crew fight with melee");
+            Vec3 at = crew.position();
+            h.assertValueEqual(Hiring.dismiss(p, crew).key(), HiringText.DISMISSED, "dismissed");
+            List<Pirate> back = h.getLevel().getEntitiesOfClass(Pirate.class, new AABB(at, at).inflate(0.5));
+            h.assertValueEqual(back.size(), 1, "a pirate where the crew member stood");
+            h.assertValueEqual(back.get(0).pirateKind(), want, "of the same kind");
+            h.assertTrue(h.getLevel().getEntitiesOfClass(Sailor.class, new AABB(at, at).inflate(0.5)).isEmpty(), "no sailor");
+            back.forEach(Pirate::discard);
+            forget(h, f.port());
+            h.succeed();
+        });
+    }
+
+    /** A hired villager keeps its sheet ({@code villager_<role>_<look>}); dismissed it is a plain sailor. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 400, batch = BATCH)
+    public static void aHiredVillagerKeepsItsLook(GameTestHelper h) {
+        ServerPlayer p = player(h, "villager_hiring_captain", 100);
+        Fixture f = fixture(h, p, PortKind.SEAFARER_VILLAGE, "villager_hiring");
+        h.runAfterDelay(3, () -> {
+            ResidentPlan plan = ResidentPlan.standalone(VillageRole.COOPER, h.absolutePos(new BlockPos(10, 5, 20)), Direction.NORTH);
+            VillageResident v = Residents.spawn(h.getLevel(), f.port().id(), plan, 2);
+            h.assertTrue(v != null, "spawned");
+            Hiring.Result r = ResidentInteractions.hireNow(p, v, f.port(), new Candidate(v.getUUID(), "Cooper Jack",
+                    com.richardsenger.piratesnships.crew.hiring.CandidateKind.SAILOR, 0));
+            h.assertTrue(r.done(), "hired: " + r.key());
+            h.assertValueEqual(r.crew().outfit(), "villager_cooper_2", "in its look");
+            h.assertValueEqual(r.crew().outfitTexture(), "villager_cooper_2", "the sheet it draws");
+            Vec3 at = r.crew().position();
+            Hiring.dismiss(p, r.crew());
+            List<Sailor> back = h.getLevel().getEntitiesOfClass(Sailor.class, new AABB(at, at).inflate(0.5));
+            h.assertValueEqual(back.size(), 1, "a plain sailor comes back");
+            back.forEach(Sailor::discard);
+            forget(h, f.port());
             h.succeed();
         });
     }

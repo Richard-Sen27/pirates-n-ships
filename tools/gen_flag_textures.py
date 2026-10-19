@@ -13,6 +13,9 @@ pixels long and 16 high, mapped 1:1 (square pixels):
                     pole and are never seen; column 2 is the dark hoist edge against the pole; 3..23 the field.
     columns 24..31  an edge swatch in the cloth's base color, sampled by the thin top and bottom edges.
 The front face shows the texture as drawn (hoist on the left), the back face mirrors it.
+Device textures (FLG4, 32x16, same layout): block/flag_<kind>_device.png for the merchant, navy and Jolly Roger flags,
+the faction's device alone (the plain cloth's own pixels where the device is, everything else transparent). The
+renderer draws a customised faction flag as the custom cloth in its banner's colour, the banner's patterns, then this.
 Cloth finish (ART3, `finish`, applied over every design): a plain weave over the field (alternate texels a little
 lighter and darker, plus a faint thread variation per row and column), a canvas heading tape on the hoist column
 (column 2) with two dark grommets, a stitch line along column 3 (every other row darker), and a frayed fly: a few
@@ -53,21 +56,41 @@ class Cloth(Canvas):
         self.rect(max(x0, F0), y0, min(x1, F1), y1, c)
 
 
+class DeviceMask(Cloth):
+    """A transparent 32x16 canvas: a device drawn on it marks the device's pixels (FLG4)."""
+
+    def __init__(self):
+        self.img = Image.new("RGBA", (W, H), CLEAR)
+
+
+def device_merchant(cv):
+    cv.field(F0, 6, F1, 9, "red")
+
+
+def device_navy(cv):
+    cv.field(F0, 7, F1, 8, "white")    # horizontal arm
+    cv.field(9, 0, 10, 15, "white")    # vertical arm, toward the hoist (Nordic cross)
+
+
 def flag_merchant():
     cv = Cloth("white")
-    cv.field(F0, 6, F1, 9, "red")
+    device_merchant(cv)
     return cv
 
 
 def flag_navy():
     cv = Cloth("blue")
-    cv.field(F0, 7, F1, 8, "white")    # horizontal arm
-    cv.field(9, 0, 10, 15, "white")    # vertical arm, toward the hoist (Nordic cross)
+    device_navy(cv)
     return cv
 
 
 def flag_jolly_roger():
     cv = Cloth("black")
+    device_jolly_roger(cv)
+    return cv
+
+
+def device_jolly_roger(cv):
     # skull, centered on column 13
     cv.field(10, 2, 16, 6, "bone")
     cv.field(11, 1, 15, 1, "bone")
@@ -82,7 +105,6 @@ def flag_jolly_roger():
     cv.line(17, 10, 9, 14, "bone")
     for x, y in ((8, 10), (9, 9), (18, 10), (17, 9), (8, 14), (9, 15), (18, 14), (17, 15)):
         cv.px(x, y, "bone")
-    return cv
 
 
 # Greyscale for the banner cloth only (the shared palette P has no neutral greys). The custom cloth model is tinted
@@ -158,13 +180,30 @@ def finish(cv, grey=False):
 
 BLOCKS = {"flag_merchant": flag_merchant, "flag_navy": flag_navy, "flag_jolly_roger": flag_jolly_roger,
           "flag_custom": flag_custom}
+DEVICES = {"flag_merchant": device_merchant, "flag_navy": device_navy, "flag_jolly_roger": device_jolly_roger}
+
+
+def device(name):
+    """FLG4: block/<name>_device.png, the faction's device alone for a customised flag: the finished plain cloth's
+    pixels where the device is drawn (so the device looks exactly as on the plain flag, weave and fray included),
+    everything else (field, hoist tape, edge swatch) transparent."""
+    plain = finish(BLOCKS[name]()).img
+    mask = DeviceMask()
+    DEVICES[name](mask)
+    out = Image.new("RGBA", (W, H), CLEAR)
+    for y in range(H):
+        for x in range(W):
+            if mask.img.getpixel((x, y))[3] and plain.getpixel((x, y))[3]:
+                out.putpixel((x, y), plain.getpixel((x, y)))
+    return out
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--list", action="store_true", help="print kind/name of every texture and exit")
     args = ap.parse_args()
-    jobs = [("block", n, f) for n, f in BLOCKS.items()]
+    jobs = [("block", n, lambda f=f, n=n: finish(f(), grey=(n == "flag_custom")).img) for n, f in BLOCKS.items()]
+    jobs += [("block", n + "_device", lambda n=n: device(n)) for n in DEVICES]
     if args.list:
         for kind, name, _ in jobs:
             print(f"{kind}/{name}")
@@ -176,7 +215,7 @@ def main():
             continue
         out = TEX / kind / f"{name}.png"
         out.parent.mkdir(parents=True, exist_ok=True)
-        finish(fn(), grey=(name == "flag_custom")).img.save(out, format="PNG", optimize=False)
+        fn().save(out, format="PNG", optimize=False)
         print(f"wrote  {kind}/{name}")
 
 

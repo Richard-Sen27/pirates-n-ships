@@ -32,9 +32,10 @@ import java.util.function.Predicate;
  * <p><b>Per column</b> (only inside the chunk being placed): the ring 0 (footprint) is filled from under its foundation
  * down to the ground and cut clear of natural ground above it where the template has no block; the apron and the steps
  * round it are filled and cut to the stepped profile. A ring column inside another piece's footprint, or whose top is
- * not natural ground (another structure's block), is left. Water is filled only under a building (never under the start,
- * whose quay edge stands at the sea) and only where it is at most {@code max_fill_depth} deep: the reclaimed ground the
- * plan counted as land. The fill is natural ground: the column's own top block (grass on soil, sand on sand) on top, its
+ * not natural ground (another structure's block), is left; a footprint cell under the foundation inside another piece's
+ * box is filled only where that piece's template has no block (STR10b, {@link TerraformRules#fillsForeign}).
+ * Water is filled only under a building (never under the start, whose quay edge stands at the sea) and only where it is
+ * at most {@code max_fill_depth} deep: the reclaimed ground the plan counted as land. The fill is natural ground: the column's own top block (grass on soil, sand on sand) on top, its
  * filler (dirt, sandstone) three rows below it, stone (sandstone under sand) deeper.
  */
 public final class Terraform {
@@ -77,7 +78,9 @@ public final class Terraform {
 
     /**
      * The pad of one piece inside {@code chunkBox} ({@code pieces}: all of the port's, whose footprints the rings keep
-     * out of; {@code reclaim}: whether water under it may be filled); the blocks changed.
+     * out of; {@code reclaim}: whether water under it may be filled); the blocks changed. A footprint cell under the
+     * foundation inside another piece's box is filled where that piece's template has no block
+     * ({@link TerraformRules#fillsForeign}, STR10b).
      */
     public static int pad(WorldGenLevel level, BoundingBox chunkBox, PoolElementStructurePiece piece, List<StructurePiece> pieces,
                           StructureTemplateManager templates, TerraformRules.Rules rules, boolean reclaim) {
@@ -93,6 +96,12 @@ public final class Terraform {
             }
         }
         Predicate<BlockPos> own = DoorClearing.templateCells(piece, templates);
+        java.util.Map<StructurePiece, Predicate<BlockPos>> shapes = new java.util.IdentityHashMap<>();
+        Predicate<BlockPos> foreignBlock = pos -> {
+            StructurePiece owner = DoorClearing.owner(pos, piece, pieces);
+            if (!(owner instanceof PoolElementStructurePiece o)) return owner != null;
+            return shapes.computeIfAbsent(owner, k -> DoorClearing.templateCells(o, templates)).test(pos);
+        };
         int changed = 0;
         int x0 = Math.max(box.minX() - reach, chunkBox.minX()), x1 = Math.min(box.maxX() + reach, chunkBox.maxX());
         int z0 = Math.max(box.minZ() - reach, chunkBox.minZ()), z1 = Math.min(box.maxZ() + reach, chunkBox.maxZ());
@@ -100,7 +109,7 @@ public final class Terraform {
             for (int z = z0; z <= z1; z++) {
                 int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
                 if (ring > 0 && insideAny(others, x, z)) continue;
-                changed += column(level, x, z, ring, piece, pieces, own, reclaim, rules);
+                changed += column(level, x, z, ring, piece, pieces, own, foreignBlock, reclaim, rules);
             }
         }
         return changed;
@@ -115,7 +124,7 @@ public final class Terraform {
 
     /** One column of a pad; the blocks changed. */
     static int column(WorldGenLevel level, int x, int z, int ring, PoolElementStructurePiece piece, List<StructurePiece> pieces,
-                      Predicate<BlockPos> own, boolean reclaim, TerraformRules.Rules rules) {
+                      Predicate<BlockPos> own, Predicate<BlockPos> foreignBlock, boolean reclaim, TerraformRules.Rules rules) {
         BoundingBox box = piece.getBoundingBox();
         // a cell of another piece (a trail's bed lies a row under its box) is never cut nor filled
         Predicate<BlockPos> foreign = pos -> DoorClearing.owner(pos, piece, pieces) != null;
@@ -174,7 +183,9 @@ public final class Terraform {
         int fillTop = TerraformRules.fillTarget(ring, foundation);
         for (int y = rows[1]; y >= rows[0]; y--) {
             BlockState here = level.getBlockState(at.set(x, y, z));
-            if (!(here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced()) || foreign.test(at)) continue;
+            boolean open = here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced();
+            // STR10b: a cell of another piece's box is filled under the foundation where that piece has no block
+            if (!open || foreign.test(at) && !TerraformRules.fillsForeign(y, foundation, foreignBlock.test(at), true)) continue;
             BlockState put = y == fillTop ? surface : fillTop - y <= FILLER_ROWS ? filler : deep;
             level.setBlock(at, put, Block.UPDATE_CLIENTS);
             changed++;

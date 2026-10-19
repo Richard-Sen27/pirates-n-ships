@@ -72,4 +72,25 @@ class TownTierTest {
         assertEquals(Map.of("customs_house", 1), VillageData.DOCK_BUILDINGS);
         VillageData.TOWN_STREETHEADS.keySet().forEach(k -> assertTrue(k.contains("fork") || k.contains("crossroads"), k));
     }
+
+    /** STR10b: the keep rule, a town no smaller than the village of its site. */
+    @Test
+    void aTownMustOutgrowItsVillage() {
+        assertTrue(TownTier.outgrows(81, 55, true));
+        assertTrue(TownTier.outgrows(55, 55, true), "as many is enough");
+        assertFalse(TownTier.outgrows(54, 55, true), "a town smaller than its village is planned as the village");
+        assertTrue(TownTier.outgrows(30, 55, false), "the rule off");
+    }
+
+    /** STR10b: a building swapped in a town comes from the town's pool (the plan's aliases), in a village from its own. */
+    @Test
+    void aSwapDrawsFromThePlansPool() {
+        TownTier tier = TownTier.CODEC.parse(JsonOps.INSTANCE, VillageData.town()).getOrThrow();
+        assertEquals(VillageKeys.TOWN_BUILDINGS,
+                com.richardsenger.piratesnships.world.structure.PlanRepair.poolKey(VillageKeys.BUILDINGS.location(), tier.lookup()));
+        assertEquals(VillageKeys.BUILDINGS, com.richardsenger.piratesnships.world.structure.PlanRepair.poolKey(
+                VillageKeys.BUILDINGS.location(), net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup.EMPTY));
+        assertEquals(VillageKeys.DOCK_BUILDINGS,
+                com.richardsenger.piratesnships.world.structure.PlanRepair.poolKey(VillageKeys.DOCK_BUILDINGS.location(), tier.lookup()));
+    }
 }

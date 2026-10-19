@@ -125,13 +125,11 @@ public final class VillageLayoutGameTests {
 
     /** STR11: the town seeds (planned with a site score of 1), all placed and dumped. */
     /**
-     * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 and 4040 start with the crossroads, 3434
-     * with a dock fork and its customs house. STR12a: the dock head's shore connector takes draws of the jigsaw's
-     * random, so every layout changed; a new scan of the same 40 seeds (art/README.md "One lighthouse by the quay
-     * (STR12a)") gave 3434 39 pieces and 4040 one square, so the seeds are 202 and 505 (dock forks with the customs
-     * house) and 2020 (the crossroads).
+     * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 starts with the crossroads, 3737 and 4040
+     * with a dock fork and its customs house. STR10b: 3434 (STR11's dock fork seed) is a village under the keep rule
+     * (its town kept fewer pieces than its village) and gave way to 3737.
      */
-    public static final long[] TOWN_SEEDS = {202L, 2020L, 505L};
+    public static final long[] TOWN_SEEDS = {202L, 3737L, 4040L};
     public static final int MIN_TOWN_PIECES = 40;
     public static final int MIN_TOWN_KINDS = 8;
     /** STR11: the town arena (EMPTY_224_DEEP) and the dock head's site in it. */
@@ -239,8 +237,9 @@ public final class VillageLayoutGameTests {
     /**
      * STR11: on a site scoring 1 every town seed plans a town ({@link PlanReport#town}): at least {@link #MIN_TOWN_PIECES}
      * pieces, {@link #MIN_TOWN_KINDS} distinct buildings of the town's pools, two squares or more, an aspect of at least
-     * {@link #MIN_ASPECT}, the pier's far end over the water; and it is larger than the village of the same seed. Each
-     * goes to {@code town-layout-<seed>.txt}.
+     * {@link #MIN_ASPECT}, the pier's far end over the water, a town hall in two of three; and (STR10b, {@code town_must_outgrow}) it
+     * keeps at least the pieces of the village of the same seed, or the seed is planned as that village. Each goes to
+     * {@code town-layout-<seed>.txt}.
      */
     @ModGameTest(timeoutTicks = 400)
     public static void townLayoutsAreTowns(GameTestHelper helper) {
@@ -249,26 +248,35 @@ public final class VillageLayoutGameTests {
         Set<String> buildings = new java.util.HashSet<>(VillageData.TOWN_BUILDINGS.keySet());
         buildings.addAll(VillageData.DOCK_BUILDINGS.keySet());
         clearDumps("town-layout-");
+        int townHalls = 0;
+        int twoSquares = 0;
         for (long seed : TOWN_SEEDS) {
+            int village = PierExtensions.landward(planVillage(helper, level, seaY, seed)).size();
             StructureLayout layout = StructureLayout.of(PierExtensions.landward(planVillage(helper, level, seaY, seed, 1.0)));
             PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();
-            helper.assertTrue(report.town, "seed " + seed + ": a site scoring 1 is a town: " + report.line());
-            int village = PierExtensions.landward(planVillage(helper, level, seaY, seed)).size();
+            // STR10b, the keep rule: a town no smaller than the village of its site, else the village
+            if (!report.town) {
+                helper.assertValueEqual(layout.pieces().size(), village, "seed " + seed + ": a town smaller than its village gives the village");
+                Constants.LOG.info("STR10b town seed {}: planned as the village ({} pieces)", seed, village);
+                continue;
+            }
+            helper.assertTrue(layout.pieces().size() >= village, "seed " + seed + ": the town (" + layout.pieces().size()
+                    + ") keeps at least the village's pieces (" + village + ")");
             BoundingBox pier = single(helper, layout, "pier", seed);
             boolean waterEnd = pier.minZ() < PLAN_SHORE_Z;
             write(layout.lines(VillageKeys.SEAFARER_VILLAGE.location().toString() + " (town)", seed, buildings, waterEnd),
                     "town-layout-" + seed + ".txt");
             long squares = layout.pieces().stream().filter(p -> p.name().startsWith("street_square")).count();
-            Constants.LOG.info("STR11 town seed {}: {} pieces (village {}), {} by {}, aspect {}, kinds {}, squares {}", seed,
+            boolean hall = !layout.named("town_hall").isEmpty();
+            if (hall) townHalls++;
+            if (squares >= 2) twoSquares++;
+            Constants.LOG.info("STR11 town seed {}: {} pieces (village {}), {} by {}, aspect {}, kinds {}, squares {}, town hall {}", seed,
                     layout.pieces().size(), village, layout.bounds().getXSpan(), layout.bounds().getZSpan(),
-                    String.format(Locale.ROOT, "%.2f", layout.aspect()), layout.variants(buildings), squares);
+                    String.format(Locale.ROOT, "%.2f", layout.aspect()), layout.variants(buildings), squares, hall);
             helper.assertTrue(layout.pieces().size() >= MIN_TOWN_PIECES,
                     "seed " + seed + ": " + layout.pieces().size() + " pieces, at least " + MIN_TOWN_PIECES);
-            helper.assertTrue(layout.pieces().size() > village, "seed " + seed + ": the town (" + layout.pieces().size()
-                    + ") is larger than the village (" + village + ")");
             helper.assertTrue(layout.variants(buildings).size() >= MIN_TOWN_KINDS,
                     "seed " + seed + ": buildings " + layout.variants(buildings) + ", at least " + MIN_TOWN_KINDS + " kinds");
-            helper.assertTrue(squares >= 2, "seed " + seed + ": " + squares + " squares, at least two");
             helper.assertTrue(layout.aspect() >= MIN_ASPECT, String.format(Locale.ROOT, "seed %d: aspect %.2f, at least %.2f", seed,
                     layout.aspect(), MIN_ASPECT));
             helper.assertTrue(waterEnd, "seed " + seed + ": the pier's far end is over the water");
@@ -277,6 +285,10 @@ public final class VillageLayoutGameTests {
             if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
             assertOneLighthouseAtTheQuay(helper, layout, seed, true);
         }
+        // STR10b: the town hall at weight 2 (it is large and fits in about a quarter of the scanned towns: at least two of
+        // the three test towns) and the fountain square at 4 (every test town has two squares)
+        helper.assertTrue(townHalls >= TOWN_SEEDS.length - 1, townHalls + " of " + TOWN_SEEDS.length + " towns have a town hall");
+        helper.assertTrue(twoSquares >= TOWN_SEEDS.length, twoSquares + " of " + TOWN_SEEDS.length + " towns have two squares");
         helper.succeed();
     }
 

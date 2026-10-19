@@ -118,9 +118,10 @@ class SeafarerRigTest {
     @EnumSource(MobKind.class)
     void bonesParentsPivotsAndContractCubesAreTheCrewRigs(MobKind kind) throws IOException {
         Map<String, JsonObject> rig = bones(RIG), mob = bones(geo(kind));
-        // MOB4: the pirate's optional kind bones (v_*, PirateRigTest) come on top of the rig
+        // MOB4: the pirate's optional kind bones (v_*, PirateRigTest) come on top of the rig; LIFE5: the sailor's too
+        // (VillageGeometryRigTest)
         Set<String> names = new java.util.HashSet<>(mob.keySet());
-        if (kind == MobKind.PIRATE) names.removeIf(n -> n.startsWith("v_"));
+        names.removeIf(n -> n.startsWith("v_"));
         assertEquals(rig.keySet(), names, kind + " bone names");
         for (String name : rig.keySet()) {
             JsonObject r = rig.get(name), m = mob.get(name);

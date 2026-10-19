@@ -246,12 +246,18 @@ public final class VillageLifeGameTests {
             switch (stage[0]) {
                 case 0 -> {
                     if (v.isWorking() && horizontal(v, plan.station(0).pos()) <= 1.5) {
+                        // LIFE7: hanging fish at the rack
+                        h.assertValueEqual(v.shownKind(), WorkKind.RACK, "the rack's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_RACK, "the rack clip");
                         stage[0] = 1;
                         setTime(h, 6000);
                     }
                 }
                 case 1 -> {
                     if (v.isWorking() && horizontal(v, plan.station(1).pos()) <= 1.5) {
+                        // LIFE7: at the counter
+                        h.assertValueEqual(v.shownKind(), WorkKind.BENCH, "the counter's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_BENCH, "the bench clip");
                         stage[0] = 2;
                         setTime(h, 14000);
                     }
@@ -370,6 +376,8 @@ public final class VillageLifeGameTests {
                     List.of(new ResidentPosts.Post(h.absolutePos(new BlockPos(12, 5, 21)), Direction.NORTH)), Optional.empty(), List.of(),
                     Optional.empty());
             VillageResident v = spawn(h, port.id(), plan);
+            // MOB6: the crew outfit is the sheet name; LIFE4 picks the look from the home position, which the test grid moves
+            String sheet = v.textureName();
             h.assertValueEqual(ResidentInteractions.hire(p, v), ResidentInteractions.Talk.HIRE_OFFER, "the fee is named first");
             h.assertValueEqual(Wallet.count(p), 100L, "nothing paid yet");
             h.assertValueEqual(ResidentInteractions.hire(p, v), ResidentInteractions.Talk.HIRED, "hired on the second");
@@ -378,7 +386,8 @@ public final class VillageLifeGameTests {
             List<CrewMember> aboard = ShipBunks.crewOf(h.getLevel(), f.ship());
             h.assertValueEqual(aboard.size(), 1, "one crew member aboard");
             CrewMember crew = aboard.get(0);
-            h.assertValueEqual(crew.outfit(), VillageRole.DOCKHAND.id(), "in the dockhand's outfit");
+            h.assertValueEqual(crew.outfit(), sheet, "in the dockhand's outfit");
+            h.assertTrue(sheet.startsWith(VillageRole.DOCKHAND.textureName()), "a dockhand's sheet: " + sheet);
             h.assertValueEqual(crew.getCustomName().getString(), v.getCustomName().getString(), "the villager's name");
             ResidentRegistry.Entry entry = ResidentRegistry.get(h.getLevel().getServer()).get(port.id(), plan.slot()).orElseThrow();
             h.assertFalse(entry.alive(), "the slot is free");
@@ -485,6 +494,29 @@ public final class VillageLifeGameTests {
                     .is(net.minecraft.tags.BlockTags.ANVIL), "facing the anvil");
             h.assertTrue(v.getMainHandItem().is(BuiltInRegistries.ITEM.get(Constants.id("carpenters_hammer"))),
                     "a hammer in hand: " + v.getMainHandItem());
+            // LIFE7: the hammer clip at the anvil
+            h.assertValueEqual(v.shownKind(), WorkKind.HAMMER, "the anvil's work kind");
+            h.assertValueEqual(v.pose(false), CrewPose.WORK_HAMMER, "the hammer clip");
+            v.discard();
+            cleanUp(h, port);
+        });
+    }
+
+    /** LIFE7: with {@code station_animations} off the smith at the anvil shows the generic work clip. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 600, batch = CONFIG_BATCH + "station_animations")
+    public static void withStationAnimationsOffTheGenericWorkPlays(GameTestHelper h) {
+        ConfigOverrides.during(h, VillagerConfig.STATION_ANIMATIONS, false);
+        floor(h, 24);
+        PlacedPiece smithy = template(h, "smithy", new BlockPos(2, 0, 2));
+        ResidentPlan plan = VillagePlan.plan(List.of(smithy)).stream().filter(p -> p.role() == VillageRole.SMITH).findFirst()
+                .orElseThrow(() -> new AssertionError("the smithy has a smith"));
+        ResourceLocation port = fakePort("smith_generic");
+        setTime(h, 2000);
+        VillageResident v = spawn(h, port, plan);
+        h.succeedWhen(() -> {
+            h.assertTrue(v.isWorking(), "working");
+            h.assertTrue(v.shownKind() == null, "no work kind synced: " + v.shownKind());
+            h.assertValueEqual(v.pose(false), CrewPose.WORK, "the generic work clip");
             v.discard();
             cleanUp(h, port);
         });
@@ -506,6 +538,8 @@ public final class VillageLifeGameTests {
             h.assertTrue(v.getVehicle() instanceof BenchSeat, "seated");
             h.assertTrue(desk.pos().closerToCenterThan(v.position(), 1.2), "at the desk");
             h.assertTrue(v.getMainHandItem().is(Items.WRITABLE_BOOK), "his ledger: " + v.getMainHandItem());
+            // LIFE7: reading the ledger seated
+            h.assertValueEqual(v.pose(false), CrewPose.SIT_READ, "the seated reading clip");
             v.discard();
             cleanUp(h, port);
         });
@@ -514,8 +548,10 @@ public final class VillageLifeGameTests {
     // ------------------------------------------------------------------ monsters (MOB3)
 
     /** A zombie hunts a villager as it hunts sailors, and the villager runs from it. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = BATCH + "zombie")
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = CONFIG_BATCH + "zombie")
     public static void aZombieHuntsAVillager(GameTestHelper h) {
+        // MOB7: the hunt is off by default (mobs.monsters_attack_npcs); this test turns it on
+        ConfigOverrides.during(h, com.richardsenger.piratesnships.mob.MobConfig.MONSTERS_ATTACK_NPCS, true);
         floor(h, 9);
         setTime(h, 6000);
         ResourceLocation port = fakePort("zombie");

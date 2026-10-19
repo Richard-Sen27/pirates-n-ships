@@ -21,15 +21,28 @@ public final class VillageNames {
     private VillageNames() {
     }
 
-    /** The name of a villager of {@code role} from {@code seed}: the same seed always gives the same name. */
+    /**
+     * LIFE6: the name of a villager of {@code role} in look {@code look}: a woman's first name when the sheet is a
+     * woman's ({@link VillagerOutfit#woman}), a man's otherwise; the same seed always gives the same name.
+     */
+    public static String name(long seed, VillageRole role, int look) {
+        return name(seed, VillagerOutfit.woman(role, look));
+    }
+
+    /** The name of a villager of {@code role} with no look known: by the role, a coin flip for the neutral roles. */
     public static String name(VillageRole role, long seed) {
         long a = mix(seed), b = mix(a ^ 0x9E3779B97F4A7C15L), c = mix(b ^ 0xC2B2AE3D27D4EB4FL);
-        boolean woman = womansRole(role) || !mansRole(role) && Long.remainderUnsigned(c, 2) == 0;
+        return name(seed, womansRole(role) || !mansRole(role) && Long.remainderUnsigned(c, 2) == 0);
+    }
+
+    /** A woman's or a man's first name and a surname from {@code seed}. */
+    public static String name(long seed, boolean woman) {
+        long a = mix(seed), b = mix(a ^ 0x9E3779B97F4A7C15L);
         List<String> first = woman ? WOMEN : MEN;
         return first.get((int) Long.remainderUnsigned(a, first.size())) + " " + SURNAMES.get((int) Long.remainderUnsigned(b, SURNAMES.size()));
     }
 
-    /** The roles always held by a woman: the fishwife, and LIFE4's washerwoman and serving maid. */
+    /** Fallback for a look-less call. The roles always held by a woman: the fishwife, and LIFE4's washerwoman and serving maid. */
     public static boolean womansRole(VillageRole role) {
         return role == VillageRole.FISHWIFE || role == VillageRole.WASHERWOMAN || role == VillageRole.SERVING_MAID;
     }

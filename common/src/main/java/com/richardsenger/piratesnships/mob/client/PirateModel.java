@@ -34,6 +34,14 @@ public class PirateModel extends SeafarerModel<Pirate> {
         return TEXTURES.get(kind);
     }
 
+    /** Shows {@code kind}'s optional {@code v_} bones and hides the rest (shared with the crew model, MOB6). */
+    public static void showBones(software.bernie.geckolib.animation.AnimationProcessor<?> processor, PirateKind kind) {
+        for (String name : PirateKind.Bones.ALL) {
+            GeoBone bone = processor.getBone(name);
+            if (bone != null) bone.setHidden(!kind.bones().contains(name));
+        }
+    }
+
     @Override
     public ResourceLocation getTextureResource(Pirate animatable) {
         return texture(animatable.pirateKind());
@@ -48,10 +56,7 @@ public class PirateModel extends SeafarerModel<Pirate> {
     public void setCustomAnimations(Pirate animatable, long instanceId, AnimationState<Pirate> animationState) {
         super.setCustomAnimations(animatable, instanceId, animationState);
         PirateKind kind = animatable.pirateKind();
-        for (String name : PirateKind.Bones.ALL) {
-            GeoBone bone = getAnimationProcessor().getBone(name);
-            if (bone != null) bone.setHidden(!kind.bones().contains(name));
-        }
+        showBones(getAnimationProcessor(), kind);
         if (!animatable.isPistolAiming()) return;
         boolean rightMain = animatable.getMainArm() == HumanoidArm.RIGHT;
         GeoBone arm = getAnimationProcessor().getBone(rightMain ? LEFT_ARM : RIGHT_ARM);

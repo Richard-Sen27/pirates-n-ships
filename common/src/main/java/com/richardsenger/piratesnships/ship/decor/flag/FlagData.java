@@ -18,6 +18,7 @@ import net.minecraft.data.models.model.ModelLocationUtils;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.ShapelessRecipeBuilder;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.Item;
@@ -54,7 +55,8 @@ public final class FlagData {
                 .add(FlagpoleBlockEntity.kindKey(FlagKind.MERCHANT), "merchant flag")
                 .add(FlagpoleBlockEntity.kindKey(FlagKind.NAVY), "navy flag")
                 .add(FlagpoleBlockEntity.kindKey(FlagKind.JOLLY_ROGER), "Jolly Roger")
-                .add(FlagpoleBlockEntity.kindKey(FlagKind.CUSTOM), "custom flag");
+                .add(FlagpoleBlockEntity.kindKey(FlagKind.CUSTOM), "custom flag")
+                .add(FactionFlagItem.FIELD_KEY, "Field: %s");
         // MSG1: only the feedback FlagpoleBlockEntity#shown puts on the action bar has a line
         Map<FlagpoleMachine.Feedback, String> feedback = Map.ofEntries(
                 Map.entry(FlagpoleMachine.Feedback.NO_FLAG, "No flag: use a flag or banner on it"),
@@ -102,6 +104,8 @@ public final class FlagData {
         flagRecipe(out, Flags.MERCHANT_FLAG, Items.WHITE_WOOL, Items.RED_DYE);
         flagRecipe(out, Flags.NAVY_FLAG, Items.BLUE_WOOL, Items.WHITE_DYE);
         flagRecipe(out, Flags.JOLLY_ROGER_FLAG, Items.BLACK_WOOL, Items.BONE);
+        // FLG4: a faction flag and a banner (or a customised flag alone), like the shield's banner recipe
+        SpecialRecipeBuilder.special(FlagBannerRecipe::new).save(out, Flags.FLAG_BANNER_RECIPE.id());
     }
 
     /** Shapeless: a stick, two wool and a marker item. */

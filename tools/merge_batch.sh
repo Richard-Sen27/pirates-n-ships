@@ -2,7 +2,7 @@
 # Orchestrator batch stage: merges several verified agent branches into `.claude/worktrees/merge`, verifies the
 # combined tree once (runData, guide, build, N GameTest rounds) and lands it on main.
 #   tools/merge_batch.sh <gametest runs> "<pkg>|<branch>|<merge commit subject>" ...
-#   FABRIC=1 adds one run of the Fabric GameTest suite after the NeoForge rounds.
+#   FABRIC=1 adds one run of the Fabric GameTest suite, started alongside the NeoForge rounds.
 #   CONTINUE=1 tools/merge_batch.sh <runs> "<remaining entries>"...   after resolving a conflict by hand: commits the
 #   in-progress merge (conflicts resolved and added), merges the remaining entries, verifies, lands.
 # Conflicts under common/src/generated/resources  are taken from the branch and regenerated;
@@ -57,18 +57,28 @@ git add -A common/src/generated/resources common/src/datagen/almanac common/src/
 git diff --cached --quiet || git commit -q -m "chore(merge): regenerate data and guide after merging$PKGS"
 ./gradlew build > "$LOG/build.log" 2>&1 || { echo "BUILD FAILED"; grep -E 'error:|FAILED|Exception' "$LOG/build.log" | head -20; exit 5; }
 echo "build ok"
+# The Fabric suite runs at the same time as the NeoForge rounds (2026-10-19: each suite takes 30 to 90 minutes and the
+# two are independent); a second Gradle daemon and test server need about 6 GB, so no agent should build meanwhile.
+FABRIC_PID=
+if [ -n "${FABRIC:-}" ]; then
+  ./gradlew :fabric:runGameTest > "$LOG/gametest-fabric.log" 2>&1 &
+  FABRIC_PID=$!
+fi
 for i in $(seq 1 "$RUNS"); do
   if ./gradlew :neoforge:runGameTestServer > "$LOG/gametest-$i.log" 2>&1 && grep -q 'required tests passed' "$LOG/gametest-$i.log"; then
     echo "gametest run $i ok: $(grep -o 'All [0-9]* required tests' "$LOG/gametest-$i.log" | head -1 | sed 's/All //')"
   else
-    echo "GAMETEST RUN $i FAILED"; grep -E 'failed at|required tests' "$LOG/gametest-$i.log" | head -5 | cut -c1-300; exit 6
+    echo "GAMETEST RUN $i FAILED"; grep -E 'failed at|required tests' "$LOG/gametest-$i.log" | head -5 | cut -c1-300
+    [ -n "$FABRIC_PID" ] && wait "$FABRIC_PID"
+    exit 6
   fi
 done
-if [ -n "${FABRIC:-}" ]; then
-  if ./gradlew :fabric:runGameTest > "$LOG/gametest-fabric.log" 2>&1 && grep -q 'required tests passed' "$LOG/gametest-fabric.log"; then
+if [ -n "$FABRIC_PID" ]; then
+  wait "$FABRIC_PID"; FABRIC_RC=$?
+  if [ "$FABRIC_RC" -eq 0 ] && grep -q 'required tests passed' "$LOG/gametest-fabric.log"; then
     echo "fabric gametest ok: $(grep -o 'All [0-9]* required tests' "$LOG/gametest-fabric.log" | head -1 | sed 's/All //')"
   else
-    echo "FABRIC GAMETEST FAILED"; grep -E 'failed at|required tests' "$LOG/gametest-fabric.log" | head -5 | cut -c1-300; exit 6
+    echo "FABRIC GAMETEST FAILED"; grep -E 'failed at|required tests|^   - ' "$LOG/gametest-fabric.log" | head -5 | cut -c1-300; exit 6
   fi
 fi
 H=$(git rev-parse --short HEAD)

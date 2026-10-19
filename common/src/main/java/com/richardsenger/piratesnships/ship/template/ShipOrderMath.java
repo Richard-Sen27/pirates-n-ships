@@ -37,9 +37,19 @@ public final class ShipOrderMath {
     public static final int PRICE_STEP = 25;
     /**
      * The brig's blocks (art/schematics/brig.py; {@code BrigLayoutTest} checks them against the committed structure) and
-     * her carriage guns, two blocks each.
+     * her carriage guns, two blocks each. SHIP3's detail pass added nine (1231 before): the price stays 1250.
      */
-    public static final int BRIG_BLOCKS = 1231, BRIG_GUNS = 8;
+    public static final int BRIG_BLOCKS = 1240, BRIG_GUNS = 8;
+    /**
+     * The cutter's blocks (SHIP4a, art/schematics/cutter.py; {@code CutterLayoutTest} checks them against the committed
+     * structure). She is sold without guns: 449 blocks at the sloop's price per block, 250 doubloons.
+     */
+    public static final int CUTTER_BLOCKS = 449;
+    /**
+     * The merchant cog's blocks (SHIP4b, art/schematics/merchant_cog.py; {@code MerchantCogLayoutTest} checks them against
+     * the committed structure). No guns.
+     */
+    public static final int MERCHANT_COG_BLOCKS = 1051;
 
     private ShipOrderMath() {
     }
@@ -62,6 +72,16 @@ public final class ShipOrderMath {
     /** The brig's price (SHIP2: she is sold with her eight guns). */
     public static int brigPrice() {
         return templatePrice(BRIG_BLOCKS, BRIG_GUNS);
+    }
+
+    /** The cutter's price (SHIP4a): her blocks at the starter sloop's price per block, no guns. */
+    public static int cutterPrice() {
+        return templatePrice(CUTTER_BLOCKS, 0);
+    }
+
+    /** The merchant cog's price (SHIP4b): her blocks at the starter sloop's price per block, no guns. */
+    public static int merchantCogPrice() {
+        return templatePrice(MERCHANT_COG_BLOCKS, 0);
     }
 
     /** What a template costs at a shipwright, never negative. */

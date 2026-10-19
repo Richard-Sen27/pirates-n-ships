@@ -2064,6 +2064,7 @@ GeckoLib project). Every keyframe uses GeckoLib's `easeInOutSine` easing. Source
 | `sleep` | lying in a hammock (ART1d; `CrewMember#isResting`) | 4 s: on the back in the hammock, see "Hammock (ART1d)" above |
 | `helm_hold`, `helm_turn_left/right`, `cannon_aim`, `cannon_load`, `cannon_fire`, `capstan_push` | at a station (ART7) | see "Crew station animations (ART7)" below |
 | `lean` | idle, leaning on the rail (RAIL5; `CrewMember#isLeaning`) | see "Leaning on the rail (RAIL5)" below |
+| `work_bench`, `work_lift`, `work_mend`, `work_fish`, `work_pour`, `work_read`, `work_wash`, `work_hammer`, `work_forge`, `work_lamp`, `work_rack`, `sit_read` | a village person at a work post of that kind (LIFE7; `mob.village.WorkKind`, synced with the pose) | see "Work clips that fit the station (LIFE7)" below |
 
 Priority: station pose (ART7) > `work` > `sleep` > `sit` > `lean` > `walk` > `idle` (`crew/npc/CrewPose`). One controller (`body`) plays them with a 5-tick
 blend. A mob with more states adds animations with new names and its own controller logic; triggered one-shots
@@ -2560,6 +2561,27 @@ Blockbench: the geometry and its cubes are the sailor's, recoloured through the 
 What varies is only the sheet: the arming (cutlass or musket) is the held item, drawn by the renderer's hand locators as
 for every mob. The client resolves the sheet per entity (`mob/client/SailorModel`); a hired sailor keeps it aboard as
 its crew outfit (`CrewMember.outfit` holds the texture name, `CrewMemberModel` draws it on the sailor geometry).
+
+### The village watchman's sheet (MOB7)
+
+The village watchman (`mob.watch`) is a plain sailor in a fifth look no sailor rolls: `SailorLooks.WATCH` (look id 4,
+`textures/entity/sailor_watch.png`), painted by `SF.sailorWatch()` in a block appended at the very end of
+`art/models/entity/seafarer_skins.js`, registered with `Object.assign(SF.VARIANTS, {sailor_watch: 'sailor'})` and written
+with `node tools/paint_seafarer_skins.js sailor_watch`. No Blockbench and no new bones (`SailorLooks.bones(WATCH)` is
+empty); the other sailor sheets and the harbor master's stay identical (`--check sailor sailor_1 sailor_2 sailor_3
+harbor_master`).
+
+| part | paint |
+|---|---|
+| head | weathered tan skin, short black hair, stubble |
+| hat (the cap's cubes) | a black cocked hat: felt crown and top, the brim edged in brass with a white cockade at the front, a brass line on the peak |
+| body | a dark blue-grey watch coat closed to the throat, two rows of brass buttons, a broad brown belt with a brass buckle (base layer and jacket layer) |
+| arms | coat sleeves with lighter turned-back cuffs and a brass button, bare hands |
+| legs | grey breeches, black shoes; the coat's skirts to the knee on the upper trousers layer |
+| cubes (patch list, sailor order) | collar in the coat's colours, the rope belt as the leather belt with brass, shoes, brass buckles, the cap fold black, skin, cuffs |
+
+A hired watchman keeps the sheet aboard (`CrewMember.outfit` = `sailor_watch`); dismissed, `SailorLooks.ofTexture` gives
+the look back.
 ### Pirate kinds (MOB4)
 
 The pirate (`mob/entity/Pirate`) has a kind (`mob/pirate/PirateKind`): deckhand, cutthroat, pistoleer, musketeer,
@@ -2606,6 +2628,13 @@ sheet paints them in its colours). The deckhand's earring was suggested; it is t
   bones and sheet), from `SF.render` after hiding the other `v_` groups and loading the kind's sheet.
 - Known: the beard cube and the headscarf are flat patch colours (no painted detail on the cubes); the hook's cuff hides
   the left hand, so a bosun never holds anything in it (bosuns, pistoleers and musketeers are never left-handed).
+### Hired pirates and villagers keep their looks (MOB6)
+
+A crew member's `outfit` is a sheet name. A pirate recruit has `pirate` (cutthroat) or `pirate_<kind>`
+(`PirateKind.byTexture`); `CrewMemberModel.outfitGeo` then draws it on `geo/pirate.geo.json` and
+`PirateModel.showBones` hides every `v_` bone but the kind's (the same call the pirate model uses). Hired villagers
+carry `villager_<role>_<look>` on the sailor geometry (LIFE1). No geometry or sheet changed.
+
 ### Villager looks, more roles and children (LIFE4)
 
 Still texture variants on the sailor's model, painted by `art/models/entity/seafarer_skins.js` and written with
@@ -2660,6 +2689,68 @@ shadow by `VillageResident.CHILD_SCALE` (0.5), and the entity's box is halved th
 is turned from code. The fisherman's rod and the old salt's bottle are held items on the hand locator (the rig's
 `work` and `sit` clips); check in a playtest that they read well.
 
+### Village geometry (LIFE5)
+
+Women, elders and children have shapes of their own on the **sailor's geometry** (`geo/sailor.geo.json`,
+`art/models/entity/sailor.bbmodel`), which keeps the crew rig exactly and every existing sailor cube (sailor.png and
+every sheet without a bone set stay pixel-identical) and gains 13 **optional child bones** with MOB4's mechanism
+(`SF.CHILD_BONES.sailor`, cubes from `SF.life5Details()` appended to `SF.DETAILS.sailor` in `seafarer_models.js`).
+No animation keys them; they follow their parents. Every model that draws the sailor geometry shows the sheet's set
+and hides the rest every frame (`mob/client/LookBones.show`; GeckoLib shares one baked model between all entities, so
+the harbor master and every sheet without a set hide them all): `VillagerModel` (`VillagerOutfit.bones(look)`),
+`SailorModel` (`SailorLooks.bones(look)`), both through `SeafarerModel.lookBones`, and `CrewMemberModel`, which maps
+its outfit name back to the set with `LookBones.forTexture` (a role id, `villager_<role>[_<n>]`, `sailor[_<n>]`;
+other geometries' sheets, e.g. MOB6's pirates, plug in through `LookBones.addResolver`).
+
+| Bone | Parent | Pivot (file) | Cubes |
+|---|---|---|---|
+| `v_skirt` | `waist` | 0 12 0 | the band: flared round the hips (x ±4.6, z ±2.8, y 10.2..12.6) |
+| `v_skirt_right`, `v_skirt_left` | `right_leg`, `left_leg` | ∓1.9 12 0 | a panel round the leg (out to x ∓4.9, z ±3.1, y 2.6..10.6) and a wider hem (x ∓5.3, z ±3.5, y 1.2..2.6); the two panels meet at x 0 |
+| `v_bonnet` | `hat` | 0 24 0 | a crown over the top and back of the head, a brim framing the face, ribbons under the chin and a bow |
+| `v_headscarf` | `hat` | 0 24 0 | a kerchief over the crown (eyes free), a flap down the back, a knot and a tail |
+| `v_cap_small` | `hat` | 0 24 0 | a child's knitted cap: crown, rim, bobble |
+| `v_shawl` | `body` | 0 24 0 | a wrap round the shoulders, a point down the chest and one down the back |
+| `v_apron_bib` | `body` | 0 24 0 | a bib on the chest and two straps to the neck |
+| `v_stoop` | `body` | 0 24 0 | an elder's rounded upper back (two stacked cubes) |
+| `v_smock` | `body` | 0 24 0 | a child's smock flaring over the hips |
+| `v_pipe` | `head` | 0 24 0 | a clay pipe from the left corner of the mouth: stem and bowl |
+| `v_beard_long` | `head` | 0 24 0 | a long beard below the mouth tapering to a point at y 17.6 |
+| `v_basket` | `left_arm` | 5 22 0 | a wicker basket hung below the left hand outside the skirt (x 5..9), its load, two handle staves up into the hand |
+
+**Bone sets** (`VillagerOutfit.bones`, the same table as `SF.LIFE5_BONES` in `seafarer_skins.js`; `VillageGeometryRigTest`
+checks every set is in the geo and painted on its sheet): the women (fishwife, vendor, washerwoman, serving maid) get
+the skirt and a bonnet (vendor in straw, maid in white with red ribbons) or a headscarf (fishwife blue checks,
+washerwoman white), the fishwife the shawl, the washerwoman the apron bib, the vendor the basket; the shipwright the
+leather apron bib; every look with age lines a stoop (villager, net mender, shipwright, innkeeper, lamplighter, vendor,
+cooper, washerwoman, fishwife, fisherman in their old look), the bearded elders a long beard (net mender look 0, old salt
+looks 0 and 1, fisherman look 2); the old salt his pipe in every look; the chaplain and the dockhand stay plain; the
+children the small cap and the smock. The sailors (`SailorLooks.bones`): look 3, the woman, the headscarf only (a sailor
+keeps trousers aboard). The full table per look is in `docs/playtests/village-life.md`, "LIFE5".
+
+- **Sheets.** The bones read 15 new patch slots after the sailor's 17 (`SF.LIFE5_PATCHES`: `lv_low`, `lv_hat`, `lv_up`,
+  `lv_apron`, `lv_beard`, `lv_small`, `lv_basket` with shades; `SF.PATCHES.sailor` lists all 32 for the build while
+  `SF.SAILOR_PATCHES` and sailor.png keep 17) and seven new regions in corners no sailor-layout sheet used:
+  `skirt_front_r`/`skirt_front_l` (56,35 two 4×8 halves, so the apron runs across both panels), `skirt_top_front`
+  (56,43), `skirt_top` (56,47), `skirt_side` (0,0), `hatcloth` (56,0) and `beard` (56,4). `SF.life5Paint` paints them
+  after the LIFE1/LIFE4 painter through the sheet's own `px`, so a look's colour map recolours the skirt and the scarf
+  too; the skirt's cloth is the trousers' colour with folds and a hem, the apron painted over the front halves. A sheet
+  with a head bone clears the cap's regions and fold slots (the bone replaces the painted cap). `SF.LIFE5_DRESS[role]`
+  holds the colours. The painted skirt on the trousers layer stays as the cloth seen between the panels at full stride.
+  Written with `node tools/paint_seafarer_skins.js <SF.LIFE5_SHEETS...>` (29 sheets); every other sheet passes `--check`.
+- **Rebuild.** In Blockbench: eval `seafarer_skins.js` and `seafarer_models.js`, `SF.make('sailor', repo)` (73 cubes,
+  24 groups), then `SF.exportAll(repo)` in a second call while the sailor's own sheet is loaded (sailor.png comes out
+  pixel-identical). The previews swap the sheet by drawing into `Texture.all[0].canvas` and calling
+  `updateChangesAfterEdit()` (`Texture.fromDataURL`/`updateSource` did not refresh the material in Blockbench 5.2), hide
+  the other `v_` groups and call `SF.render`.
+- **Renders:** `renders/villager_<role>_<look>.png` for every role and look with a bone set and `renders/sailor_3.png`
+  (front three-quarter, side, back three-quarter).
+- **Motion.** No clip keys the skirt: the leg panels are rigid children of the legs and enclose them on the outer side,
+  front and back below the hip (`VillageGeometryRigTest`), so no stride pushes a leg through; at full stride a gap opens
+  between the panels. Sitting, the panels lie over the thighs and the band reaches about 1 px below them; asleep the
+  band follows the torso and dips about 1 px under the legs' line. Check both in a playtest.
+- Known: flat patch colours on the small cubes (pipe, bobble, basket); the basket rises with the arm in the `work`
+  clip; a hired villager wears look 0 (its outfit is the role id), so its bones are look 0's.
+
 ### The town's smith and clerk (STR11)
 
 Two more roles on the sailor's model, painted the LIFE4 way by a block at the end of `seafarer_skins.js`
@@ -2674,6 +2765,57 @@ villager_smith_2 villager_clerk villager_clerk_1 villager_clerk_2`; every earlie
 | clerk | none (powdered queue with a black ribbon) | claret frock coat, brass buttons, lapels | white stock, buff waistcoat and breeches, white stockings | grey hair, pale | tanned, chestnut, navy coat | dark skin, black hair, brown coat, age lines |
 
 The smith holds the carpenter's hammer at the anvil, the clerk a book and quill while seated (`ResidentTools`).
+
+### Work clips that fit the station (LIFE7)
+
+Twelve more clips on the crew rig, in `crew_member.animation.json`, so a village person works the way its station asks
+instead of the crew's hand-over-hand `work`. Every work post (`ResidentPosts.Post`) carries a `mob.village.WorkKind`;
+the routine syncs it with the pose (`VillageResident`'s pose byte: pose in the low two bits, `WorkKind.code` above), and
+`WorkKind.apply` turns the crew's `work` into the kind's clip and a seated `READ` (the clerk with his ledger) into
+`sit_read`. The crew and a hired villager keep `work` and the ART7 station clips. `mobs.villagers.station_animations`
+off syncs no kind: the generic `work` everywhere.
+
+- **Source.** `models/entity/crew_member_animations.js`, the LIFE7 block after `M2.buildAnimations()`: `M2.WORK_ANIMS`
+  (file convention, `easeInOutSine`), `M2.buildWork()` builds them into the open crew-rig project (eval only the part
+  before `M2.ANIMS` and the LIFE7 block, so the five base clips keep their uuids), `M2.exportWork(repo)` writes
+  Blockbench's own export of them into the animation file (every other entry unchanged), `M2.renderWork(repo)` the
+  strips. Built in `crew_member.bbmodel` (2026-10-19); the project file got the twelve entries appended (the rest of the
+  file byte for byte). The seafarer projects (`sailor`, `pirate`, ...) do not carry them (they share the file).
+- **Never the head.** READ and the bent kinds look down through the waist's lean (the head rides on the waist; its
+  look turn from code is relative to it). The `hat` bone is not keyed either: turning the hat layer alone opens a gap
+  over the face.
+- **Lean and arm.** The arms hang from the waist, so a forward lean of the waist swings a hanging arm *back* by the same
+  angle: an arm's angle forward of straight down in the world is its own x (negated) minus the waist's lean. A right
+  hand key (`right_hand` x) of +a tips the held item the same way as the arm's −a.
+- **Proved** by `mob/village/WorkPoseRigTest` (GeckoLib's loader and baked rig, `RenderUtil.prepMatrixForBone`,
+  `HumanoidGeoRenderer.ItemFrame`, the item's third-person transform; the worker facing north, the station the next
+  block ahead): at the bench, bar, lectern and bellows both hands stay above a 16 px top wherever they are over it and
+  no higher than the chest; the dockhand reaches the top of a crate and lifts by more than 2 px; the washerwoman's hands
+  are low and ahead; the net mender's at the chest; the lamp hand over the head, both rack hands at the rails; the
+  `carpenters_hammer`'s striking face over the head when raised and on the anvil's top (15.5–19.5 px, 9–22 px ahead) at
+  the strike; the fishing rod (vanilla `handheld_rod` entry) ahead and its tip lower than its butt all through the loop.
+
+| Clip | Kind (posts) | Length | What moves |
+|---|---|---|---|
+| `work_bench` | BENCH: house benches, counters and stalls, the cooper's barrels, the shipwright's bench and hull, the maid's tables, the fish market for the fishwife | 2 s | waist 10–13° forward; both hands on the top a block ahead (17–19 px up), the right planing forward and back (arm −64 → −76°), the left holding |
+| `work_lift` | LIFT: the warehouse crates, the pier's cargo, the kitchen garden | 3 s | bent 25° to the crate's top (hands 17 px up, 13 px ahead), lifted to the chest by 0.9 s and held leaning back 4° at 1.6 s, set down at 2.3 s; feet apart, root dips 0.5 px |
+| `work_mend` | MEND: the net mender's nets | 2 s | hands at the chest pulling a line, one after the other (arms −66 to −90°, turned in up to 24°), waist twisting ±3° |
+| `work_fish` | FISH: the pier's end | 3 s | both hands on the rod low in front (right −30 → −42°), `right_hand` +80 → +70° so the rod points down at the water, a slow lift and back |
+| `work_pour` | POUR: the innkeepers' bars, the serving maid's bar | 2 s | the right hand lifts the jug (−56 → −82°) and tips it inwards (z −14°) over the mug the left holds on the counter |
+| `work_read` | READ: the chaplain's lectern, the clerk's ledger shelves | 3 s | leaning 14–16° over the book, both hands on it (−65°), the right turning a page at 1.6 s |
+| `work_wash` | WASH: the washerwoman at the well | 2 s | bent 35–37°, root 1 px back, the hands scrubbing forward and back by turns (−80 ↔ −95°) |
+| `work_hammer` | HAMMER: the smith at the anvil | 1.5 s | hammer raised overhead (−150 → −165°, leaning back 4–6°), struck at 0.8 s (arm −86°, wrist +68°, lean 16°), held to 0.95 s, raised again; the left hand on the work |
+| `work_forge` | FORGE: the smith at the forge | 2 s | both hands on the bellows' handle, pulled down (−81 → −64°, lean 8 → 18°) and let up |
+| `work_lamp` | LAMP: the lamplighter at the beacon and on the lamp round | 2.5 s | right arm up to the lantern (−158 → −172°), on tiptoe (root +0.6 px) at the top of the reach, the left at the side |
+| `work_rack` | RACK: the fishwife's drying rack, the fisherman's rack in the yard, the washerwoman's laundry line | 2.5 s | both arms up at the rails (−112 to −132°), one hand after the other |
+| `sit_read` | the clerk seated at his desk with his ledger | 4 s | the `sit` legs, leaning 12–14° over the ledger, both hands on it (−70°), a page turned at 2.6 s |
+
+Renders (`renders/anim_villager_<kind>.png`, `anim_villager_sit_read.png`): three frames (0, 1/3, 2/3 of the loop),
+top row front three-quarter, bottom row the worker's right side, with a proxy of the station for the shot only (a
+waist-high block, a crate, a tub, a rail, a lantern post, the water). The proxies are plain boxes at the heights the
+rig test uses; the real stations differ (a lectern's slope, a cauldron's rim), so the playtest checks clipping.
+- Known: the clips are drawn on the crew member's texture in the strips; a villager wears its outfit (LIFE5 bones such
+  as the vendor's basket ride the left arm and rise with it in `work_bench`).
 
 ### Shark rig (M4)
 
@@ -3031,6 +3173,10 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `brig` | `brig.py` | two-masted brig (SHIP1, reworked in SHIP2): ballast stones in the bottom, hold three rows deep in three compartments, a lower gun deck with eight guns and four shot lockers, the great cabin aft, weather deck, quarterdeck one row over it, 1231 blocks | shipwright (1250), merchant convoys |
 | `navy_brig_armed` | `navy_brig_armed.py` | the brig (her guns and lockers included) with a crow's nest, mast hoops and railing latches on the quarterdeck rails (six ratline nets strung on placement) and two swivel guns on the taffrail, 1242 blocks | navy patrols (not sold) |
 | `pirate_brig_armed` | `pirate_brig_armed.py` | the same blocks and nets as `navy_brig_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
+| `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
+| `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with six ratline nets, no guns, 1051 blocks | shipwright (625), merchant convoys |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3218,6 +3364,184 @@ say, this section holds; the generator's docstring and `NOTES` are the short for
   `art/renders/ships/brig_{se,ne,nw,sw}.png`, `navy_brig_armed_{se,ne,nw,sw}.png` and `brig_cut_{se,ne,nw,sw}.png`
   (cut above y 7: the gun deck with its guns, lockers, galley and the great cabin). `brig_side.png`, `brig_bow.png`,
   `brig_deck.png`, `brig_quarter.png` and `brig_cutaway.png` show SHIP1's brig.
+
+**Ship detail and nets (SHIP3).** The human (2026-10-19): "regarding ships, they need to have more detail, and for the
+climbing nets, don't use the ladder like blocks, but the actual nets". Every generated template dropped RL1's ladder
+ratlines for RL2 ratline nets and got a detail pass from the mod's own blocks. The generators are
+`art/schematics/starter_sloop.py` (the starter sloop and, through `armed()` and `lookout()`, both armed sloops) and
+`art/schematics/brig.py` (the brig and both armed brigs). `starter_sloop_basic` is the human's own schematic without a
+generator and stays as it is: the cheap sloop, no nest, no nets. Every addition goes in through `fit()` (a free cell
+only), on the centre line or in mirrored pairs (no list at rest), and out of the crew's walkways.
+
+- **The starter sloop (all three sloops):** 685 → **709** blocks (the armed sloops 717 → **725**: 24 ratlines out,
+  six latches and two hoops in). The forecastle's and quarterdeck's spruce fences are dark oak railings (RAIL6), each
+  railed on the edges that face off its deck, with posts where a run ends or turns (`RailingRules.posts`, computed in
+  the generator as `brig.py` does); the quarterdeck's front rail keeps its two gaps over the stairs. The four vanilla
+  lanterns are ship's lanterns standing on the rails' end posts (RAIL3: a post carries a lantern; the generator asserts
+  every one stands on a post): forecastle aft corners [1|7, 7, 9], taffrail corners [1|7, 9, 27]. The ship's bell
+  hangs on the mast's fore face [4, 7, 12], over the hatch, above a climber's head and below the jib's clew cleat
+  (not on the after face over the winch, where `PerformanceGameTests` strings a net to a hoop). Rope coils (two
+  layers, pathfindable) on the forecastle [2|6, 6, 9] either side of the capstan's lane; mooring rings on the
+  bulwark's cap abaft the waist [0|8, 6, 18] and on the stem head [4, 7, 3] (none in the waist z 10..16, where the
+  performance test rails the bulwark); a cargo hatch (grating) over the hold [4, 4, 17]. The cabin: two hammocks fore
+  and aft [2|6, 5, 25..26], each hung between a cargo crate [2|6, 5, 24] and the transom (no sea cots: an entity block
+  without a block entity is refused by the converter, SHIP1), a chart table [3, 5, 26] and a pantry [5, 5, 26] either
+  side of the sea chest, a ship's lantern on each side wall [1|7, 6, 21]; the lane x 4 from the door to the chest stays
+  free. The transom: three stern windows [2|4|6, 6, 27] over three joined dark oak name boards [3..5, 4, 28] (NAME2;
+  the single plate is gone). The hold: crates [2|6, 2, 20] and barrels [2|6, 2, 21] abaft the old cargo, a ship's
+  lantern on each side under the deck [1|7, 3, 19] (above head height). Kept: the lion figurehead, the capstan, the
+  pump, the water barrels, the sea chest, the helm, the flag (on the masthead of the starter sloop, on the taffrail
+  staff of the armed ones).
+- **The armed sloops' nets:** a crow's nest on the mast top [4, 20, 13] as before; mast hoops on the mast's top
+  block right under it [3, 19, 13] facing west and [5, 19, 13] facing east; railing latches on the quarterdeck's side
+  rails [0, 9, 19|21|23] facing west and [8, 9, 19|21|23] facing east. `ShipTemplates.SLOOP_NETS` strings every latch
+  to its side's hoop on placement (`ShipTemplatePlacer.stringNets`), so each side is one fan of three strands (RL4/RL5:
+  feet two apart in a row, one hub). Geometry: the latch rings at y 9.11, the hoop rings at [3.7|5.3, 19.5, 13.5]; the
+  strands rise 10.4 over 7.0 to 10.6 horizontally (pitch 44° to 56°, 12.5 to 14.8 long; limits 30° and 32). The latches
+  stand **two apart** (19, 21, 23), not side by side: a strand climbing toward the bow at about 0.6 to 1.0 blocks
+  forward per block of rise leaves its latch's cell through the north face, and the cell there must be free (SHIP2's
+  finding on the brig: a latch there blocks the net). Below the upper yard every point of the sheet stands more than
+  three blocks abaft the yards' plane (z 15.5 or more at y 16), clear of the square sail's cloth with its belly and
+  flutter, and west / east of the jib's plane x 4 (`ArmedSloopLayoutTest.netsKeepClearOfTheClothAndTheJib`).
+- **The climb route** (both sloops, both brigs): step from the quarterdeck onto the side rail beside a latch (the
+  latch's cell is the net's foot), walk forward into the net: the assist (RL2, `rigging.net_assist`) carries the climber
+  along the strand to the hoop; over the hoop he rises free (RL3) and steps sideways into the crow's nest beside the
+  cell over the hoop. Back out over the hoop the net catches him and lets him down to the rail (RL6).
+  `ShipNetClimbGameTests` runs this for all four armed templates (placed on land, nets strung by the placer). The NPC
+  lookout is seated in the nest when a voyage materialises (`VoyageCrew.man`, TPL2), as before.
+- **The brig (SHIP3):** 1231 → **1240** blocks (the armed brigs 1242 → **1251**), nine fittings: a ship's lantern on
+  the after bulkhead of each hold room [4, 4, 13|22|25] (the hold's top row, above head height, beside the ladders),
+  two rope coils either side of the flag pedestal [3|5, 10, 29] (abaft the helmsman, inboard of the swivel gunners),
+  mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail's quarters [2|6, 9, 31]. Her nets, hammocks,
+  lanterns, bell, galley, chart table, stern windows and name boards were already there (SHIP1/SHIP2). No hatch was
+  added (`BrigLayoutTest`: one hatch per hold room). Price unchanged: 1224 hull blocks at 400 / 685 plus eight guns at
+  67.75 is 1256.75, rounded to 25: **1250** (`ShipOrderMath.BRIG_BLOCKS` 1240).
+- **Mass and trim:** no ballast added or moved. Measured on NeoForge (`ArmedShipGameTests.armedSloopFloatsUprightAndItsGunsAreManned`, before → after SHIP3): the starter sloop's main deck stands 0.35 → **0.30** blocks over the water (she floats 0.05 deeper, still at her waterline row 2), pitch −0.20 → −0.21°, roll 0.00°; the armed sloop 0.23 → **0.21** (her 24 ratlines out, the fittings in), pitch −0.24 → −0.25°, roll 0.00°. The brig (`BrigTrimGameTests`): mass 757.6 → **759.6** kpg (the armed brigs 759 → **761.1**), centre of mass 4.77 / 4.79 rows over the keel's bottom on the centre line, **5.01** (armed 5.01 to 5.04) rows under water, rest roll **0.00°**, pitch 0.07 to 0.08°, heeled 12° by hand back under 0.9° in 12 s, a beam reach in wind 6 heels at most 9.95°: all inside SHIP2's bounds, so her ballast stays at 114 stones.
+- **Renders:** the lab previews `art/renders/ships/<template>.png` (flat block colours, all six) and
+  `tools/iso_render.py` at scale 16: `starter_sloop_{se,ne,nw,sw}.png`, `navy_sloop_armed_{se,ne,nw,sw}.png`,
+  `brig_{se,ne,nw,sw}.png`, `navy_brig_armed_{se,ne,nw,sw}.png` (replacing SHIP2's), and `starter_sloop_cut_{se,nw}.png`
+  (cut above y 6: the cabin and the waist). Built through the lab on an agent's own port with its own npm cache
+  (`npx --cache <dir>`: a half-installed shared npx cache failed with ENOTEMPTY), then `schem_to_structure.py`.
+
+**The cutter (SHIP4a).** The small, fast ship for the shipwright's list and the navy's and the pirates' small chaser
+(design.md §4.1). Source `art/schematics/cutter.py` (`cutter_cells(armed)`; `navy_cutter_armed.py` and
+`pirate_cutter_armed.py` call its `armed_spec`), built through the lab on an agent's own port and converted like the
+sloop. Bow north, 7 wide, 22 high, 21 long over all (hull z 3..19, the bowsprit z 0..2, the name boards at z 20);
+dark oak planks and a stripped dark oak wale and keel, spruce decks and mast, the railing family in dark oak.
+
+- **Hull:** keel 0 (z 7..16), bottom 1, hold 2..3, main deck 4 with a one-block bulwark (y 5), flush forward; a
+  beamy little hull (half-widths 0, 1, 2, 2 at the bow, then 3 to the square transom). SHIP4a's first try had the
+  sloop's narrow bottom (layer 1 two blocks in, layer 2 one): she floated with 3.98 rows under water and the main deck
+  at the surface (200 kpg). The bottom is now one block fuller each side (layer 1 one in, layer 2 the full width from
+  z 5), so she floats higher and stiffer; the keel is two blocks shorter, the quarterdeck stairs open treads and the
+  hold has no lanterns, which kept her at 449 blocks, 250 doubloons.
+- **Rig:** one mast stepped well forward (z 8, y 1..20). The **mainsail** is a boomed triangular sail (SAIL5) abaft
+  it: the head cleat on the mast's after face [3, 19, 9], the boom on the same face [3, 10, 9] (`facing=south`, over
+  the heads of the crew on the quarterdeck, floor y 7), the tack cleat on a stripped log post in the middle of the
+  taffrail [3, 9, 19]: 0.5 x 9 x 10 = 45 blocks². The **jib** forward: head [3, 19, 7] and clew [3, 7, 7] on the mast's
+  fore face, the tack on the bowsprit [3, 7, 1]: 0.5 x 12 x 6 = 36 blocks². The yard rule (PND3) places a sail's foot in
+  the column forward of the mast; the mainsail stands abaft the mast, so its boom is in the column abaft it. No yards.
+  **Stays on placement:** a rope's ends live in the cleats' block entities, which the lab does not write, so the
+  template definition names the stays (`ShipTemplate.stays`, new: `{"head": [x, y, z], "tack": [x, y, z]}`) and
+  `ShipTemplatePlacer.rigStays` rigs each one after placing (as the rope does, `RopeLines.rig`), before assembling:
+  without them an NPC cutter would put to sea with no sail.
+- **Stations:** the capstan forward [3, 5, 6] (its hand north of it), a hatch and a ladder down the mast's fore face
+  into the hold [3, 4, 7], the sail winch abaft the mast [3, 5, 9] (its hand east of it), the cargo grating [3, 4, 12],
+  the bilge pump [4, 5, 13] and a water barrel [2, 5, 13] against the cabin front, the helm on the quarterdeck
+  [3, 8, 16] facing south.
+- **Detail (SHIP3's set):** the bell on the mast's after face [3, 7, 9], rope coils [1|5, 5, 7], mooring rings on the
+  bulwark [0|6, 6, 12] and the stem head [3, 7, 3], ship's lanterns on the cabin front [2|4, 6, 13], on the cabin's side
+  walls [1|5, 6, 15] and on the taffrail's corner posts [1|5, 9, 19]; the cabin (door [3, 5, 14]): two hammocks fore and
+  aft between a crate and the transom, the chart table, the sea chest and the pantry along the transom, side lights and
+  three stern windows; the lion figurehead, three joined name boards [2..4, 4, 20], the flag on a two-block ensign staff
+  on the taffrail [2, 9..10, 19]; cargo and a water barrel in the hold.
+- **Nest and nets (all three):** the crow's nest on the masthead [3, 21, 8], mast hoops under it [2|4, 20, 8], railing
+  latches on the quarterdeck's side rails [0|6, 9, 14|16|18] (two apart, SHIP2/SHIP3), `ShipTemplates.CUTTER_NETS`: a
+  fan of three strands a side, latch ring y 9.11 to hoop ring y 20.5, 6.5 to 10.5 horizontally (pitch 47° to 60°). No
+  net cell lies in the sails' plane x 3. With the boom swung far out the mainsail's cloth meets the lee nets, as a
+  cutter's mainsail lies against her shrouds (drawn only: the cloth has no collision).
+- **Armed:** a carriage cannon a side in the waist at z 10 (masters at x 1 facing west and x 5 facing east, rears
+  inboard, the centre lane x 3 between them open), an open `dark_oak_bulwark_port` in front of each muzzle, the crew's
+  place north of the muzzle [1|5, 5, 9]; the shot locker (a vanilla barrel on a plank stand) in the hold [3, 3, 10],
+  2.8 blocks from each gun; swivel guns on the taffrail's corner posts [1|5, 9, 19] where the plain cutter carries
+  lanterns.
+- **Afloat (measured, NeoForge, `CutterGameTests`):** mass **210.75** kpg (armed 219.75), centre of mass 4.73 (4.76)
+  rows over the keel's bottom on the centre line, 1.9 forward of z 11; **3.60** rows under water amidships (armed 3.70),
+  the main deck 0.40 (0.30) over the water, so the waterline row is the wale, **3** (`CUTTER_WATERLINE`); roll 0.03°,
+  pitch 0.8 to 1.1° at rest, no ballast. On a beam reach in wind 6 under both sails with the boom auto-trimmed she makes
+  **1.53 to 1.57 blocks/s** on either tack (the boom at sheet 6 and its mirror 2, 30° out to leeward), heeling up to
+  19.3°, dry: she is tender (the brig heels 10°), within `stability.max_heel_degrees`.
+- **Price:** `ShipOrderMath.cutterPrice`: 449 blocks at 400 / 685 = 262.2, rounded to 25: **250**
+  (`CUTTER_BLOCKS`, `CutterLayoutTest.thePriceCountsTheStructuresBlocks`).
+- **NPC choice:** `world_simulation.voyages.navy_templates` and `pirate_templates` list the armed cutters; a voyage
+  draws its ship by class weight (`worldsim.voyage.TemplateWeights`: an id with "cutter" in it is a cutter, "brig" a
+  brig, anything else a sloop) from `world_simulation.navy.{sloop,brig,cutter}_weight` (patrols) and
+  `world_simulation.raids.*` (raiders and pirate captains), 2, 2 and 1 by default.
+- **Tests:** `CutterLayoutTest` (the armed differences, guns and locker, nest and flag, nets, the two sails by the pure
+  rule, the price), `CutterGameTests` (placing north and east, the rest trim of both, a beam reach on both tacks, paths
+  from the helm, a navy patrol on her by weight, the shipwright's list), `ShipNetClimbGameTests` (all three),
+  `SchemToStructureTest`, `TemplateWeightsTest`.
+- **Renders:** the lab previews `art/renders/ships/{cutter,navy_cutter_armed,pirate_cutter_armed}.png` and
+  `tools/iso_render.py` at scale 16: `cutter_{se,ne,nw,sw}.png`, `navy_cutter_armed_{se,ne,nw,sw}.png`.
+**The merchant cog (SHIP4b).** design.md §4.1 "Ship detail and nets": a merchant cog, wide and deep-holded, slow, for
+the shipwright's list and as the convoys' ship. Source `art/schematics/merchant_cog.py` (one generator, no variants),
+built through the lab on port 8776 with its own npm cache and converted like the others. Bow north, **11 wide, 23 high,
+26 long** over all (hull z 3..24, a short bowsprit z 0..3, the name boards at z 25), dark oak and spruce like the sloop
+and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the centre line, out of the walkways).
+
+- **Hull** (`HW`, `BODY`): a bluff, full bow (half-widths 1, 2, 3, 4, 4 from the stem), five either side of the centre
+  line for fifteen rows, a broad stern (4, 3); round below the water: the keel row two in from the bilge (`BODY`
+  reduction 3: the keel log with ballast stones beside it), the bottom two in, the lowest hold row one in. Rows: keel 0,
+  bottom 1, **hold 2..5** (four rows, two deeper than the sloop's), main deck 6, a high bulwark 7 (dark oak, the wale a
+  stripped log at the waterline row 4, the spruce stripe at the deck). Forward a **forecastle** one row up (floor y 7,
+  z 3..8, dark oak railing at y 8, open aft, a stair up at [5, 7, 9]) with the **capstan** [5, 8, 6] (the anchor) and two
+  rope coils; aft the **sterncastle** from z 17: the cabin on the main deck (y 7..8, door [5, 7..8, 17], two side
+  lights, three stern windows in the transom [3|5|7, 8, 24]) under the castle deck (floor y 9, railing y 10, its front
+  rail gapped over the two stairs at x 1 and 9, z 14..16), the **helm** on it at [5, 10, 21] facing south.
+- **Hold:** the bulkhead at z 14 cuts it into two watertight rooms (fore z 4..13, aft z 15..23), each with a hatch and
+  ladder from the main deck (on the mast's fore face [5, 2..5, 11], on the bulkhead's aft face [5, 2..5, 15]) and a ship's
+  lantern on the bulkhead over the lane; a cargo grating forward [5, 6, 9]. **48 cargo containers**, empty in the
+  template: crates two high along both sides (x 2 and 8) and barrels inboard of them (x 3 and 7) at z 8..10 and 17..21,
+  the centre lane x 4..6 and the ladders free; three more in the cabin. A convoy carries one to three goods (64 units
+  each by default), one good a container (`VoyageShips.load` fills the ship's `CargoContainerBlockEntity`s in plot
+  order), so a convoy needs at most three: the hold carries sixteen times that. Two bilge pumps over the two rooms
+  ([1, 7, 10] and [8, 7, 16]; `pump_reach` 4 reaches the hold from the deck row).
+- **Rig:** one mast z 12 (y 1..21); the yard rule: the lower yard 11 long at y 11, the upper 9 long at y 17, both at z 11,
+  one large square sail; the winch abaft the mast [5, 7, 13]; the bell on the mast's fore face [5, 9, 11]. The jib:
+  head cleat [5, 18, 11], clew cleat [5, 10, 11], tack on the bowsprit [5, 9, 1]: 0.5 x 8 x 10 = **40** blocks² (the
+  sloop's 44). Sail area about 60 + 40 against a mass of 713 kpg (the sloop 48 + 44 against 333): under half the
+  sloop's area to displacement.
+- **Nets:** the crow's nest on the masthead [5, 22, 12], mast hoops under it [4|6, 21, 12], railing latches on the
+  castle's side rails [0|10, 11, 18|20|22] (two apart, so a strand leaving its latch's cell through the north face
+  finds the next cell free), `ShipTemplates.MERCHANT_COG_NETS` strung on placement: a fan of three a side. The latch
+  rings stand at y 11.1, the hoop rings at [4.7|6.3, 21.5, 12.5]: strands rise 10.4 over 7.1 to 10.7 horizontally (the
+  sloop's geometry, one row higher). Below the upper yard the sheet stays abaft the cloth with its belly and flutter and
+  off the jib's plane x 5 (`MerchantCogLayoutTest`). Climb: step from the castle deck onto the side rail by a latch and
+  walk forward into the net, over the hoop into the nest.
+- **Details (SHIP3's set):** the dark oak railing family on the forecastle and the castle, four ship's lanterns on the
+  rails' end posts (the forecastle's after corners, the taffrail's quarters), mooring rings on the bulwark cap
+  [0|10, 8, 15], the cabin with two hammocks between a crate and the transom, a chart table, the sea chest and a pantry
+  across its after end (the lane x 5 from the door free), a water barrel and a barrel by the front wall, lanterns on the
+  side walls, the lion figurehead under the bowsprit, three joined name boards [4..6, 6, 25], the flag on a two-block
+  ensign staff on the taffrail [5, 11..12, 24]. No guns (merchants carry armed sailors, MOB5) and no ladder ratlines.
+- **Ballast and trim:** 145 cobbled deepslate stones in the bottom (y 1, inside its planking) and beside the keel log
+  (y 0), mirrored. Measured on NeoForge (`MerchantCogGameTests`): mass **713.1 kpg**, centre of mass 4.02 rows over the
+  keel's bottom on the centre line, 2.15 abaft z 13; at rest **4.95 rows under water** amidships (the surface at the
+  waterline row 4: the keel, the bottom and the hold's three lower rows under water, the hold's top row and the main
+  deck clear; `MERCHANT_COG_WATERLINE` 4, so `ShipSpots.LARGEST_DRAUGHT` 4 holds), roll **0.00°**, pitch 0.63°, four
+  compartments, dry; heeled 12° by hand she is back at 1.1° within 3 s (7.3, 2.4, 0.2 at 1, 2, 3 s) and lies there.
+- **Speed:** a beam reach in wind 6 under the square sail, 400 ticks from rest beside the starter sloop
+  (`theCogIsSlowerThanTheSloopOnABeamReach`): the cog **0.17** blocks/s, the sloop **0.26** (65 %).
+- **Price:** `ShipOrderMath.merchantCogPrice()`: her 1051 blocks at the starter sloop's 400 per 685, no guns, rounded to
+  25: **625** (`MERCHANT_COG_BLOCKS`; `MerchantCogLayoutTest` ties it to the structure). Build time from
+  `ships.build_time_days.merchant_cog` (3 days per 500 blocks).
+- **Convoys:** `world_simulation.voyages.merchant_templates` defaults to the cog alone (read live when a convoy is
+  planned; the sloops and the brig stay selectable there).
+- **Ports:** she is 11 wide, the widest template: `ShipSpots.LARGEST_SHIPPED` is now 11 × 32 (her beam, the brigs'
+  length; `LARGEST_DRAUGHT` 4 unchanged), so a new port's berth basin is 17 columns wide (15 before). Villages generated
+  before SHIP4b keep basins carved for 9.
+- **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
+  `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never
@@ -4347,7 +4671,7 @@ inside another piece's footprint, or topped by a structure block, is left. Fill:
 sand on sand; sand over water), three rows of filler, stone (sandstone under sand). Water is filled only under
 buildings and only up to `max_fill_depth` (4) deep: in the plan that water counts as land (`LandFilter` water is
 `firstFree ≤ sea − max_fill_depth`), so such buildings are **reclaimed** instead of re-sited or dropped; deeper water
-keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut nor filled. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
+keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut; STR10b: a footprint cell under the foundation that lies in another piece's box (a trail's, a decoration's) is filled when that piece's template has no block there and the cell is air or water (`TerraformRules.fillsForeign`); before, such a column was left and `house_garden` of seed 5150 stood on three cells of air. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
 pads; `DoorClearing` still runs last. A building keeps its street's row while that lies within `max_pad_step` (4) of the
 ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
 
@@ -4357,13 +4681,16 @@ berths' depth like the berths, leaving columns that would lose more than `max_ba
 
 **Renders** (`renders/structures/str10/`, `_top` and `_iso` each): `TerraformGameTests` places each kind on the bumpy
 snowy coast with a three-deep lagoon behind the shore (west of the pier), pads on:
-`str10_seafarer_village_{7,1234,5150}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
+`str10_seafarer_village_{7,1234,5150,27182}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
 (the houses over the lagoon stand on reclaimed sand). For the comparison, the village on the same shore without the
 lagoon: `str10_off_seafarer_village_{7,1234,5150}` with `terraform.enabled` off (buildings sunk into the snowy bumps,
-76 foundation cells over air and about 1500 terrain blocks inside the buildings for seed 7) and
+135 foundation cells over air and about 930 terrain blocks inside the buildings for seed 7 after STR11's pool change)
+and
 `seafarer_village_bumpy_7` (`PortTerrainGameTests`, pads on: none of either). With the lagoon and the pads off the
 village keeps only 5 of its pieces (`theLagoonIsReclaimedInThePlan`), so there is no off render of the lagoon.
-To regenerate:
+STR10b regenerated every render (STR11 changed the village pool, so every seed's layout) and added seed 27182, whose
+house stood on a cell of air before the foreign-cell rule; no foundation cell of any padded piece is over air (the
+start's only over its quay's water) on any seed the test covers. To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests,PortTerrainGameTests \
@@ -4405,18 +4732,27 @@ house at 1. The town's reach shrinks with the site's offset from the chunk's mid
 `SiteSearch.radiusCap(0)` − offset) so the town stays inside vanilla's 8-chunk reference window. `towns` off: villages
 only. One structure, one structure set: `/locate` finds towns as villages; the plan's log line says `(STR11 town)`.
 Cold shores get towns too (`seafarer_village_cold` shares the JSON). A building PlanRepair swaps for a smaller one comes
-from the village's pool (it reads the jigsaw's own pool name, not the alias).
+from the pool the jigsaw drew from: STR10b routes the jigsaw's pool name through the plan's aliases (`PlanRepair.Env`,
+`PlanRepair.poolKey`), so a town swaps from `town_buildings` (before, from the village's pool).
+
+**The keep rule (STR10b)**: `world.structures.seafarer_village.town_must_outgrow` (on): for an eligible site the
+village is planned as well (one extra jigsaw run) and the town is kept only when it keeps at least as many pieces
+(`TownTier.outgrows`); otherwise the village is the port. Weights (STR10b): the town hall 2 (was 1; it missed a test
+town), the fountain square 4 in `town_streets` (was 2; a third of the scanned towns had fewer than two squares).
 
 **Pads**: the new buildings are rigid pieces hanging from streets, so STR10's pads come with them (`Terraform` takes
 every rigid piece on a trail); the fountain square is a street piece and is laid on its trail bed.
 
 **Renders**: `renders/structures/village/<piece>.png` (the lab's, from `tools/build_structures.py`), and three towns
 placed whole by `VillageLayoutGameTests.townPlaced{1,2,3}` on a 224-block beach (`EMPTY_224_DEEP`):
-`renders/structures/str11/seafarer_town_{202,3434,4040}_{top,iso}.png`. A scan of 40 seeds (101 to 4040) on the flat
-test beach: towns of 29 to 103 pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with
-fewer than two); the 22 that start with a dock fork have their customs house, and they run smaller (median 55 pieces
-against 81 for the crossroads starts: the customs house takes the room beside the fork), five of them smaller than
-their village. To regenerate:
+`renders/structures/str11/seafarer_town_{202,3737,4040}_{top,iso}.png` (STR10b: 3737 replaced 3434, which the keep
+rule makes a village). STR11's scan of 40 seeds (101 to 4040, every 101st) on the flat test beach: towns of 29 to 103
+pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with fewer than two); the 22 that
+start with a dock fork have their customs house, and they run smaller (median 55 pieces against 81 for the crossroads
+starts: the customs house takes the room beside the fork), five of them smaller than their village. STR10b's scan of
+the same seeds with the keep rule and the new weights: 26 towns (46 to 94 pieces, each at least its village's), 14
+villages (the town kept fewer pieces than the village, or less than `town_min_share`); 21 of the 26 towns have two squares or more, 7 a
+town hall (it is 13 by 12 and fits only where a street leaves that much room). To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=VillageLayoutGameTests \
@@ -4490,3 +4826,21 @@ then replaces the clew cleat by a boom facing north (a forward, club-footed boom
 would for each wind (white arrows): port beam 45 to starboard, starboard beam across to port, starboard quarter 60,
 the gybe to 60 to starboard on the port quarter, one hand click and a sneak click. Component the cleat; subjects the
 rope, the boom and the winch.
+
+### Names follow the look (LIFE6)
+
+`VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;
+`VillagerOutfit.woman(role, look)`, `SailorLooks.woman(look)` and `PirateKind.woman()` are the table, read from the
+painters in `seafarer_skins.js` (`SF.VILLAGER_LOOKS`, `base.shortHair`/`base.woman`, the skirt bones of `SF.LIFE5_BONES`):
+
+| sheet | woman |
+|---|---|
+| fishwife, vendor, washerwoman, serving maid | every look (0, 1, 2) |
+| child | look 1 (the girl); looks 0 and 2 are boys |
+| sailor | look 3; looks 0..2 are men |
+| pirate kinds | the pistoleer; deckhand, cutthroat, musketeer, bosun are men |
+| every other village role (villager, net mender, dockhand, shipwright, innkeeper, lamplighter, chaplain, cooper, old salt, fisherman, smith, clerk) | none: all looks are men |
+
+The Crew tab's candidates take their look from their id (`crew.hiring.CandidateLooks`): an island pirate's kind and a
+village sailor's look are rolled from the id, the name is made by it, and the hire dresses the recruit in the same
+sheet. Saved villagers keep their names. A new woman's look needs a row here and in `VillagerOutfit.woman`.

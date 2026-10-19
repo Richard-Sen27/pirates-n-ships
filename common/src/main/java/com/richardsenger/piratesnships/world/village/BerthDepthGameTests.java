@@ -134,7 +134,9 @@ public final class BerthDepthGameTests {
 
         // every berth's own mooring meets the depth rule for the largest shipped template, with the ground cleared
         ShipSpots.Shape largest = ShipSpots.shape(level, ShipTemplates.NAVY_BRIG_ARMED_ID).orElseThrow();
-        helper.assertValueEqual(largest.hull(), ShipSpots.LARGEST_SHIPPED, "the armed brig is the largest shipped hull");
+        helper.assertTrue(largest.hull().length() == ShipSpots.LARGEST_SHIPPED.length()
+                && largest.hull().beam() <= ShipSpots.LARGEST_SHIPPED.beam(),
+                "the armed brig is the longest shipped hull, its beam within the largest: " + largest.hull());
         List<ShipSpot.Anchor> anchors = ShipSpots.anchors(level, port);
         int clearance = WorldConfig.PORTS_SHIP_CLEARANCE.get();
         int checked = 0;
@@ -154,12 +156,13 @@ public final class BerthDepthGameTests {
         }
         helper.assertTrue(checked >= 4, "only " + checked + " berths within the arena");
         // SHIP1: the basin carved round one berth for the brig: 32 long slid up to 16 seaward plus the clearance each way
-        // (54 blocks along the pier) by her beam plus the clearance (15 across), 7 blocks under the surface
+        // (54 blocks along the pier) by the widest beam plus the clearance (SHIP4b: the merchant cog's 11, so 17 across;
+        // the brig's 9 gave 15), 7 blocks under the surface
         ShipSpot.Rect basin = com.richardsenger.piratesnships.world.structure.BerthBasins.basin(anchors.get(0), ShipSpots.LARGEST_SHIPPED, clearance);
         int along = basin.maxZ() - basin.minZ() + 1, across = basin.maxX() - basin.minX() + 1;
         com.richardsenger.piratesnships.Constants.LOG.info("[SHIP1] berth basin {} x {} columns, {} deep", across, along, depth);
         helper.assertValueEqual(along, 32 + 16 + 2 * clearance, "the basin's length along the pier");
-        helper.assertValueEqual(across, 9 + 2 * clearance, "the basin's width");
+        helper.assertValueEqual(across, 11 + 2 * clearance, "the basin's width");
         // the pier's berths stood in three blocks of water before the carve
         BlockPos first = port.berths().get(0).pos();
         int out = SHORE_Z - (first.getZ() - origin.getZ());

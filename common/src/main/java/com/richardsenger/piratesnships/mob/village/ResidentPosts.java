@@ -46,11 +46,29 @@ import java.util.Map;
  * villagers, each at the bench of his own house, his own bed and chair) and the {@code tower_house} (a villager), and the
  * {@code street_square_fountain} (the greengrocer's and the spice seller's stalls, benches round the fountain). The
  * {@code town_hall} has no resident; its council chairs are seats.
+ *
+ * <p>LIFE7: every work post names its {@link WorkKind} (the clip the villager plays there): the fishwife's rack and the
+ * fisherman's rack {@code RACK}, the fish market's counter {@code BENCH}, the pier's end {@code FISH}, the nets
+ * {@code MEND}, the crates, the pier's cargo and the kitchen garden {@code LIFT}, the bars {@code POUR}, the lectern
+ * and the ledger shelves {@code READ}, the well {@code WASH} and the laundry line {@code RACK}, the anvil
+ * {@code HAMMER}, the forge {@code FORGE}, the beacon {@code LAMP}; everything else (benches, counters, stalls, barrels,
+ * the shipwright's hull, the maid's tables) {@code BENCH}.
  */
 public final class ResidentPosts {
 
-    /** A place to stand (or sit): the block and the way the villager faces there. */
-    public record Post(BlockPos pos, Direction facing) {
+    /**
+     * A place to stand (or sit): the block, the way the villager faces there and (LIFE7) what it does there, which picks
+     * its work clip ({@link WorkKind#BENCH} where nothing else fits; meaningless for a seat or a market post).
+     */
+    public record Post(BlockPos pos, Direction facing, WorkKind kind) {
+        public Post(BlockPos pos, Direction facing) {
+            this(pos, facing, WorkKind.BENCH);
+        }
+
+        /** This post with the kind {@code kind}. */
+        public Post with(WorkKind kind) {
+            return new Post(pos, facing, kind);
+        }
     }
 
     /** A bed: its foot block and its {@code facing} (from the foot to the head). */
@@ -104,6 +122,11 @@ public final class ResidentPosts {
         return new Post(new BlockPos(x, y, z), facing);
     }
 
+    /** LIFE7: a work post where the villager does {@code kind}. */
+    private static Post post(int x, int y, int z, Direction facing, WorkKind kind) {
+        return new Post(new BlockPos(x, y, z), facing, kind);
+    }
+
     private static Bed bed(int x, int y, int z, Direction facing) {
         return new Bed(new BlockPos(x, y, z), facing);
     }
@@ -118,37 +141,40 @@ public final class ResidentPosts {
     }
 
     private static final Direction N = Direction.NORTH, S = Direction.SOUTH, E = Direction.EAST, W = Direction.WEST;
+    private static final WorkKind BENCH = WorkKind.BENCH, LIFT = WorkKind.LIFT, MEND = WorkKind.MEND, FISH = WorkKind.FISH,
+            POUR = WorkKind.POUR, READ = WorkKind.READ, WASH = WorkKind.WASH, HAMMER = WorkKind.HAMMER, FORGE = WorkKind.FORGE,
+            LAMP = WorkKind.LAMP, RACK = WorkKind.RACK;
 
     /** The residents of each piece. */
     public static final Map<String, List<Slot>> RESIDENTS = Map.ofEntries(
             Map.entry(HOUSE_SMALL, List.of(slot(VillageRole.VILLAGER, null, true, post(2, 1, 2, W)))),
             Map.entry(HOUSE_TALL, List.of(slot(VillageRole.VILLAGER, null, true, post(2, 1, 2, W)))),
-            Map.entry(HOUSE_GARDEN, List.of(slot(VillageRole.VILLAGER, null, true, post(4, 1, 2, E), post(4, 1, 11, N)))),
-            Map.entry(HOUSE_FISHER, List.of(slot(VillageRole.FISHWIFE, null, true, post(9, 1, 4, E)),
-                    slot(VillageRole.FISHERMAN, null, false, post(8, 1, 6, S)))),
-            Map.entry(NET_LOFT, List.of(slot(VillageRole.NET_MENDER, null, false, post(3, 1, 4, E), post(2, 1, 3, N)))),
-            Map.entry(WAREHOUSE, List.of(slot(VillageRole.DOCKHAND, null, false, post(3, 1, 2, W), post(8, 1, 7, E)),
+            Map.entry(HOUSE_GARDEN, List.of(slot(VillageRole.VILLAGER, null, true, post(4, 1, 2, E), post(4, 1, 11, N, LIFT)))),
+            Map.entry(HOUSE_FISHER, List.of(slot(VillageRole.FISHWIFE, null, true, post(9, 1, 4, E, RACK)),
+                    slot(VillageRole.FISHERMAN, null, false, post(8, 1, 6, S, RACK)))),
+            Map.entry(NET_LOFT, List.of(slot(VillageRole.NET_MENDER, null, false, post(3, 1, 4, E, MEND), post(2, 1, 3, N, MEND)))),
+            Map.entry(WAREHOUSE, List.of(slot(VillageRole.DOCKHAND, null, false, post(3, 1, 2, W, LIFT), post(8, 1, 7, E, LIFT)),
                     slot(VillageRole.COOPER, null, false, post(8, 1, 3, E)))),
             Map.entry(SHIPWRIGHT, List.of(slot(VillageRole.SHIPWRIGHT, StallKind.SHIPWRIGHT, false, post(2, 1, 7, S), post(8, 1, 5, S)))),
             Map.entry(SLIPWAY, List.of(slot(VillageRole.SHIPWRIGHT, StallKind.SHIPWRIGHT, false, post(8, 1, 11, E), post(4, 1, 6, E)))),
-            Map.entry(TAVERN, List.of(slot(VillageRole.INNKEEPER, null, true, post(6, 1, 7, S)),
+            Map.entry(TAVERN, List.of(slot(VillageRole.INNKEEPER, null, true, post(6, 1, 7, S, POUR)),
                     seated(VillageRole.OLD_SALT, true, post(6, 1, 4, S)))),
-            Map.entry(INN, List.of(slot(VillageRole.INNKEEPER, null, true, post(4, 1, 6, N)),
-                    slot(VillageRole.SERVING_MAID, null, true, post(4, 1, 4, S), post(5, 1, 3, E), post(1, 1, 3, E)))),
-            Map.entry(LIGHTHOUSE, List.of(slot(VillageRole.LAMPLIGHTER, null, false, post(3, 1, 2, S)))),
+            Map.entry(INN, List.of(slot(VillageRole.INNKEEPER, null, true, post(4, 1, 6, N, POUR)),
+                    slot(VillageRole.SERVING_MAID, null, true, post(4, 1, 4, S, POUR), post(5, 1, 3, E), post(1, 1, 3, E)))),
+            Map.entry(LIGHTHOUSE, List.of(slot(VillageRole.LAMPLIGHTER, null, false, post(3, 1, 2, S, LAMP)))),
             Map.entry(FISH_MARKET, List.of(slot(VillageRole.VENDOR, StallKind.FISH, false, post(4, 1, 3, N)))),
             Map.entry(MARKET_SQUARE, List.of(
                     slot(VillageRole.VENDOR, StallKind.PROVISIONS, false, post(4, 1, 7, E)),
                     slot(VillageRole.VENDOR, StallKind.CHANDLERY, false, post(10, 1, 8, W)))),
-            Map.entry(CHAPEL, List.of(seated(VillageRole.CHAPLAIN, false, post(5, 1, 8, N)))),
-            Map.entry(WELL_SQUARE, List.of(slot(VillageRole.WASHERWOMAN, null, false, post(7, 1, 10, N)))),
+            Map.entry(CHAPEL, List.of(seated(VillageRole.CHAPLAIN, false, post(5, 1, 8, N, READ)))),
+            Map.entry(WELL_SQUARE, List.of(slot(VillageRole.WASHERWOMAN, null, false, post(7, 1, 10, N, WASH)))),
             // STR11
-            Map.entry(WAREHOUSE_LARGE, List.of(slot(VillageRole.DOCKHAND, null, false, post(3, 1, 6, W), post(3, 1, 4, W)),
+            Map.entry(WAREHOUSE_LARGE, List.of(slot(VillageRole.DOCKHAND, null, false, post(3, 1, 6, W, LIFT), post(3, 1, 4, W, LIFT)),
                     slot(VillageRole.COOPER, null, false, post(9, 1, 9, E), post(9, 1, 5, E)))),
             Map.entry(CHANDLERY, List.of(slot(VillageRole.VENDOR, StallKind.CHANDLERY, true, post(5, 1, 6, N)))),
             Map.entry(BAKERY, List.of(slot(VillageRole.VENDOR, StallKind.BAKERY, true, post(5, 1, 5, N)))),
-            Map.entry(SMITHY, List.of(slot(VillageRole.SMITH, null, true, post(7, 1, 4, S), post(10, 1, 6, S)))),
-            Map.entry(CUSTOMS_HOUSE, List.of(seated(VillageRole.CLERK, true, post(2, 1, 7, S)))),
+            Map.entry(SMITHY, List.of(slot(VillageRole.SMITH, null, true, post(7, 1, 4, S, HAMMER), post(10, 1, 6, S, FORGE)))),
+            Map.entry(CUSTOMS_HOUSE, List.of(seated(VillageRole.CLERK, true, post(2, 1, 7, S, READ)))),
             Map.entry(ROW_HOUSES, List.of(slot(VillageRole.VILLAGER, null, true, post(3, 1, 3, E)),
                     slot(VillageRole.VILLAGER, null, true, post(8, 1, 3, E)),
                     slot(VillageRole.VILLAGER, null, true, post(13, 1, 3, E)))),
@@ -201,16 +227,16 @@ public final class ResidentPosts {
             Map.entry(FOUNTAIN_SQUARE, List.of(post(4, 1, 9, E), post(4, 1, 10, E), post(12, 1, 9, W), post(12, 1, 10, W))));
 
     /** The fishwife's place at the fish market's counter, beside its vendor. */
-    public static final Post FISH_MARKET_HELPER = post(2, 1, 3, N);
+    public static final Post FISH_MARKET_HELPER = post(2, 1, 3, N, BENCH);
 
     /** The dockhand's place on the pier: on the deck at its landward end, at the barrels waiting to be loaded. */
-    public static final List<Post> PIER_POSTS = List.of(post(2, 6, 16, W), post(4, 6, 16, E));
+    public static final List<Post> PIER_POSTS = List.of(post(2, 6, 16, W, LIFT), post(4, 6, 16, E, LIFT));
 
     /** LIFE4: the fisherman's place at the pier's seaward end, facing the sea (deck y 5, between the lantern posts). */
-    public static final Post PIER_END = post(2, 6, 0, N);
+    public static final Post PIER_END = post(2, 6, 0, N, FISH);
 
     /** LIFE4: the washerwoman's place at a laundry line ({@code deco_laundry}), facing the sheets. */
-    public static final Post LAUNDRY_POST = post(3, 1, 2, N);
+    public static final Post LAUNDRY_POST = post(3, 1, 2, N, RACK);
 
     /** LIFE4: where the chaplain and the children stroll about a square or the well. */
     public static final Map<String, Post> SQUARE_POSTS = Map.of(

@@ -146,6 +146,9 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         bones(VillageRole.FISHERMAN, none, none, Bones.of(Bones.STOOP, Bones.BEARD_LONG));
         java.util.Set<String> child = Bones.of(Bones.CAP_SMALL, Bones.SMOCK);
         bones(VillageRole.CHILD, child, child, child);
+        // STR11's town roles: no optional bones yet (their sheets paint none)
+        bones(VillageRole.SMITH, none, none, none);
+        bones(VillageRole.CLERK, none, none, none);
     }
 
     @SafeVarargs

@@ -1233,7 +1233,9 @@ SF.LIFE5_BONES = {
   old_salt: [['pipe', 'beard_long', 'stoop'], ['pipe', 'beard_long', 'stoop'], ['pipe']],
   serving_maid: [['skirt', 'bonnet'], ['skirt', 'bonnet'], ['skirt', 'bonnet']],
   fisherman: [[], [], ['stoop', 'beard_long']],
-  child: [['cap_small', 'smock'], ['cap_small', 'smock'], ['cap_small', 'smock']]
+  child: [['cap_small', 'smock'], ['cap_small', 'smock'], ['cap_small', 'smock']],
+  smith: [[], [], []],
+  clerk: [[], [], []]
 };
 SF.LIFE5_SAILOR_BONES = [[], [], [], ['headscarf']];
 

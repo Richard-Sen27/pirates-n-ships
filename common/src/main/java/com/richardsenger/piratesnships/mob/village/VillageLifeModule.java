@@ -76,6 +76,22 @@ public final class VillageLifeModule implements ModModule {
                     .add(ResidentInteractions.roleKey(VillageRole.INNKEEPER), "innkeeper")
                     .add(ResidentInteractions.roleKey(VillageRole.LAMPLIGHTER), "lamplighter")
                     .add(ResidentInteractions.roleKey(VillageRole.VENDOR), "vendor");
+            // LIFE4
+            lang.add(ResidentInteractions.roleKey(VillageRole.CHAPLAIN), "chaplain")
+                    .add(ResidentInteractions.roleKey(VillageRole.COOPER), "cooper")
+                    .add(ResidentInteractions.roleKey(VillageRole.WASHERWOMAN), "washerwoman")
+                    .add(ResidentInteractions.roleKey(VillageRole.OLD_SALT), "old salt")
+                    .add(ResidentInteractions.roleKey(VillageRole.SERVING_MAID), "serving maid")
+                    .add(ResidentInteractions.roleKey(VillageRole.FISHERMAN), "fisherman")
+                    .add(ResidentInteractions.roleKey(VillageRole.CHILD), "child")
+                    .add(ResidentInteractions.GREETING + VillageRole.CHAPLAIN.id(), "%s: \"Bless your voyage, captain. The bell rings for every ship that comes home.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.COOPER.id(), "%s: \"A cask that leaks is no cask at all. Mine hold rum for ten years.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.WASHERWOMAN.id(), "%s: \"Salt in every shirt that comes ashore. Mind the clean sheets!\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.OLD_SALT.id(), "%s: \"Forty years before the mast, and I've seen the kraken twice. Buy me a drink and I'll tell it.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.SERVING_MAID.id(), "%s: \"Sit anywhere you like, captain. The stew is fish again.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.FISHERMAN.id(), "%s: \"They bite best at dawn, off the end of the pier.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.CHILD.id(), "%s: \"Is that your ship? Have you got cannons? Have you met a pirate?\"")
+                    .add(ResidentInteractions.TOO_YOUNG, "%s is far too young to sign on");
         });
     }
 
@@ -86,6 +102,6 @@ public final class VillageLifeModule implements ModModule {
 
     @Override
     public List<Class<?>> gameTestClasses() {
-        return List.of(VillageLifeGameTests.class);
+        return List.of(VillageLifeGameTests.class, VillageLifeLooksGameTests.class);
     }
 }

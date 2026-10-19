@@ -37,7 +37,8 @@ import java.util.Optional;
  *       recruit goes aboard keeping its outfit ({@link CrewMember#setOutfit}) and its slot in the village is free
  *       ({@code respawn_days}).</li>
  * </ul>
- * A villager running from danger, hurt a moment ago or asleep has no time for either. All answers go to the chat.
+ * A villager running from danger, hurt a moment ago or asleep has no time for either; a child (LIFE4) is never hired.
+ * All answers go to the chat.
  */
 public final class ResidentInteractions {
 
@@ -50,6 +51,8 @@ public final class ResidentInteractions {
     public static final String NO_VILLAGE = KEY + "no_village";
     public static final String GREETING = KEY + "greeting.";
     public static final String STALL_OPEN = KEY + "stall.";
+    /** LIFE4: a child cannot sign on. */
+    public static final String TOO_YOUNG = KEY + "too_young";
 
     /** What a talk did (tests). */
     public enum Talk { NOT_A_GESTURE, NOT_NOW, GREETING, STALL, STALL_SHUT, HIRE_OFFER, HIRED, HIRE_REFUSED }
@@ -115,6 +118,10 @@ public final class ResidentInteractions {
     /** {@code player} sneak-uses {@code v}: the fee first, the hire on the second within the window. Server side. */
     public static Talk hire(ServerPlayer player, VillageResident v) {
         String name = v.getDisplayName().getString();
+        if (v.role().isChild()) {
+            say(player, Component.translatable(TOO_YOUNG, v.getDisplayName()));
+            return Talk.HIRE_REFUSED;
+        }
         if (!Hiring.enabled()) {
             say(player, Component.translatable(HiringText.result(HiringText.DISABLED), name));
             return Talk.HIRE_REFUSED;
@@ -148,6 +155,7 @@ public final class ResidentInteractions {
      * outfit, {@code v} gone from the village (its slot free from today). Server side; the second sneak-use and tests.
      */
     public static Hiring.Result hireNow(ServerPlayer player, VillageResident v, Port port, Candidate candidate) {
+        if (v.role().isChild()) return new Hiring.Result(false, HiringText.UNKNOWN, candidate.name(), null); // a child never signs on
         Hiring.Result r = Hiring.hireCandidate(player, port, candidate);
         if (!r.done()) return r;
         CrewMember crew = r.crew();

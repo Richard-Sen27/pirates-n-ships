@@ -65,7 +65,7 @@ public final class Residents {
     /** {@code plan} as it is placed now: with {@code mobs.villagers.roles} off, a plain villager without a stall. */
     public static ResidentPlan effective(ResidentPlan plan) {
         if (VillagerConfig.ROLES.get()) return plan;
-        return new ResidentPlan(plan.slot(), VillageRole.VILLAGER, plan.work(), plan.bed(), plan.seats(), Optional.empty());
+        return plan.role().isChild() ? plan : plan.withRole(VillageRole.VILLAGER, Optional.empty());
     }
 
     // --- world generation ---------------------------------------------------------------------------------------
@@ -76,7 +76,7 @@ public final class Residents {
         ServerLevel server = level.getLevel();
         MinecraftServer ms = server.getServer();
         int placed = 0;
-        for (ResidentPlan plan : VillagePlan.plan(HarborMasters.placedPieces(pieces))) {
+        for (ResidentPlan plan : VillagePlan.plan(HarborMasters.placedPieces(pieces), VillagerConfig.planOptions())) {
             BlockPos at = plan.home().pos();
             if (!chunkBox.isInside(at) || !free(level, at) || taken(level, at)) continue;
             if (ms.isSameThread() && living(ms, port.id(), plan.slot())) continue;
@@ -115,6 +115,13 @@ public final class Residents {
     /** A new villager of {@code port}'s slot {@code plan} on its first station, named; not yet added. */
     static @Nullable VillageResident create(ServerLevel level, ServerLevelAccessor accessor, @Nullable ResourceLocation port,
                                              ResidentPlan plan, MobSpawnType reason) {
+        return create(level, accessor, port, plan, reason, -1);
+    }
+
+    /** As {@link #create(ServerLevel, ServerLevelAccessor, ResourceLocation, ResidentPlan, MobSpawnType)} in look
+     * {@code look} (-1: chosen from the slot, {@code mobs.villagers.looks}). */
+    static @Nullable VillageResident create(ServerLevel level, ServerLevelAccessor accessor, @Nullable ResourceLocation port,
+                                             ResidentPlan plan, MobSpawnType reason, int look) {
         VillageResident v = MobContent.VILLAGER.get().create(level);
         if (v == null) return null;
         Post home = plan.home();
@@ -124,6 +131,7 @@ public final class Residents {
         v.setYBodyRot(yaw);
         v.setPersistenceRequired();
         v.assign(port, plan);
+        v.setLook(look >= 0 ? VillagerLooks.valid(look) : VillagerLooks.choose(plan, VillagerConfig.LOOKS.get()));
         v.setCustomName(Component.literal(VillageNames.name(plan.role(),
                 v.getUUID().getMostSignificantBits() ^ plan.slot().hashCode())));
         v.finalizeSpawn(accessor, accessor.getCurrentDifficultyAt(home.pos()), reason, null);
@@ -135,9 +143,14 @@ public final class Residents {
      * while the villagers are disabled, while the slot's registered villager lives, or when the level refuses it.
      */
     public static @Nullable VillageResident spawn(ServerLevel level, @Nullable ResourceLocation port, ResidentPlan plan) {
+        return spawn(level, port, plan, -1);
+    }
+
+    /** As {@link #spawn(ServerLevel, ResourceLocation, ResidentPlan)} in look {@code look} (-1: chosen). */
+    public static @Nullable VillageResident spawn(ServerLevel level, @Nullable ResourceLocation port, ResidentPlan plan, int look) {
         MinecraftServer server = level.getServer();
         if (!VillagerConfig.enabled() || port != null && living(server, port, plan.slot())) return null;
-        VillageResident v = create(level, level, port, effective(plan), MobSpawnType.COMMAND);
+        VillageResident v = create(level, level, port, effective(plan), MobSpawnType.COMMAND, look);
         if (v == null || !level.addFreshEntity(v)) return null;
         if (port != null) ResidentRegistry.get(server).put(port, new ResidentRegistry.Entry(v.getUUID(), true, 0L, level.dimension(), plan));
         return v;
@@ -167,7 +180,7 @@ public final class Residents {
         int placed = 0;
         for (Map.Entry<ResourceLocation, Map<String, ResidentRegistry.Entry>> port : ResidentRegistry.get(server).all().entrySet()) {
             for (ResidentRegistry.Entry e : port.getValue().values()) {
-                if (!e.respawnDue(today, days)) continue;
+                if (!e.respawnDue(today, days) || !VillagePlan.allowed(e.plan(), VillagerConfig.planOptions())) continue;
                 ServerLevel level = server.getLevel(e.dimension());
                 BlockPos at = e.plan().home().pos();
                 if (level == null || !level.isPositionEntityTicking(at)) continue;

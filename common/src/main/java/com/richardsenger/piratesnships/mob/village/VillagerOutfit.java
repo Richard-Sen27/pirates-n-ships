@@ -29,6 +29,14 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         put(VillageRole.INNKEEPER, "none", "red_waistcoat", "bar_apron_and_breeches");
         put(VillageRole.LAMPLIGHTER, "peaked_cap", "long_grey_coat", "dark_breeches");
         put(VillageRole.VENDOR, "straw_hat", "striped_apron", "green_dress");
+        // LIFE4
+        put(VillageRole.CHAPLAIN, "none", "black_cassock", "white_bands_and_black_breeches");
+        put(VillageRole.COOPER, "flat_cap", "leather_waist_apron", "checked_shirt_and_breeches");
+        put(VillageRole.WASHERWOMAN, "linen_cap", "none", "grey_skirt_and_apron");
+        put(VillageRole.OLD_SALT, "tarred_hat", "pea_jacket", "striped_shirt_and_slops");
+        put(VillageRole.SERVING_MAID, "hair_ribbon", "laced_bodice", "white_blouse_and_brown_skirt");
+        put(VillageRole.FISHERMAN, "sou_wester", "oilskin_coat", "jersey_and_sea_boots");
+        put(VillageRole.CHILD, "small_cap", "none", "linen_smock");
     }
 
     private static void put(VillageRole role, String hat, String coat, String clothing) {
@@ -40,9 +48,23 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         return OUTFITS.get(role);
     }
 
-    /** The skin sheet the outfit is painted on: {@code textures/entity/<texture>.png}. */
+    /**
+     * LIFE4: painted looks per role (skin tone, hair colour and length, beard or age lines, shirt or skirt colour, the
+     * outfit's layers the same). Look 0 is LIFE1's sheet.
+     */
+    public static final int LOOKS = 3;
+
+    /** The skin sheet the outfit is painted on (look 0): {@code textures/entity/<texture>.png}. */
     public String texture() {
         return role.textureName();
+    }
+
+    /**
+     * The sheet of look {@code look}: {@link #texture()} for 0, else {@code <texture>_<look>}
+     * ({@code villager_fishwife_2}, {@code villager_1}); a look out of range is look 0.
+     */
+    public String texture(int look) {
+        return look <= 0 || look >= LOOKS ? texture() : texture() + "_" + look;
     }
 
     /** The geometry the outfit is drawn on: the sailor's, as for the harbor master ({@code MobKind.geoId}). */

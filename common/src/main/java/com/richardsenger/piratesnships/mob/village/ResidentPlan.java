@@ -18,10 +18,12 @@ import java.util.Optional;
  *
  * @param slot  {@code <piece>@<x>,<y>,<z>#<index>}: the piece's name and origin and the resident's index in it
  * @param work  at least one post; the routine's station index counts into it
- * @param seats nearest first; the dusk sit takes the first free one
+ * @param seats  nearest first; the dusk sit takes the first free one
+ * @param market LIFE4: the stall posts of the village's markets (customers' side, facing the counter) for the midday
+ *               visit ({@link MarketVisit}); empty for a child, a stall keeper, a village without a market
  */
 public record ResidentPlan(String slot, VillageRole role, List<Post> work, Optional<Bed> bed, List<Post> seats,
-                           Optional<StallKind> stall) {
+                           Optional<StallKind> stall, List<Post> market) {
 
     public static final Codec<Post> POST_CODEC = RecordCodecBuilder.create(i -> i.group(
             BlockPos.CODEC.fieldOf("pos").forGetter(Post::pos),
@@ -39,13 +41,26 @@ public record ResidentPlan(String slot, VillageRole role, List<Post> work, Optio
             POST_CODEC.listOf().fieldOf("work").forGetter(ResidentPlan::work),
             BED_CODEC.optionalFieldOf("bed").forGetter(ResidentPlan::bed),
             POST_CODEC.listOf().optionalFieldOf("seats", List.of()).forGetter(ResidentPlan::seats),
-            StallKind.CODEC.optionalFieldOf("stall").forGetter(ResidentPlan::stall)
+            StallKind.CODEC.optionalFieldOf("stall").forGetter(ResidentPlan::stall),
+            POST_CODEC.listOf().optionalFieldOf("market", List.of()).forGetter(ResidentPlan::market)
     ).apply(i, ResidentPlan::new));
 
     public ResidentPlan {
         work = List.copyOf(work);
         seats = List.copyOf(seats);
+        market = List.copyOf(market);
         if (work.isEmpty()) throw new IllegalArgumentException("a resident needs a workstation: " + slot);
+    }
+
+    /** A plan without market posts (LIFE1's shape). */
+    public ResidentPlan(String slot, VillageRole role, List<Post> work, Optional<Bed> bed, List<Post> seats,
+                        Optional<StallKind> stall) {
+        this(slot, role, work, bed, seats, stall, List.of());
+    }
+
+    /** This plan with role {@code role} and stall {@code stall} ({@code mobs.villagers.roles} off). */
+    public ResidentPlan withRole(VillageRole role, Optional<StallKind> stall) {
+        return new ResidentPlan(slot, role, work, bed, seats, stall, market);
     }
 
     /** The station of routine index {@code index}: an index past the last station means the last one. */

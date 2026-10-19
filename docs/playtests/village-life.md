@@ -43,3 +43,43 @@ Operators can put any role down with `/pirates village spawn <role>`; `/time set
 
 Report: screenshots of every outfit, the sitting and sleeping poses, the market screen of a stall; any villager
 stuck (where, which role, which time); `logs/latest.log`.
+
+## LIFE4: looks, more roles, children and the market visit
+
+Setup: a new world or ungenerated chunks (villages generated before LIFE4 keep their people), `/locate structure
+pirates_n_ships:seafarer_village`. `/pirates village spawn <role> [look]` puts any role (`chaplain`, `cooper`,
+`washerwoman`, `old_salt`, `serving_maid`, `fisherman`, `child`) in look 0, 1 or 2 where you stand.
+
+1. **Looks.** Spawn every role in each look in a row (`/pirates village spawn fishwife 0`, `... 1`, `... 2`, ...).
+   - Expected: the three looks of a role wear the same clothes but differ in skin, hair, beard or age and shirt or
+     skirt colour (table in `art/README.md`, "Villager looks, more roles and children"). The detail cubes (neckerchief,
+     cuffs, buckles) match each look's colours; no floating or missing cap on the chaplain and the serving maid (both
+     bareheaded, the maid with a red ribbon painted in her hair).
+   - In a generated village two villagers of the same trade (two vendors, the houses' villagers) mostly look different.
+   - Screenshot every role front and back, and the 45 sheets as a row if you can.
+2. **The new roles at work.** `/time set 2000` in a village with a chapel, a tavern, an inn, a warehouse, a well square
+   and a pier.
+   - Chaplain beside the chapel's lectern (east of it) facing the pews, work pose. Cooper at the warehouse's barrels
+     (north-east corner inside). Washerwoman at the well of the square, south of it, facing the well. Old salt seated on
+     a tavern chair with a bottle of rum in hand (check the bottle sits in the hand, not through the leg). Serving maid
+     at the inn's bar, then at a table every 2000 ticks. Fisherman at the pier's seaward end facing the sea, a fishing
+     rod in hand in the work pose (check the rod reads as fishing, not as stabbing).
+   - `/time set 7000`: the washerwoman at a laundry line if one stands within 32 blocks; the fisherman at the net in
+     his cottage's yard, the rod put away; the chaplain strolling about the nearest square.
+   - `/time set 11500`: the chaplain sits in a pew facing the altar.
+3. **Children.** Find the village's child (half size, small red cap and smock).
+   - Expected: half the height of a grown-up, held items and shadow small too; the name tag just above its head.
+     At 2000 it runs about the nearest square within a few blocks, at 6000 stands by the market, at 14000 lies in a
+     free bed of its house or stands at its doorstep. It never works at a station; talking gives a child's line;
+     sneak-using it says it is too young to sign on (twice: never hired).
+4. **Market visit.** `/time set 5000` and watch the market square and the fish market until 9000.
+   - Expected: one by one the villagers without a stall (not the vendors, the shipwright or children) walk to a stall,
+     stand on the customers' side facing the counter for about 15 seconds (`market_visit_ticks` 300), then go back to
+     their day. Never more than three at one place; each goes once a day.
+5. **Config.** `mobs.villagers.extra_roles` off: new villages get only LIFE1's roles and none of the new ones moves
+   in again. `children` 0 or 2. `looks` off: every new villager wears look 0. `market_visits` off: no visits.
+6. **Hiring.** Hire a cooper (any look) onto your ship: he boards in the cooper's clothes (in look 0 until the crew
+   outfits carry the look, MOB5).
+
+Report: screenshots of the looks, the rod, the bottle, a child next to a grown-up, a crowd at a stall; any villager
+stuck (role, place, time); `logs/latest.log`.

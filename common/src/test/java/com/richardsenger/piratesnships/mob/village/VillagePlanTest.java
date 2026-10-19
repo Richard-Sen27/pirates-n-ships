@@ -18,6 +18,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /** LIFE1: a village's pieces to its people, their stations, beds and seats. */
@@ -44,7 +45,7 @@ class VillagePlanTest {
         List<PlacedPiece> pieces = List.of(piece("dock_head", 0, 0, Rotation.NONE), piece("house_fisher", 20, 0, Rotation.NONE),
                 piece("fish_market", 40, 0, Rotation.NONE), piece("street", 10, 10, Rotation.NONE));
         List<ResidentPlan> plans = VillagePlan.plan(pieces);
-        assertEquals(2, plans.size(), "the fishwife and the fish market's vendor: " + plans);
+        assertEquals(3, plans.size(), "the fishwife, the fisherman (LIFE4) and the fish market's vendor: " + plans);
         ResidentPlan fishwife = only(plans, VillageRole.FISHWIFE);
         assertEquals(new Post(new BlockPos(29, 65, 4), Direction.EAST), fishwife.station(0), "the drying rack");
         assertEquals(new Post(new BlockPos(42, 65, 3), Direction.NORTH), fishwife.station(1), "the fish market's counter");
@@ -59,7 +60,7 @@ class VillagePlanTest {
 
     @Test
     void withoutAFishMarketTheFishwifeStaysAtHerRack() {
-        ResidentPlan f = VillagePlan.plan(List.of(piece("house_fisher", 0, 0, Rotation.NONE))).get(0);
+        ResidentPlan f = only(VillagePlan.plan(List.of(piece("house_fisher", 0, 0, Rotation.NONE))), VillageRole.FISHWIFE);
         assertEquals(f.station(0), f.station(1));
         assertEquals(f.station(0), f.station(7), "an index past the last means the last");
     }
@@ -127,6 +128,116 @@ class VillagePlanTest {
         ResidentPlan s = ResidentPlan.standalone(VillageRole.SHIPWRIGHT, new BlockPos(1, 2, 3), Direction.EAST);
         assertEquals(Optional.of(StallKind.SHIPWRIGHT), s.stall());
         assertTrue(s.bed().isEmpty() && s.seats().isEmpty());
+    }
+
+    // --- LIFE4 --------------------------------------------------------------------------------------------------
+
+    private static List<PlacedPiece> village() {
+        return List.of(piece("chapel", 0, 0, Rotation.NONE), piece("warehouse", 20, 0, Rotation.NONE),
+                piece("house_fisher", 40, 0, Rotation.NONE), piece("tavern", 0, 20, Rotation.NONE), piece("inn", 20, 20, Rotation.NONE),
+                piece("street_square_well", 40, 20, Rotation.NONE), piece("house_small", 0, 40, Rotation.NONE),
+                piece("house_tall", 20, 40, Rotation.NONE), piece("deco_laundry", 40, 40, Rotation.NONE),
+                piece("pier", 60, 0, Rotation.NONE), piece("street_square_market", 60, 40, Rotation.NONE),
+                piece("fish_market", 80, 0, Rotation.NONE));
+    }
+
+    @Test
+    void theNewRolesFindTheirPlaces() {
+        List<ResidentPlan> plans = VillagePlan.plan(village());
+        ResidentPlan chaplain = only(plans, VillageRole.CHAPLAIN);
+        assertEquals(new Post(new BlockPos(5, 65, 8), Direction.NORTH), chaplain.station(0), "beside the lectern, facing the pews");
+        assertEquals(new Post(new BlockPos(47, 65, 31), Direction.NORTH), chaplain.station(1), "the well square to stroll");
+        assertTrue(chaplain.seats().stream().allMatch(s -> s.pos().getX() < 9 && s.pos().getZ() < 11 && s.facing() == Direction.SOUTH),
+                "the pews, facing the altar: " + chaplain.seats());
+        ResidentPlan salt = only(plans, VillageRole.OLD_SALT);
+        assertTrue(salt.seats().stream().allMatch(s -> s.pos().getX() < 11 && s.pos().getZ() >= 20 && s.pos().getZ() < 31),
+                "the tavern's own seats: " + salt.seats());
+        assertEquals(new BlockPos(9, 70, 27), salt.bed().orElseThrow().foot(), "the tavern's second bed");
+        assertEquals(new BlockPos(26, 69, 25), only(plans, VillageRole.SERVING_MAID).bed().orElseThrow().foot(), "the inn's second bed");
+        assertEquals(3, only(plans, VillageRole.SERVING_MAID).work().size(), "the bar and two tables");
+        assertEquals(new BlockPos(28, 65, 3), only(plans, VillageRole.COOPER).home().pos(), "the barrels");
+        ResidentPlan wash = only(plans, VillageRole.WASHERWOMAN);
+        assertEquals(new BlockPos(47, 65, 30), wash.station(0).pos(), "at the well");
+        assertEquals(new Post(new BlockPos(43, 65, 42), Direction.NORTH), wash.station(1), "at the laundry line");
+        ResidentPlan fisher = only(plans, VillageRole.FISHERMAN);
+        assertEquals(new Post(new BlockPos(48, 65, 6), Direction.SOUTH), fisher.station(0), "the net in the yard");
+        assertEquals(new Post(new BlockPos(62, 70, 0), Direction.NORTH), fisher.station(1), "the pier's end, facing the sea");
+    }
+
+    @Test
+    void withoutALaundryLineTheWasherwomanStaysAtTheWell() {
+        ResidentPlan w = only(VillagePlan.plan(List.of(piece("street_square_well", 0, 0, Rotation.NONE))), VillageRole.WASHERWOMAN);
+        assertEquals(w.station(0), w.station(1));
+    }
+
+    @Test
+    void extraRolesOffLeavesLife1sPeople() {
+        List<ResidentPlan> plans = VillagePlan.plan(village(), new VillagePlan.Options(false, 0));
+        assertTrue(plans.stream().allMatch(p -> p.role().isLife1()), "only LIFE1's roles: " + plans);
+        assertTrue(plans.stream().anyMatch(p -> p.role() == VillageRole.FISHWIFE));
+    }
+
+    @Test
+    void childrenLiveInTheFirstHousesUpToTheirNumber() {
+        for (int n = 0; n <= VillagePlan.MAX_CHILDREN; n++) {
+            List<ResidentPlan> kids = VillagePlan.plan(village(), new VillagePlan.Options(true, n)).stream()
+                    .filter(p -> p.role().isChild()).toList();
+            assertEquals(n, kids.size(), n + " children");
+        }
+        assertEquals(VillagePlan.MAX_CHILDREN, VillagePlan.plan(village(), new VillagePlan.Options(true, 9)).stream()
+                .filter(p -> p.role().isChild()).count(), "capped");
+        List<ResidentPlan> plans = VillagePlan.plan(village(), new VillagePlan.Options(true, 2));
+        List<ResidentPlan> kids = plans.stream().filter(p -> p.role().isChild()).toList();
+        ResidentPlan first = kids.get(0);
+        assertEquals("house_fisher@40,64,0#c0", first.slot(), "the first house in the pieces' order");
+        assertEquals(0, VillagePlan.childIndex(first.slot()));
+        assertEquals(1, VillagePlan.childIndex(kids.get(1).slot()));
+        assertEquals(-1, VillagePlan.childIndex("house_small@0,64,0#0"));
+        assertEquals(new Post(new BlockPos(43, 65, 0), Direction.NORTH), first.home(), "the doorstep beside the door");
+        assertTrue(first.stall().isEmpty() && first.seats().isEmpty() && first.market().isEmpty(), "no stall, seat or visit");
+        assertTrue(first.bed().isEmpty(), "the fisher's cottage's one bed is the fishwife's: the child stands at home");
+        ResidentPlan second = kids.get(1);
+        assertTrue(second.slot().startsWith("house_small@"), second.slot());
+        // beds: one sleeper each, the children last
+        Set<BlockPos> beds = new HashSet<>();
+        for (ResidentPlan p : plans) p.bed().ifPresent(b -> assertTrue(beds.add(b.foot()), "one sleeper per bed: " + b));
+        assertFalse(VillagePlan.allowed(second, new VillagePlan.Options(true, 1)), "the second child with children 1");
+        assertTrue(VillagePlan.allowed(first, new VillagePlan.Options(false, 1)));
+    }
+
+    @Test
+    void adultsWithoutAStallVisitTheMarkets() {
+        List<ResidentPlan> plans = VillagePlan.plan(village());
+        ResidentPlan cooper = only(plans, VillageRole.COOPER);
+        assertEquals(4, cooper.market().size(), "the square's two stalls and the fish market's two places: " + cooper.market());
+        for (ResidentPlan p : plans) {
+            if (p.stall().isPresent()) assertTrue(p.market().isEmpty(), p.role() + " keeps a stall and does not visit");
+        }
+        assertTrue(cooper.market().contains(new Post(new BlockPos(66, 65, 47), Direction.WEST)), "the provisions counter's customer side");
+    }
+
+    @Test
+    void theMarketVisitIsOnceAroundNoonAndRespectsTheCrowd() {
+        ResidentPlan cooper = only(VillagePlan.plan(village()), VillageRole.COOPER);
+        int start = MarketVisit.startOf(cooper.slot());
+        assertTrue(start >= MarketVisit.WINDOW_START && start < MarketVisit.WINDOW_START + MarketVisit.SPREAD);
+        long day = 24000L * 5;
+        assertFalse(MarketVisit.due(cooper, day + start - 1, -1, VillageRoutine.Activity.WORK), "not before its time");
+        assertTrue(MarketVisit.due(cooper, day + start, -1, VillageRoutine.Activity.WORK), "at its time");
+        assertTrue(MarketVisit.due(cooper, day + 8000, 4, VillageRoutine.Activity.SIT), "yesterday's visit does not count");
+        assertFalse(MarketVisit.due(cooper, day + 8000, 5, VillageRoutine.Activity.WORK), "once a day");
+        assertFalse(MarketVisit.due(cooper, day + MarketVisit.WINDOW_END, -1, VillageRoutine.Activity.WORK), "too late today");
+        assertFalse(MarketVisit.due(cooper, day + 7000, -1, VillageRoutine.Activity.SLEEP), "not out of bed");
+        assertEquals(5, MarketVisit.day(day + 7000));
+        ResidentPlan child = VillagePlan.plan(village(), new VillagePlan.Options(true, 1)).stream().filter(p -> p.role().isChild())
+                .findFirst().orElseThrow();
+        assertFalse(MarketVisit.due(child, day + 7000, -1, VillageRoutine.Activity.STAND), "children do not visit");
+        List<Post> posts = cooper.market();
+        Post nearest = MarketVisit.choose(posts, new BlockPos(66, 65, 47), 3, p -> 0);
+        assertEquals(new BlockPos(66, 65, 47), nearest.pos());
+        Post other = MarketVisit.choose(posts, new BlockPos(66, 65, 47), 3, p -> p.equals(nearest) ? 3 : 0);
+        assertTrue(other != null && !other.equals(nearest), "a full post is skipped");
+        assertEquals(null, MarketVisit.choose(posts, BlockPos.ZERO, 3, p -> 3), "all full");
     }
 
     @Test

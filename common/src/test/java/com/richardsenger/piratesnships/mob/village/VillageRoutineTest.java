@@ -31,7 +31,9 @@ class VillageRoutineTest {
     @EnumSource(VillageRole.class)
     void everyRoleWorksByDayAndSleepsAtNight(VillageRole role) {
         assertEquals(Activity.SLEEP, VillageRoutine.step(role, 20000).activity(), role + " at 2 am");
-        assertTrue(VillageRoutine.spans(role).stream().anyMatch(s -> s.step().activity() == Activity.WORK), role + " works");
+        boolean works = VillageRoutine.spans(role).stream().anyMatch(s -> s.step().activity() == Activity.WORK);
+        // LIFE4: the old salt sits out his day, a child plays and never works at a station
+        assertEquals(role != VillageRole.OLD_SALT && role != VillageRole.CHILD, works, role + " works");
         // no one works at midnight
         assertFalse(VillageRoutine.step(role, 18000).activity() == Activity.WORK && role != VillageRole.INNKEEPER,
                 role + " is not at work at midnight");
@@ -45,6 +47,40 @@ class VillageRoutineTest {
         assertEquals(Activity.SIT, VillageRoutine.step(f, 11000).activity(), "dusk on a bench");
         assertEquals(Activity.SLEEP, VillageRoutine.step(f, 14000).activity(), "night in bed");
         assertEquals(Activity.HOME, VillageRoutine.step(f, 23500).activity(), "dawn at home");
+    }
+
+    @Test
+    void theNewRolesKeepTheirDays() {
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.CHAPLAIN, 2000), "the chaplain at the lectern");
+        assertEquals(new Step(Activity.STROLL, 1), VillageRoutine.step(VillageRole.CHAPLAIN, 6000), "the chaplain about the square");
+        assertEquals(Activity.SIT, VillageRoutine.step(VillageRole.CHAPLAIN, 11500).activity(), "the chaplain in a pew");
+        assertEquals(new Step(Activity.WORK, 1), VillageRoutine.step(VillageRole.FISHERMAN, 2000), "the fisherman on the pier");
+        assertEquals(new Step(Activity.WORK, 1), VillageRoutine.step(VillageRole.FISHERMAN, 23500), "out at dawn");
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.FISHERMAN, 8000), "the rack in the yard");
+        assertEquals(Activity.SIT, VillageRoutine.step(VillageRole.OLD_SALT, 3000).activity(), "the old salt on his bench");
+        assertEquals(Activity.SIT, VillageRoutine.step(VillageRole.OLD_SALT, 16000).activity(), "till night");
+        assertEquals(new Step(Activity.WORK, 1), VillageRoutine.step(VillageRole.WASHERWOMAN, 7000), "the laundry line");
+        assertEquals(new Step(Activity.WORK, 2), VillageRoutine.step(VillageRole.SERVING_MAID, 9000), "a table");
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.SERVING_MAID, 3000), "the bar");
+        assertEquals(new Step(Activity.WORK, 0), VillageRoutine.step(VillageRole.COOPER, 3000), "the barrels");
+    }
+
+    @Test
+    void childrenPlayStandByTheMarketAndSleepAtHome() {
+        VillageRole c = VillageRole.CHILD;
+        assertEquals(new Step(Activity.STROLL, 1), VillageRoutine.step(c, 2000), "playing about the square");
+        assertEquals(new Step(Activity.STAND, 2), VillageRoutine.step(c, 6000), "by the market at midday");
+        assertEquals(Activity.SLEEP, VillageRoutine.step(c, 15000).activity());
+        for (Span span : VillageRoutine.spans(c)) assertFalse(span.step().activity() == Activity.WORK, "no station");
+    }
+
+    @Test
+    void theToolsFollowTheStep() {
+        assertEquals(ResidentTools.Tool.FISHING_ROD, ResidentTools.at(VillageRole.FISHERMAN, VillageRoutine.step(VillageRole.FISHERMAN, 2000)));
+        assertEquals(ResidentTools.Tool.NONE, ResidentTools.at(VillageRole.FISHERMAN, VillageRoutine.step(VillageRole.FISHERMAN, 8000)));
+        assertEquals(ResidentTools.Tool.RUM, ResidentTools.at(VillageRole.OLD_SALT, VillageRoutine.step(VillageRole.OLD_SALT, 3000)));
+        assertEquals(ResidentTools.Tool.LANTERN, ResidentTools.at(VillageRole.LAMPLIGHTER, VillageRoutine.step(VillageRole.LAMPLIGHTER, 12000)));
+        assertEquals(ResidentTools.Tool.NONE, ResidentTools.at(VillageRole.VILLAGER, VillageRoutine.step(VillageRole.VILLAGER, 2000)));
     }
 
     @Test

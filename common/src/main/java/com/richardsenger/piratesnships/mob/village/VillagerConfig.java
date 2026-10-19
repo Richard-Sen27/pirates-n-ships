@@ -33,7 +33,30 @@ public final class VillagerConfig {
     public static final ConfigValue<Integer> HIRE_CONFIRM_TICKS = S.intRange("hire_confirm_ticks", 200, 20, 1200,
             "Ticks within which a second sneak-use on a villager hires them after the first named the fee");
 
+    // LIFE4
+    public static final ConfigValue<Boolean> LOOKS = S.bool("looks", true,
+            "New villagers wear one of three painted looks of their role (skin, hair, age, shirt), chosen from their place "
+                    + "in the village; off = every new villager wears its role's first look");
+    public static final ConfigValue<Integer> CHILDREN = S.intRange("children", 1, 0, VillagePlan.MAX_CHILDREN,
+            "Children per new village: half-size, they play about the square, stand by the market at midday and sleep at "
+                    + "home; never hired; 0 = none");
+    public static final ConfigValue<Boolean> EXTRA_ROLES = S.bool("extra_roles", true,
+            "New villages also get a chaplain, a cooper, a washerwoman, an old salt, a serving maid and a fisherman; "
+                    + "off = only the first roles are placed (and none of these moves in again)");
+    public static final ConfigValue<Boolean> MARKET_VISITS = S.bool("market_visits", true,
+            "Around midday every adult villager without a stall walks to a stall of the market square or the fish market "
+                    + "and stands there a while");
+    public static final ConfigValue<Integer> MARKET_VISIT_TICKS = S.intRange("market_visit_ticks", 300, 20, 6000,
+            "Ticks a villager stands at a stall on its market visit");
+    public static final ConfigValue<Integer> MARKET_VISIT_CROWD = S.intRange("market_visit_crowd", 3, 1, 16,
+            "Most villagers standing at one stall post at once on their market visits");
+
     private VillagerConfig() {
+    }
+
+    /** The plan options from the config now ({@code extra_roles}, {@code children}). */
+    public static VillagePlan.Options planOptions() {
+        return new VillagePlan.Options(EXTRA_ROLES.get(), CHILDREN.get());
     }
 
     /** Loads the class so the values above are declared in time. Called from {@code VillageLifeModule.registerConfig}. */

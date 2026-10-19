@@ -26,17 +26,19 @@ class VillagerOutfitTest {
 
     @Test
     void theBuildingPicksTheRoleAndSoTheOutfit() {
-        assertEquals(List.of(VillageRole.FISHWIFE), ResidentPosts.rolesOf("house_fisher"));
+        assertEquals(List.of(VillageRole.FISHWIFE, VillageRole.FISHERMAN), ResidentPosts.rolesOf("house_fisher"));
         assertEquals(List.of(VillageRole.VILLAGER), ResidentPosts.rolesOf("house_small"));
         assertEquals(List.of(VillageRole.NET_MENDER), ResidentPosts.rolesOf("net_loft"));
-        assertEquals(List.of(VillageRole.DOCKHAND), ResidentPosts.rolesOf("warehouse"));
+        assertEquals(List.of(VillageRole.DOCKHAND, VillageRole.COOPER), ResidentPosts.rolesOf("warehouse"));
         assertEquals(List.of(VillageRole.SHIPWRIGHT), ResidentPosts.rolesOf("slipway"));
-        assertEquals(List.of(VillageRole.INNKEEPER), ResidentPosts.rolesOf("tavern"));
+        assertEquals(List.of(VillageRole.INNKEEPER, VillageRole.OLD_SALT), ResidentPosts.rolesOf("tavern"));
+        assertEquals(List.of(VillageRole.INNKEEPER, VillageRole.SERVING_MAID), ResidentPosts.rolesOf("inn"));
+        assertEquals(List.of(VillageRole.WASHERWOMAN), ResidentPosts.rolesOf("street_square_well"));
         assertEquals(List.of(VillageRole.LAMPLIGHTER), ResidentPosts.rolesOf("lighthouse"));
         assertEquals(List.of(VillageRole.VENDOR), ResidentPosts.rolesOf("fish_market"));
         assertEquals(List.of(VillageRole.VENDOR, VillageRole.VENDOR), ResidentPosts.rolesOf("street_square_market"));
         assertTrue(ResidentPosts.rolesOf("dock_head").isEmpty(), "the dock head keeps its harbor master only");
-        assertTrue(ResidentPosts.rolesOf("chapel").isEmpty());
+        assertEquals(List.of(VillageRole.CHAPLAIN), ResidentPosts.rolesOf("chapel"));
         assertEquals("villager_fishwife", VillagerOutfit.of(ResidentPosts.rolesOf("house_fisher").get(0)).texture());
     }
 
@@ -44,7 +46,10 @@ class VillagerOutfitTest {
     void everyRoleLivesSomewhere() {
         Set<VillageRole> placed = new HashSet<>();
         ResidentPosts.RESIDENTS.values().forEach(slots -> slots.forEach(s -> placed.add(s.role())));
+        placed.add(VillageRole.CHILD); // the children live in the houses (CHILD_HOMES), not in a slot table
         assertEquals(Set.of(VillageRole.values()), placed);
+        assertFalse(ResidentPosts.CHILD_HOMES.isEmpty());
+        for (String house : ResidentPosts.CHILD_HOMES.keySet()) assertFalse(ResidentPosts.residentsOf(house).isEmpty(), house);
     }
 
     @Test
@@ -61,12 +66,50 @@ class VillagerOutfitTest {
     void everyOutfitHasItsOwnPaintedSheet(VillageRole role) throws IOException {
         VillagerOutfit outfit = VillagerOutfit.of(role);
         assertEquals(role, outfit.role());
-        Path png = TEXTURES.resolve(outfit.texture() + ".png");
-        assertTrue(Files.exists(png), "texture " + png);
-        BufferedImage img = ImageIO.read(png.toFile());
-        assertEquals(64, img.getWidth());
-        assertEquals(64, img.getHeight());
+        Set<String> sheets = new HashSet<>();
+        for (int look = 0; look < VillagerOutfit.LOOKS; look++) {
+            Path png = TEXTURES.resolve(outfit.texture(look) + ".png");
+            assertTrue(Files.exists(png), "texture " + png);
+            assertTrue(sheets.add(Files.readString(png, java.nio.charset.StandardCharsets.ISO_8859_1)), "look " + look + " differs: " + png);
+            BufferedImage img = ImageIO.read(png.toFile());
+            assertEquals(64, img.getWidth());
+            assertEquals(64, img.getHeight());
+        }
         assertEquals("sailor", VillagerOutfit.geometry());
+    }
+
+    @Test
+    void looksNameTheirSheets() {
+        assertEquals("villager_fishwife", VillagerOutfit.of(VillageRole.FISHWIFE).texture(0));
+        assertEquals("villager_fishwife_2", VillagerOutfit.of(VillageRole.FISHWIFE).texture(2));
+        assertEquals("villager_1", VillagerOutfit.of(VillageRole.VILLAGER).texture(1));
+        assertEquals("villager_child_1", VillagerOutfit.of(VillageRole.CHILD).texture(1));
+        assertEquals("villager_cooper", VillagerOutfit.of(VillageRole.COOPER).texture(VillagerOutfit.LOOKS), "out of range is look 0");
+        assertEquals("villager_cooper", VillagerOutfit.of(VillageRole.COOPER).texture(-1));
+    }
+
+    @Test
+    void theLookIsChosenFromTheSlotAndSpreads() {
+        var home = new net.minecraft.core.BlockPos(10, 64, -20);
+        assertEquals(VillagerLooks.choose("house_small@0,64,0#0", home), VillagerLooks.choose("house_small@0,64,0#0", home));
+        int[] seen = new int[VillagerOutfit.LOOKS];
+        for (int i = 0; i < 300; i++) {
+            int look = VillagerLooks.choose("house_small@" + i * 17 + ",64," + i * 3 + "#0", home.offset(i * 17, 0, i * 3));
+            assertTrue(look >= 0 && look < VillagerOutfit.LOOKS);
+            seen[look]++;
+        }
+        for (int look = 0; look < VillagerOutfit.LOOKS; look++) assertTrue(seen[look] > 50, "look " + look + " is chosen: " + seen[look]);
+        assertEquals(0, VillagerLooks.valid(7));
+        assertEquals(2, VillagerLooks.valid(2));
+    }
+
+    @Test
+    void theNewRolesAreMarked() {
+        for (VillageRole r : VillageRole.values()) {
+            assertEquals(r.isLife1(), !r.isExtra() && !r.isChild(), r + ": LIFE1, extra or child");
+        }
+        assertTrue(VillageRole.CHILD.isChild() && !VillageRole.CHILD.isExtra());
+        assertTrue(VillageRole.FISHERMAN.isExtra());
     }
 
     @Test
@@ -98,6 +141,10 @@ class VillagerOutfitTest {
         for (long seed = 0; seed < 50; seed++) {
             String first = VillageNames.name(VillageRole.FISHWIFE, seed).split(" ")[0];
             assertTrue(VillageNames.WOMEN.contains(first), first);
+            assertTrue(VillageNames.WOMEN.contains(VillageNames.name(VillageRole.WASHERWOMAN, seed).split(" ")[0]));
+            assertTrue(VillageNames.WOMEN.contains(VillageNames.name(VillageRole.SERVING_MAID, seed).split(" ")[0]));
+            assertTrue(VillageNames.MEN.contains(VillageNames.name(VillageRole.CHAPLAIN, seed).split(" ")[0]));
+            assertTrue(VillageNames.MEN.contains(VillageNames.name(VillageRole.FISHERMAN, seed).split(" ")[0]));
         }
     }
 }

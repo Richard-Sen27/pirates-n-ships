@@ -373,3 +373,39 @@ def end_woodpile():
     p.put(4, 1, 3, "minecraft:barrel[facing=up,open=false]")
     connector(p, 3, 0, 0, "lane_in", "north", "minecraft:gravel")
     finish(p, "the lane's end at a woodpile under a slab lean-to with a chopping block", ["lane_in [3, 0, 0]."])
+
+
+# ------------------------------------------------------------------ STR13: stair lanes
+
+
+def stairs(rise: int):
+    """STR13: a stair lane (7x7) rising ``rise`` rows from ``lane_in`` (north) to ``lane_out`` (south): stone brick
+    steps in a lane of gravel and cobbles, polished andesite kerbs, retaining walls of stone bricks (some cracked or
+    mossy) on both sides one block above the steps, an iron lantern post on the west wall at the top
+    (``_trail_stairs``)."""
+    from _trail_stairs import L, W, build
+
+    p = _piece(f"lane_stairs_{rise}", f"Navy Outpost Lane (stairs, {rise} up)", (W, rise + 5, L))
+
+    def wall(x, y, z):
+        r = h01(x, y, z, 551 + rise)
+        return "bricks" if r < 0.7 else "bricks_cracked" if r < 0.85 else "bricks_mossy"
+
+    def crown(x, z):
+        r = h01(x, 0, z, 561 + rise)
+        return "gravel" if r < 0.45 else "cobble" if r < 0.8 else "andesite"
+
+    build(p, rise, {
+        "wall": wall,
+        "crown": crown,
+        "kerb": lambda x, z: "andesite",
+        "fill": "cobble",
+        "step": "minecraft:stone_brick_stairs",
+        "lamp": lambda piece, x, y, z: lantern_post(piece, x, y, z),
+        "connect": connector,
+        "in": "lane_in", "out": "lane_out",
+        "final_in": "minecraft:gravel", "final_out": "minecraft:gravel",
+    })
+    finish(p, f"a stair lane rising {rise} rows between stone brick retaining walls",
+           [f"lane_in [3, 0, 0] (row 0), lane_out [3, {rise}, 6] (row {rise}).",
+            "Laid only by the planner on a hill (STR13), never drawn by the jigsaw."])

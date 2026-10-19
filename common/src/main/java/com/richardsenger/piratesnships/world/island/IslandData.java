@@ -87,6 +87,9 @@ public final class IslandData {
      */
     public static final Map<String, Integer> PATHS_STRAIGHT = weights("path", 3, "path_long", 2);
 
+    /** STR13: the stair trails (2, 3 and 4 rows up), never drawn by the jigsaw: the planner picks one by its rise. */
+    public static final Map<String, Integer> PATHS_STAIRS = weights("path_stairs_2", 1, "path_stairs_3", 1, "path_stairs_4", 1);
+
     /**
      * The trailheads pool (STR2): what the camp's inland trailhead draws, the trail pieces that lead straight on
      * inland or fork (no end, no clearing, no bend or junction, which would turn the trunk along the beach), with the
@@ -131,6 +134,8 @@ public final class IslandData {
                 IslandKeys.TRAIL_LEVEL_PROCESSORS, PATHS);
         PortStructureData.pool(data, IslandKeys.PATHS_STRAIGHT, GROUP, IslandKeys.TERMINATORS.location().toString(), "terrain_matching",
                 IslandKeys.TRAIL_LEVEL_PROCESSORS, PATHS_STRAIGHT);
+        PortStructureData.pool(data, IslandKeys.PATHS_STAIRS, GROUP, IslandKeys.TERMINATORS.location().toString(), "terrain_matching",
+                IslandKeys.TRAIL_LEVEL_PROCESSORS, PATHS_STAIRS);
         PortStructureData.pool(data, IslandKeys.TRAILHEADS, GROUP, IslandKeys.TERMINATORS.location().toString(),
                 "terrain_matching", IslandKeys.TRAIL_LEVEL_PROCESSORS, TRAILHEADS);
         PortStructureData.pool(data, IslandKeys.HUTS, GROUP, "minecraft:empty", "rigid", HUTS);

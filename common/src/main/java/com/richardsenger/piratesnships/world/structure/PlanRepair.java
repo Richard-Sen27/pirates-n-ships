@@ -330,7 +330,7 @@ public final class PlanRepair {
 
     /**
      * The kept direct children of piece {@code i} that {@code replacement} carries too: their connector (the jigsaw their
-     * first junction starts from) has a jigsaw of the replacement in the same cell, facing the same way.
+     * first junction starts from) has a jigsaw of the replacement in the same column, facing the same way.
      */
     static List<Integer> children(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, int i,
                                   PoolElementStructurePiece replacement, StructureTemplateManager manager) {
@@ -347,7 +347,10 @@ public final class PlanRepair {
             StructureTemplate.StructureBlockInfo theirs = WallRuns.jigsawAt(old, manager, up.getSourceX(), up.getSourceZ());
             if (theirs == null) continue;
             for (StructureTemplate.StructureBlockInfo info : mine) {
-                if (info.pos().equals(theirs.pos()) && JigsawBlock.getFrontFacing(info.state()) == JigsawBlock.getFrontFacing(theirs.state())
+                // STR13: the same column (a stair's connector lies rows above or below the old piece's; the rows are
+                // levelled afterwards)
+                if (info.pos().getX() == theirs.pos().getX() && info.pos().getZ() == theirs.pos().getZ()
+                        && JigsawBlock.getFrontFacing(info.state()) == JigsawBlock.getFrontFacing(theirs.state())
                         && !replacement.getBoundingBox().intersects(child.getBoundingBox())) {
                     out.add(j);
                     break;

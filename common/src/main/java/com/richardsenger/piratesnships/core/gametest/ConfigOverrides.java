@@ -32,6 +32,11 @@ import java.util.Set;
  * after another, so a test alone in its batch cannot leak into others. Do not put two tests that override
  * the same value in one batch.
  *
+ * <p>Since TST2 the declared config batch is where the test runs only when it cannot share: {@link BatchGrouping}
+ * reads the overrides from the test's bytecode and puts tests that override exactly the same values the same way into
+ * one batch, as constants at the test's start ({@code during(helper, Config.X, false)}, not in a lambda, not a
+ * computed value). An override in a shared batch that the scan did not predict fails the test.
+ *
  * <p>Since Q3 that rule is a safety net, not the only guard. Tests of one batch start a few ticks apart (each waits
  * for its chunks) and end in any order, so an override can be restored while a newer override of the same value is
  * still running. Such a restore writes nothing and hands its saved value to the next newer active override instead:
@@ -114,6 +119,8 @@ public final class ConfigOverrides {
 
     /** Sets {@code value} to {@code newValue} until the returned handle is restored. Works with and without a game. */
     public static <T> Handle<T> apply(ConfigValue<T> value, T newValue) {
+        // TST2: in a batch shared with other tests only the overrides it was formed for (BatchGrouping)
+        BatchGrouping.checkOverride(ModGameTests.currentBatch(), value, newValue);
         Handle<T> handle = new Handle<>(value);
         synchronized (ACTIVE) {
             ACTIVE.add(handle);
@@ -125,6 +132,7 @@ public final class ConfigOverrides {
     /** Sets {@code value} to {@code newValue} for the rest of this GameTest (see class doc for the batch rule). */
     public static <T> Handle<T> during(GameTestHelper helper, ConfigValue<T> value, T newValue) {
         GameTestInfo info = testInfo(helper);
+        BatchGrouping.checkOverride(info.getTestFunction().batchName(), value, newValue);
         Handle<T> handle = apply(value, newValue);
         info.addListener(new GameTestListener() {
             @Override public void testStructureLoaded(GameTestInfo testInfo) { }

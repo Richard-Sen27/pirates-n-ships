@@ -193,7 +193,14 @@ public final class TerraformGameTests {
             for (BlockPos cell : DoorClearing.cells(p, templates, 0)) {
                 BlockState under = level.getBlockState(cell.below());
                 if (head ? under.isAir() : under.isAir() || NaturalGround.isFluid(under) || under.canBeReplaced()) {
-                    unsupported.add(PortSiteGameTests.name(p) + " " + cell.below().toShortString() + " " + under.getBlock());
+                    String in = "";
+                    for (StructurePiece o : pieces) {
+                        BoundingBox b = o.getBoundingBox();
+                        if (o != p && cell.getX() >= b.minX() && cell.getX() <= b.maxX() && cell.getZ() >= b.minZ() && cell.getZ() <= b.maxZ()) {
+                            in += " in " + PortSiteGameTests.name(o) + " " + b;
+                        }
+                    }
+                    unsupported.add(PortSiteGameTests.name(p) + " " + p.getBoundingBox() + " " + cell.below().toShortString() + " " + under.getBlock() + in);
                 }
             }
             if (head) continue;

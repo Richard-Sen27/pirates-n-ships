@@ -3,6 +3,9 @@ package com.richardsenger.piratesnships.worldsim.raid;
 import com.richardsenger.piratesnships.core.config.ConfigSection;
 import com.richardsenger.piratesnships.core.config.ConfigValue;
 import com.richardsenger.piratesnships.worldsim.WorldSimConfig;
+import com.richardsenger.piratesnships.worldsim.voyage.TemplateWeights;
+import com.richardsenger.piratesnships.worldsim.voyage.VoyageConfig;
+import com.richardsenger.piratesnships.worldsim.voyage.Voyages;
 import net.minecraft.server.MinecraftServer;
 
 /**
@@ -34,11 +37,30 @@ public final class RaidConfig {
     public static final ConfigValue<Boolean> ANNOUNCE = S.bool("announce", true,
             "Tell the players at the settlement when raiders are sighted and how the raid ended");
 
+    // SHIP4a: the ship raiders and pirate captains sail, by class ({@link TemplateWeights}); a template id with "cutter" in it is a cutter,
+    // with "brig" a brig, anything else weighs as a sloop
+    public static final ConfigValue<Integer> SLOOP_WEIGHT = S.intRange("sloop_weight", 2, 0, 1000,
+            "Weight of the sloops among world_simulation.voyages.pirate_templates (raiders and pirate captains) (0 = never, unless every listed ship weighs 0)");
+    public static final ConfigValue<Integer> BRIG_WEIGHT = S.intRange("brig_weight", 2, 0, 1000,
+            "Weight of the brigs among world_simulation.voyages.pirate_templates (raiders and pirate captains) (0 = never, unless every listed ship weighs 0)");
+    public static final ConfigValue<Integer> CUTTER_WEIGHT = S.intRange("cutter_weight", 1, 0, 1000,
+            "Weight of the cutters, the small fast chasers, among world_simulation.voyages.pirate_templates (raiders and pirate captains) (0 = never, unless every listed ship weighs 0)");
+
     private RaidConfig() {
     }
 
     /** Loads the class so the values above are declared in time. */
     public static void init() {
+    }
+
+    /** The class weights of the pirates' ships, as configured now (SHIP4a): raiders and pirate captains. */
+    public static TemplateWeights.Weights templateWeights() {
+        return new TemplateWeights.Weights(SLOOP_WEIGHT.get(), BRIG_WEIGHT.get(), CUTTER_WEIGHT.get());
+    }
+
+    /** A raider's or pirate captain's ship: one of {@code world_simulation.voyages.pirate_templates} by the class weights. */
+    public static net.minecraft.resources.ResourceLocation pickTemplate(net.minecraft.util.RandomSource rng) {
+        return Voyages.pickTemplate(VoyageConfig.PIRATE_TEMPLATES.get(), templateWeights(), rng);
     }
 
     /** Whether new raids may start on their own (both toggles). */

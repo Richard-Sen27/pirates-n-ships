@@ -132,7 +132,12 @@ public final class MaterializeCommands {
             case RAID, CAPTAIN -> VoyageConfig.PIRATE_TEMPLATES.get();
         };
         ResourceLocation here = Constants.id("command/near");
-        Voyage v = Voyage.depart(UUID.randomUUID(), kind, kind.defaultFaction(), Voyages.pickTemplate(templates, rng), here, here,
+        com.richardsenger.piratesnships.worldsim.voyage.TemplateWeights.Weights weights = switch (kind) {
+            case CONVOY -> com.richardsenger.piratesnships.worldsim.voyage.TemplateWeights.Weights.EVEN;
+            case PATROL -> com.richardsenger.piratesnships.worldsim.navy.NavyConfig.templateWeights();
+            case RAID, CAPTAIN -> com.richardsenger.piratesnships.worldsim.raid.RaidConfig.templateWeights();
+        };
+        Voyage v = Voyage.depart(UUID.randomUUID(), kind, kind.defaultFaction(), Voyages.pickTemplate(templates, weights, rng), here, here,
                 route, cargo, level.getGameTime()).withProgress(HALF - 30);
         VoyageData.get(c.getSource().getServer()).put(v);
         Materializer.Outcome o = Materializer.materialize(c.getSource().getServer(), v.id());

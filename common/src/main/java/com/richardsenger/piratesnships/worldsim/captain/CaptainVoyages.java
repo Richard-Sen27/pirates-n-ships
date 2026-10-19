@@ -280,7 +280,7 @@ public final class CaptainVoyages implements CaptainSeaHook {
 
         int fighters = Math.max(1, MaterializeConfig.fighters(Faction.PIRATES)); // he is one of them, the first
         Voyage v = Voyage.depart(UUID.randomUUID(), VoyageKind.CAPTAIN, Faction.PIRATES,
-                Voyages.pickTemplate(VoyageConfig.PIRATE_TEMPLATES.get(), rng), port, to, waypoints, Map.of(),
+                com.richardsenger.piratesnships.worldsim.raid.RaidConfig.pickTemplate(rng), port, to, waypoints, Map.of(),
                 server.overworld().getGameTime()).withCrew(Voyage.UNMANNED, fighters);
         registry.setVoyage(port, entry.id(), Optional.of(v.id()));
         if (ashore != null) {

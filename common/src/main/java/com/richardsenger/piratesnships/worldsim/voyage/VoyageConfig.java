@@ -68,11 +68,13 @@ public final class VoyageConfig {
             List.of("pirates_n_ships:starter_sloop", "pirates_n_ships:starter_sloop_basic", "pirates_n_ships:brig"),
             "Ship templates merchant convoys sail (one is picked at random)");
     public static final ConfigValue<List<String>> NAVY_TEMPLATES = VOYAGES.stringList("navy_templates",
-            List.of("pirates_n_ships:navy_sloop_armed", "pirates_n_ships:navy_brig_armed"),
-            "Ship templates navy patrols sail (one is picked at random)");
+            List.of("pirates_n_ships:navy_sloop_armed", "pirates_n_ships:navy_brig_armed", "pirates_n_ships:navy_cutter_armed"),
+            "Ship templates navy patrols sail (one is picked at random, weighted by world_simulation.navy.sloop_weight, "
+                    + "brig_weight and cutter_weight)");
     public static final ConfigValue<List<String>> PIRATE_TEMPLATES = VOYAGES.stringList("pirate_templates",
-            List.of("pirates_n_ships:pirate_sloop_armed", "pirates_n_ships:pirate_brig_armed"),
-            "Ship templates pirate raiders sail (one is picked at random)");
+            List.of("pirates_n_ships:pirate_sloop_armed", "pirates_n_ships:pirate_brig_armed", "pirates_n_ships:pirate_cutter_armed"),
+            "Ship templates pirate raiders and pirate captains sail (one is picked at random, weighted by "
+                    + "world_simulation.raids.sloop_weight, brig_weight and cutter_weight)");
 
     private VoyageConfig() {
     }

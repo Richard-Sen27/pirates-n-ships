@@ -174,7 +174,9 @@ Seafarer villages build ships to order. The **Orders** tab of the harbour master
 2. When it reads "Ready for pickup", use the desk with the receipt in hand.
 3. She waits at a berth by the pier, or in the nearest deep water off it when the berth is shallow or taken. Never on the sand: with no deep water near, the harbour master says so and keeps your receipt.
 
-Armed sloops are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).
+The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit, both rigged when she is built. Her boom swings out to leeward by itself, so she sails on either tack; use the boom to sheet it by hand.
+
+Armed sloops, brigs and cutters are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).
 
 ## Limits to know
 - Keep near the middle of the world: very far out, ships stop moving true.

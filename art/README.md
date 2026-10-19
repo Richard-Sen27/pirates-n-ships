@@ -3085,6 +3085,9 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `brig` | `brig.py` | two-masted brig (SHIP1, reworked in SHIP2): ballast stones in the bottom, hold three rows deep in three compartments, a lower gun deck with eight guns and four shot lockers, the great cabin aft, weather deck, quarterdeck one row over it, 1231 blocks | shipwright (1250), merchant convoys |
 | `navy_brig_armed` | `navy_brig_armed.py` | the brig (her guns and lockers included) with a crow's nest, mast hoops and railing latches on the quarterdeck rails (six ratline nets strung on placement) and two swivel guns on the taffrail, 1242 blocks | navy patrols (not sold) |
 | `pirate_brig_armed` | `pirate_brig_armed.py` | the same blocks and nets as `navy_brig_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
+| `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
+| `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3330,6 +3333,67 @@ only), on the centre line or in mirrored pairs (no list at rest), and out of the
   `brig_{se,ne,nw,sw}.png`, `navy_brig_armed_{se,ne,nw,sw}.png` (replacing SHIP2's), and `starter_sloop_cut_{se,nw}.png`
   (cut above y 6: the cabin and the waist). Built through the lab on an agent's own port with its own npm cache
   (`npx --cache <dir>`: a half-installed shared npx cache failed with ENOTEMPTY), then `schem_to_structure.py`.
+
+**The cutter (SHIP4a).** The small, fast ship for the shipwright's list and the navy's and the pirates' small chaser
+(design.md §4.1). Source `art/schematics/cutter.py` (`cutter_cells(armed)`; `navy_cutter_armed.py` and
+`pirate_cutter_armed.py` call its `armed_spec`), built through the lab on an agent's own port and converted like the
+sloop. Bow north, 7 wide, 22 high, 21 long over all (hull z 3..19, the bowsprit z 0..2, the name boards at z 20);
+dark oak planks and a stripped dark oak wale and keel, spruce decks and mast, the railing family in dark oak.
+
+- **Hull:** keel 0 (z 7..16), bottom 1, hold 2..3, main deck 4 with a one-block bulwark (y 5), flush forward; a
+  beamy little hull (half-widths 0, 1, 2, 2 at the bow, then 3 to the square transom). SHIP4a's first try had the
+  sloop's narrow bottom (layer 1 two blocks in, layer 2 one): she floated with 3.98 rows under water and the main deck
+  at the surface (200 kpg). The bottom is now one block fuller each side (layer 1 one in, layer 2 the full width from
+  z 5), so she floats higher and stiffer; the keel is two blocks shorter, the quarterdeck stairs open treads and the
+  hold has no lanterns, which kept her at 449 blocks, 250 doubloons.
+- **Rig:** one mast stepped well forward (z 8, y 1..20). The **mainsail** is a boomed triangular sail (SAIL5) abaft
+  it: the head cleat on the mast's after face [3, 19, 9], the boom on the same face [3, 10, 9] (`facing=south`, over
+  the heads of the crew on the quarterdeck, floor y 7), the tack cleat on a stripped log post in the middle of the
+  taffrail [3, 9, 19]: 0.5 x 9 x 10 = 45 blocks². The **jib** forward: head [3, 19, 7] and clew [3, 7, 7] on the mast's
+  fore face, the tack on the bowsprit [3, 7, 1]: 0.5 x 12 x 6 = 36 blocks². The yard rule (PND3) places a sail's foot in
+  the column forward of the mast; the mainsail stands abaft the mast, so its boom is in the column abaft it. No yards.
+  **Stays on placement:** a rope's ends live in the cleats' block entities, which the lab does not write, so the
+  template definition names the stays (`ShipTemplate.stays`, new: `{"head": [x, y, z], "tack": [x, y, z]}`) and
+  `ShipTemplatePlacer.rigStays` rigs each one after placing (as the rope does, `RopeLines.rig`), before assembling:
+  without them an NPC cutter would put to sea with no sail.
+- **Stations:** the capstan forward [3, 5, 6] (its hand north of it), a hatch and a ladder down the mast's fore face
+  into the hold [3, 4, 7], the sail winch abaft the mast [3, 5, 9] (its hand east of it), the cargo grating [3, 4, 12],
+  the bilge pump [4, 5, 13] and a water barrel [2, 5, 13] against the cabin front, the helm on the quarterdeck
+  [3, 8, 16] facing south.
+- **Detail (SHIP3's set):** the bell on the mast's after face [3, 7, 9], rope coils [1|5, 5, 7], mooring rings on the
+  bulwark [0|6, 6, 12] and the stem head [3, 7, 3], ship's lanterns on the cabin front [2|4, 6, 13], on the cabin's side
+  walls [1|5, 6, 15] and on the taffrail's corner posts [1|5, 9, 19]; the cabin (door [3, 5, 14]): two hammocks fore and
+  aft between a crate and the transom, the chart table, the sea chest and the pantry along the transom, side lights and
+  three stern windows; the lion figurehead, three joined name boards [2..4, 4, 20], the flag on a two-block ensign staff
+  on the taffrail [2, 9..10, 19]; cargo and a water barrel in the hold.
+- **Nest and nets (all three):** the crow's nest on the masthead [3, 21, 8], mast hoops under it [2|4, 20, 8], railing
+  latches on the quarterdeck's side rails [0|6, 9, 14|16|18] (two apart, SHIP2/SHIP3), `ShipTemplates.CUTTER_NETS`: a
+  fan of three strands a side, latch ring y 9.11 to hoop ring y 20.5, 6.5 to 10.5 horizontally (pitch 47° to 60°). No
+  net cell lies in the sails' plane x 3. With the boom swung far out the mainsail's cloth meets the lee nets, as a
+  cutter's mainsail lies against her shrouds (drawn only: the cloth has no collision).
+- **Armed:** a carriage cannon a side in the waist at z 10 (masters at x 1 facing west and x 5 facing east, rears
+  inboard, the centre lane x 3 between them open), an open `dark_oak_bulwark_port` in front of each muzzle, the crew's
+  place north of the muzzle [1|5, 5, 9]; the shot locker (a vanilla barrel on a plank stand) in the hold [3, 3, 10],
+  2.8 blocks from each gun; swivel guns on the taffrail's corner posts [1|5, 9, 19] where the plain cutter carries
+  lanterns.
+- **Afloat (measured, NeoForge, `CutterGameTests`):** mass **210.75** kpg (armed 219.75), centre of mass 4.73 (4.76)
+  rows over the keel's bottom on the centre line, 1.9 forward of z 11; **3.60** rows under water amidships (armed 3.70),
+  the main deck 0.40 (0.30) over the water, so the waterline row is the wale, **3** (`CUTTER_WATERLINE`); roll 0.03°,
+  pitch 0.8 to 1.1° at rest, no ballast. On a beam reach in wind 6 under both sails with the boom auto-trimmed she makes
+  **1.53 to 1.57 blocks/s** on either tack (the boom at sheet 6 and its mirror 2, 30° out to leeward), heeling up to
+  19.3°, dry: she is tender (the brig heels 10°), within `stability.max_heel_degrees`.
+- **Price:** `ShipOrderMath.cutterPrice`: 449 blocks at 400 / 685 = 262.2, rounded to 25: **250**
+  (`CUTTER_BLOCKS`, `CutterLayoutTest.thePriceCountsTheStructuresBlocks`).
+- **NPC choice:** `world_simulation.voyages.navy_templates` and `pirate_templates` list the armed cutters; a voyage
+  draws its ship by class weight (`worldsim.voyage.TemplateWeights`: an id with "cutter" in it is a cutter, "brig" a
+  brig, anything else a sloop) from `world_simulation.navy.{sloop,brig,cutter}_weight` (patrols) and
+  `world_simulation.raids.*` (raiders and pirate captains), 2, 2 and 1 by default.
+- **Tests:** `CutterLayoutTest` (the armed differences, guns and locker, nest and flag, nets, the two sails by the pure
+  rule, the price), `CutterGameTests` (placing north and east, the rest trim of both, a beam reach on both tacks, paths
+  from the helm, a navy patrol on her by weight, the shipwright's list), `ShipNetClimbGameTests` (all three),
+  `SchemToStructureTest`, `TemplateWeightsTest`.
+- **Renders:** the lab previews `art/renders/ships/{cutter,navy_cutter_armed,pirate_cutter_armed}.png` and
+  `tools/iso_render.py` at scale 16: `cutter_{se,ne,nw,sw}.png`, `navy_cutter_armed_{se,ne,nw,sw}.png`.
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never

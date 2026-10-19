@@ -147,10 +147,18 @@ public final class Voyages {
         return true;
     }
 
-    /** A random template id from a config list; the starter sloop if none parses. */
+    /** A random template id from a config list, every one as likely; the starter sloop if none parses. */
     public static ResourceLocation pickTemplate(List<String> ids, RandomSource rng) {
+        return pickTemplate(ids, TemplateWeights.Weights.EVEN, rng);
+    }
+
+    /**
+     * A template id from a config list drawn by the class weights {@code weights} (SHIP4a, {@link TemplateWeights}); the
+     * starter sloop if none parses.
+     */
+    public static ResourceLocation pickTemplate(List<String> ids, TemplateWeights.Weights weights, RandomSource rng) {
         List<ResourceLocation> parsed = ids.stream().map(ResourceLocation::tryParse).filter(java.util.Objects::nonNull).toList();
         if (parsed.isEmpty()) return ShipTemplates.STARTER_SLOOP_ID;
-        return parsed.get(rng.nextInt(parsed.size()));
+        return parsed.get(TemplateWeights.pick(parsed, weights, rng.nextDouble()));
     }
 }

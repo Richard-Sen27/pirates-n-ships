@@ -522,6 +522,8 @@ public final class PortStructure extends Structure {
         boolean[] keep = filled(pieces.size());
         PlanReport.Reason[] why = new PlanReport.Reason[pieces.size()];
         if (landPiecesOnLand) PlanRepair.land(pieces, nodes, keep, why, env, resite, report);
+        // STR12a: a shore building reclaims no water (its pad leaves the harbour to the berths), so it needs real land
+        if (landPiecesOnLand) PlanRepair.shoreOnLand(pieces, nodes, keep, why, water);
         boolean[] chain = rigidChain(pieces, nodes);
         if (landPiecesOnLand) {
             for (WallRuns.Closure closure : WallRuns.closeOnLand(pieces, nodes, keep, chain, water, templates, pools, resite)) {
@@ -546,8 +548,10 @@ public final class PortStructure extends Structure {
             StructurePiece piece = pieces.get(i);
             if (!keep[i]) continue;
             // the rigid chain from the start (STR4: quay, walls, towers; jetty; pier) and, with unbearded_start
-            // (STR3), the start itself; unbearded_start also drops the rigid junctions' beard
-            if ((chain[i] || (i == 0 && unbeardedStart)) && piece instanceof PoolElementStructurePiece p
+            // (STR3), the start itself; unbearded_start also drops the rigid junctions' beard. STR12a: and a shore building
+            // beside the start (the beard round the lighthouse raised the shallows beside the pier; its pad shapes its ground)
+            boolean shore = unbeardedStart && ShoreBuildings.isShoreBuilding(piece);
+            if ((chain[i] || (i == 0 && unbeardedStart) || shore) && piece instanceof PoolElementStructurePiece p
                     && p.getGroundLevelDelta() != UNBEARDED_GROUND_LEVEL_DELTA) {
                 piece = unbearded(p, templates, !unbeardedStart);
             }

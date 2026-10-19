@@ -150,6 +150,29 @@ public final class PlanRepair {
         return dropped;
     }
 
+    /**
+     * STR12a: every kept shore building ({@link ShoreBuildings}) whose corners are not on land by {@code water} (the
+     * plain sea, not the water a pad could reclaim: a shore building's pad reclaims none, it would fill the berths'
+     * room) is dropped ({@link PlanReport.Reason#CORNERS}) with what hangs from it.
+     */
+    public static void shoreOnLand(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
+                                   LandFilter.Water water) {
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!keep[i] || !ShoreBuildings.isShoreBuilding(pieces.get(i))) continue;
+            LandFilter.Node node = nodes.get(i);
+            if (LandFilter.onLand(new LandFilter.Node(node.box(), node.parent(), true, true), water)) continue;
+            keep[i] = false;
+            why[i] = PlanReport.Reason.CORNERS;
+        }
+        for (int j = 1; j < pieces.size(); j++) {
+            int p = nodes.get(j).parent();
+            if (keep[j] && p >= 0 && p < j && !keep[p]) {
+                keep[j] = false;
+                why[j] = PlanReport.Reason.CHILD;
+            }
+        }
+    }
+
     static boolean onLand(StructurePiece piece, int parent, boolean building, LandFilter.Water water) {
         return LandFilter.onLand(new LandFilter.Node(piece.getBoundingBox(), parent, true, building), water);
     }

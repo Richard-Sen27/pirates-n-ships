@@ -68,7 +68,9 @@ public final class Terraform {
         int changed = 0;
         for (int i = 0; i < pieces.size(); i++) {
             if (!padded(pieces, i)) continue;
-            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules, i > 0);
+            // STR12a: a shore building stands beside the harbour like the start: it reclaims no water (the berths' room)
+            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules,
+                    i > 0 && !ShoreBuildings.isShoreBuilding(pieces.get(i)));
         }
         return changed;
     }

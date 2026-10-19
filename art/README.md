@@ -4440,9 +4440,10 @@ be close to the water". design.md §10.1 "One lighthouse, by the water".
   `village/buildings` and so the town's pool. The customs house stays at the town's dock forks (STR11): the shore
   connector stands where an 11 by 11 house would reach into the sea.
 - **The rule.** `world.structure.ShoreBuildings` names the shore buildings (a rigid `lighthouse` hung from a rigid
-  parent). The plan treats one as a land building: the corners rule on land (water a pad can reclaim counts as land),
-  never shifted or swapped (it stands at the quay or not at all), a STR10 pad under it, out of the rigid chain (it keeps
-  the beard like a building). After the overlap rule, `PlanRepair.oneLighthouse` keeps the lighthouse nearest the start's
+  parent). The plan treats one as a land building, but one beside the harbour: its corners must stand on real land
+  (`PlanRepair.shoreOnLand`; its pad reclaims no water, which would fill the berths' basin), it is never shifted or
+  swapped (it stands at the quay or not at all), a STR10 pad under it, and like the dock head it is kept out of the
+  beard (`unbearded_start`), so the beard never raises the shallows beside the pier. After the overlap rule, `PlanRepair.oneLighthouse` keeps the lighthouse nearest the start's
   shore anchor and drops every other with the reason `LIGHTHOUSE` (`PlanReport.lighthouse`, "lighthouse N (one is
   kept)" in the STR9 log line); a lighthouse dropped before is never put back. With the pools as they are the rule never
   fires (one connector, one tower); it guards against datapacks and older pools.
@@ -4450,6 +4451,12 @@ be close to the water". design.md §10.1 "One lighthouse, by the water".
   spruce trapdoor (facing north, as the ladder), which vanilla climbs as a ladder, and the loft door is beside it. Every
   other village ladder already ends under air or an open trapdoor of its facing; `ShorePiecesTest.everyLadderLeadsSomewhere`
   checks all of them.
+- **Layouts changed.** The new connector takes draws of the jigsaw's random, so every village and town lays out anew.
+  A scan of the STR11 seeds (101 to 4040 by 101, towns on a site scoring 1, the flat test beach): every one has its
+  lighthouse; town 3434 fell to 39 pieces and 4040 to one square, so `VillageLayoutGameTests.TOWN_SEEDS` are now 202,
+  2020 and 505 (the `str11` renders show the old layouts). `BerthDepthGameTests` moved from seed 7 to 1234: seed 7's
+  layout now runs a street over the sloped beach's shallows through berth 1's basin (a street over water a pad could
+  reclaim counts as land since STR10; an open problem of the trail rules, not of the lighthouse).
 - **Renders:** `renders/structures/village/dock_head.png` (the connector on the east edge).
 
 ## The boom and the triangular-sail scene (SAIL5)

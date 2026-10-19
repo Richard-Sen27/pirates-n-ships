@@ -142,7 +142,10 @@ public final class PirateKindGameTests {
         floor(h, 24);
         Pirate pistoleer = pirate(h, PirateKind.PISTOLEER, 4, 12);
         Player player = MobTestSupport.playerInLevel(h, new Vec3(12.5, 1, 12.5), 90);
-        player.setInvulnerable(true); // the test watches the pirate, not the player's death
+        // the test watches the pirate, not the player's death (an invulnerable player is no target)
+        var maxHealth = player.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);
+        if (maxHealth != null) maxHealth.setBaseValue(400);
+        player.setHealth(400);
         int[] closeWithOneShot = {0};
         h.onEachTick(() -> {
             if (pistoleer.pistolShotsFired() == 1 && pistoleer.distanceTo(player) < 3.0) closeWithOneShot[0]++;

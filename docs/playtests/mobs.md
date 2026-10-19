@@ -112,3 +112,32 @@ Survival, `/difficulty normal`, at night (`/time set midnight`). Defaults: `mobs
    `/pirates mob spawn pirate` beside the harbor master: he runs, and "not now" until the pirate is gone or far.
 8. **Villages at night** (watch over a night or two): say whether harbor masters or sailors die to zombies too often;
    a dead harbor master is replaced after `mobs.harbor_master.respawn_days`.
+
+## MOB4: pirate kinds
+
+Set `/difficulty normal`. Screenshots of every kind front and back, and of each step below.
+
+1. **The five looks.** `/pirates mob spawn pirate deckhand`, then `cutthroat`, `pistoleer`, `musketeer`, `bosun`, a few
+   blocks apart, in creative so they leave you alone. Expect (compare `art/renders/pirate_<kind>.png`): deckhand with
+   a green headscarf tied at the back, ginger hair, blue jacket, striped shirt; cutthroat as before (red bandana with
+   knot and tails, eyepatch); pistoleer a woman with long black hair and a braid down the back, black tricorne with a
+   pale edge, wine-red coat, cutlass in the right hand and a pistol in the left; musketeer with a blue bandana, black
+   beard, brown leather coat, musket; bosun with a black tricorne edged in gold, grey beard, sea-green coat, saber in
+   the right hand and an iron hook at the end of the left arm. Nobody shows a second kind's hat, beard or hook.
+2. **Hats and hook on the rig.** Walk around each of them while they stroll and while they fight you (survival): the
+   tricorne, headscarf and bandana stay on the head when it turns and nods, the beard stays on the chin, the hook stays
+   at the left hand's end while the arm swings. Say if anything floats, sinks into the head or lags.
+3. **The pistoleer.** In survival, step 8 blocks from a pistoleer: she raises the left arm with the pistol pointing at
+   you (level, not at the sky or the ground), fires after about a second (smoke, the shot sound, a hit), then comes at
+   you with the cutlass and duels like a pirate. Back off to 5+ blocks after about 4 seconds: one more shot, then never
+   again.
+4. **The musketeer.** Step 10 blocks from a musketeer: he aims with the soldier's musket pose, fires, reloads (the
+   soldier's reload animation), backs off when you close in and shoves you with the musket butt at arm's length.
+5. **The bosun's duel.** Fence a bosun: he parries clearly more often than a cutthroat, takes 30 health to kill (about
+   8 cutlass hits), and keeps the hook on the left.
+6. **The loot.** Kill several of each kind (`/pirates mob spawn pirate musketeer 10` etc.; the chances are 10 % musket,
+   10 % pistol, 15 % saber, `mobs.pirate.kinds.*_drop_chance`): musketeers sometimes drop a musket, pistoleers a
+   pistol, bosuns a saber; every pirate still drops doubloons.
+7. **The mix.** Visit a pirate island or let a pirate ship materialise: the pirates are a mix of kinds (about 4 deckhands,
+   4 cutthroats, 2 pistoleers, 2 musketeers, 1 bosun in 13). Set `mobs.pirate.kinds.enabled = false` in the server
+   config and spawn new pirates: all cutthroats. Pirates that already had a kind keep it after a reload of the world.

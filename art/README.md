@@ -2541,6 +2541,53 @@ x 3..4, z 11..12 (open to y 3) for the market notice board (NB2). Rebuilt throug
 render `art/renders/structures/village/street_square_market.png`. The other pieces kept their blocks: the villagers'
 stations, beds and seats are read off their sources (`mob/village/ResidentPosts`).
 
+### Pirate kinds (MOB4)
+
+The pirate (`mob/entity/Pirate`) has a kind (`mob/pirate/PirateKind`): deckhand, cutthroat, pistoleer, musketeer,
+bosun. All five share **one geometry**, `geo/pirate.geo.json` (`art/models/entity/pirate.bbmodel`), which keeps the
+crew rig exactly (bones, parents, pivots, contract cubes; `SeafarerRigTest`) and adds six **optional child bones**
+named `v_<name>`. The client model `mob/client/PirateModel` shows the kind's bones and hides the others every frame
+(`GeoBone.setHidden`) and draws the kind's sheet (`textures/entity/pirate_<kind>.png`, the cutthroat keeps
+`pirate.png`). No animation keys a `v_` bone (`PirateRigTest`), so they simply follow their parents.
+
+| Bone | Parent | Pivot (file) | Cubes |
+|---|---|---|---|
+| `v_tricorne` | `hat` | 0 24 0 | the navy soldier's tricorn build in flat patches: crown, back wall turned -10 degrees about x, two front walls turned ±28.4 degrees about y meeting at the front point, three floor plates; walls edged with `pk_trim` |
+| `v_headscarf` | `hat` | 0 24 0 | a cloth cap over the crown (y 28.8..32.35, the eyes stay free), a flap down the back, a knot and a tail |
+| `v_bandana` | `hat` | 0 24 0 | today's bandana knot and two tails (moved from `hat`); the bandana itself is painted on the hat layer |
+| `v_eyepatch` | `head` | 0 24 0 | today's eyepatch cube (moved from `head`); its strap is painted on the cutthroat's sheet |
+| `v_beard` | `head` | 0 24 0 | a full beard on the chin with a point below it |
+| `v_hook` | `left_arm` | 5 22 0 | a wooden cuff over the left hand, an iron shaft, the bend and the tip turned forward |
+
+| Kind | Bones shown | Sheet | Look |
+|---|---|---|---|
+| deckhand | headscarf | `pirate_deckhand` | young, pale, ginger hair, freckles, green headscarf, blue-grey jacket, red-striped shirt, ochre sash, canvas breeches, steel buttons |
+| cutthroat | bandana, eyepatch | `pirate` | unchanged (M3-art): red bandana, eyepatch, dark coat, red sash |
+| pistoleer | tricorne | `pirate_pistoleer` | a woman: long black hair and a braid painted down the coat's back, green eyes, black tricorne with a bone-white edge, wine-red coat, black sash, dark breeches |
+| musketeer | bandana, beard | `pirate_musketeer` | dark skin, black hair and full beard, blue bandana with white dots (hat layer), leather coat, green sash, linen shirt |
+| bosun | tricorne, beard, hook | `pirate_bosun` | weathered, grey hair and beard, scars, black tricorne edged in gold, sea-green coat, navy-striped shirt, red sash |
+
+Earring, lapels, coat tails and skirts, sash, belt, cuffs and boots stay in the contract bones for every kind (each
+sheet paints them in its colours). The deckhand's earring was suggested; it is the shared earring cube.
+
+- **Builder.** `seafarer_models.js`: `SF.CHILD_BONES[type]` lists `[name, parent, pivot]`; `SF.build` creates those
+  groups after `M2.BONES`, and a detail cube names one as its bone. `SF.pirateKindDetails()` holds the new cubes. Built
+  with `SF.make('pirate', repo)` and exported with `SF.exportAll(repo)` in a second call (53 cubes, 17 groups).
+- **Sheets.** The MOB4 block at the end of `seafarer_skins.js` adds ten patch slots to `SF.PIRATE_PATCHES` (`hat`,
+  `hat_d`, `hat_l`, `pk_trim`, `pk_beard`, `pk_beard_d`, `scarf`, `scarf_d`, `steel_d`, `pk_wood`: 32 in all, the
+  patch area is full), so `pirate.png` changed in those 40 pixels only. `SF.pirateKind(kind)` paints a kind's sheet on
+  the pirate's layout (same patches and regions); `SF.PIRATE_KINDS[kind].pal` maps a slot or role to the kind's colour.
+  Registered with `Object.assign(SF.VARIANTS, {...})`; written with
+  `node tools/paint_seafarer_skins.js pirate pirate_deckhand pirate_pistoleer pirate_musketeer pirate_bosun`.
+- **Pistol aim.** No clip: `PistolArmPose` raises the off arm straight forward (file x -90) plus the look, and tips the
+  wrist (file x +90) so the pistol lies level; `PirateRigTest#thePistolAimHoldsThePistolLevelAndForward` composes the
+  renderer's turn, the baked bones, the held-item frame and the pistol's `thirdperson_lefthand` display. The musketeer
+  uses the soldier's `musket_*` clips on the same controllers.
+- **Renders:** `renders/pirate_<kind>.png` for all five kinds (front three-quarter and back three-quarter, the kind's
+  bones and sheet), from `SF.render` after hiding the other `v_` groups and loading the kind's sheet.
+- Known: the beard cube and the headscarf are flat patch colours (no painted detail on the cubes); the hook's cuff hides
+  the left hand, so a bosun never holds anything in it (bosuns, pistoleers and musketeers are never left-handed).
+
 ### Shark rig (M4)
 
 The shark (design.md §9, §12) is a GeckoLib model on its own rig. M4 shipped a script placeholder

@@ -44,7 +44,12 @@ import java.util.function.Supplier;
  * <ul>
  *     <li>{@code village/house} (houses, the warehouse, the chapel's alms chest): household goods and food, a few coins.</li>
  *     <li>{@code village/tavern} (tavern, inn): rum, food, coins.</li>
- *     <li>{@code village/shipwright} (shipwright, net loft): tools, nails, rope, cloth.</li>
+ *     <li>{@code village/shipwright} (shipwright, net loft, STR11's chandlery): tools, nails, rope, cloth.</li>
+ *     <li>STR11, the town buildings (the row houses and the tower house keep {@code village/house}):
+ *     {@code village/town_hall} (coins, paper, books, a map, candles), {@code village/customs_house} (coins, the duties
+ *     taken in kind: tobacco, spices, rum, cloth; paper and books), {@code village/smithy} (iron, nails, coal, chain, now
+ *     and then a cutlass), {@code village/bakery} (bread, wheat, sugar, eggs, hardtack) and {@code village/warehouse}
+ *     (the large warehouse's cargo: cloth, rum, tobacco, hardtack, salt pork, rope).</li>
  *     <li>{@code navy_outpost/barracks} (barracks, brig guard rooms, officers' quarters, the gate's office): rations,
  *     shot, powder, now and then a weapon.</li>
  *     <li>{@code navy_outpost/armoury}: weapons, shot, powder, cannonballs.</li>
@@ -64,6 +69,12 @@ public final class StructureLoot {
     public static final ResourceKey<LootTable> VILLAGE_HOUSE = key("village/house");
     public static final ResourceKey<LootTable> VILLAGE_TAVERN = key("village/tavern");
     public static final ResourceKey<LootTable> VILLAGE_SHIPWRIGHT = key("village/shipwright");
+    /** STR11: the town buildings' tables. */
+    public static final ResourceKey<LootTable> VILLAGE_TOWN_HALL = key("village/town_hall");
+    public static final ResourceKey<LootTable> VILLAGE_CUSTOMS_HOUSE = key("village/customs_house");
+    public static final ResourceKey<LootTable> VILLAGE_SMITHY = key("village/smithy");
+    public static final ResourceKey<LootTable> VILLAGE_BAKERY = key("village/bakery");
+    public static final ResourceKey<LootTable> VILLAGE_WAREHOUSE = key("village/warehouse");
     public static final ResourceKey<LootTable> OUTPOST_BARRACKS = key("navy_outpost/barracks");
     public static final ResourceKey<LootTable> OUTPOST_ARMOURY = key("navy_outpost/armoury");
     public static final ResourceKey<LootTable> OUTPOST_STORE_HOUSE = key("navy_outpost/store_house");
@@ -117,6 +128,37 @@ public final class StructureLoot {
                         drop(TradeContent.CLOTH, 8, 1, 3), drop(() -> Items.SPRUCE_PLANKS, 6, 4, 12),
                         drop(() -> Items.IRON_INGOT, 4, 1, 3), drop(AssemblyContent.CARPENTERS_HAMMER, 2, 1, 1),
                         drop(AssemblyContent.SAW, 2, 1, 1), drop(AssemblyContent.SHIPWRIGHT_TOOLKIT, 1, 1, 1))));
+        // STR11
+        out.put(VILLAGE_TOWN_HALL, List.of(
+                coins(3, 8, 1.0f),
+                pool(2, 4,
+                        drop(() -> Items.PAPER, 12, 2, 6), drop(() -> Items.BOOK, 8, 1, 2), drop(() -> Items.WRITABLE_BOOK, 3, 1, 1),
+                        drop(() -> Items.CANDLE, 6, 1, 3), drop(() -> Items.INK_SAC, 5, 1, 2), drop(() -> Items.FEATHER, 5, 1, 3),
+                        drop(() -> Items.MAP, 3, 1, 1), drop(() -> Items.GOLD_NUGGET, 4, 1, 4))));
+        out.put(VILLAGE_CUSTOMS_HOUSE, List.of(
+                coins(4, 12, 1.0f),
+                pool(2, 4,
+                        drop(TradeContent.TOBACCO, 10, 1, 3), drop(TradeContent.SPICES, 6, 1, 2), drop(TradeContent.RUM, 8, 1, 2),
+                        drop(TradeContent.CLOTH, 6, 1, 3), drop(() -> Items.PAPER, 10, 2, 6), drop(() -> Items.BOOK, 5, 1, 2),
+                        drop(() -> Items.INK_SAC, 4, 1, 2))));
+        out.put(VILLAGE_SMITHY, List.of(
+                coins(1, 3, 0.4f),
+                pool(3, 5,
+                        drop(() -> Items.IRON_INGOT, 12, 1, 4), drop(() -> Items.IRON_NUGGET, 10, 3, 9), drop(AssemblyContent.NAILS, 10, 4, 12),
+                        drop(() -> Items.COAL, 10, 2, 6), drop(() -> Items.CHAIN, 4, 1, 3), drop(CombatContent.LEAD_SHOT, 4, 4, 10),
+                        drop(AssemblyContent.CARPENTERS_HAMMER, 2, 1, 1), drop(CombatContent.CUTLASS, 1, 1, 1))));
+        out.put(VILLAGE_BAKERY, List.of(
+                coins(1, 3, 0.4f),
+                pool(3, 5,
+                        drop(() -> Items.BREAD, 14, 2, 5), drop(() -> Items.WHEAT, 10, 2, 6), drop(CrewContent.HARDTACK, 8, 2, 5),
+                        drop(() -> Items.SUGAR, 6, 1, 3), drop(() -> Items.EGG, 5, 1, 3), drop(() -> Items.PUMPKIN_PIE, 3, 1, 2),
+                        drop(() -> Items.COOKIE, 4, 2, 6))));
+        out.put(VILLAGE_WAREHOUSE, List.of(
+                coins(1, 4, 0.5f),
+                pool(3, 5,
+                        drop(TradeContent.CLOTH, 10, 1, 4), drop(TradeContent.RUM, 8, 1, 3), drop(TradeContent.TOBACCO, 6, 1, 3),
+                        drop(CrewContent.HARDTACK, 8, 2, 6), drop(CrewContent.SALT_PORK, 8, 1, 4), drop(TriangularSailContent.ROPE, 8, 2, 6),
+                        drop(AssemblyContent.NAILS, 6, 4, 10), drop(() -> Items.SPRUCE_PLANKS, 4, 4, 12))));
         out.put(OUTPOST_BARRACKS, List.of(
                 coins(1, 4, 0.5f),
                 pool(2, 4,

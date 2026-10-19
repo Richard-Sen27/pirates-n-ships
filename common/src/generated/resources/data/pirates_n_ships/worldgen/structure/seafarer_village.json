@@ -16,5 +16,14 @@
   "start_pool": "pirates_n_ships:village/start",
   "step": "surface_structures",
   "terrain_adaptation": "beard_thin",
+  "town": {
+    "max_distance_from_center": 80,
+    "pool_aliases": {
+      "pirates_n_ships:village/buildings": "pirates_n_ships:village/town_buildings",
+      "pirates_n_ships:village/streetheads": "pirates_n_ships:village/town_streetheads",
+      "pirates_n_ships:village/streets": "pirates_n_ships:village/town_streets"
+    },
+    "size": 9
+  },
   "unbearded_start": true
 }

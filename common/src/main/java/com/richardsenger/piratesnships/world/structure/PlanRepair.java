@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.pools.EmptyPoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.JigsawJunction;
 import net.minecraft.world.level.levelgen.structure.pools.StructurePoolElement;
 import net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool;
+import net.minecraft.world.level.levelgen.structure.pools.alias.PoolAliasLookup;
 import net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
@@ -62,8 +63,16 @@ public final class PlanRepair {
     private PlanRepair() {
     }
 
-    /** What the repairs read: the templates, the pools and the plan's water. */
-    public record Env(StructureTemplateManager templates, HolderGetter<StructureTemplatePool> pools, LandFilter.Water water) {
+    /**
+     * What the repairs read: the templates, the pools, the plan's water and the plan's pool aliases (STR10b: a town's
+     * {@code TownTier} lookup, so a building swapped in a town comes from the town's pool, as the jigsaw drew it).
+     */
+    public record Env(StructureTemplateManager templates, HolderGetter<StructureTemplatePool> pools, LandFilter.Water water,
+                      PoolAliasLookup aliases) {
+
+        public Env(StructureTemplateManager templates, HolderGetter<StructureTemplatePool> pools, LandFilter.Water water) {
+            this(templates, pools, water, PoolAliasLookup.EMPTY);
+        }
     }
 
     /**
@@ -141,7 +150,7 @@ public final class PlanRepair {
         if (!(pieces.get(i) instanceof PoolElementStructurePiece old)) return false;
         StructureTemplate.StructureBlockInfo jigsaw = connector(pieces, nodes, i, env.templates());
         if (jigsaw == null) return false;
-        Optional<Holder.Reference<StructureTemplatePool>> pool = pool(jigsaw, env.pools());
+        Optional<Holder.Reference<StructureTemplatePool>> pool = pool(jigsaw, env.pools(), env.aliases());
         if (pool.isEmpty()) return false;
         Direction away = JigsawBlock.getFrontFacing(jigsaw.state());
         int parent = nodes.get(i).parent();
@@ -376,11 +385,17 @@ public final class PlanRepair {
         return (long) box.getXSpan() * box.getZSpan();
     }
 
+    /** The pool the jigsaw's connector draws from, through the plan's {@code aliases} (STR10b: a town's pools). */
     static Optional<Holder.Reference<StructureTemplatePool>> pool(StructureTemplate.StructureBlockInfo jigsaw,
-                                                                  HolderGetter<StructureTemplatePool> pools) {
+                                                                  HolderGetter<StructureTemplatePool> pools, PoolAliasLookup aliases) {
         if (jigsaw.nbt() == null) return Optional.empty();
         ResourceLocation id = ResourceLocation.tryParse(jigsaw.nbt().getString("pool"));
         if (id == null) return Optional.empty();
-        return pools.get(ResourceKey.create(Registries.TEMPLATE_POOL, id));
+        return pools.get(poolKey(id, aliases));
+    }
+
+    /** The pool key a connector naming {@code id} draws from under {@code aliases} (pure; STR10b). */
+    public static ResourceKey<StructureTemplatePool> poolKey(ResourceLocation id, PoolAliasLookup aliases) {
+        return aliases.lookup(ResourceKey.create(Registries.TEMPLATE_POOL, id));
     }
 }

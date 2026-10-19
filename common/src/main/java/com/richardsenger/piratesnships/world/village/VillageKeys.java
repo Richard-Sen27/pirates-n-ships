@@ -48,6 +48,15 @@ public final class VillageKeys {
     public static final ResourceKey<StructureSet> SEAFARER_VILLAGES_COLD = ResourceKey.create(Registries.STRUCTURE_SET,
             Constants.id("seafarer_villages_cold"));
 
+    /** STR11: the town's buildings pool (the village's and the town buildings; {@link TownTier}'s alias of {@link #BUILDINGS}). */
+    public static final ResourceKey<StructureTemplatePool> TOWN_BUILDINGS = pool("town_buildings");
+    /** STR11: the town's streets pool (the village's and the fountain square; the alias of {@link #STREETS}). */
+    public static final ResourceKey<StructureTemplatePool> TOWN_STREETS = pool("town_streets");
+    /** STR11: the town's streetheads (the dock forks and the crossroads; the alias of {@link #STREETHEADS}). */
+    public static final ResourceKey<StructureTemplatePool> TOWN_STREETHEADS = pool("town_streetheads");
+    /** STR11: what a dock fork's {@code dock_building_out} draws (the customs house). */
+    public static final ResourceKey<StructureTemplatePool> DOCK_BUILDINGS = pool("dock_buildings");
+
     private VillageKeys() {
     }
 

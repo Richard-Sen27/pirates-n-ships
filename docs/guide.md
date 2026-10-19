@@ -836,8 +836,16 @@ Seafarer villages generate on beaches. A stone quay with the harbor master's hut
 straight out over the water with two ship berths, one on each side halfway out; where the water at its end is
 shallow, it runs on by one or two sections with two more berths each (STR7). Streets lead inland with cottages, a
 tavern and a shipwright's shed, and end in a small cobbled place. A village or town has at most one beacon tower (a
-small lighthouse): it stands on the shore beside the quay, east of the harbor master's hut, with its door toward the
-quay, never inland and never two (STR12a). A village's market square has the big market
+small lighthouse), never inland among the houses and never two (STR12a). Where it stands is rolled per village (STR12c):
+beside the quay, east of the harbor master's hut, its door toward the quay; at the end of a short cobbled path along
+the shore (a low stone sea wall and lamp posts, 8 to 24 blocks from the quay, bending where the coast bends); on the tip
+of a solid stone mole reaching out to sea beyond the berths (only where the moored ships leave it room, otherwise along
+the shore); or on a headland, the highest point of the coast within 48 blocks that stands at least 3 above the sea,
+on a terraced pad with a cobbled footpath and lamp posts down to the nearest street (otherwise along the shore). It is
+either the timber beacon or a round stone tower with a battered plinth and an iron-railed gallery; the stone one is
+more common on cold shores, moles and headlands. The lamplighter lives in either and lights the path's and the mole's
+lamps on his round. Server config `world.structures.seafarer_village.lighthouse` (the four placement weights, the
+headland's search and rise, the stone tower's chances). A village's market square has the big market
 notice board beside its west stall (see [Law](#law), Notice board). The harbor master's desk belongs to the village's
 port: use it to open the port's market. A desk you place anywhere inside a village joins that port too. Operators can
 list ports with `/pirates world ports` and find the nearest with `/pirates world port nearest`. Server config

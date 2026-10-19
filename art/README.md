@@ -4900,6 +4900,59 @@ be close to the water". design.md §10.1 "One lighthouse, by the water".
   reclaim counts as land since STR10; an open problem of the trail rules, not of the lighthouse).
 - **Renders:** `renders/structures/village/dock_head.png` (the connector on the east edge).
 
+### Where the lighthouse stands (STR12c)
+The human, 2026-10-19: "i don't want it to be LITERALLY on the same spot on every village. having it somewhere else on
+a stone shore also sounds quite interesting". design.md §10.1 "Where the lighthouse stands".
+
+**Pieces** (lab, `_shore.py` and `lighthouse_stone.py`; renders in `renders/structures/village/`):
+
+| piece | size | what |
+|---|---|---|
+| `lighthouse_stone` | 7×22×7 | a round stone tower: a battered plinth seven wide (stone bricks, mossy at the foot) stepping in under a course of stone brick stairs to a five-wide shaft with a chiseled band, corbels under a full stone brick gallery with an iron railing, the timber beacon's lantern room and brick roof; door in a recess at [3, 1, 1], `shore_in` at [3, 0, 0] (north); inside the lamplighter's floor [3, 1, 2] and the ladder at x 3, z 4 as in the timber tower (`ResidentPosts.LIGHTHOUSE_STONE`) |
+| `shore_path` | 5×4×7 | a cobbled path along the shore: crown 3 wide (the streets' cobbles), a low stone brick sea wall on x 4 (the sea side: the left walking along it), a dirt path verge with a lamp post; `shore_in` [2, 0, 0] north, `shore_out` [2, 0, 6] south; terrain matching on the streets' processors |
+| `shore_path_bend_left` / `_right` | 5×4×5 | the bend toward the sea (out [4, 0, 2] east, the wall on the inner corner) and away from it (out [0, 0, 2] west, the wall round the outer corner) |
+| `mole_8` / `mole_11` / `mole_14` | 5×7×L | a solid stone mole: body of stone bricks (mossy at the waterline) round a cobblestone core on rows 0 to 2, a cobbled walkway on row 3 (the quay's row) between parapets of stone brick wall, a lamp post in the west parapet, mooring rings; `shore_in` [0, 3, L-3] (west, the landward end, so hung from a connector along the shore it turns out to sea), `shore_out` [2, 3, 0] (north, the tip) |
+
+Their pools (`village/lighthouses`, `village/shore_paths`, `village/moles`) are read only by the planner.
+
+**The planner** (`world/structure/LighthousePlanner`, rules in `LighthouseSites`), in `PortStructure.arrange` after
+the plan's rules: the jigsaw's tower on the dock head's `shore_out` is replaced by the rolled placement (weights
+`world.structures.seafarer_village.lighthouse.{quay,shore,mole,headland}_weight` = 2/3/2/3, from the world seed and the
+start's chunk), then the design (`stone_weight` 30 in 100, `stone_cold_weight` 75 on a cold shore, a mole or a headland).
+- **quay:** as STR12a.
+- **shore:** 1 to 3 path pieces (rolled), each on real land with the sea within 3 blocks beyond its wall; straight while
+  that holds, a bend toward the sea when the coast falls back, away from it when the sea comes across the way. Each
+  bed lies on the ground under the piece's middle, at most a row from the one before (the levelling's rule). The tower
+  hangs from the last, its foundation on the path's bed row, its corners on land; fewer pieces when it does not fit.
+- **mole:** level path pieces (0 to 3) then the longest mole (14, 11, 8) whose water columns, and the tower's on its tip,
+  lie outside every berth basin, the ship spot in front of the pier and the pier's run (its box stretched by the
+  extensions' reach, with its front); the tower stands mostly over water. The mole and the tower are unbearded and get
+  no pad; `MoleFootings` fills under their lowest row down to the floor, stone bricks on the box faces, cobblestone
+  inside. On the test beach the pier's east basin reaches 22 blocks east of the pier's middle, so the mole hangs after
+  two path pieces. Fallback: the shore path.
+- **headland:** `LighthouseSites.headland` on the plan's heightmap: within `headland_search` (48) of the dock head, a
+  lattice of 2, the highest column at least `headland_min_rise` (3) above the sea with water within 10 blocks, its
+  pad's corners on land at most 4 below it, the pad (and the Terraform apron) clear of every kept piece and of the
+  harbour's room, inside the reference window. The tower stands alone (no junction), its door toward the dock head, on
+  a STR10 pad (no reclaim) with STR13's terraces and retaining walls; `HeadlandPath` lays a cobbled footpath (cobbles,
+  mossy cobbles, gravel, dirt path on the ground's top block) from its door to the nearest cell of the nearest street,
+  a lamp post every 8 blocks. Fallback: the shore path. The shore path falls back to the quay.
+The plan's log line ends with `; STR12c lighthouse <placement> [(rolled <placement>)], <template>[, N shore path pieces][, mole L]`.
+
+**Renders** (`renders/structures/str12c/`, `_top` and `_iso`): `LighthouseGameTests.placed*` places, per placement, the
+first village from seed 9100 whose roll is that placement and whose plan keeps it, on `VillageLayoutGameTests`' beach
+(the headland's with a bluff of 4 and 7 rows on the shore 30 to 44 blocks east of the site). To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=LighthouseGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str12c
+python3 tools/render_generated_structure.py /tmp/str12c/str12c_*.schem --out art/renders/structures/str12c
+```
+
+Known: a shore path never becomes a stair (STR13's stairs are street pieces; a path piece off its ground by more than
+`max_trail_step_rows` ends the path); the headland's footpath follows the ground column by column, not levelled; the
+mole is judged against the plan's berths (a datapack's extra berths later are not).
+
 ## The boom and the triangular-sail scene (SAIL5)
 
 **Model `art/models/boom.bbmodel`** (Blockbench, `java_block`, one group per exported model, all at the same

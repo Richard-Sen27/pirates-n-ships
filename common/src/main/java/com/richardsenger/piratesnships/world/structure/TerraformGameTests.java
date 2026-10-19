@@ -55,8 +55,9 @@ import java.util.function.Predicate;
  *     building has ground under every foundation cell and no natural ground inside its box above the floor, every door
  *     is clear, the port registers, the water in front of the pier is ship-deep; the region goes to
  *     {@code str10_<structure>_<seed>.schem} for the renders.</li>
- *     <li>{@link #villageWithoutTerraformAsBefore}: the same with {@code terraform.enabled} off: STR8/STR9's results
- *     (level trails, clear doors, the port), written as {@code str10_off_...} for the comparison renders.</li>
+ *     <li>{@link #villageWithoutTerraformAsBefore}: the village on the same shore without the lagoon and with
+ *     {@code terraform.enabled} off: STR8/STR9's results (clear doors, the port; the pads' counts only logged), written as
+ *     {@code str10_off_...} for the comparison renders.</li>
  *     <li>{@link #aHouseOverAShallowLagoonStandsOnReclaimedGround}: one house over three rows of water gets a filled
  *     footprint to the floor; over six rows (deeper than {@code max_fill_depth}) only the bounded fill under its floor.</li>
  *     <li>{@link #theLagoonIsReclaimedInThePlan}: a plan over a three-deep lagoon keeps more pieces with the pads than

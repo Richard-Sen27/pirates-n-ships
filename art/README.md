@@ -4213,7 +4213,7 @@ inside another piece's footprint, or topped by a structure block, is left. Fill:
 sand on sand; sand over water), three rows of filler, stone (sandstone under sand). Water is filled only under
 buildings and only up to `max_fill_depth` (4) deep: in the plan that water counts as land (`LandFilter` water is
 `firstFree ≤ sea − max_fill_depth`), so such buildings are **reclaimed** instead of re-sited or dropped; deeper water
-keeps STR9's rules. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
+keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut nor filled. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
 pads; `DoorClearing` still runs last. A building keeps its street's row while that lies within `max_pad_step` (4) of the
 ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
 

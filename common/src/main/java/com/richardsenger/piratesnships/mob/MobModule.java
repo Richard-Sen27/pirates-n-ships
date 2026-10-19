@@ -53,6 +53,11 @@ public final class MobModule implements ModModule {
         CommonEvents.REGISTER_COMMANDS.register((dispatcher, context, selection) -> MobCommands.register(dispatcher));
         KrakenContent.registerEvents();
         CommonEvents.ENTITY_JOIN_LEVEL.register(MonsterTargets::onJoin); // MOB3: monsters hunt crew and sailors
+        // MOB7: the village watch (its goal on joining, respawns, /pirates village watch)
+        CommonEvents.ENTITY_JOIN_LEVEL.register(com.richardsenger.piratesnships.mob.watch.Watchman::onJoin);
+        CommonEvents.SERVER_TICK_END.register(com.richardsenger.piratesnships.mob.watch.Watch::onServerTick);
+        CommonEvents.REGISTER_COMMANDS.register((dispatcher, context, selection) ->
+                com.richardsenger.piratesnships.mob.watch.WatchCommands.register(dispatcher));
     }
 
     @Override
@@ -77,6 +82,7 @@ public final class MobModule implements ModModule {
         lootTable(data, MobKind.PIRATE_CAPTAIN, MobLoot.pirateCaptain());
         data.encoded(PackOutput.Target.DATA_PACK, "loot_table", Constants.id("entities/" + MobCommands.SHARK), LootTable.DIRECT_CODEC, MobLoot.shark());
         KrakenContent.gatherData(data);
+        data.lang(com.richardsenger.piratesnships.mob.watch.WatchCommands::lang); // MOB7
         data.lang(lang -> {
             lang.add(MobContent.PIRATE.get().getDescriptionId(), "Pirate")
                     .add(MobContent.SAILOR.get().getDescriptionId(), "Sailor")
@@ -109,6 +115,7 @@ public final class MobModule implements ModModule {
         return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, MonstersGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.SailorArmingGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class,
-                com.richardsenger.piratesnships.mob.pirate.PirateKindGameTests.class);
+                com.richardsenger.piratesnships.mob.pirate.PirateKindGameTests.class,
+                com.richardsenger.piratesnships.mob.watch.VillageWatchGameTests.class);
     }
 }

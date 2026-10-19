@@ -868,8 +868,9 @@ crates, then at the cargo on the pier; the shipwright at his bench, then the hul
 inn table, on a bench of a square or on their own chair; at night they sleep in a bed of the village (their own
 house's first, else the nearest free one; without a free bed they stay at home). The innkeeper keeps the bar until
 midnight. Vanilla lanterns cannot be lit or put out, so the lamplighter walks the village's lamp posts with a lantern
-in hand at dusk and again at dawn, stopping at each. Like sailors they never fight: they run from monsters (which hunt
-them as they hunt villagers) and from pirates, and get up from bench or bed to do so. Someone who cannot reach a
+in hand at dusk and again at dawn, stopping at each. Like sailors they never fight: they run from monsters and from
+pirates, and get up from bench or bed to do so. By default monsters leave the village people alone (see Crew and
+monsters below); with `mobs.monsters_attack_npcs` on they hunt them as they hunt villagers. Someone who cannot reach a
 station, seat or bed (a bed up a ladder, a crowd in the way) steps onto it after a while.
 
 Talk to a vendor or a shipwright (use him) to open his **stall**: the market screen with his wares only (see
@@ -903,6 +904,21 @@ and a smock. A woman sailor ties her kerchief over her hair but keeps her trouse
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
 `market_visits`, `market_visit_ticks`, `market_visit_crowd`).
+
+**The village watch.** Every newly generated seafarer village keeps a watch: two watchmen (four in a large village
+of sixteen streets or more), sailors in a dark watch coat with a broad belt and a black cocked hat, each with a cutlass
+or a musket. By day one stands on the quay where the village's street leaves the dock head and one at the mouth of each
+square, looking up the street. At night (from dusk, 13000, until shortly before sunrise, 23000) they leave their posts
+and walk the village's streets in pairs, a lantern in hand, pausing at each lamp post by the way; with dawn they go back
+to their posts. A watchman takes on the monsters that hunt villagers (zombies, husks, drowned, illagers and the like)
+and hostile pirates (the raiders a raid lands included) within 24 blocks, even before they hurt anyone, and anyone who
+hurts one of the village's people; a player who did nothing is never attacked (one who strikes a watchman or a villager
+is, unless `mobs.sailors.defend_players` is off). The villagers keep running from danger. A watchman can be hired like
+any sailor in a port (sneak-use twice) and goes aboard in his coat with his weapon; a watchman who died or was hired
+away is replaced three days later. Operators: `/pirates village watch [port]` lists a port's watch (without a port: the
+one you stand in), `/pirates village watch spawn` puts a watchman where you stand (inside a port he joins its watch).
+Server config `mobs.village_watch` (`enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`,
+`patrol_until`, `respawn_days`, `lantern`).
 
 ### Navy outposts
 Navy outposts are stone forts on beaches, rarer than villages. A sea gate leads to a quay with two berths. The
@@ -1245,8 +1261,10 @@ sails change when the work is done. A player can still use the winch directly.
 
 A crew member is released when its station is broken, its ship is disassembled or removed, or it dies.
 
-**Crew and monsters.** Zombies, husks, drowned, zombie villagers, illagers and ravagers hunt crew members, sailors and
-harbor masters just as they hunt villagers. Aboard a ship only a monster that is on the same ship does: a drowned in
+**Crew and monsters.** By default monsters leave the mod's people alone, so a village is not emptied night after night
+(its watch deals with the monsters that come anyway). With `mobs.monsters_attack_npcs` on, zombies, husks, drowned,
+zombie villagers, illagers and ravagers hunt crew members, sailors, villagers and harbor masters just as they hunt
+vanilla villagers. Aboard a ship only a monster that is on the same ship does: a drowned in
 the sea or a zombie on the quay leaves the people on deck alone, so a crew asleep in its hammocks at sea or alongside a
 quay is safe as long as nothing climbs aboard. A crew member with a weapon in hand (a cutlass, a sword, an axe or a
 trident) fights a monster that hunts or hits him; one without runs from it. Hands at a station stay at their post, and
@@ -2083,7 +2101,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
 | `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
-| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
+| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |

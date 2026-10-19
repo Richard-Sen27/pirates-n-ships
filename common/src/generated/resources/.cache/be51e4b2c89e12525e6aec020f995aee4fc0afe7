@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T10:17:11.915238	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-19T18:32:47.482603	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -2976,7 +2976,7 @@ ebe99c5150c28a52141cea0bdaba860536489107 data/pirates_n_ships/almanac/chapters/l
 0f67372046bdf64db07a6593ac34d994b02f100b data/pirates_n_ships/almanac/chapters/provisions.json
 faeb344cafe7473cf97cfc7896ae71803660b90d data/pirates_n_ships/almanac/chapters/sailing.json
 cefcfc57bb9715a121da933b1a3b9a4a9f285d12 data/pirates_n_ships/almanac/chapters/ships.json
-527c6155f3e51604c9b25a35ec83bd7ca312f15c data/pirates_n_ships/almanac/chapters/trade.json
+544b42fabe64b591b92b4e36b437bd858b7c5a34 data/pirates_n_ships/almanac/chapters/trade.json
 26f9648e23041950dd6ee603b55d604f56b307e3 data/pirates_n_ships/almanac/chapters/welcome.json
 8380d08384163ceeaf6750c4d47080504be92f86 data/pirates_n_ships/loot_table/blocks/aether_skyroot_bilge_pump.json
 7f845090e5e5d3a8fbeb6b7ab77c9e49f95aa961 data/pirates_n_ships/loot_table/blocks/aether_skyroot_boom.json

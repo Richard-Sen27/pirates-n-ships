@@ -404,8 +404,10 @@ public final class VillageLifeGameTests {
     // ------------------------------------------------------------------ monsters (MOB3)
 
     /** A zombie hunts a villager as it hunts sailors, and the villager runs from it. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = BATCH + "zombie")
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = CONFIG_BATCH + "zombie")
     public static void aZombieHuntsAVillager(GameTestHelper h) {
+        // MOB7: the hunt is off by default (mobs.monsters_attack_npcs); this test turns it on
+        ConfigOverrides.during(h, com.richardsenger.piratesnships.mob.MobConfig.MONSTERS_ATTACK_NPCS, true);
         floor(h, 9);
         setTime(h, 6000);
         ResourceLocation port = fakePort("zombie");

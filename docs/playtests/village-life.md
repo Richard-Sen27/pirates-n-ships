@@ -131,3 +131,47 @@ and `art/renders/sailor_3.png`.
 
 Report: screenshots of each role and look front and back, a walking and a sitting woman, a hired fishwife aboard;
 anything floating or clipping (role, look, pose); `logs/latest.log`.
+
+## MOB7: the village watch, villages safe by default
+
+A **new** world (or new chunks: only villages generated with this build get a watch), survival, `/difficulty normal`,
+default server config. Find a seafarer village (`/locate structure pirates_n_ships:seafarer_village`).
+
+1. **By day at their posts.** `/time set 2000`, walk into the village. `/pirates village watch` (standing in it) lists
+   two watchmen "on duty" with their posts.
+   - Expected: one watchman stands on the quay where the street leaves the dock head (beside the barrel and the lantern
+     post), looking up the street; one at the mouth of a square (well or market), looking down the street that comes
+     in. Both wear the dark blue-grey coat with brass buttons, the broad brown belt and a black cocked hat with a white
+     cockade; one or both carry a cutlass or a musket. Each has a sailor's name. They do not stroll about.
+   - A village with only a dock head and no square: the second watchman stands one block beside the first.
+2. **At night in pairs with lanterns.** `/time set 13000` and follow them.
+   - Expected: both get a lantern in the off hand and leave their posts; one leads along the village's streets (one
+     point per street piece, the nearest next), the other follows two or three blocks behind; at a lamp post near the
+     way the leader stops for about three seconds, then walks on; the round loops. `/time set 23500`: they walk back to
+     their posts and the lanterns go away.
+   - Check that they do not get stuck on a street piece for long (a blocked stop is skipped after 20 seconds) and do
+     not walk into the sea from the pier.
+3. **A zombie near a villager.** By night, `/summon zombie` on a street about 20 blocks from a watchman, next to a
+   villager.
+   - Expected: the watchman runs at it (cutlass) or shoots it (musket) and kills it; the villager runs away. The zombie
+     does not go for the villager (it goes for you instead).
+4. **A pirate attacking a villager.** `/pirates mob spawn pirate` 15 blocks from a watchman.
+   - Expected: with `mobs.pirates_hostile` on (default) the watchman takes the pirate on at once, even before it hurts
+     anyone; the villagers run from the pirate.
+5. **A passing player is ignored.** Walk past both watchmen, stand next to them for a minute.
+   - Expected: they never draw on you. Hit one: he fights back (with `mobs.sailors.defend_players` on).
+6. **Respawn after death.** Kill a watchman (`/kill @e[tag=pirates_n_ships.watchman,limit=1,sort=nearest]`), then
+   `/pirates village watch`: his slot reads "lost on day N, to be replaced". `/time add 72000` (three days), wait five
+   seconds near the post.
+   - Expected: a new watchman (another name) stands on that post and the list shows him on duty.
+7. **Hiring.** Moor your ship at the village, sneak-use a watchman twice and pay.
+   - Expected: he goes aboard in the watch's coat and hat with his weapon; three days later a new watchman stands on
+     his post.
+8. **Villages intact after three nights.** Leave the game running at the village for three nights (or `/time add`
+   with the chunks loaded, standing in the village).
+   - Expected: zombies and husks walk about at night, but no villager, harbor master or sailor is hunted or killed by
+     them; the watch kills the ones that come near. `/pirates village watch` still lists every watchman on duty (or
+     replaced).
+
+Report: screenshots of a watchman front and back by day, the pair walking with lanterns at night, the fight against a
+zombie and a pirate, the list before and after a respawn; anything stuck, floating or clipping; `logs/latest.log`.

@@ -284,7 +284,7 @@ public final class CareerRewardsGameTests {
         for (int x = 0; x < 9; x++) {
             for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
         }
-        Pirate pirate = h.spawn(MobContent.PIRATE.get(), new BlockPos(2, 1, 4));
+        Pirate pirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(MobContent.PIRATE.get(), new BlockPos(2, 1, 4)));
         Player buccaneer = h.makeMockPlayer(GameType.SURVIVAL);
         Player dread = h.makeMockPlayer(GameType.SURVIVAL);
         setInfamyOf(buccaneer, InfamyRank.BUCCANEER);

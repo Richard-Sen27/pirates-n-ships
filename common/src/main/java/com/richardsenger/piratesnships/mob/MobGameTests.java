@@ -73,7 +73,7 @@ public final class MobGameTests {
     }
 
     private static <T extends SeafarerMob> T spawn(GameTestHelper h, net.minecraft.world.entity.EntityType<T> type, int x, int z, float yaw) {
-        T mob = h.spawn(type, new BlockPos(x, 1, z));
+        T mob = MobTestSupport.cutthroat(h.spawn(type, new BlockPos(x, 1, z)));
         mob.setYRot(yaw);
         mob.setYHeadRot(yaw);
         mob.yBodyRot = yaw;
@@ -398,7 +398,7 @@ public final class MobGameTests {
     public static void hittingNavyIsACrimeHittingPiratesIsNot(GameTestHelper h) {
         floor(h, 9);
         NavySoldier soldier = h.spawnWithNoFreeWill(MobContent.NAVY_SOLDIER.get(), 2, 1, 2);
-        Pirate pirate = h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 6, 1, 6);
+        Pirate pirate = MobTestSupport.cutthroat(h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 6, 1, 6));
         Player navyHitter = h.makeMockPlayer(GameType.SURVIVAL);
         Player pirateHitter = h.makeMockPlayer(GameType.SURVIVAL);
         soldier.hurt(h.getLevel().damageSources().playerAttack(navyHitter), 1.0f);

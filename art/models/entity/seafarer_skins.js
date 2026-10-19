@@ -707,3 +707,122 @@ SF.paint = type => SF[type]();
 SF.VARIANTS = {harbor_master: 'sailor'};
 // LIFE1: the villagers' outfits, one sheet per role on the sailor's model
 for (const r of SF.VILLAGER_ROLES) SF.VARIANTS[r === 'villager' ? 'villager' : 'villager_' + r] = 'sailor';
+
+// --- MOB4: pirate kinds -----------------------------------------------------------------------------------------
+// One sheet per kind on the pirate's model (geo/pirate.geo.json, its optional v_ bones shown per kind by the mod):
+// pirate_deckhand, pirate_pistoleer, pirate_musketeer, pirate_bosun; the cutthroat keeps pirate.png. The pirate's
+// patch list grows by ten slots for the kinds' bones (tricorne, headscarf, beard, hook), so pirate.png gains them too.
+// Every kind keeps the pirate's layout (the same patches and regions), in its own colours: SF.PIRATE_KINDS[kind].pal
+// maps a slot or role to the kind's colour. Written with `node tools/paint_seafarer_skins.js pirate pirate_deckhand ...`.
+Object.assign(SF.C, {
+  pk_trim: [200, 190, 160], pk_beard: [40, 30, 26], pk_beard_d: [24, 18, 16], pk_wood: [104, 70, 40],
+  pk_ginger_d: [140, 62, 26], pk_ginger: [184, 92, 40],
+  pk_dark_d: [92, 58, 38], pk_dark: [120, 78, 52], pk_dark_l: [146, 98, 68],
+  pk_jacket_d: [58, 72, 92], pk_jacket: [78, 96, 120], pk_jacket_l: [104, 124, 148], pk_jacket_ll: [130, 150, 170],
+  pk_ochre_d: [150, 104, 30], pk_ochre: [190, 140, 50], pk_ochre_l: [218, 172, 84],
+  pk_wine_d: [74, 18, 30], pk_wine: [104, 28, 42], pk_wine_l: [134, 46, 60], pk_wine_ll: [160, 70, 82],
+  pk_leather_d: [70, 46, 28], pk_leather: [98, 66, 40], pk_leather_l: [124, 86, 54], pk_leather_ll: [148, 108, 72],
+  pk_green_d: [30, 70, 46], pk_green: [44, 96, 62], pk_green_l: [66, 124, 84],
+  pk_sea_d: [24, 56, 70], pk_sea: [34, 78, 96], pk_sea_l: [52, 104, 124], pk_sea_ll: [76, 130, 148],
+  pk_hat_d: [26, 22, 20], pk_hat: [44, 38, 34], pk_hat_l: [64, 56, 50],
+  pk_lips: [168, 64, 70], pk_freckle: [196, 130, 92], pk_green_eye: [60, 110, 70]
+});
+SF.PIRATE_PATCHES.push('hat', 'hat_d', 'hat_l', 'pk_trim', 'pk_beard', 'pk_beard_d', 'scarf', 'scarf_d', 'steel_d', 'pk_wood');
+
+// Per kind: the face (skin, hair, eyes, beard or a woman's long hair and braid), the hat layer (a bandana or nothing:
+// the tricorne and headscarf are cubes), the shirt (stripes or plain), and pal: patch slot -> the kind's colour.
+SF.PIRATE_KINDS = {
+  deckhand: {
+    face: {skin: 'pale', skin_d: 'pale_d', skin_l: 'skin_l', hair: 'pk_ginger', hair_d: 'pk_ginger_d', eye: 'eye', freckles: true},
+    shirt: 'white', shirt_d: 'shirt_d', stripe: 'red_stripe', breeches: 'canvas', breeches_d: 'canvas_d',
+    pal: {coat: 'pk_jacket', coat_d: 'pk_jacket_d', coat_l: 'pk_jacket_l', coat_ll: 'pk_jacket_ll', sash: 'pk_ochre', sash_d: 'pk_ochre_d',
+      sash_l: 'pk_ochre_l', brass: 'steel', brass_d: 'steel_d', hair_black: 'pk_ginger', scarf: 'pk_green', scarf_d: 'pk_green_d', gold: 'steel'}
+  },
+  pistoleer: {
+    face: {skin: 'skin', skin_d: 'skin_d', skin_l: 'skin_l', hair: 'hair_black', hair_d: 'black', eye: 'pk_green_eye', woman: true},
+    shirt: 'white', shirt_d: 'shirt_d', breeches: 'boot', breeches_d: 'boot_d',
+    pal: {coat: 'pk_wine', coat_d: 'pk_wine_d', coat_l: 'pk_wine_l', coat_ll: 'pk_wine_ll', sash: 'kerchief', sash_d: 'kerchief_d',
+      sash_l: 'pk_hat_l', hat: 'pk_hat', hat_d: 'pk_hat_d', hat_l: 'pk_hat_l', pk_trim: 'bone'}
+  },
+  musketeer: {
+    face: {skin: 'pk_dark', skin_d: 'pk_dark_d', skin_l: 'pk_dark_l', hair: 'hair_black', hair_d: 'black', eye: 'eye_brown', beard: 'hair_black'},
+    shirt: 'canvas_l', shirt_d: 'canvas', breeches: 'breeches', breeches_d: 'breeches_d', bandana: ['scarf', 'scarf_d'],
+    pal: {coat: 'pk_leather', coat_d: 'pk_leather_d', coat_l: 'pk_leather_l', coat_ll: 'pk_leather_ll', sash: 'pk_green', sash_d: 'pk_green_d',
+      sash_l: 'pk_green_l', bandana: 'scarf', bandana_d: 'scarf_d', pk_beard: 'hair_black', pk_beard_d: 'black'}
+  },
+  bosun: {
+    face: {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'grey', hair_d: 'grey_d', eye: 'eye', beard: 'grey', scar: true},
+    shirt: 'white', shirt_d: 'shirt_d', stripe: 'navy', breeches: 'breeches', breeches_d: 'breeches_d',
+    pal: {coat: 'pk_sea', coat_d: 'pk_sea_d', coat_l: 'pk_sea_l', coat_ll: 'pk_sea_ll', sash: 'sash', sash_d: 'sash_d', sash_l: 'sash_l',
+      hat: 'pk_hat', hat_d: 'pk_hat_d', hat_l: 'pk_hat_l', pk_trim: 'gold', pk_beard: 'grey', pk_beard_d: 'grey_d', hair_black: 'grey'}
+  }
+};
+
+SF.pirateKind = function (kind) {
+  const k = SF.PIRATE_KINDS[kind]; if (!k) throw new Error('pirate kind ' + kind);
+  const s = new SF.Sheet('pirate_' + kind), R = SF.REGIONS.pirate, o = k.face;
+  const c = n => k.pal[n] || n;
+  const f = SF.head(s, {skin: o.skin, skin_d: o.skin_d, skin_l: o.skin_l, hair: o.hair, hair_d: o.hair_d, eye: o.eye, brow: o.hair_d,
+    hairRows: o.woman ? 2 : 2, backRows: o.woman ? 8 : 5});
+  const [fx, fy] = f.front;
+  if (o.woman) {
+    // long hair over the ears and down the back, lips, lashes; the braid hangs down the coat's back (below)
+    for (const side of ['right', 'left']) { const r = f[side], back = side === 'right' ? 0 : 4; s.rect(r[0] + back, r[1] + 2, 4, 6, o.hair); s.speckle(r[0] + back, r[1] + 2, 4, 6, o.hair_d, 0.3); }
+    s.px(fx, fy + 2, o.hair); s.px(fx + 7, fy + 2, o.hair); s.rect(fx, fy + 3, 1, 4, o.hair_d); s.rect(fx + 7, fy + 3, 1, 4, o.hair_d);
+    s.rect(fx + 3, fy + 6, 2, 1, 'pk_lips'); s.px(fx + 1, fy + 5, o.skin_l); s.px(fx + 6, fy + 5, o.skin_l);
+    s.px(fx + 1, fy + 3, 'black'); s.px(fx + 6, fy + 3, 'black');
+  } else if (o.beard) {
+    // a full beard and moustache (the v_beard cube hangs below it)
+    s.rect(fx + 1, fy + 5, 6, 3, o.beard); s.speckle(fx + 1, fy + 5, 6, 3, o.hair_d, 0.35); s.px(fx, fy + 6, o.beard); s.px(fx + 7, fy + 6, o.beard);
+    s.rect(fx + 3, fy + 4, 2, 1, o.skin_l); s.rect(fx + 2, fy + 5, 4, 1, o.beard); s.rect(fx + 3, fy + 6, 2, 1, 'mouth');
+    for (const side of ['right', 'left']) { const [cx, cy] = SF.cheek(s, f, side); s.rect(cx, cy + 5, 4, 3, o.beard); s.speckle(cx, cy + 4, 4, 4, o.hair_d, 0.3); }
+  } else {
+    s.speckle(fx + 1, fy + 6, 6, 2, o.skin_d, 0.2); s.rect(fx + 3, fy + 6, 2, 1, 'mouth');
+  }
+  if (o.freckles) { for (const [x, y] of [[1, 5], [2, 5], [5, 5], [6, 5], [2, 4], [5, 4]]) if (s.rnd() < 0.8) s.px(fx + x, fy + y, 'pk_freckle'); }
+  if (o.scar) { s.px(fx + 1, fy + 2, 'scar'); s.px(fx + 1, fy + 3, 'scar'); s.px(fx + 2, fy + 5, 'scar'); }
+  // the hat layer: a bandana (musketeer) or nothing (tricorne and headscarf are cubes; the sheet stays transparent there)
+  if (k.bandana) {
+    const [b, bd] = k.bandana, h = s.faces(SF.HAT);
+    s.rect(...h.top, b); s.speckle(...h.top, bd, 0.25);
+    s.band(SF.HAT, 0, 3, b, bd, 0.2);
+    for (const r of s.sides(SF.HAT)) { s.rect(r[0], r[1] + 2, r[2], 1, bd); for (let x = r[0] + 1; x < r[0] + r[2]; x += 3) s.px(x, r[1] + 1, 'white'); }
+  }
+  // shirt under the coat (stripes for the deckhand and the bosun), breeches from row 7
+  s.fill(SF.BODY, k.shirt, k.shirt_d, 0.12);
+  if (k.stripe) for (let r = 1; r < 7; r += 2) s.band(SF.BODY, r, 1, k.stripe);
+  const b = s.faces(SF.BODY), [bx, by] = b.front;
+  s.rect(bx + 3, by, 2, 3, o.skin); s.px(bx + 3, by + 3, o.skin_d);
+  s.band(SF.BODY, 7, 5, k.breeches, k.breeches_d, 0.2);
+  // coat on the jacket layer, open front
+  s.fill(SF.JACKET, c('coat'), c('coat_d'), 0.1); for (const r of Object.values(s.faces(SF.JACKET))) s.speckle(...r, c('coat_l'), 0.04);
+  const j = s.faces(SF.JACKET), [jx, jy] = j.front;
+  s.rect(...j.bottom, null);
+  s.rect(jx + 2, jy, 4, 12, null);
+  for (let r = 0; r < 12; r++) { s.px(jx + 1, jy + r, c('coat_l')); s.px(jx + 6, jy + r, c('coat_l')); }
+  for (const r of [2, 5, 8]) { s.px(jx, jy + r, c('brass')); s.px(jx + 7, jy + r, c('brass')); }
+  s.column(j.back, 3, 6, 6, c('coat_d')); s.column(j.back, 4, 6, 6, c('coat_d'));
+  if (o.woman) { for (let r = 0; r < 7; r++) { s.px(j.back[0] + 3 + (r % 2), j.back[1] + r, r % 3 === 2 ? o.hair_d : o.hair); } s.px(j.back[0] + 3, j.back[1] + 7, 'pk_lips'); }
+  // sleeves: shirt under coat sleeves, hands
+  for (const a of SF.ARMS) s.fill(a, k.shirt, k.shirt_d, 0.1);
+  SF.hands(s, o.skin, o.skin_d);
+  for (const sl of SF.SLEEVES) { s.fill(sl, c('coat'), c('coat_d'), 0.18); s.band(sl, 9, 3, null); s.rect(...s.faces(sl).bottom, null); s.band(sl, 0, 1, c('coat_l')); }
+  // legs: breeches and boots
+  for (const l of SF.LEGS) {
+    s.fill(l, k.breeches, k.breeches_d, 0.2); s.band(l, 6, 6, 'boot', 'boot_d', 0.25); s.band(l, 11, 1, 'boot_d');
+    s.rect(...s.faces(l).bottom, 'boot_d'); s.column(s.faces(l).front, 1, 7, 4, 'boot_l');
+  }
+  // regions, in the kind's coat colours
+  s.region(R.tail_back, c('coat'), c('coat_d'), 0.2); s.rect(R.tail_back[0], R.tail_back[1] + 8, 4, 1, c('coat_ll'));
+  s.px(R.tail_back[0] + 1, R.tail_back[1] + 1, c('brass'));
+  s.region(R.tail_side, c('coat'), c('coat_d'), 0.2); s.rect(R.tail_side[0], R.tail_side[1] + 8, 4, 1, c('coat_ll'));
+  s.region(R.tail_in, c('coat_d'), 'black', 0.2);
+  s.region(R.cuff, c('coat_l'), c('coat'), 0.15, c('coat_ll')); s.px(R.cuff[0] + 2, R.cuff[1] + 1, c('brass')); s.px(R.cuff[0] + 6, R.cuff[1] + 1, c('brass'));
+  s.region(R.boot_cuff, 'boot_l', 'boot', 0.25); s.rect(R.boot_cuff[0], R.boot_cuff[1] + 2, 8, 1, 'boot');
+  s.region(R.lapel, c('coat_l'), c('coat'), 0.1); s.rect(R.lapel[0], R.lapel[1], 1, 4, c('coat_ll'));
+  s.patches(SF.PIRATE_PATCHES.map(c));
+  return s;
+};
+SF.PIRATE_KIND_NAMES = ['deckhand', 'pistoleer', 'musketeer', 'bosun'];
+for (const kind of SF.PIRATE_KIND_NAMES) SF['pirate_' + kind] = () => SF.pirateKind(kind);
+Object.assign(SF.VARIANTS, {pirate_deckhand: 'pirate', pirate_pistoleer: 'pirate', pirate_musketeer: 'pirate', pirate_bosun: 'pirate'});

@@ -47,7 +47,7 @@ public final class MobConfig {
 
     // --- duelists -----------------------------------------------------------------------------------------------
     public static final ConfigValue<DuelistSkill> PIRATE_SKILL = S.enumValue("pirate_skill", DuelistSkill.PIRATE,
-            "Sword skill of pirates (parry chance, reaction time); scaled by melee.npc_skill_multiplier");
+            "Sword skill of pirates (the cutthroat and the pistoleer, MOB4; parry chance, reaction time); scaled by melee.npc_skill_multiplier");
     public static final ConfigValue<DuelistSkill> OFFICER_SKILL = S.enumValue("officer_skill", DuelistSkill.NAVY_OFFICER,
             "Sword skill of navy officers; scaled by melee.npc_skill_multiplier");
     public static final ConfigValue<Integer> DUELIST_ATTACK_PAUSE = S.intRange("duelist_attack_pause_ticks", 15, 0, 200,
@@ -113,6 +113,7 @@ public final class MobConfig {
     /** The {@code mobs.squad} section (MOB2), filled by {@code mob.squad.SquadConfig}. */
     public static final ConfigSection SQUAD = S.section("squad",
             "Navy officers leading squads of their outpost's garrison on patrol");
+    private static final Map<MobKind, ConfigSection> SECTIONS = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> ENABLED = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> PEACEFUL = new EnumMap<>(MobKind.class);
 
@@ -124,6 +125,7 @@ public final class MobConfig {
                 case VILLAGER -> VILLAGERS;
                 default -> S.section(kind.id(), "The " + kind.id().replace('_', ' '));
             };
+            SECTIONS.put(kind, t);
             ENABLED.put(kind, t.bool("enabled", true,
                     "This mob exists: off = it can't be spawned and existing ones disappear"));
             if (kind.faction() != MobFaction.CIVILIAN) {
@@ -183,6 +185,12 @@ public final class MobConfig {
         com.richardsenger.piratesnships.mob.kraken.KrakenConfig.init();
         com.richardsenger.piratesnships.mob.captain.CaptainConfig.init();
         com.richardsenger.piratesnships.mob.harbor.HarborMasterConfig.init();
+        com.richardsenger.piratesnships.mob.pirate.PirateKindConfig.init();
+    }
+
+    /** The section {@code mobs.<kind>} of a type (MOB4: {@code mobs.pirate.kinds} lives under the pirate's). */
+    public static ConfigSection section(MobKind kind) {
+        return SECTIONS.get(kind);
     }
 
     public static ConfigValue<Boolean> enabled(MobKind kind) {

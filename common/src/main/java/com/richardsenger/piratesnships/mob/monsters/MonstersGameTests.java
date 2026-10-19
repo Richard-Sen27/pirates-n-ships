@@ -200,7 +200,7 @@ public final class MonstersGameTests {
     @ModGameTest(template = GameTestTemplates.EMPTY_9, batch = BATCH + "fighters")
     public static void piratesAndNavyFightBackAgainstMonsters(GameTestHelper h) {
         floor(h, 9);
-        Pirate pirate = h.spawn(MobContent.PIRATE.get(), new BlockPos(2, 1, 2));
+        Pirate pirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(MobContent.PIRATE.get(), new BlockPos(2, 1, 2)));
         NavySoldier soldier = h.spawn(MobContent.NAVY_SOLDIER.get(), new BlockPos(2, 1, 6));
         Mob husk = h.spawnWithNoFreeWill(EntityType.HUSK, 6, 1, 4);
         h.assertFalse(MonsterTargets.hunts(husk, pirate) || MonsterTargets.hunts(husk, soldier), "pirates and navy are no prey");
@@ -312,8 +312,8 @@ public final class MonstersGameTests {
         BlockPos islandPost = new BlockPos(19, 1, 19), villagePost = new BlockPos(4, 1, 4);
         HarborMaster island = master(h, islandPort, islandPost);
         HarborMaster village = master(h, villagePort, villagePost);
-        Mob islandPirate = h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 19, 1, 17);
-        Mob villagePirate = h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 6);
+        Mob islandPirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 19, 1, 17));
+        Mob villagePirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 6));
         h.assertValueEqual(island.portKind(), PortKind.PIRATE_ISLAND, "island kind");
         h.assertValueEqual(village.portKind(), PortKind.SEAFARER_VILLAGE, "village kind");
         h.assertFalse(island.fearsPirates(), "the fence fears pirates");
@@ -346,7 +346,7 @@ public final class MonstersGameTests {
         floor(h, 9);
         ResourceLocation islandPort = port(h, PortKind.PIRATE_ISLAND);
         HarborMaster island = master(h, islandPort, new BlockPos(4, 1, 4));
-        Mob pirate = h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 6);
+        Mob pirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 6));
         h.assertTrue(island.fearsPirates() && island.fleesFrom(pirate), "the island harbor master does not fear pirates");
         island.discard();
         pirate.discard();

@@ -53,6 +53,11 @@ public class SeafarerModel<T extends SeafarerMob> extends HumanoidGeoModel<T> {
             return;
         }
         // MEL3: shared with the crew; a soldier's shove swings the arm through its own clip, so no punch for him
-        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), !(animatable instanceof NavySoldier));
+        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), punches(animatable));
+    }
+
+    /** Whether a bare-handed vanilla swing shows as a punch (not for musket carriers: their shove has its own clip). */
+    protected boolean punches(T animatable) {
+        return !(animatable instanceof NavySoldier);
     }
 }

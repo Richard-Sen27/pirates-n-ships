@@ -688,7 +688,7 @@ public final class BoardingOrderGameTests {
         Fixture b = n.s().b();
         int[][] at = {{-1, -1}, {1, -1}, {0, 1}};
         for (int[] d : at) {
-            Pirate p = MobContent.PIRATE.get().create(h.getLevel());
+            Pirate p = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(MobContent.PIRATE.get().create(h.getLevel()));
             if (p == null) throw new AssertionError("no pirate");
             Vec3 w = b.ship().toWorld(Vec3.atBottomCenterOf(b.helmPlot().offset(d[0], 0, d[1])).add(0, 0.1, 0));
             p.moveTo(w.x, w.y, w.z, 270, 0);

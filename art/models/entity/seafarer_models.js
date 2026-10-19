@@ -30,11 +30,54 @@ const pair = (c, rn, ln) => [Object.assign({}, c, {name: rn}), Object.assign(SF.
 
 SF.DETAILS = {};
 
+// MOB4: optional child bones of a type, [name, parent, pivot] in file coordinates; a detail cube names one as its bone.
+// The mod shows or hides them per pirate kind (PirateModel, PirateKind.bones); no animation keys them.
+SF.CHILD_BONES = {
+  pirate: [['v_tricorne', 'hat', [0, 24, 0]], ['v_headscarf', 'hat', [0, 24, 0]], ['v_bandana', 'hat', [0, 24, 0]],
+    ['v_eyepatch', 'head', [0, 24, 0]], ['v_beard', 'head', [0, 24, 0]], ['v_hook', 'left_arm', [5, 22, 0]]]
+};
+
+// MOB4: the cubes of the pirate kinds' optional bones (bandana and eyepatch are today's cubes, above). Patch names are
+// sheet slots (SF.PIRATE_PATCHES, extended by the MOB4 block of seafarer_skins.js); each kind's sheet paints them its
+// own colours. Tricorne: the navy soldier's build (crown, back wall, two front walls at +-28.4 degrees meeting at the
+// front point, floor plates) in flat patches with a trim edge. Headscarf: a cloth cap tied at the back with a tail.
+// Beard: a full beard under the mouth. Hook: a wooden cuff over the left hand with an iron shaft and a hook turned
+// forward.
+SF.pirateKindDetails = function () {
+  const wall = (name, sign) => {
+    const cx = 2.9 * sign, cz = -1.0, a = 28.4 * sign;
+    return [
+      T('v_tricorne', name, [cx - 0.35, 30.6, cz - 6.1], [cx + 0.35, 34.2, cz + 6.1], 'hat_d',
+        {faces: {west: 'hat', east: 'hat', up: 'pk_trim', north: 'pk_trim', south: 'hat_d'}, rot: [0, a, 0], origin: [cx, 30.6, cz]}),
+      T('v_tricorne', name + '_plate', [cx - (sign < 0 ? 0.3 : 2.6), 30.4, cz - 5.6], [cx + (sign < 0 ? 2.6 : 0.3), 30.8, cz + 5.6], 'hat_d',
+        {faces: {up: 'hat'}, rot: [0, a, 0], origin: [cx, 30.6, cz]})
+    ];
+  };
+  return [
+    T('v_tricorne', 'tricorne_crown', [-4.2, 31, -4.2], [4.2, 33.8, 4.2], 'hat', {faces: sides('hat', {up: 'hat_l', down: null})}),
+    T('v_tricorne', 'tricorne_back', [-5.9, 30.6, 4.0], [5.9, 34.2, 4.7], 'hat_d', {faces: {south: 'hat', north: 'hat_d', up: 'pk_trim'}, rot: [-10, 0, 0], origin: [0, 30.6, 4.35]}),
+    T('v_tricorne', 'tricorne_back_plate', [-5.6, 30.4, 1.6], [5.6, 30.8, 4.4], 'hat_d', {faces: {up: 'hat'}}),
+    ...wall('tricorne_right', -1),
+    ...wall('tricorne_left', 1),
+    T('v_headscarf', 'headscarf_crown', [-4.3, 28.8, -4.3], [4.3, 32.35, 4.3], 'scarf', {faces: {down: null, up: 'scarf_d'}}),
+    T('v_headscarf', 'headscarf_back', [-4.3, 25.6, 3.3], [4.3, 28.8, 4.35], 'scarf', {faces: {up: null, down: 'scarf_d'}}),
+    T('v_headscarf', 'headscarf_knot', [-1.2, 26.4, 4.35], [1.2, 28.2, 5.3], 'scarf_d', {faces: {south: 'scarf'}}),
+    T('v_headscarf', 'headscarf_tail', [-0.9, 23.4, 4.5], [0.5, 26.4, 5.0], 'scarf', {rot: [8, 0, -10], origin: [-0.2, 26.4, 4.75]}),
+    T('v_beard', 'beard', [-3.2, 21.4, -4.45], [3.2, 24.6, -2.6], 'pk_beard', {faces: {up: null, south: null, down: 'pk_beard_d'}}),
+    T('v_beard', 'beard_point', [-1.6, 20.4, -4.35], [1.6, 21.4, -2.9], 'pk_beard_d', {faces: {up: null}}),
+    T('v_hook', 'hook_cuff', [3.7, 9.3, -2.3], [8.3, 12.6, 2.3], 'pk_wood', {faces: {down: 'steel_d'}}),
+    T('v_hook', 'hook_shaft', [5.65, 7.0, -0.35], [6.35, 9.3, 0.35], 'steel', {faces: {up: null}}),
+    T('v_hook', 'hook_bend', [5.65, 6.3, -2.1], [6.35, 7.0, 0.35], 'steel_d'),
+    T('v_hook', 'hook_tip', [5.7, 7.0, -2.1], [6.3, 8.6, -1.45], 'steel', {rot: [-12, 0, 0], origin: [6, 7.0, -1.8]})
+  ];
+};
+
 SF.DETAILS.pirate = [
-  T('hat', 'bandana_knot', [-1, 26.6, 4.55], [1, 28.4, 5.6], 'bandana_d', {faces: {south: 'bandana'}}),
-  T('hat', 'bandana_tail_right', [-1.6, 24.0, 4.7], [-0.5, 26.8, 5.2], 'bandana', {rot: [0, 0, -14], origin: [-1, 26.8, 4.95]}),
-  T('hat', 'bandana_tail_left', [0.4, 24.4, 4.7], [1.4, 26.8, 5.2], 'bandana_d', {rot: [0, 0, 18], origin: [0.9, 26.8, 4.95]}),
-  T('head', 'eyepatch', [-3.1, 26.9, -4.3], [-0.9, 28.9, -4.0], 'black'),
+  // MOB4: the bandana's knot and tails and the eyepatch are optional child bones (SF.CHILD_BONES.pirate), shown per kind
+  T('v_bandana', 'bandana_knot', [-1, 26.6, 4.55], [1, 28.4, 5.6], 'bandana_d', {faces: {south: 'bandana'}}),
+  T('v_bandana', 'bandana_tail_right', [-1.6, 24.0, 4.7], [-0.5, 26.8, 5.2], 'bandana', {rot: [0, 0, -14], origin: [-1, 26.8, 4.95]}),
+  T('v_bandana', 'bandana_tail_left', [0.4, 24.4, 4.7], [1.4, 26.8, 5.2], 'bandana_d', {rot: [0, 0, 18], origin: [0.9, 26.8, 4.95]}),
+  T('v_eyepatch', 'eyepatch', [-3.1, 26.9, -4.3], [-0.9, 28.9, -4.0], 'black'),
   T('head', 'earring', [4, 25.4, -0.2], [4.4, 26.2, 0.4], 'gold'),
   ...pair(T('body', 'x', [-2.7, 16.5, -2.62], [-1.6, 24, -2.25], 'coat_l', {faces: {north: 'R:lapel', up: 'coat_ll'}}), 'lapel_right', 'lapel_left'),
   ...pair(T('body', 'x', [-4.3, 4, 2.3], [-0.15, 12.4, 2.85], 'coat_d', {faces: {south: 'R:tail_back', up: null}, rot: [-9, 0, 0], origin: [-2.2, 12.4, 2.55]}), 'coat_tail_right', 'coat_tail_left'),
@@ -48,7 +91,8 @@ SF.DETAILS.pirate = [
   T('body', 'buckle_hole', [-0.45, 11.85, -2.65], [0.45, 12.45, -2.55], 'belt_d'),
   ...pair(T('right_arm', 'x', [-8.5, 14.0, -2.5], [-3.5, 16.8, 2.5], 'coat_l', {faces: sides('R:cuff', {down: 'coat_d'})}), 'cuff_right', 'cuff_left').map((c, i) => Object.assign(c, {bone: i ? 'left_arm' : 'right_arm'})),
   ...pair(T('right_leg', 'x', [-4.35, 6.6, -2.45], [0.35, 8.3, 2.45], 'boot_d', {faces: sides('R:boot_cuff')}), 'boot_cuff_right', 'boot_cuff_left').map((c, i) => Object.assign(c, {bone: i ? 'left_leg' : 'right_leg'})),
-  ...pair(T('right_leg', 'x', [-3.6, 0, -2.6], [-0.2, 1.3, -2.0], 'boot', {faces: {down: 'boot_d', up: 'boot_l'}}), 'toe_right', 'toe_left').map((c, i) => Object.assign(c, {bone: i ? 'left_leg' : 'right_leg'}))
+  ...pair(T('right_leg', 'x', [-3.6, 0, -2.6], [-0.2, 1.3, -2.0], 'boot', {faces: {down: 'boot_d', up: 'boot_l'}}), 'toe_right', 'toe_left').map((c, i) => Object.assign(c, {bone: i ? 'left_leg' : 'right_leg'})),
+  ...SF.pirateKindDetails()
 ];
 
 SF.DETAILS.sailor = [
@@ -200,6 +244,7 @@ SF.build = function (type) {
   for (const g of [...Group.all]) g.remove(false);
   const G = {};
   for (const [n, p, o] of M2.BONES) G[n] = new Group({name: n, origin: [-o[0], o[1], o[2]]}).addTo(p ? G[p] : undefined).init();
+  for (const [n, p, o] of (SF.CHILD_BONES[type] || [])) G[n] = new Group({name: n, origin: [-o[0], o[1], o[2]]}).addTo(G[p]).init();
   const made = [];
   for (const c0 of M2.CONTRACT) {
     const c = M2.mirrorContract(c0);

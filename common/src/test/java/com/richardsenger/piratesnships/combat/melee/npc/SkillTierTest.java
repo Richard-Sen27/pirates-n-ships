@@ -9,9 +9,14 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SkillTierTest {
 
+    /** The six presets before MOB4, in declaration order. */
+    private static final DuelistSkill[] CORE = {DuelistSkill.CLUMSY_SAILOR, DuelistSkill.SAILOR, DuelistSkill.NAVY_SOLDIER,
+            DuelistSkill.PIRATE, DuelistSkill.NAVY_OFFICER, DuelistSkill.PIRATE_CAPTAIN};
+
     @Test
     void presetsGetStrictlyBetter() {
-        DuelistSkill[] all = DuelistSkill.values();
+        DuelistSkill[] all = CORE;
+        for (int i = 0; i < all.length; i++) assertEquals(i, all[i].ordinal(), all[i] + " keeps its place");
         for (int i = 1; i < all.length; i++) {
             SkillTier lo = all[i - 1].base(), hi = all[i].base();
             assertTrue(hi.parryChance() > lo.parryChance(), all[i] + " parries more");
@@ -20,6 +25,20 @@ class SkillTierTest {
         }
         assertEquals(DuelistSkill.CLUMSY_SAILOR, all[0]);
         assertEquals(DuelistSkill.PIRATE_CAPTAIN, all[all.length - 1]);
+    }
+
+    /** MOB4: deckhand below the pirate, bosun between the pirate and the officer, on parry chance and reaction time. */
+    @Test
+    void pirateKindPresetsSitAroundThePirate() {
+        SkillTier deckhand = DuelistSkill.PIRATE_DECKHAND.base(), pirate = DuelistSkill.PIRATE.base(),
+                bosun = DuelistSkill.PIRATE_BOSUN.base(), officer = DuelistSkill.NAVY_OFFICER.base();
+        assertTrue(deckhand.parryChance() < pirate.parryChance(), "the deckhand parries less than a pirate");
+        assertTrue(deckhand.reactionTicks() > pirate.reactionTicks(), "the deckhand reacts slower than a pirate");
+        assertTrue(deckhand.feintFrequency() < pirate.feintFrequency(), "the deckhand feints less");
+        assertTrue(bosun.parryChance() > pirate.parryChance() && bosun.parryChance() < officer.parryChance(), "bosun parry between");
+        assertTrue(bosun.reactionTicks() < pirate.reactionTicks() && bosun.reactionTicks() >= officer.reactionTicks(), "bosun reaction between");
+        assertTrue(bosun.feintFrequency() > pirate.feintFrequency() && bosun.feintFrequency() < officer.feintFrequency(), "bosun feints between");
+        assertEquals(DuelistSkill.values().length - 2, DuelistSkill.PIRATE_DECKHAND.ordinal(), "appended after the old presets");
     }
 
     @Test

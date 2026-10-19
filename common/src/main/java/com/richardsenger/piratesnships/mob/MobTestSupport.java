@@ -40,6 +40,17 @@ public final class MobTestSupport {
         return player;
     }
 
+    /**
+     * MOB4: makes {@code mob} a cutthroat if it is a pirate (the cutlass pirate the tests before pirate kinds were
+     * written for); a pirate spawned by a test otherwise rolls a random kind on its first tick. Returns {@code mob}.
+     */
+    public static <T extends net.minecraft.world.entity.Entity> T cutthroat(T mob) {
+        if (mob instanceof com.richardsenger.piratesnships.mob.entity.Pirate p && p.hasKinds()) {
+            p.setPirateKind(com.richardsenger.piratesnships.mob.pirate.PirateKind.CUTTHROAT);
+        }
+        return mob;
+    }
+
     /** {@code GameTestHelper#testInfo} is private and has no getter in 1.21.1 (same accessor as {@code ConfigOverrides}). */
     private static GameTestInfo testInfo(GameTestHelper helper) {
         try {

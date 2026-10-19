@@ -69,7 +69,7 @@ public final class BountyTurnInGameTests {
 
     /** A weakened pirate at the test-relative position, put in {@code captor}'s shackles. */
     private static Pirate capturedPirate(GameTestHelper helper, Player captor, int x, int z) {
-        Pirate pirate = helper.spawnWithNoFreeWill(MobContent.PIRATE.get(), x, 1, z);
+        Pirate pirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(helper.spawnWithNoFreeWill(MobContent.PIRATE.get(), x, 1, z));
         pirate.setHealth(pirate.getMaxHealth() * 0.2f);
         helper.assertValueEqual(BrigService.capture(captor, pirate), CaptureRules.Result.OK, "pirate captured");
         return pirate;

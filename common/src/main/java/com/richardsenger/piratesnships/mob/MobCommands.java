@@ -7,7 +7,9 @@ import com.mojang.brigadier.context.CommandContext;
 import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.hazards.HazardsConfig;
 import com.richardsenger.piratesnships.mob.ai.DuelistDebug;
+import com.richardsenger.piratesnships.mob.entity.Pirate;
 import com.richardsenger.piratesnships.mob.kraken.KrakenContent;
+import com.richardsenger.piratesnships.mob.pirate.PirateKind;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
@@ -20,12 +22,15 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.phys.Vec3;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|kraken> [count]} (permission 2): spawns mobs
+ * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|kraken> [count]} (permission 2; MOB4:
+ * {@code /pirates mob spawn pirate [<kind>] [count]}): spawns mobs
  * around the source position, up to {@link #MAX_COUNT} at once. Disabled types ({@code mobs.<type>.enabled}) are
  * refused. The humanoids' natural spawning waits for the world structures (docs/design.md §10.1); sharks also spawn
  * naturally in oceans.
@@ -50,7 +55,7 @@ public final class MobCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("pirates").then(Commands.literal("mob").requires(s -> s.hasPermission(2))
-                .then(Commands.literal("spawn").then(Commands.argument("type", StringArgumentType.word())
+                .then(Commands.literal("spawn").then(pirateSpawn()).then(Commands.argument("type", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
                                 Stream.concat(Arrays.stream(MobKind.values()).map(MobKind::id), Stream.of(SHARK, KRAKEN)), b))
                         .executes(c -> spawn(c, 1))
@@ -59,6 +64,54 @@ public final class MobCommands {
                 .then(Commands.literal("debug")
                         .then(Commands.literal("on").executes(c -> debug(c.getSource(), true)))
                         .then(Commands.literal("off").executes(c -> debug(c.getSource(), false))))));
+    }
+
+    /**
+     * MOB4: {@code /pirates mob spawn pirate [<kind>] [count]}: the pirate's own branch (a literal, so brigadier takes it
+     * before the generic {@code type} word); a kind presets every spawned pirate's {@link PirateKind}, without one each
+     * rolls its kind by the config weights.
+     */
+    private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> pirateSpawn() {
+        var pirate = Commands.literal(MobKind.PIRATE.id())
+                .executes(c -> spawnPirate(c, null, 1))
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
+                        .executes(c -> spawnPirate(c, null, IntegerArgumentType.getInteger(c, "count"))));
+        for (PirateKind kind : PirateKind.values()) {
+            pirate.then(Commands.literal(kind.id())
+                    .executes(c -> spawnPirate(c, kind, 1))
+                    .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
+                            .executes(c -> spawnPirate(c, kind, IntegerArgumentType.getInteger(c, "count")))));
+        }
+        return pirate;
+    }
+
+    private static int spawnPirate(CommandContext<CommandSourceStack> c, @Nullable PirateKind kind, int count) {
+        String id = MobKind.PIRATE.id();
+        if (!MobConfig.enabled(MobKind.PIRATE).get()) {
+            c.getSource().sendFailure(Component.translatable(KEY_DISABLED, id));
+            return 0;
+        }
+        int n = spawnPirates(c.getSource().getLevel(), kind, c.getSource().getPosition(), count);
+        String what = kind == null ? id : id + " " + kind.id();
+        c.getSource().sendSuccess(() -> Component.translatable(KEY_SPAWNED, n, what), true);
+        return n;
+    }
+
+    /** Spawns {@code count} pirates of {@code kind} (null: each rolls its own) around {@code at}; returns how many were added. */
+    public static int spawnPirates(ServerLevel level, @Nullable PirateKind kind, Vec3 at, int count) {
+        RandomSource random = level.getRandom();
+        int added = 0;
+        for (int i = 0; i < count; i++) {
+            Pirate mob = MobContent.PIRATE.get().create(level);
+            if (mob == null) continue;
+            double x = at.x + (count == 1 ? 0 : (random.nextDouble() * 2 - 1) * SPREAD);
+            double z = at.z + (count == 1 ? 0 : (random.nextDouble() * 2 - 1) * SPREAD);
+            mob.moveTo(x, at.y, z, random.nextFloat() * 360f, 0);
+            if (kind != null) mob.setPirateKind(kind);
+            mob.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(x, at.y, z)), MobSpawnType.COMMAND, null);
+            if (level.addFreshEntity(mob)) added++;
+        }
+        return added;
     }
 
     /**

@@ -274,7 +274,7 @@ public final class PrisonerInteractionGameTests {
     public static void releaseUnshacklesAndRecords(GameTestHelper helper) {
         Player captor = helper.makeMockPlayer(GameType.SURVIVAL);
         Player stranger = helper.makeMockPlayer(GameType.SURVIVAL);
-        Pirate pirate = captured(helper, captor, helper.spawnWithNoFreeWill(MobContent.PIRATE.get(), 2, 1, 2));
+        Pirate pirate = captured(helper, captor, com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(helper.spawnWithNoFreeWill(MobContent.PIRATE.get(), 2, 1, 2)));
 
         helper.assertValueEqual(use(captor, pirate, ItemStack.EMPTY), InteractionResult.PASS, "not sneaking");
         stranger.setShiftKeyDown(true);

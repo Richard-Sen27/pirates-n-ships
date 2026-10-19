@@ -8,6 +8,7 @@ import com.richardsenger.piratesnships.combat.firearms.FirearmsConfig;
 import com.richardsenger.piratesnships.mob.MobConfig;
 import com.richardsenger.piratesnships.mob.MobKind;
 import com.richardsenger.piratesnships.mob.MusketAction;
+import com.richardsenger.piratesnships.mob.ai.Musketeer;
 import com.richardsenger.piratesnships.mob.ai.MusketeerGoal;
 import com.richardsenger.piratesnships.mob.squad.SquadMemberGoal;
 import net.minecraft.nbt.CompoundTag;
@@ -38,7 +39,7 @@ import software.bernie.geckolib.animation.RawAnimation;
  * rig's {@code musket_aim} (held), {@code musket_reload} (once, stretched to the reload time) on an arm controller over
  * the body animations, and {@code musket_shove} on a third controller on top (M6).
  */
-public class NavySoldier extends SeafarerMob {
+public class NavySoldier extends SeafarerMob implements Musketeer {
 
     private static final String TAG_RELOAD = "pirates_n_ships:reload";
     private static final String TAG_SHOTS_USED = "pirates_n_ships:shots_used";
@@ -123,12 +124,14 @@ public class NavySoldier extends SeafarerMob {
     }
 
     /** Musket in hand, loaded (reload done), a shot left, firearms enabled. */
+    @Override
     public boolean musketReady() {
         return reloadLeft == 0 && getMainHandItem().is(CombatContent.MUSKET.get()) && FirearmsConfig.ENABLED.get()
                 && (MobConfig.NAVY_INFINITE_AMMO.get() || shotsUsed < MobConfig.MUSKET_SHOTS.get());
     }
 
     /** Pulls the trigger (the caller aimed). A misfire leaves the musket loaded; a shot starts the reload. */
+    @Override
     public void fireMusket() {
         if (!(level() instanceof ServerLevel level) || !musketReady()) return;
         ItemStack gun = getMainHandItem();
@@ -142,12 +145,14 @@ public class NavySoldier extends SeafarerMob {
     }
 
     /** The musketeer goal keeps the musket on a target this tick (or stopped doing so). */
+    @Override
     public void setMusketAiming(boolean aiming) {
         musketAiming = aiming;
         setAiming(aiming);
     }
 
     /** The musketeer goal just shoved with the musket butt: the shove shows for {@link MusketAction#SHOVE_TICKS}. */
+    @Override
     public void musketShoved() {
         shoveLeft = MusketAction.SHOVE_TICKS + 1; // counted down once in this tick's customServerAiStep
     }

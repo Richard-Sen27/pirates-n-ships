@@ -92,6 +92,14 @@ public final class VillageLifeModule implements ModModule {
                     .add(ResidentInteractions.GREETING + VillageRole.FISHERMAN.id(), "%s: \"They bite best at dawn, off the end of the pier.\"")
                     .add(ResidentInteractions.GREETING + VillageRole.CHILD.id(), "%s: \"Is that your ship? Have you got cannons? Have you met a pirate?\"")
                     .add(ResidentInteractions.TOO_YOUNG, "%s is far too young to sign on");
+            // STR11
+            lang.add(ResidentInteractions.roleKey(VillageRole.SMITH), "smith")
+                    .add(ResidentInteractions.roleKey(VillageRole.CLERK), "customs clerk")
+                    .add(ResidentInteractions.GREETING + VillageRole.SMITH.id(), "%s: \"Chain plates, cannon bands, a new edge on your cutlass. Strike while it's hot.\"")
+                    .add(ResidentInteractions.GREETING + VillageRole.CLERK.id(), "%s: \"Your cargo manifest, captain? Every barrel in the ledger, every duty paid.\"")
+                    .add(ResidentInteractions.STALL_OPEN + StallKind.BAKERY.id(), "%s: \"Fresh loaves this morning, and hardtack that keeps for a voyage.\"")
+                    .add(ResidentInteractions.STALL_OPEN + StallKind.GREENGROCER.id(), "%s: \"Apples against the scurvy, captain. Carrots and potatoes for the pot.\"")
+                    .add(ResidentInteractions.STALL_OPEN + StallKind.SPICES.id(), "%s: \"Pepper, cloves, tobacco and sugar from the islands. Worth their weight in silver.\"");
         });
     }
 

@@ -142,3 +142,41 @@ real coastlines, and the ships at real berths only show in a world. Use a **new*
    - **Expected:** the ship appears in the nearest deep water off the pier (maybe turned across it), not on the sand.
      Where there is no deep water within 64 blocks, the action bar says "No deep water near the pier for her" and the
      receipt stays in your hand.
+
+## STR11: towns
+
+Fresh world (new seed), creative, `extra_roles` on (default). Watch the server log for `STR9: seafarer_village (STR11
+town) at x z` lines while you fly along a coast, or `/locate structure pirates_n_ships:seafarer_village` a few times and
+check the log line of each.
+
+1. **Find a town.** `/tp` to the coordinates of a `(STR11 town)` log line.
+   - **Expected:** a port clearly larger than a village (streets reaching about 80 blocks from the dock head, roughly
+     twice the buildings), the first street forks right at the quay and a customs house stands at that fork. Compare
+     with a plain village nearby (a log line without `STR11 town`): smaller, no town hall, no fountain square. Report
+     a town that runs in one line along the beach or inland (aspect), or one whose streets break off at a chunk border.
+2. **Two squares.** Walk the town's streets.
+   - **Expected:** a second square with a stone brick fountain (water stays in the basin, no spill onto the paving), a
+     greengrocer's and a spice seller's stall with striped awnings and benches round the fountain, besides the well or
+     market square. The fountain square leads on to another street to the south.
+3. **The new buildings, furnished and lit.** Enter each that the town has: town hall (council table upstairs, a bell
+   under the front gable), large warehouse (two floors of crates and barrels, a hoist beam over the door), chandlery,
+   bakery (brick oven, chimney), smithy (anvil, forge under a roof), customs house (desk, lectern, shelves), row
+   houses (three doors, three homes), tower house (ladder or stairs to a bed at the top).
+   - **Expected:** every door opens onto a clear doorstep on both sides; every room has a light (no mob spawns inside at
+     night); no building floats over or sinks into the ground (the pads round it step down to the terrain). Screenshot
+     each from outside; report flat walls, missing furniture, dark rooms.
+4. **The smith and the clerk at work.** `/time set 2000`, go to the smithy and the customs house.
+   - **Expected:** the smith (shaven head, black beard, scorched leather apron) stands at the anvil facing it, hammer in
+     hand, the work pose; at `/time set 7000` he is at the forge. The clerk (claret frock coat, grey queue) sits at his
+     desk with a book and quill in hand; at `/time set 6500` he stands at the ledger shelves. `/pirates village spawn
+     smith 1` and `clerk 2` show the other looks. Check that the held hammer and book read well in the hand.
+5. **The stalls trade.** At `/time set 3000` use the chandlery's vendor, the bakery's vendor and both fountain square
+   vendors.
+   - **Expected:** each opens its stall: the chandler's (rope, cloth, nails), the bakery's (bread, pumpkin pie,
+     cookie, hardtack), the greengrocer's (apple, carrot, potato, melon slice), the spice seller's (spices, tobacco,
+     sugar, cocoa beans; prices from the port's market where the port trades them). Buy one of each and sell one back.
+6. **Residents everywhere.** At night (`/time set 18000`) walk through the row houses and the tower house.
+   - **Expected:** a villager asleep in each of the three row-house beds and in the tower house's top bed; the clerk,
+     the smith and the two shop vendors in their own beds.
+7. **Towns off.** Set `world.structures.seafarer_village.towns = false`, restart, fly to new coast.
+   - **Expected:** only villages generate (no `STR11 town` log lines); existing towns stay.

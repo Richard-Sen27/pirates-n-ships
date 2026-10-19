@@ -102,6 +102,67 @@ public final class RealCoastGameTests {
         helper.succeed();
     }
 
+    /** STR10: the sites per kind the search is compared on (the search reads a few thousand noise columns per site). */
+    static final int SEARCH_SITES = 12;
+
+    /**
+     * STR10: the site search ({@link PortStructure#search}) against the chunk's middle alone ({@link PortStructure#plan}) on
+     * the smoke seed's first {@value #SEARCH_SITES} sites per kind: the search keeps at least three quarters of the ports
+     * (its {@code min_score} turns the worst sites down) and logs each site's score and offset.
+     */
+    @ModGameTest(timeoutTicks = 6000, batch = "pirates_n_ships_real_coast_search")
+    public static void smokeSeedSitesSearch(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        var registries = level.registryAccess();
+        Holder<MultiNoiseBiomeSourceParameterList> preset = registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
+                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
+        MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(preset);
+        Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
+        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, noise);
+        RandomState random = RandomState.create(noise.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
+        int seaSurface = generator.getSeaLevel() - 1;
+        StringBuilder failures = new StringBuilder();
+        for (Map.Entry<PortKind, int[][]> entry : SITES.entrySet()) {
+            PortKind kind = entry.getKey();
+            int middle = 0;
+            int searched = 0;
+            int keptMiddle = 0;
+            int keptSearched = 0;
+            int[][] sites = entry.getValue();
+            for (int s = 0; s < Math.min(SEARCH_SITES, sites.length); s++) {
+                BlockPos candidate = new BlockPos(sites[s][0], seaSurface, sites[s][1]);
+                Structure.GenerationContext context = new Structure.GenerationContext(registries, generator, biomes, random,
+                        level.getStructureManager(), SEED, new ChunkPos(candidate), level, b -> true);
+                PortStructure.Terrain terrain = (x, z) -> generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                for (PortStructure structure : structures(level, kind)) {
+                    var plain = structure.plan(context, candidate, seaSurface, terrain, structure.maxDepth());
+                    if (plain.isPresent()) {
+                        middle++;
+                        keptMiddle += plain.get().getPiecesBuilder().build().pieces().size();
+                    }
+                    long t0 = System.nanoTime();
+                    var found = structure.search(context, candidate, seaSurface, terrain, structure.maxDepth());
+                    long ms = (System.nanoTime() - t0) / 1_000_000;
+                    if (found.isPresent()) {
+                        searched++;
+                        keptSearched += found.get().getPiecesBuilder().build().pieces().size();
+                        Constants.LOG.info("STR10 real coast {} at {} {} ({} ms): {}", kind.getSerializedName(), sites[s][0], sites[s][1], ms,
+                                PlanReport.latest(kind).map(PlanReport::line).orElse("?"));
+                    } else {
+                        Constants.LOG.info("STR10 real coast {} at {} {} ({} ms): no port", kind.getSerializedName(), sites[s][0], sites[s][1], ms);
+                    }
+                    if (plain.isPresent() || found.isPresent()) break;
+                }
+            }
+            Constants.LOG.info("STR10 real coast {}: middle {} ports ({} pieces), search {} ports ({} pieces)", kind.getSerializedName(),
+                    middle, keptMiddle, searched, keptSearched);
+            if (searched * 4 < middle * 3) failures.append(kind.getSerializedName()).append(": search ").append(searched)
+                    .append(" ports, middle ").append(middle).append("; ");
+        }
+        helper.assertTrue(failures.isEmpty(), failures.toString());
+        helper.succeed();
+    }
+
     /** Every site of every kind planned on the seed's noise; per kind the sum of the reports ({@code x}: the sites that plan). */
     static Map<PortKind, PlanReport> measure(ServerLevel level, String label) {
         var registries = level.registryAccess();

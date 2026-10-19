@@ -20,7 +20,7 @@ import static com.richardsenger.piratesnships.world.structure.PortStructureData.
  * <p><b>STR3 (natural layout, design.md §10.1).</b> A street network ({@link #STREETS}: straights, gentle bends, forks,
  * a crossroads, a well square and a market square, ending in one of three turning places), fourteen buildings
  * ({@link #BUILDINGS}: four houses, two taverns, two shipwrights and the warehouse, net loft, fish market, beacon tower,
- * chapel and well) and a decoration pool ({@link #DECORATIONS}). The dock head's inland street draws from
+ * chapel and well; STR11 adds the bakery, the smithy and the tower house at a low weight) and a decoration pool ({@link #DECORATIONS}). The dock head's inland street draws from
  * {@link #STREETHEADS} (no ends, no bends), so every village climbs inland from the shore anchor (WG1).
  *
  * <p><b>Terrain.</b> Terrain adaptation {@code beard_thin}: the buildings and decorations (rigid, sunk one block onto
@@ -32,6 +32,11 @@ import static com.richardsenger.piratesnships.world.structure.PortStructureData.
  * turns out to sea is dropped with what hangs from it ({@code LandFilter}); a street crossing an inlet is laid by the
  * boardwalk processor ({@link VillageKeys#STREET_PROCESSORS}): its cobbled crown and kerbs stay a causeway, its dirt
  * verges become planks.
+ *
+ * <p><b>Towns (STR11).</b> The structure's {@code town} ({@link TownTier}, {@link #town}) names the town's pools: a town
+ * draws its buildings from {@link #TOWN_BUILDINGS} (the town hall, the large warehouse, the chandlery and the row houses
+ * besides the village's), its streets from {@link #TOWN_STREETS} (the fountain square, a second square) and its first
+ * street from {@link #TOWN_STREETHEADS} (the dock forks, whose side connector hangs the customs house near the dock).
  */
 public final class VillageData {
 
@@ -59,7 +64,8 @@ public final class VillageData {
     public static final Map<String, Integer> BUILDINGS = weights(
             "house_small", 6, "house_tall", 4, "house_garden", 4, "house_fisher", 4,
             "tavern", 2, "inn", 2, "shipwright", 2, "slipway", 2,
-            "warehouse", 2, "net_loft", 2, "fish_market", 2, "lighthouse", 1, "chapel", 2, "well", 1);
+            "warehouse", 2, "net_loft", 2, "fish_market", 2, "lighthouse", 1, "chapel", 2, "well", 1,
+            "bakery", 1, "smithy", 1, "tower_house", 1);
 
     /**
      * Weights of the streets pool (STR3): straights are 5 of 16 draws, and a street piece leads on to 1.3 street
@@ -96,6 +102,47 @@ public final class VillageData {
             "deco_cart", 2, "deco_barrels", 3, "deco_nets", 2, "deco_rowboat", 1, "deco_flowers", 3,
             "deco_bench_tree", 2, "deco_lantern", 1, "deco_fish_rack", 2, "deco_woodpile", 2, "deco_laundry", 2);
 
+    /**
+     * STR11: the town tier ({@link TownTier}): its jigsaw depth, its reach from the dock head (80; the village's 64), and
+     * its pools.
+     */
+    public static final int TOWN_SIZE = 9;
+    public static final int TOWN_MAX_DISTANCE_FROM_CENTER = 80;
+
+    /** STR11: the buildings only a town draws (beside the village's), at their weights in {@link #TOWN_BUILDINGS}. */
+    public static final Map<String, Integer> TOWN_ONLY = weights(
+            "town_hall", 1, "warehouse_large", 2, "chandlery", 2, "row_houses", 3);
+
+    /**
+     * STR11: the town's buildings pool: the village's pool with the small new pieces (bakery, smithy, tower house) at
+     * the weight of a tavern, and the town buildings ({@link #TOWN_ONLY}). The customs house hangs from the dock forks
+     * ({@link #DOCK_BUILDINGS}).
+     */
+    public static final Map<String, Integer> TOWN_BUILDINGS = townBuildings();
+
+    /** STR11: the town's streets: the village's with the fountain square, a second square. */
+    public static final Map<String, Integer> TOWN_STREETS = townStreets();
+
+    /** STR11: the town's streetheads: the dock forks (the customs house on their side) and the crossroads. */
+    public static final Map<String, Integer> TOWN_STREETHEADS = weights(
+            "street_fork_dock_left", 2, "street_fork_dock_right", 2, "street_crossroads", 1);
+
+    /** STR11: what a dock fork's side connector draws. */
+    public static final Map<String, Integer> DOCK_BUILDINGS = weights("customs_house", 1);
+
+    private static Map<String, Integer> townBuildings() {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>(BUILDINGS);
+        for (String small : new String[] {"bakery", "smithy", "tower_house"}) out.put(small, 2);
+        out.putAll(TOWN_ONLY);
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
+    private static Map<String, Integer> townStreets() {
+        Map<String, Integer> out = new java.util.LinkedHashMap<>(STREETS);
+        out.put("street_square_fountain", 2);
+        return java.util.Collections.unmodifiableMap(out);
+    }
+
     private static final String GROUP = "village";
 
     private VillageData() {
@@ -106,11 +153,25 @@ public final class VillageData {
                 MAX_DISTANCE_FROM_CENTER, ShoreAnchor.VILLAGE, PortKind.SEAFARER_VILLAGE, new JsonObject(), TERRAIN_ADAPTATION, true);
     }
 
-    /** The structure's JSON: {@link PortStructureData#structure} with the dock head unbearded (STR3). */
+    /** The structure's JSON: {@link PortStructureData#structure} with the dock head unbearded (STR3) and the town tier (STR11). */
     static JsonObject structure() {
         JsonObject json = PortStructureData.structure(spec());
         json.addProperty("unbearded_start", true);
+        json.add("town", town());
         return PortStructureData.withExtension(json, VillageKeys.PIER_EXTENSION);
+    }
+
+    /** STR11: the {@code town} of the structure ({@link TownTier#CODEC}): depth, reach and the pools a town draws instead. */
+    static JsonObject town() {
+        JsonObject aliases = new JsonObject();
+        aliases.addProperty(VillageKeys.BUILDINGS.location().toString(), VillageKeys.TOWN_BUILDINGS.location().toString());
+        aliases.addProperty(VillageKeys.STREETS.location().toString(), VillageKeys.TOWN_STREETS.location().toString());
+        aliases.addProperty(VillageKeys.STREETHEADS.location().toString(), VillageKeys.TOWN_STREETHEADS.location().toString());
+        JsonObject town = new JsonObject();
+        town.addProperty("size", TOWN_SIZE);
+        town.addProperty("max_distance_from_center", TOWN_MAX_DISTANCE_FROM_CENTER);
+        town.add("pool_aliases", aliases);
+        return town;
     }
 
     public static void gather(DataContributions data) {
@@ -135,6 +196,13 @@ public final class VillageData {
         PortStructureData.pool(data, VillageKeys.TERMINATORS, GROUP, "minecraft:empty", "terrain_matching",
                 VillageKeys.STREET_LEVEL_PROCESSORS, TERMINATORS);
         PortStructureData.pool(data, VillageKeys.DECORATIONS, GROUP, "minecraft:empty", "rigid", DECORATIONS);
+        // STR11: the town's pools (TownTier's aliases) and the dock forks' customs house
+        PortStructureData.pool(data, VillageKeys.TOWN_BUILDINGS, GROUP, "minecraft:empty", "rigid", TOWN_BUILDINGS);
+        PortStructureData.pool(data, VillageKeys.TOWN_STREETS, GROUP, terminators, "terrain_matching", VillageKeys.STREET_LEVEL_PROCESSORS,
+                TOWN_STREETS);
+        PortStructureData.pool(data, VillageKeys.TOWN_STREETHEADS, GROUP, terminators, "terrain_matching",
+                VillageKeys.STREET_LEVEL_PROCESSORS, TOWN_STREETHEADS);
+        PortStructureData.pool(data, VillageKeys.DOCK_BUILDINGS, GROUP, "minecraft:empty", "rigid", DOCK_BUILDINGS);
         // the STR3 list stays: the streets of villages planned before STR8 name it and keep their look
         data.json(PackOutput.Target.DATA_PACK, "worldgen/processor_list", VillageKeys.STREET_PROCESSORS.location(),
                 VillageData::streetProcessors);

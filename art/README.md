@@ -4305,6 +4305,58 @@ Grapple and anchor poses (GR4):
   anchor's `addBox` calls (parsed from `AnchorRenderer`), posed with a JavaScript copy of the two pose classes,
   written with `fs`.
 
+### Port sites and terraforming (STR10)
+The human, 2026-10-19: find the better spot round the rough location the spread grid gives, then shape the ground so
+the port fits ("actually living cities/villages"). design.md §10.1, "Port sites by pattern and terraforming".
+
+**Site search** (`SiteSearch`, `SiteScore`, `PortStructure.search`; `world.structures.site_search.*`). Points on a
+lattice of `step` (8) within `radius` (48) of the chunk's middle are scored on the noise heightmap (ocean-floor heights,
+cached per search). Per side that `ShoreFacing` would consider: **sea** (water share on three lines out from the shore,
+pier 20 + two extension sections 24 + `ship_clearance`), **berth** (the outer half of the centre line at least
+`berth_depth` deep), **land** (land share of a box behind the shore, 3/8 of `max_distance_from_center` either side and
+half of it inland; water up to `max_fill_depth` counts half), **flat** (`(1 − σ/8)·(1 − mean slope)`); a shore higher
+than `max_shore_height` scores 0. Score = `land · (0.45 sea + 0.2 berth + 0.35 flat) · (1 − 0.25 h/(max_shore_height+1))`.
+The `candidates` (4) best with at least `min_score` (0.3) are planned best first through `plan` (which keeps its side
+ranking and `min_port_share`). The radius is capped at `128 − max_distance_from_center − 24 − 8` so the port stays in
+vanilla's 8-chunk reference window: 32 for the village and island, 0 for the outpost. Log: the STR9 line gains
+`; STR10 site score S offset dx dz (sea, berth, land, flat)`; a chunk turned down logs `STR10: … rejected`.
+`/pirates world site score [x z]` prints the scores round a chunk.
+
+**Pads** (`Terraform`, `TerraformRules`; `world.structures.terraform.*`), in `PortStructure.afterPlace` after the
+pieces and before the berths' basins. For the start piece and every rigid piece hanging from a trail (not the pier,
+jetty, quay, extensions, walls or towers): ring 0 (the footprint) filled under the foundation down to the ground (at
+most `max_fill` 6 rows, from the top) and cleared of natural ground above it where the template has no block; ring 1
+(the apron) filled or cut level with the foundation; rings 2 to `1 + apron` (2) step a block a ring toward the
+terrain. A ring column needing more than `max_fill`, or with terrain more than `max_cut` (4) above the foundation, or
+inside another piece's footprint, or topped by a structure block, is left. Fill: the column's own top (grass on soil,
+sand on sand; sand over water), three rows of filler, stone (sandstone under sand). Water is filled only under
+buildings and only up to `max_fill_depth` (4) deep: in the plan that water counts as land (`LandFilter` water is
+`firstFree ≤ sea − max_fill_depth`), so such buildings are **reclaimed** instead of re-sited or dropped; deeper water
+keeps STR9's rules. With the pads on, a building whose box overlaps an earlier kept rigid piece's after the levelling is dropped with what hangs from it (`PortStructure.dropOverlaps`, logged as `overlap`): the levelling can close the vertical gap the jigsaw left between two buildings one above the other, and a pad would fill one into the other. Cells of another piece (a trail's bed row included) are never cut nor filled. Trails keep `TrailBedProcessor`'s bed; the beard (`beard_thin`) still smooths the slopes round the
+pads; `DoorClearing` still runs last. A building keeps its street's row while that lies within `max_pad_step` (4) of the
+ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
+
+**Harbour front** (`BerthBasins.carveFronts`): with terraforming on, the water ahead of every piece with berths (the
+largest hull's length plus the clearance out, the piece's width plus beam and clearance either side) is carved to the
+berths' depth like the berths, leaving columns that would lose more than `max_basin_cut` (5) rows.
+
+**Renders** (`renders/structures/str10/`, `_top` and `_iso` each): `TerraformGameTests` places each kind on the bumpy
+snowy coast with a three-deep lagoon behind the shore (west of the pier), pads on:
+`str10_seafarer_village_{7,1234,5150}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
+(the houses over the lagoon stand on reclaimed sand). For the comparison, the village on the same shore without the
+lagoon: `str10_off_seafarer_village_{7,1234,5150}` with `terraform.enabled` off (buildings sunk into the snowy bumps,
+76 foundation cells over air and about 1500 terrain blocks inside the buildings for seed 7) and
+`seafarer_village_bumpy_7` (`PortTerrainGameTests`, pads on: none of either). With the lagoon and the pads off the
+village keeps only 5 of its pieces (`theLagoonIsReclaimedInThePlan`), so there is no off render of the lagoon.
+To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests,PortTerrainGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str10
+python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem /tmp/str10/seafarer_village_bumpy_7.schem \
+    --out art/renders/structures/str10
+```
+
 ## The boom and the triangular-sail scene (SAIL5)
 
 **Model `art/models/boom.bbmodel`** (Blockbench, `java_block`, one group per exported model, all at the same

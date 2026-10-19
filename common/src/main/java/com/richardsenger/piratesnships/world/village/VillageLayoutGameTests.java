@@ -14,7 +14,17 @@ import com.richardsenger.piratesnships.world.port.PortService;
 import com.richardsenger.piratesnships.world.structure.DoorAccess;
 import com.richardsenger.piratesnships.world.structure.PierExtensions;
 import com.richardsenger.piratesnships.world.structure.PortStructure;
+import com.richardsenger.piratesnships.world.structure.PlanReport;
 import com.richardsenger.piratesnships.world.structure.RegionSchematic;
+import com.richardsenger.piratesnships.world.structure.SiteCandidate;
+import com.richardsenger.piratesnships.world.WorldConfig;
+import com.richardsenger.piratesnships.core.gametest.ConfigOverrides;
+import com.richardsenger.piratesnships.mob.village.ResidentPlan;
+import com.richardsenger.piratesnships.mob.village.ResidentRegistry;
+import com.richardsenger.piratesnships.mob.village.VillagePlan;
+import com.richardsenger.piratesnships.mob.village.VillageResident;
+import com.richardsenger.piratesnships.mob.village.VillagerConfig;
+import com.richardsenger.piratesnships.mob.harbor.HarborMasters;
 import com.richardsenger.piratesnships.world.structure.StructureLayout;
 import com.richardsenger.piratesnships.world.structure.StructureLayoutGameTests;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
@@ -73,6 +83,11 @@ import java.util.Set;
  *     water, the streets lie on the sand, the port registers with its two berths (water, open above), the harbor
  *     master stands at the dock head's desk, and the region is written as {@code seafarer_village_<seed>.schem} for
  *     {@code tools/render_generated_structure.py}.</li>
+ *     <li>STR11 {@link #townLayoutsAreTowns}: {@link #TOWN_SEEDS} planned on a site scoring 1: each is a town of at least
+ *     {@link #MIN_TOWN_PIECES} pieces, {@link #MIN_TOWN_KINDS} distinct buildings, two squares and an aspect of at least
+ *     {@link #MIN_ASPECT}; a site under {@code town_min_score} and {@code towns} off give a village.
+ *     {@code townPlaced<n>}: three towns placed on a 224 by 224 beach as the villages are, every resident of every
+ *     building at its station, written as {@code seafarer_town_<seed>.schem}.</li>
  * </ul>
  * The files go to {@value StructureLayoutGameTests#DIR_PROPERTY} (default {@code structure-layouts} in the run
  * directory).
@@ -107,6 +122,17 @@ public final class VillageLayoutGameTests {
     /** Where every village is planned (x, first land row z), so a seed's layout is the same wherever the arena lies. */
     static final int PLAN_X = 8200;
     static final int PLAN_SHORE_Z = 8256;
+
+    /** STR11: the town seeds (planned with a site score of 1), all placed and dumped. */
+    /**
+     * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 and 4040 start with the crossroads, 3434
+     * with a dock fork and its customs house.
+     */
+    public static final long[] TOWN_SEEDS = {202L, 3434L, 4040L};
+    public static final int MIN_TOWN_PIECES = 40;
+    public static final int MIN_TOWN_KINDS = 8;
+    /** STR11: the town arena (EMPTY_224_DEEP) and the dock head's site in it. */
+    static final int TOWN_ARENA = 224;
 
     private VillageLayoutGameTests() {
     }
@@ -204,6 +230,128 @@ public final class VillageLayoutGameTests {
         placeVillage(helper, RENDER_SEEDS[0]);
     }
 
+    // ------------------------------------------------------------------ STR11: towns
+
+    /**
+     * STR11: on a site scoring 1 every town seed plans a town ({@link PlanReport#town}): at least {@link #MIN_TOWN_PIECES}
+     * pieces, {@link #MIN_TOWN_KINDS} distinct buildings of the town's pools, two squares or more, an aspect of at least
+     * {@link #MIN_ASPECT}, the pier's far end over the water; and it is larger than the village of the same seed. Each
+     * goes to {@code town-layout-<seed>.txt}.
+     */
+    @ModGameTest(timeoutTicks = 400)
+    public static void townLayoutsAreTowns(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int seaY = helper.absolutePos(BlockPos.ZERO).getY() + SEA_Y;
+        Set<String> buildings = new java.util.HashSet<>(VillageData.TOWN_BUILDINGS.keySet());
+        buildings.addAll(VillageData.DOCK_BUILDINGS.keySet());
+        clearDumps("town-layout-");
+        for (long seed : TOWN_SEEDS) {
+            StructureLayout layout = StructureLayout.of(PierExtensions.landward(planVillage(helper, level, seaY, seed, 1.0)));
+            PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();
+            helper.assertTrue(report.town, "seed " + seed + ": a site scoring 1 is a town: " + report.line());
+            int village = PierExtensions.landward(planVillage(helper, level, seaY, seed)).size();
+            BoundingBox pier = single(helper, layout, "pier", seed);
+            boolean waterEnd = pier.minZ() < PLAN_SHORE_Z;
+            write(layout.lines(VillageKeys.SEAFARER_VILLAGE.location().toString() + " (town)", seed, buildings, waterEnd),
+                    "town-layout-" + seed + ".txt");
+            long squares = layout.pieces().stream().filter(p -> p.name().startsWith("street_square")).count();
+            Constants.LOG.info("STR11 town seed {}: {} pieces (village {}), {} by {}, aspect {}, kinds {}, squares {}", seed,
+                    layout.pieces().size(), village, layout.bounds().getXSpan(), layout.bounds().getZSpan(),
+                    String.format(Locale.ROOT, "%.2f", layout.aspect()), layout.variants(buildings), squares);
+            helper.assertTrue(layout.pieces().size() >= MIN_TOWN_PIECES,
+                    "seed " + seed + ": " + layout.pieces().size() + " pieces, at least " + MIN_TOWN_PIECES);
+            helper.assertTrue(layout.pieces().size() > village, "seed " + seed + ": the town (" + layout.pieces().size()
+                    + ") is larger than the village (" + village + ")");
+            helper.assertTrue(layout.variants(buildings).size() >= MIN_TOWN_KINDS,
+                    "seed " + seed + ": buildings " + layout.variants(buildings) + ", at least " + MIN_TOWN_KINDS + " kinds");
+            helper.assertTrue(squares >= 2, "seed " + seed + ": " + squares + " squares, at least two");
+            helper.assertTrue(layout.aspect() >= MIN_ASPECT, String.format(Locale.ROOT, "seed %d: aspect %.2f, at least %.2f", seed,
+                    layout.aspect(), MIN_ASPECT));
+            helper.assertTrue(waterEnd, "seed " + seed + ": the pier's far end is over the water");
+            // a town that starts with a dock fork has its customs house beside it, near the quay
+            boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
+            if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
+        }
+        helper.succeed();
+    }
+
+    /** STR11: a site under {@code town_min_score} plans the village (the village's own checks hold). */
+    @ModGameTest(timeoutTicks = 200)
+    public static void aPoorSiteStaysAVillage(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int seaY = helper.absolutePos(BlockPos.ZERO).getY() + SEA_Y;
+        double score = WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SCORE.get() - 0.05;
+        for (long seed : TOWN_SEEDS) {
+            List<StructurePiece> pieces = planVillage(helper, level, seaY, seed, score);
+            helper.assertFalse(PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow().town, "seed " + seed + ": a village");
+            StructureLayout layout = StructureLayout.of(PierExtensions.landward(pieces));
+            helper.assertTrue(layout.pieces().size() >= MIN_PIECES, "seed " + seed + ": the village's own size");
+            helper.assertTrue(layout.named("street_square_fountain").isEmpty(), "seed " + seed + ": no fountain square in a village");
+            for (String townOnly : VillageData.TOWN_ONLY.keySet()) {
+                helper.assertTrue(layout.named(townOnly).isEmpty(), "seed " + seed + ": no " + townOnly + " in a village");
+            }
+        }
+        helper.succeed();
+    }
+
+    /** STR11: {@code world.structures.seafarer_village.towns} off, a site scoring 1 plans a village (own batch: config). */
+    @ModGameTest(timeoutTicks = 200, batch = "pirates_n_ships_config_village_towns")
+    public static void townsOffPlansAVillage(GameTestHelper helper) {
+        ConfigOverrides.during(helper, WorldConfig.SEAFARER_VILLAGE_TOWNS, false);
+        ServerLevel level = helper.getLevel();
+        int seaY = helper.absolutePos(BlockPos.ZERO).getY() + SEA_Y;
+        List<StructurePiece> pieces = planVillage(helper, level, seaY, TOWN_SEEDS[0], 1.0);
+        helper.assertFalse(PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow().town, "towns off: no town");
+        StructureLayout layout = StructureLayout.of(PierExtensions.landward(pieces));
+        helper.assertTrue(layout.named("street_square_fountain").isEmpty() && layout.named("town_hall").isEmpty(), "a village's pieces");
+        helper.succeed();
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_224_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_town_layout")
+    public static void townPlaced1(GameTestHelper helper) {
+        placeTown(helper, TOWN_SEEDS[0]);
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_224_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_town_layout")
+    public static void townPlaced2(GameTestHelper helper) {
+        placeTown(helper, TOWN_SEEDS[1]);
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_224_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_town_layout")
+    public static void townPlaced3(GameTestHelper helper) {
+        placeTown(helper, TOWN_SEEDS[2]);
+    }
+
+    /**
+     * STR11: the town of {@code seed} placed as {@link #placeVillage} places a village (in the 224 arena), and then every
+     * resident its buildings list ({@code ResidentPosts}) lives at its station.
+     */
+    private static void placeTown(GameTestHelper helper, long seed) {
+        StructureStart start = place(helper, seed, 1.0, TOWN_ARENA, "seafarer_town_");
+        ServerLevel level = helper.getLevel();
+        if (VillagerConfig.enabled()) {
+            List<ResidentPlan> plans = VillagePlan.plan(HarborMasters.placedPieces(new PiecesContainer(start.getPieces())),
+                    VillagerConfig.planOptions());
+            Port port = PortRegistry.get(level.getServer()).index()
+                    .byId(PortService.portId(PortKind.SEAFARER_VILLAGE, PortService.centreOf(new PiecesContainer(start.getPieces()))))
+                    .orElseThrow();
+            List<String> missing = new ArrayList<>();
+            for (ResidentPlan plan : plans) {
+                // the children stand outside at a doorstep, where a neighbour's prop may stand (LIFE4's rule, not the buildings')
+                if (plan.role().isChild()) continue;
+                boolean alive = ResidentRegistry.get(level.getServer()).get(port.id(), plan.slot()).map(ResidentRegistry.Entry::alive)
+                        .orElse(false);
+                if (!alive) missing.add(plan.slot() + " (" + plan.role().id() + " at " + plan.home().pos().toShortString() + ")");
+            }
+            helper.assertTrue(missing.isEmpty(), "seed " + seed + ": " + missing.size() + " of " + plans.size()
+                    + " residents not placed: " + missing);
+            level.getEntitiesOfClass(VillageResident.class, new net.minecraft.world.phys.AABB(start.getBoundingBox().getCenter()).inflate(160))
+                    .forEach(VillageResident::discard);
+            ResidentRegistry.get(level.getServer()).remove(port.id());
+        }
+        helper.succeed();
+    }
+
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 400, batch = "pirates_n_ships_village_layout")
     public static void villagePlaced2(GameTestHelper helper) {
         placeVillage(helper, RENDER_SEEDS[1]);
@@ -216,18 +364,29 @@ public final class VillageLayoutGameTests {
 
     /** Builds the beach, places the village of {@code seed} on it, checks the pier, streets, port and harbor master. */
     private static void placeVillage(GameTestHelper helper, long seed) {
+        place(helper, seed, null, SIZE, "seafarer_village_");
+        helper.succeed();
+    }
+
+    /**
+     * Builds a beach of {@code size} by {@code size}, places the port of {@code seed} (on a site of {@code score}, null:
+     * none) with its dock head in the middle of the shore, checks the pier, streets, port and harbor master and writes
+     * the region as {@code <prefix><seed>.schem}; returns the start.
+     */
+    private static StructureStart place(GameTestHelper helper, long seed, Double score, int size, String prefix) {
         ServerLevel level = helper.getLevel();
         PortStructure village = village(level);
-        buildBeach(helper);
+        buildBeach(helper, size);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         int seaY = origin.getY() + SEA_Y;
-        BlockPos site = new BlockPos(origin.getX() + SITE_X, seaY, origin.getZ() + SITE_Z);
-        List<StructurePiece> pieces = planVillage(helper, level, seaY, seed);
+        BlockPos site = new BlockPos(origin.getX() + size / 2, seaY, origin.getZ() + SITE_Z);
+        List<StructurePiece> pieces = planVillage(helper, level, seaY, seed, score);
+        if (score != null) helper.assertTrue(PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow().town, "seed " + seed + ": a town");
         int dx = site.getX() - PLAN_X;
         int dz = site.getZ() - (PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         pieces.forEach(piece -> piece.move(dx, 0, dz));
-        BoundingBox arena = new BoundingBox(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + SIZE - 1,
-                origin.getY() + HEIGHT - 1, origin.getZ() + SIZE - 1);
+        BoundingBox arena = new BoundingBox(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + size - 1,
+                origin.getY() + HEIGHT - 1, origin.getZ() + size - 1);
         for (StructurePiece piece : pieces) {
             BoundingBox b = piece.getBoundingBox();
             helper.assertTrue(b.minX() >= arena.minX() && b.maxX() <= arena.maxX() && b.minZ() >= arena.minZ()
@@ -235,7 +394,7 @@ public final class VillageLayoutGameTests {
         }
         StructureStart start = new StructureStart(village, new ChunkPos(site), 0, new PiecesContainer(pieces));
         StructureLayout layout = StructureLayout.of(pieces);
-        clearCeiling(helper);
+        clearCeiling(helper, size);
         place(level, start);
 
         // the pier's far end stands in water
@@ -289,14 +448,14 @@ public final class VillageLayoutGameTests {
         BoundingBox region = new BoundingBox(b.minX() - MARGIN, Math.max(level.getMinBuildHeight(), b.minY() - MARGIN),
                 b.minZ() - MARGIN, b.maxX() + MARGIN, Math.min(level.getMaxBuildHeight() - 1, b.maxY() + MARGIN), b.maxZ() + MARGIN);
         try {
-            RegionSchematic.write(level, region, helper.absolutePos(BlockPos.ZERO), dir().resolve("seafarer_village_" + seed + ".schem"));
+            RegionSchematic.write(level, region, helper.absolutePos(BlockPos.ZERO), dir().resolve(prefix + seed + ".schem"));
         } catch (IOException e) {
             throw new IllegalStateException("could not write the region of seed " + seed, e);
         }
         // STR6: every door can be walked through from both sides (after the dump, so a failure leaves the region to look at)
         List<String> blockedDoors = DoorAccess.blockedDoors(level, start.getBoundingBox());
         helper.assertTrue(blockedDoors.isEmpty(), "seed " + seed + ": " + blockedDoors.size() + " blocked doors: " + blockedDoors);
-        helper.succeed();
+        return start;
     }
 
     // --- helpers ----------------------------------------------------------------------------------------------
@@ -307,13 +466,23 @@ public final class VillageLayoutGameTests {
      * the streets' (and the buildings') height from a flat generator at the sand's surface, as on a real beach.
      */
     static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed) {
+        return planVillage(helper, level, seaY, seed, null);
+    }
+
+    /**
+     * As {@link #planVillage(GameTestHelper, ServerLevel, int, long)} on a searched site of {@code score} (STR11: the
+     * town tier reads it; null plans without a site, a village).
+     */
+    static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score) {
         PortStructure village = village(level);
         BlockPos site = new BlockPos(PLAN_X, seaY, PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         PortStructure.Terrain terrain = (x, z) -> z < PLAN_SHORE_Z ? seaY - 4 : seaY + 2;
         ChunkGenerator beach = StructureLayoutGameTests.beachGenerator(helper, level, seaY + 2);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), beach, beach.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getStructureManager(), seed, new ChunkPos(site), level, b -> true);
-        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth());
+        SiteCandidate candidate = score == null ? null
+                : new SiteCandidate(site.getX(), site.getZ(), 0, 0, score, net.minecraft.core.Direction.NORTH, 1.0, 1.0, 1.0, 1.0);
+        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth(), candidate);
         helper.assertTrue(stub.isPresent(), "seed " + seed + ": the shore gives a generation point");
         return new ArrayList<>(stub.get().getPiecesBuilder().build().pieces());
     }
@@ -348,15 +517,15 @@ public final class VillageLayoutGameTests {
      * The test's beach: stone under the sea (rows 1..4), water up to the sea surface, sand up to one above it on the
      * land side of {@link #SHORE_Z}, a stone rim round the sea keeps the water in.
      */
-    private static void buildBeach(GameTestHelper helper) {
+    private static void buildBeach(GameTestHelper helper, int size) {
         ServerLevel level = helper.getLevel();
         BlockState stone = Blocks.STONE.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
         BlockState sand = Blocks.SAND.defaultBlockState();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
+        for (int x = 0; x < size; x++) {
+            for (int z = 0; z < size; z++) {
                 boolean sea = z < SHORE_Z;
-                boolean rim = x == 0 || x == SIZE - 1 || z == 0;
+                boolean rim = x == 0 || x == size - 1 || z == 0;
                 for (int y = 1; y <= SEA_Y + 1; y++) {
                     BlockState state = sea ? (y <= 4 || (rim && y <= SEA_Y) ? stone : y <= SEA_Y ? water : null) : sand;
                     if (state != null) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), state, Block.UPDATE_CLIENTS);
@@ -366,11 +535,11 @@ public final class VillageLayoutGameTests {
     }
 
     /** Takes away the GameTest's barrier ceiling (vanilla's gravity processor would lay the streets on it). */
-    private static void clearCeiling(GameTestHelper helper) {
+    private static void clearCeiling(GameTestHelper helper, int size) {
         ServerLevel level = helper.getLevel();
         BlockState air = Blocks.AIR.defaultBlockState();
-        for (int x = -1; x <= SIZE; x++) {
-            for (int z = -1; z <= SIZE; z++) {
+        for (int x = -1; x <= size; x++) {
+            for (int z = -1; z <= size; z++) {
                 for (int y = HEIGHT - 1; y <= HEIGHT + 2; y++) {
                     BlockPos pos = helper.absolutePos(new BlockPos(x, y, z));
                     if (level.getBlockState(pos).is(Blocks.BARRIER)) level.setBlock(pos, air, Block.UPDATE_CLIENTS);

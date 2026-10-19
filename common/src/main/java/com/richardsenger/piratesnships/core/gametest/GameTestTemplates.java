@@ -30,13 +30,17 @@ public final class GameTestTemplates {
     /** 160×40×160 of air, for a ship's turning circle in deep water (SH2: the starter sloop turns about 100 blocks across). */
     public static final String EMPTY_160_DEEP = Constants.MOD_ID + ":empty_160x40x160";
 
+    /** 224×40×224 of air, for a seafarer town placed whole (STR11: a town reaches 80 blocks either way of its dock head). */
+    public static final String EMPTY_224_DEEP = Constants.MOD_ID + ":empty_224x40x224";
+
     public static final List<Template> ALL = List.of(
             new Template(EMPTY_3, 3, 3, 3),
             new Template(EMPTY_9, 9, 6, 9),
             new Template(EMPTY_24, 24, 12, 24),
             new Template(EMPTY_40, 40, 12, 40),
             new Template(EMPTY_48, 48, 16, 48),
-            new Template(EMPTY_160_DEEP, 160, 40, 160));
+            new Template(EMPTY_160_DEEP, 160, 40, 160),
+            new Template(EMPTY_224_DEEP, 224, 40, 224));
 
     private GameTestTemplates() {
     }

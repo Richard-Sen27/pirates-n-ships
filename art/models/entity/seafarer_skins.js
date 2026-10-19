@@ -1199,3 +1199,77 @@ for (const r of [...SF.VILLAGER_ROLES, ...SF.LIFE4_ROLES]) {
   }
 }
 Object.assign(SF.VARIANTS, Object.fromEntries(SF.LIFE4_SHEETS.map(n => [n, 'sailor'])));
+// --- STR11: the town's smith and customs clerk ------------------------------------------------------------------
+// Two roles of the town buildings (mob.village.VillageRole SMITH, CLERK), painted the LIFE4 way: SF.VILLAGER_EXTRA[role]
+// paints look 0, SF.VILLAGER_LOOKS[role] the looks 1 and 2. Write them with
+//   node tools/paint_seafarer_skins.js villager_smith villager_smith_1 villager_smith_2 villager_clerk villager_clerk_1 villager_clerk_2
+Object.assign(SF.C, {
+  soot_d: [52, 50, 52], soot: [78, 74, 76],
+  frock_d: [70, 24, 34], frock: [98, 36, 48], frock_l: [128, 58, 68]
+});
+
+Object.assign(SF.VILLAGER_FACE, {smith: ['tan', 'hair_black', 'black'], clerk: ['pale', 'grey_l', 'grey']});
+
+Object.assign(SF.VILLAGER_LOOKS, {
+  smith: [{tone: 'pale', hair: ['ginger', 'ginger_d'], map: {soot: 'shirt_blue', soot_d: 'shirt_blue_d'}},
+    {tone: 'dark', hair: ['grey', 'grey_d'], age: true, base: {beard: null, moustache: 'hair_black'}}],
+  clerk: [{tone: 'tan', hair: ['chestnut', 'chestnut_d'], map: {grey_d: 'chestnut_d', frock: 'navy', frock_d: 'navy_d', frock_l: 'navy_l'}},
+    {tone: 'dark', hair: ['hair_black', 'black'], age: true, map: {grey_d: 'black', frock: 'wc_brown', frock_d: 'wc_brown_d', frock_l: 'wc_brown_l'}}]
+});
+
+Object.assign(SF.VILLAGER_EXTRA, {
+  // a shaven head and a black beard, a sooty shirt rolled to the shoulder, a long scorched leather apron with a bib,
+  // breeches and stockings; soot on the bare forearms
+  smith: function (s, R) {
+    SF.villagerBase(s, {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'hair_black', hair_d: 'black', beard: 'hair_black', brow: 'black',
+      eye: 'eye_brown', hairRows: 1, backRows: 3, shirt: 'soot', shirt_d: 'soot_d', rolled: 3, legs: 'breeches', legs_d: 'breeches_d',
+      stockings: 'stocking', stockings_d: 'stocking_d'});
+    SF.villagerHat(s, 'none');
+    const h = s.faces(SF.HEAD); s.rect(...h.top, 'tan'); s.speckle(...h.top, 'tan_d', 0.25); // shaven
+    SF.hands(s, 'tan', 'tan_d');
+    for (const a of SF.ARMS) s.speckle(...s.faces(a).front, 'soot_d', 0.1);
+    SF.apron(s, 'leather_d', 'boot_l', {bodyFrom: 1, bib: true, legRows: 10});
+    const [bx, by] = s.faces(SF.BODY).front;
+    s.speckle(bx + 1, by + 2, 6, 10, 'soot_d', 0.18); s.px(bx + 2, by + 5, 'boot_d'); s.px(bx + 5, by + 9, 'boot_d');
+    s.rect(bx, by + 7, 8, 1, 'belt_d'); s.px(bx + 4, by + 7, 'steel');
+    for (const l of SF.LEGS) { const fr = s.faces(l).front; s.speckle(fr[0], fr[1], fr[2], 10, 'soot_d', 0.12); }
+    s.region(R.slops, 'stocking', 'stocking_d', 0.1); s.rect(R.slops[0], R.slops[1], 8, 1, 'breeches_d');
+    return [null, null, null, 'leather_d', null, 'leather', 'steel', 'shoe', 'shoe_d', 'steel', 'steel_d', null, null,
+      'tan', 'tan_d', 'soot', 'soot_d'];
+  },
+  // powdered grey hair in a queue tied with black ribbon, a white stock, a buff waistcoat under a long claret frock
+  // coat with brass buttons, buff breeches, white stockings
+  clerk: function (s, R) {
+    SF.villagerBase(s, {skin: 'pale', skin_d: 'pale_d', skin_l: 'skin_l', hair: 'grey_l', hair_d: 'grey', brow: 'grey_d', eye: 'eye',
+      shirt: 'white', shirt_d: 'shirt_d', rolled: 0, legs: 'buff', legs_d: 'buff_d', stockings: 'white', stockings_d: 'shirt_d', highNeck: true});
+    SF.villagerHat(s, 'none');
+    const f = s.faces(SF.HEAD), bk = f.back;
+    s.rect(bk[0] + 3, bk[1] + 5, 2, 3, 'grey_l'); s.px(bk[0] + 3, bk[1] + 5, 'black'); s.px(bk[0] + 4, bk[1] + 5, 'black');
+    const b = s.faces(SF.BODY), [bx, by] = b.front;
+    for (const k of ['front', 'right', 'left', 'back']) { const r = b[k]; s.rect(r[0], r[1] + 2, r[2], 8, 'buff'); s.speckle(r[0], r[1] + 2, r[2], 8, 'buff_d', 0.12); }
+    s.rect(bx + 3, by, 2, 3, 'white'); s.px(bx + 3, by + 3, 'shirt_d'); s.px(bx + 4, by + 3, 'white');
+    for (const r of [4, 6, 8]) s.px(bx + 4, by + r, 'brass');
+    SF.longCoat(s, 'frock', 'frock_d', 'frock_l', 11, true);
+    const j = s.faces(SF.JACKET), [jx, jy] = j.front;
+    for (const r of [2, 4, 6]) { s.px(jx + 2, jy + r, 'brass'); s.px(jx + 5, jy + r, 'brass'); }
+    s.rect(jx + 2, jy, 1, 2, 'frock_l'); s.rect(jx + 5, jy, 1, 2, 'frock_l'); // the lapels
+    SF.hands(s, 'pale', 'pale_d');
+    for (const sl of SF.SLEEVES) s.band(sl, 8, 1, 'white');
+    for (const p of SF.PANTS) { s.band(p, 0, 5, 'frock', 'frock_d', 0.12); s.band(p, 4, 1, 'frock_d'); }
+    s.rect(...s.faces(SF.RPANTS).left, null); s.rect(...s.faces(SF.LPANTS).right, null);
+    s.region(R.slops, 'buff', 'buff_d', 0.15); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'frock_d');
+    return ['white', 'shirt_d', null, 'frock_d', null, 'buff', 'brass', 'shoe', 'shoe_d', 'brass', 'brass_d', null, null,
+      'pale', 'pale_d', 'frock_l', 'frock_d'];
+  }
+});
+
+SF.STR11_ROLES = ['smith', 'clerk'];
+SF.STR11_SHEETS = [];
+for (const r of SF.STR11_ROLES) {
+  for (let look = 0; look < 3; look++) {
+    const name = SF.villagerTexture(r, look);
+    if (!SF[name]) SF[name] = () => SF.villagerSheet(r, look);
+    SF.STR11_SHEETS.push(name);
+  }
+}
+Object.assign(SF.VARIANTS, Object.fromEntries(SF.STR11_SHEETS.map(n => [n, 'sailor'])));

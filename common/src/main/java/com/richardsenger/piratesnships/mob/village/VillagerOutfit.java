@@ -37,6 +37,9 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         put(VillageRole.SERVING_MAID, "hair_ribbon", "laced_bodice", "white_blouse_and_brown_skirt");
         put(VillageRole.FISHERMAN, "sou_wester", "oilskin_coat", "jersey_and_sea_boots");
         put(VillageRole.CHILD, "small_cap", "none", "linen_smock");
+        // STR11
+        put(VillageRole.SMITH, "none", "scorched_leather_apron", "sooty_shirt_and_breeches");
+        put(VillageRole.CLERK, "none", "green_frock_coat", "waistcoat_stock_and_breeches");
     }
 
     private static void put(VillageRole role, String hat, String coat, String clothing) {

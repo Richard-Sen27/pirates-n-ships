@@ -61,6 +61,26 @@ class VillagerOutfitTest {
         assertEquals(StallKind.SHIPWRIGHT, VillageRole.SHIPWRIGHT.defaultStall());
     }
 
+    /** STR11: the town buildings' people and stalls. */
+    @Test
+    void theTownBuildingsHaveTheirPeople() {
+        assertEquals(List.of(VillageRole.SMITH), ResidentPosts.rolesOf("smithy"));
+        assertEquals(List.of(VillageRole.CLERK), ResidentPosts.rolesOf("customs_house"));
+        assertTrue(ResidentPosts.residentsOf("customs_house").get(0).ownSeats(), "the clerk sits at his own desk first");
+        assertEquals(List.of(VillageRole.DOCKHAND, VillageRole.COOPER), ResidentPosts.rolesOf("warehouse_large"));
+        assertEquals(List.of(VillageRole.VILLAGER, VillageRole.VILLAGER, VillageRole.VILLAGER), ResidentPosts.rolesOf("row_houses"));
+        assertEquals(3, ResidentPosts.bedsOf("row_houses").size(), "a bed in each of the row houses");
+        assertEquals(List.of(VillageRole.VILLAGER), ResidentPosts.rolesOf("tower_house"));
+        assertEquals(StallKind.CHANDLERY, ResidentPosts.residentsOf("chandlery").get(0).stall());
+        assertEquals(StallKind.BAKERY, ResidentPosts.residentsOf("bakery").get(0).stall());
+        assertEquals(StallKind.GREENGROCER, ResidentPosts.residentsOf("street_square_fountain").get(0).stall());
+        assertEquals(StallKind.SPICES, ResidentPosts.residentsOf("street_square_fountain").get(1).stall());
+        assertTrue(ResidentPosts.rolesOf("town_hall").isEmpty(), "the town hall has no resident");
+        assertFalse(ResidentPosts.seatsOf("town_hall").isEmpty(), "its council chairs are seats");
+        assertTrue(VillageRole.SMITH.isExtra() && VillageRole.CLERK.isExtra(), "STR11's roles follow extra_roles");
+        assertTrue(VillageNames.mansRole(VillageRole.SMITH));
+    }
+
     @ParameterizedTest
     @EnumSource(VillageRole.class)
     void everyOutfitHasItsOwnPaintedSheet(VillageRole role) throws IOException {

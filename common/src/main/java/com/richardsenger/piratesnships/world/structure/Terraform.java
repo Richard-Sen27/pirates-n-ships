@@ -1,0 +1,198 @@
+package com.richardsenger.piratesnships.world.structure;
+
+import com.richardsenger.piratesnships.world.WorldConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoublePlantBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.levelgen.structure.BoundingBox;
+import net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece;
+import net.minecraft.world.level.levelgen.structure.StructurePiece;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Predicate;
+
+/**
+ * Pads under a port's buildings (STR10, design.md §10.1 "Port sites by pattern and terraforming"; the rules in
+ * {@link TerraformRules}). Run by {@code PortStructure.afterPlace} per chunk, after the beard and the chunk's pieces and
+ * before the berths' basins are carved, so the basin never digs under a reclaimed house and the door clearing sees the
+ * final ground.
+ *
+ * <p><b>Which pieces.</b> The start piece and every rigid piece hanging from a trail (a building, a hut, a decoration,
+ * {@code PortStructure.sinksIntoTerrain}); never the pier, jetty, quay or their extensions (their piles reach the floor,
+ * PIER1), nor the walls and towers of the outpost's rigid chain. The trails' own pads are {@link TrailBedProcessor}'s
+ * (their bed is cut and filled as they are placed).
+ *
+ * <p><b>Per column</b> (only inside the chunk being placed): the ring 0 (footprint) is filled from under its foundation
+ * down to the ground and cut clear of natural ground above it where the template has no block; the apron and the steps
+ * round it are filled and cut to the stepped profile. A ring column inside another piece's footprint, or whose top is
+ * not natural ground (another structure's block), is left. Water is filled only under a building (never under the start,
+ * whose quay edge stands at the sea) and only where it is at most {@code max_fill_depth} deep: the reclaimed ground the
+ * plan counted as land. The fill is natural ground: the column's own top block (grass on soil, sand on sand) on top, its
+ * filler (dirt, sandstone) three rows below it, stone (sandstone under sand) deeper.
+ */
+public final class Terraform {
+
+    /** Rows of filler under a filled top before stone. */
+    public static final int FILLER_ROWS = 3;
+
+    private Terraform() {
+    }
+
+    /** The configured rules ({@code world.structures.terraform.*}). */
+    public static TerraformRules.Rules rules() {
+        return new TerraformRules.Rules(WorldConfig.TERRAFORM_APRON.get(), WorldConfig.TERRAFORM_MAX_FILL.get(),
+                WorldConfig.TERRAFORM_MAX_CUT.get(), WorldConfig.TERRAFORM_MAX_FILL_DEPTH.get());
+    }
+
+    /** Whether piece {@code i} of a port gets a pad (see the class comment). */
+    public static boolean padded(List<StructurePiece> pieces, int i) {
+        StructurePiece piece = pieces.get(i);
+        if (!(piece instanceof PoolElementStructurePiece p) || PileFootings.applies(piece) || PierExtensions.isExtension(piece)) return false;
+        if (p.getElement().getProjection() != net.minecraft.world.level.levelgen.structure.pools.StructureTemplatePool.Projection.RIGID) {
+            return false;
+        }
+        return i == 0 || PortStructure.sinksIntoTerrain(piece);
+    }
+
+    /** Shapes the pads of {@code pieces} inside {@code chunkBox}; returns the blocks changed. */
+    public static int apply(WorldGenLevel level, BoundingBox chunkBox, List<StructurePiece> pieces, StructureTemplateManager templates,
+                            TerraformRules.Rules rules) {
+        int changed = 0;
+        for (int i = 0; i < pieces.size(); i++) {
+            if (!padded(pieces, i)) continue;
+            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules, i > 0);
+        }
+        return changed;
+    }
+
+    /**
+     * The pad of one piece inside {@code chunkBox} ({@code pieces}: all of the port's, whose footprints the rings keep
+     * out of; {@code reclaim}: whether water under it may be filled); the blocks changed.
+     */
+    public static int pad(WorldGenLevel level, BoundingBox chunkBox, PoolElementStructurePiece piece, List<StructurePiece> pieces,
+                          StructureTemplateManager templates, TerraformRules.Rules rules, boolean reclaim) {
+        int reach = rules.outerRing();
+        BoundingBox box = piece.getBoundingBox();
+        if (!box.inflatedBy(reach).intersects(chunkBox)) return 0;
+        List<BoundingBox> others = new ArrayList<>();
+        for (StructurePiece other : pieces) {
+            BoundingBox o = other.getBoundingBox();
+            if (other != piece && o.minX() <= box.maxX() + reach && o.maxX() >= box.minX() - reach && o.minZ() <= box.maxZ() + reach
+                    && o.maxZ() >= box.minZ() - reach) {
+                others.add(o);
+            }
+        }
+        Predicate<BlockPos> own = DoorClearing.templateCells(piece, templates);
+        int changed = 0;
+        int x0 = Math.max(box.minX() - reach, chunkBox.minX()), x1 = Math.min(box.maxX() + reach, chunkBox.maxX());
+        int z0 = Math.max(box.minZ() - reach, chunkBox.minZ()), z1 = Math.min(box.maxZ() + reach, chunkBox.maxZ());
+        for (int x = x0; x <= x1; x++) {
+            for (int z = z0; z <= z1; z++) {
+                int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
+                if (ring > 0 && insideAny(others, x, z)) continue;
+                changed += column(level, x, z, ring, piece, pieces, own, reclaim, rules);
+            }
+        }
+        return changed;
+    }
+
+    private static boolean insideAny(List<BoundingBox> boxes, int x, int z) {
+        for (BoundingBox b : boxes) {
+            if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) return true;
+        }
+        return false;
+    }
+
+    /** One column of a pad; the blocks changed. */
+    static int column(WorldGenLevel level, int x, int z, int ring, PoolElementStructurePiece piece, List<StructurePiece> pieces,
+                      Predicate<BlockPos> own, boolean reclaim, TerraformRules.Rules rules) {
+        BoundingBox box = piece.getBoundingBox();
+        // a cell of another piece (a trail's bed lies a row under its box) is never cut nor filled
+        Predicate<BlockPos> foreign = pos -> DoorClearing.owner(pos, piece, pieces) != null;
+        int foundation = box.minY();
+        int changed = 0;
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        int bottom = Math.max(level.getMinBuildHeight(), foundation - rules.maxFill() - rules.maxFillDepth() - 4);
+        // the column's top: the first solid block (not air, not a fluid, not a plant) from the piece's top row down; in
+        // the footprint from under the foundation
+        if (ring == 0) {
+            for (int y = foundation + 1; y <= box.maxY(); y++) {
+                at.set(x, y, z);
+                if (own.test(at) || foreign.test(at)) continue;
+                changed += cut(level, at);
+            }
+        }
+        int start = ring == 0 ? foundation - 1 : box.maxY();
+        int top = Integer.MIN_VALUE;
+        int water = 0;
+        for (int y = start; y >= bottom; y--) {
+            BlockState s = level.getBlockState(at.set(x, y, z));
+            if (NaturalGround.isFluid(s)) {
+                water++;
+                continue;
+            }
+            if (s.isAir() || s.canBeReplaced()) {
+                water = 0;
+                continue;
+            }
+            top = y;
+            break;
+        }
+        if (top == Integer.MIN_VALUE) return changed;
+        BlockState topState = level.getBlockState(at.set(x, top, z));
+        boolean natural = NaturalGround.is(topState);
+        if (ring > 0 && !natural) return 0;
+        // cut
+        if (ring > 0) {
+            int[] rows = TerraformRules.cutRows(ring, foundation, top, box.maxY(), rules);
+            for (int y = rows[0]; y <= rows[1]; y++) {
+                if (!foreign.test(at.set(x, y, z))) changed += cut(level, at);
+            }
+            if (rows[0] <= rows[1] && topState.is(Blocks.GRASS_BLOCK)) {
+                BlockState now = level.getBlockState(at.set(x, rows[0] - 1, z));
+                if (now.is(Blocks.DIRT)) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
+            }
+        }
+        // fill
+        if (water > 0 && !(reclaim && TerraformRules.reclaimable(water, rules))) return changed;
+        int[] rows = TerraformRules.fillRows(ring, foundation, top, rules);
+        if (rows[0] > rows[1]) return changed;
+        BlockState surface = natural ? TrailBedProcessor.surface(topState) : Blocks.DIRT.defaultBlockState();
+        if (water > 0 && !surface.is(BlockTags.SAND) && !surface.is(Blocks.GRAVEL)) surface = Blocks.SAND.defaultBlockState();
+        BlockState filler = TrailBedProcessor.under(surface);
+        BlockState deep = surface.is(BlockTags.SAND) ? Blocks.SANDSTONE.defaultBlockState() : Blocks.STONE.defaultBlockState();
+        int fillTop = TerraformRules.fillTarget(ring, foundation);
+        for (int y = rows[1]; y >= rows[0]; y--) {
+            BlockState here = level.getBlockState(at.set(x, y, z));
+            if (!(here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced()) || foreign.test(at)) continue;
+            BlockState put = y == fillTop ? surface : fillTop - y <= FILLER_ROWS ? filler : deep;
+            level.setBlock(at, put, Block.UPDATE_CLIENTS);
+            changed++;
+        }
+        // grass buried under the fill becomes dirt
+        if (topState.is(Blocks.GRASS_BLOCK) && rows[0] == top + 1) {
+            level.setBlock(at.set(x, top, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        return changed;
+    }
+
+    /** Clears one natural block (and the upper half of a tall plant on it); 1 if it went. */
+    private static int cut(WorldGenLevel level, BlockPos.MutableBlockPos at) {
+        BlockState s = level.getBlockState(at);
+        if (!NaturalGround.is(s)) return 0;
+        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        BlockPos above = at.above();
+        BlockState up = level.getBlockState(above);
+        if (up.getBlock() instanceof DoublePlantBlock && up.getValue(DoublePlantBlock.HALF) == DoubleBlockHalf.UPPER) {
+            level.setBlock(above, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+        }
+        return 1;
+    }
+}

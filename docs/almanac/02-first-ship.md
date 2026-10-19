@@ -52,3 +52,5 @@ To unmake her, sneak and use the helm with an empty hand and press **Disassemble
 
 ## No hand for building?
 A seafarer village's shipwright builds to order: a sloop (300 or 400 doubloons) or a two-masted brig (1250) with eight cannons on her gun deck, ballast in her bottom, three holds, a cabin and four square sails and a jib. See the **Orders** tab of the harbour master's desk, and [[pirates_n_ships:ships|Ships]].
+
+For a trader there is the **merchant cog** (625): wide and slow, with a deep hold of two watertight rooms stowed with 32 cargo crates and 16 barrels, a forecastle, a cabin under the sterncastle, one great square sail and a small jib, and a crow's nest with ratline nets. The merchants' convoys sail her too.

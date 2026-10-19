@@ -805,6 +805,17 @@ the taffrail. Their armed sloops carry the starter sloop's fittings, four guns, 
 on each side a fan of three ratline nets from latches on the quarterdeck rail up to a mast hoop under the nest:
 step onto the rail by a latch and climb into the nest.
 
+The shipwright also sells the **merchant cog** (625 doubloons: her 1051 blocks at the sloop's price per block, no guns;
+she takes about six days to build). She is the merchants' ship: 26 blocks long and 11 wide, beamy and high-sided, slow
+(on a beam reach about two thirds of the sloop's speed), with a deep hold of four rows in two watertight rooms, each
+reached by a hatch and a ladder from the main deck and stowed with 32 cargo crates and 16 cargo barrels. Forward a
+small forecastle carries the capstan (the anchor); aft the sterncastle holds the cabin (two hammocks, a chart table,
+the sea chest, a pantry, a water barrel) under the castle deck with the helm and the flag on its staff on the
+taffrail. One mast carries one large square sail (the winch abaft the mast) and a small jib (rig a rope from the head
+cleat above the upper yard to the bowsprit cleat), and a crow's nest with three ratline nets a side from latches on
+the castle's rails. Two bilge pumps on the main deck reach the two holds. She floats with about five rows under water
+(the hold's lower three rows), upright at rest. She is too big to rejoin as one piece with the shipwright's toolkit.
+
 ### Seafarer villages
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs
 straight out over the water with two ship berths, one on each side halfway out; where the water at its end is
@@ -947,7 +958,10 @@ little more for what it bought, the port it reaches pays a little less once it h
 a second, faster before the wind and slower into it. Harbor masters now reckon contract distances along these lanes,
 and routes that pass near a pirate island pay a risk bonus. Two ports send convoys to each other when their centres
 lie 200 to 6000 blocks apart (`convoy_min_distance`, `convoy_max_distance`; 3000 before WG5). Operators can watch the
-traffic with `/pirates world voyages`. Server config `world_simulation.lanes`, `world_simulation.voyages`.
+traffic with `/pirates world voyages`. Server config `world_simulation.lanes`, `world_simulation.voyages`. A convoy
+that meets a player at sea sails a merchant cog with her cargo in the crates and barrels of her hold and armed
+sailors aboard (`merchant_templates`: the cog by default; add `pirates_n_ships:starter_sloop` or
+`pirates_n_ships:brig` to the list for other hulls).
 
 A lane is searched on a map of 32-block cells read from the biomes, so it reaches unexplored sea without loading a
 chunk. It starts in the port's first berth's cell, or the nearest water cell within 8 cells of it, and ends the same

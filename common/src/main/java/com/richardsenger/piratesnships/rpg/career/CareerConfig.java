@@ -115,7 +115,7 @@ public final class CareerConfig {
 
     private static final CareerRewardRules.Params R = CareerRewardRules.Params.defaults();
     private static final ConfigSection REWARDS = S.section("rewards",
-            "What the ranks give (CAR2): the navy flag right, free docking, the navy shipyard, promotion gifts, fence prices and "
+            "What the ranks give: the navy flag right, free docking, the navy shipyard, promotion gifts, fence prices and "
                     + "the pirates' friendship");
 
     public static final ConfigValue<Boolean> FLAG_RIGHT = REWARDS.bool("flag_right", R.flagRight(),
@@ -172,7 +172,7 @@ public final class CareerConfig {
 
     private static final ShipGrantRules.Params G = ShipGrantRules.Params.defaults();
     private static final ConfigSection SHIP_GRANTS = S.section("ship_grants",
-            "Fighting ships by rank (SHP1): the navy grants a ship to a new Captain, the brethren one to a new Dread Captain, "
+            "Fighting ships by rank: the navy grants a ship to a new Captain, the brethren one to a new Dread Captain, "
                     + "as a commission redeemed at a navy outpost's officer or desk (a pirate island's desk). Never sold by shipwrights");
 
     public static final ConfigValue<Boolean> SHIP_GRANTS_ENABLED = SHIP_GRANTS.bool("enabled", G.enabled(),

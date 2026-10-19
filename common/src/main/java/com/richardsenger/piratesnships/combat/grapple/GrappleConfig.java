@@ -17,12 +17,12 @@ public final class GrappleConfig {
             "Grappling hooks can be thrown. Off = the item does nothing and hooks already out are released");
     public static final ConfigValue<Double> THROW_VELOCITY = S.doubleRange("throw_velocity", 3.0, 0.1, 5.0,
             "Base speed of a launched hook in blocks per tick: the musket fires it at launch.musket_speed times this. "
-                    + "A hook thrown by hand flies at hand_throw_velocity instead (GR7)");
+                    + "A hook thrown by hand flies at hand_throw_velocity instead");
     public static final ConfigValue<Double> HAND_THROW_VELOCITY = S.doubleRange("hand_throw_velocity", 0.65, 0.1, 5.0,
-            "Start speed of a hook thrown by hand in blocks per tick (GR7, GR8). With hand_throw_gravity a throw 45 degrees "
+            "Start speed of a hook thrown by hand in blocks per tick. With hand_throw_gravity a throw 45 degrees "
                     + "up from standing height lands about 9 blocks away, a level throw about 5.5");
     public static final ConfigValue<Double> HAND_THROW_GRAVITY = S.doubleRange("hand_throw_gravity", 0.05, 0.0, 1.0,
-            "Downward acceleration of a hook thrown by hand in blocks per tick squared (GR8; a trident's 0.05): one plain "
+            "Downward acceleration of a hook thrown by hand in blocks per tick squared (a trident's 0.05): one plain "
                     + "arc from the first tick, like a thrown trident");
     public static final ConfigValue<Double> GRAVITY = S.doubleRange("gravity", 0.02, 0.0, 1.0,
             "Downward acceleration of a flying hook fired from the musket, in blocks per tick squared, before "
@@ -60,7 +60,7 @@ public final class GrappleConfig {
                     + "along, e.g. from the mast top to the deck). Off = it drops and is pulled back");
 
     public static final ConfigValue<Boolean> HAULING = S.bool("hauling", true,
-            "Hauling by hand (GR5): holding sneak with the rope's near end in hand and the hook in a ship freezes the rope's "
+            "Hauling by hand: holding sneak with the rope's near end in hand and the hook in a ship freezes the rope's "
                     + "length, and walking away pulls the hooked ship toward the player. A hand-held rope from land no longer "
                     + "drags the hooked ship by itself (shore_haul_force then applies only to ropes tied off on land). "
                     + "Off = sneaking does nothing and shore_haul_force pulls as before");
@@ -76,35 +76,35 @@ public final class GrappleConfig {
             "Velocity in blocks per tick added every tick to an airborne or swimming player on a frozen rope at full tension, "
                     + "toward the hook (players standing on the ground or a deck feel nothing)");
     public static final ConfigValue<Double> CLIMB_MIN_RISE = S.doubleRange("climb_min_rise", 2.0, 0.0, 16.0,
-            "Using a rope still in your hand pulls you hand over hand to the hook only as a climb (GR6): when the hook is at "
+            "Using a rope still in your hand pulls you hand over hand to the hook only as a climb: when the hook is at "
                     + "least this many blocks above your feet (up a mast, a cliff or a hull side from the water). With the "
                     + "hook lower (level, below, across a gap) the use does nothing but a hint to tie the rope off on a cleat. "
-                    + "0 = every use pulls you to the hook (GR5)");
+                    + "0 = every use pulls you to the hook");
 
     public static final ConfigValue<Integer> PULL_COOLDOWN_TICKS = S.intRange("pull_cooldown_ticks", 10, 0, 200,
-            "Ticks after a pull on your own rope (a right click with the rope in hand, GR7) before the next pull takes: "
+            "Ticks after a pull on your own rope (a right click with the rope in hand) before the next pull takes: "
                     + "clicks in between are ignored and the hook item shows the cooldown in the hotbar. Holding the button "
                     + "pulls once per cooldown");
     public static final ConfigValue<Double> ROPE_CLIMB_STEP = S.doubleRange("rope_climb_step", 1.5, 0.1, 8.0,
-            "How much one pull shortens your own hand-held rope [blocks] (GR7): the rope draws you this far toward the hook");
+            "How much one pull shortens your own hand-held rope [blocks]: the rope draws you this far toward the hook");
     public static final ConfigValue<Double> ROPE_CLIMB_SPEED = S.doubleRange("rope_climb_speed", 0.4, 0.05, 2.0,
-            "Fastest speed in blocks per tick at which a shortened rope draws you up to its new length (GR7)");
+            "Fastest speed in blocks per tick at which a shortened rope draws you up to its new length");
     public static final ConfigValue<Boolean> SWING = S.bool("swing", true,
-            "A hand-held rope holds you like a liana (GR7): off the ground with the latched hook above your hand you get no "
+            "A hand-held rope holds you like a liana: off the ground with the latched hook above your hand you get no "
                     + "farther from the hook than the rope's length, gravity swings you below it and walking pushes the "
                     + "swing; each use pulls you up a step (rope_climb_step). Holding another item (or sneaking) lets go. Off = "
                     + "the rope never holds you, and using your own rope does not climb it");
     public static final ConfigValue<Double> SWING_PUSH = S.doubleRange("swing_push", 0.004, 0.0, 0.2,
             "Thrust in blocks per tick that forward or backward input adds every tick along the swing while you hang on the "
-                    + "rope (GR8; gravity pulls with 0.08). Holding a key leans the swing a few degrees; pressing forward as you "
+                    + "rope (gravity pulls with 0.08). Holding a key leans the swing a few degrees; pressing forward as you "
                     + "swing forward and back as you swing back builds it up (about 20 degrees on a 4-block rope)");
     public static final ConfigValue<Double> SWING_PUSH_SIDEWAYS = S.doubleRange("swing_push_sideways", 0.4, 0.0, 1.0,
-            "Share of swing_push that sideways input (strafing) adds along the swing (GR8): weaker than forward and back");
+            "Share of swing_push that sideways input (strafing) adds along the swing: weaker than forward and back");
     public static final ConfigValue<Double> SWING_MAX_SPEED = S.doubleRange("swing_max_speed", 0.8, 0.05, 4.0,
-            "Top speed of a swing on the rope in blocks per tick (GR8): thrust fades out toward it, and anything faster "
+            "Top speed of a swing on the rope in blocks per tick: thrust fades out toward it, and anything faster "
                     + "(a long drop) is held at it");
     public static final ConfigValue<Double> SWING_DAMPING = S.doubleRange("swing_damping", 0.02, 0.0, 1.0,
-            "Share of the swing's speed lost every tick while you hang on the rope (GR7, GR8): 0.02 lets a 30 degree swing "
+            "Share of the swing's speed lost every tick while you hang on the rope: 0.02 lets a 30 degree swing "
                     + "die out in about 8 seconds, 0 swings on for a long time");
 
     public static final ConfigValue<Boolean> RINGS_ENABLED = S.bool("rings_enabled", true,

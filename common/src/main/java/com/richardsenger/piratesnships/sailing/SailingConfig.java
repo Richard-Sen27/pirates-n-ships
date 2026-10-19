@@ -66,7 +66,7 @@ public final class SailingConfig {
     public static final ConfigValue<Double> RUDDER_STRENGTH = SAILING.doubleRange("rudder_strength", S.rudderStrength(), 0.0, 20.0,
             "Rudder side force per unit of ship mass, forward speed and rudder deflection");
     public static final ConfigValue<Double> RUDDER_FORCE_FACTOR = SAILING.doubleRange("rudder_force_factor", S.rudderForceFactor(), 0.0, 20.0,
-            "Turning authority: multiplier on the rudder's side force (higher = tighter turning circle). 1 = the weaker rudder before SH2");
+            "Turning authority: multiplier on the rudder's side force (higher = tighter turning circle). 1 = the weaker rudder of earlier versions");
     public static final ConfigValue<Double> MAX_RUDDER_ANGLE = SAILING.doubleRange("max_rudder_angle", S.maxRudderAngleDeg(), 0.0, 90.0,
             "Largest rudder deflection in degrees");
     public static final ConfigValue<Boolean> KEEL_ENABLED = SAILING.bool("keel_enabled", S.keelEnabled(),
@@ -151,7 +151,7 @@ public final class SailingConfig {
             "Length of the anchor chain in blocks: how far the falling anchor can run out from the hawse. No ground this far below the hawse: the anchor can't be dropped");
 
     private static final ConfigSection STABILITY = ModConfigs.server("stability",
-            "How floating ships stay upright: the hull's righting moment, the limit on how far sails heel a ship (SH1) and the shipwright's ballast (TRM1)");
+            "How floating ships stay upright: the hull's righting moment, the limit on how far sails heel a ship and the shipwright's ballast");
     public static final ConfigValue<Boolean> STABILITY_ENABLED = STABILITY.bool("enabled", R.enabled(),
             "Floating ships right themselves like a real hull and sails can't heel them past max_heel_degrees. "
                     + "Off: only the blocks' own buoyancy keeps ships upright (tender, they heel far and may capsize)");

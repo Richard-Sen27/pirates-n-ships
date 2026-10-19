@@ -233,6 +233,11 @@ buildspec.CONNECTORS.update({
 # fit gives way to a smaller one of the pool.
 buildspec.SELECTION_PRIORITY.update({"streethead_out": 3, "street_out": 2, "street_straight_out": 2, "building_out": 1})
 
+# STR11: the town's streetheads (street_fork_dock_left/right) hang the dock buildings (the customs house) beside the
+# first fork inland from the dock head, from their own pool
+buildspec.CONNECTORS["dock_building_out"] = ("building_in", f"{POOL}/dock_buildings", "rollable")
+buildspec.SELECTION_PRIORITY["dock_building_out"] = 1
+
 PALETTE.update({
     "andesite": "minecraft:andesite",
     "grass": "minecraft:grass_block[snowy=false]",

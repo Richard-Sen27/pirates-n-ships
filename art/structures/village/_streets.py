@@ -170,7 +170,7 @@ def bend(left: bool):
             f"[{mx(0)}, 0, 6] ({flip('west', left)}) and [{mx(5)}, 0, 10] (south)."])
 
 
-def fork(left: bool):
+def fork(left: bool, dock: bool = False):
     """A fork (11x13): the street runs on south to ``street_out`` and a branch sweeps off on a radius of 7 to a second
     ``street_out`` on the east edge (``left``) or the west edge; a ``building_out`` and a ``deco_out`` on the other
     side, a flower bed with a young oak inside the branch, a lantern in the crotch."""
@@ -178,7 +178,9 @@ def fork(left: bool):
     size = (W, 7, L)
     side = "left" if left else "right"
     mx = mirror(left, W)
-    p = Piece(f"village_street_fork_{side}", f"Seafarer Street (fork {side})", size, PALETTE)
+    # STR11 ``dock``: the town's streethead twin, its side building drawn from the dock buildings (the customs house)
+    kind = "fork_dock" if dock else "fork"
+    p = Piece(f"village_street_{kind}_{side}", f"Seafarer Street ({kind.replace('_', ' ')} {side})", size, PALETTE)
     cx, cz, r = mx(10), 2, 7
     a0, a1 = (180, 90) if left else (0, 90)
     points = (line(mx(3), -4, mx(3), L + 3) + arc(cx, cz, r, a0, a1)
@@ -196,7 +198,7 @@ def fork(left: bool):
     p.connector(mx(3), 0, 0, "street_in", "north", "minecraft:cobblestone")
     p.connector(mx(3), 0, L - 1, "street_straight_out", "south", "minecraft:cobblestone")
     p.connector(mx(10), 0, 9, "street_straight_out", flip("east", left), "minecraft:cobblestone")
-    p.connector(mx(0), 0, 4, "building_out", flip("west", left), "minecraft:dirt_path")
+    p.connector(mx(0), 0, 4, "dock_building_out" if dock else "building_out", flip("west", left), "minecraft:dirt_path")
     p.connector(mx(0), 0, 10, "deco_out", flip("west", left), "minecraft:dirt_path")
     p.emit(f"a fork of the cobbled street ({side}): on south, and a branch sweeping off to the {flip('east', left)}",
            [f"street_in at [{mx(3)}, 0, 0], street_out at [{mx(3)}, 0, {L - 1}] (south) and [{mx(10)}, 0, 9] "

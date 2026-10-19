@@ -1769,15 +1769,7 @@
        },
        {
         "type": "recipe",
-        "recipe": "pirates_n_ships:flagpole"
-       },
-       {
-        "type": "list",
-        "items": [
-         "pirates_n_ships.almanac.flags.p4.list1_1",
-         "pirates_n_ships.almanac.flags.p4.list1_2",
-         "pirates_n_ships.almanac.flags.p4.list1_3"
-        ]
+        "recipe": "pirates_n_ships:flag_banner"
        }
       ]
      },
@@ -1792,12 +1784,16 @@
         "key": "pirates_n_ships.almanac.flags.p5.text1"
        },
        {
-        "type": "text",
-        "key": "pirates_n_ships.almanac.flags.p5.text2"
+        "type": "recipe",
+        "recipe": "pirates_n_ships:flagpole"
        },
        {
-        "type": "recipe",
-        "recipe": "pirates_n_ships:flag_pedestal"
+        "type": "list",
+        "items": [
+         "pirates_n_ships.almanac.flags.p5.list1_1",
+         "pirates_n_ships.almanac.flags.p5.list1_2",
+         "pirates_n_ships.almanac.flags.p5.list1_3"
+        ]
        }
       ]
      },
@@ -1813,8 +1809,11 @@
        },
        {
         "type": "text",
-        "key": "pirates_n_ships.almanac.flags.p6.text2",
-        "color": "#9a1c14"
+        "key": "pirates_n_ships.almanac.flags.p6.text2"
+       },
+       {
+        "type": "recipe",
+        "recipe": "pirates_n_ships:flag_pedestal"
        }
       ]
      },
@@ -1827,6 +1826,11 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.flags.p7.text1"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.flags.p7.text2",
+        "color": "#9a1c14"
        }
       ]
      },
@@ -1839,6 +1843,18 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.flags.p8.text1"
+       }
+      ]
+     },
+     {
+      "elements": [
+       {
+        "type": "heading",
+        "key": "pirates_n_ships.almanac.flags.p9.heading"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.flags.p9.text1"
        }
       ]
      }
@@ -4317,21 +4333,23 @@
   "pirates_n_ships.almanac.flags.p2.list1_3": "**Any banner:** your own flag, neutral to all.",
   "pirates_n_ships.almanac.flags.p3.heading": "The Jolly Roger",
   "pirates_n_ships.almanac.flags.p3.text1": "Under the {item:pirates_n_ships:jolly_roger_flag}**Jolly Roger** the pirates let you be and merchants may strike to you. The navy fires on everyone aboard on sight, and being seen under it is a crime.",
-  "pirates_n_ships.almanac.flags.p4.heading": "The flagpole",
-  "pirates_n_ships.almanac.flags.p4.text1": "A {item:pirates_n_ships:flagpole}**flagpole** flies the flag downwind from its top, a block high and a block and a half long, so leave it room.",
-  "pirates_n_ships.almanac.flags.p4.list1_1": "**Use it with a flag:** the flag flies after three seconds; you get the old one back.",
-  "pirates_n_ships.almanac.flags.p4.list1_2": "**Empty hand:** strike the colours, or raise them again.",
-  "pirates_n_ships.almanac.flags.p4.list1_3": "**Sneak, empty hand:** take the flag down.",
-  "pirates_n_ships.almanac.flags.p5.heading": "Tall poles",
-  "pirates_n_ships.almanac.flags.p5.text1": "Stack flagpoles into one pole up to 6 blocks tall. The top flies the flag, and you may work it from any block.",
-  "pirates_n_ships.almanac.flags.p5.text2": "A {item:pirates_n_ships:flag_pedestal}**flag pedestal** is a sturdy foot: set it on solid ground and stand a pole in it. Breaking it brings the whole pole down.",
-  "pirates_n_ships.almanac.flags.p6.heading": "False colours",
-  "pirates_n_ships.almanac.flags.p6.text1": "A ship flies the highest flag on her poles. Under the navy flag you pass the navy while your record is clean, but a suspect may be found out by any navy soldier in sight. Then you are charged heavily and hunted for five minutes.",
-  "pirates_n_ships.almanac.flags.p6.text2": "Firing on struck colours, a merchant flag or a banner is a crime, and your crew's shots are charged to you.",
-  "pirates_n_ships.almanac.flags.p7.heading": "Striking your colours",
-  "pirates_n_ships.almanac.flags.p7.text1": "Strike your flag to surrender: navy and pirates stop attacking. Raise the Jolly Roger again and the chase is back on. See [[pirates_n_ships:law|Law]].",
-  "pirates_n_ships.almanac.flags.p8.heading": "Dyed sails",
-  "pirates_n_ships.almanac.flags.p8.text1": "Use a dye on the upper yard of a square sail, or the head cleat of a triangular one, to colour the cloth; white dye brings back plain canvas. A large square sail takes a banner the same way. Colours are only for show.",
+  "pirates_n_ships.almanac.flags.p4.heading": "Your own colours",
+  "pirates_n_ships.almanac.flags.p4.text1": "Craft a Jolly Roger, navy or merchant flag with any banner and the banner becomes its field, under the flag's own skull, cross or stripe. It is still the same flag to the navy and the pirates. Craft it alone to get the plain flag back.",
+  "pirates_n_ships.almanac.flags.p5.heading": "The flagpole",
+  "pirates_n_ships.almanac.flags.p5.text1": "A {item:pirates_n_ships:flagpole}**flagpole** flies the flag downwind from its top, a block high and a block and a half long, so leave it room.",
+  "pirates_n_ships.almanac.flags.p5.list1_1": "**Use it with a flag:** the flag flies after three seconds; you get the old one back.",
+  "pirates_n_ships.almanac.flags.p5.list1_2": "**Empty hand:** strike the colours, or raise them again.",
+  "pirates_n_ships.almanac.flags.p5.list1_3": "**Sneak, empty hand:** take the flag down.",
+  "pirates_n_ships.almanac.flags.p6.heading": "Tall poles",
+  "pirates_n_ships.almanac.flags.p6.text1": "Stack flagpoles into one pole up to 6 blocks tall. The top flies the flag, and you may work it from any block.",
+  "pirates_n_ships.almanac.flags.p6.text2": "A {item:pirates_n_ships:flag_pedestal}**flag pedestal** is a sturdy foot: set it on solid ground and stand a pole in it. Breaking it brings the whole pole down.",
+  "pirates_n_ships.almanac.flags.p7.heading": "False colours",
+  "pirates_n_ships.almanac.flags.p7.text1": "A ship flies the highest flag on her poles. Under the navy flag you pass the navy while your record is clean, but a suspect may be found out by any navy soldier in sight. Then you are charged heavily and hunted for five minutes.",
+  "pirates_n_ships.almanac.flags.p7.text2": "Firing on struck colours, a merchant flag or a banner is a crime, and your crew's shots are charged to you.",
+  "pirates_n_ships.almanac.flags.p8.heading": "Striking your colours",
+  "pirates_n_ships.almanac.flags.p8.text1": "Strike your flag to surrender: navy and pirates stop attacking. Raise the Jolly Roger again and the chase is back on. See [[pirates_n_ships:law|Law]].",
+  "pirates_n_ships.almanac.flags.p9.heading": "Dyed sails",
+  "pirates_n_ships.almanac.flags.p9.text1": "Use a dye on the upper yard of a square sail, or the head cleat of a triangular one, to colour the cloth; white dye brings back plain canvas. A large square sail takes a banner the same way. Colours are only for show.",
   "pirates_n_ships.almanac.provisions.title": "Provisions",
   "pirates_n_ships.almanac.provisions.p1.heading": "Provisions",
   "pirates_n_ships.almanac.provisions.p1.text1": "An empty pantry sinks more ships than cannon ever did. Every dawn your crew takes a day's food and water from the stores aboard.",

@@ -35,7 +35,8 @@ import java.util.UUID;
 
 /**
  * Holds a flagpole's {@link FlagpoleState} (a block entity because a custom banner flag keeps its patterns as item
- * data). Thin: the rules are in {@link FlagpoleMachine}; this class feeds it game time and config, applies the
+ * data, and FLG4's customised faction flag its field, {@link FlagField}: both live on the hoisted item, so they are
+ * saved, synced in the update tag, handed up a tall pole and given back on take-down with it). Thin: the rules are in {@link FlagpoleMachine}; this class feeds it game time and config, applies the
  * outcome (block state, items, feedback, {@link FlagpoleEvents}) and saves and syncs the state.
  * <p>
  * <b>Wind (FL1).</b> The cloth points exactly downwind, drawn by {@code client/FlagClothRenderer} at a continuous
@@ -219,6 +220,16 @@ public class FlagpoleBlockEntity extends BlockEntity implements Clearable {
     /** Operator command: set the flag at once (old flag items drop at the pole). */
     public void commandSet(FlagKind kind, boolean struck, @Nullable UUID actor) {
         apply(FlagpoleMachine.set(state, kind, Flags.stackFor(kind), struck, actor));
+    }
+
+    /**
+     * Sets {@code item}'s flag at once, keeping the item with its data (FLG4: a customised faction flag keeps its
+     * field); old flag items drop at the pole. No-op for an item that can't be hoisted ({@link Flags#kindOf}).
+     */
+    public void commandSet(ItemStack item, boolean struck, @Nullable UUID actor) {
+        FlagKind kind = Flags.kindOf(item);
+        if (kind == null) return;
+        apply(FlagpoleMachine.set(state, kind, item, struck, actor));
     }
 
     /** Operator command: strike or raise at once. */

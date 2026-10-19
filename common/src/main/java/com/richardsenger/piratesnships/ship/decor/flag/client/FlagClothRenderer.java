@@ -8,6 +8,7 @@ import com.richardsenger.piratesnships.ship.decor.FlagpoleBlock;
 import com.richardsenger.piratesnships.sailing.wind.ClientWind;
 import com.richardsenger.piratesnships.ship.decor.flag.FlagBanner;
 import com.richardsenger.piratesnships.ship.decor.flag.FlagClothModel;
+import com.richardsenger.piratesnships.ship.decor.flag.FlagField;
 import com.richardsenger.piratesnships.ship.decor.flag.FlagHoist;
 import com.richardsenger.piratesnships.ship.decor.flag.FlagRipple;
 import com.richardsenger.piratesnships.ship.decor.flag.FlagVisualsConfig;
@@ -51,6 +52,10 @@ import java.util.List;
  * a little more per layer, so it never fights the cloth's depth and the translucent sort keeps the layers in order.
  * The weave shows through wherever no pattern covers it.
  *
+ * <p><b>Custom faction flags (FLG4).</b> A Jolly Roger, navy or merchant flag with a field ({@link FlagField}) is
+ * drawn like a banner flag of its field (the custom cloth in the base colour, the pattern layers) and then its
+ * faction's device over it ({@link FlagClothModel#deviceFile}, the field transparent), a hair above every layer.
+ *
  * <p><b>Tall poles (VIS1a).</b> The head of a pole ({@link FlagpoleRun}) owns the flag. The cloth is drawn by the
  * block of the pole that holds the cloth's middle ({@link FlagHoist#drawerBelowHead}): the head while it flies, a
  * shaft while a hoist or strike runs it past, so it is lit and culled where it is. The angle smoothing and the ripple
@@ -87,6 +92,8 @@ public class FlagClothRenderer implements BlockEntityRenderer<FlagpoleBlockEntit
     /** How far the first pattern layer floats off the cloth face, and how much more each further layer [blocks]. */
     static final float LAYER_LIFT = 0.004f;
     static final float LAYER_STEP = 0.0005f;
+    /** FLG4: how far the device floats off the cloth face: above the last of {@link FlagBanner#MAX_LAYERS} layers. */
+    static final float DEVICE_LIFT = LAYER_LIFT + LAYER_STEP * (FlagBanner.MAX_LAYERS + 1);
 
     /** The banner's pattern sprites and dye colours, refilled per flag and frame (no allocation while drawing). */
     private final TextureAtlasSprite[] sprites = new TextureAtlasSprite[FlagBanner.MAX_LAYERS];
@@ -138,9 +145,11 @@ public class FlagClothRenderer implements BlockEntityRenderer<FlagpoleBlockEntit
         head.shownYaw = shown;
         head.shownTime = now;
 
-        int tint = FlagClothModel.tinted(kind) ? frame.tint() : FlagTint.NONE;
+        // FLG4: a customised faction flag is the custom cloth in its field's colour, the field's patterns, its device
+        boolean customised = FlagField.of(kind, frame.item()) != null;
+        int tint = FlagClothModel.tinted(kind) || customised ? frame.tint() : FlagTint.NONE;
         int r = (tint >> 16) & 0xFF, g = (tint >> 8) & 0xFF, b = tint & 0xFF;
-        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FlagClothModel.textureFile(kind)));
+        VertexConsumer vc = buffers.getBuffer(RenderType.entityCutoutNoCull(FlagClothModel.clothFile(kind, frame.item())));
         pose.pushPose();
         pose.translate(0.5f, (float) (headPos.getY() - frame.drop() - pos.getY()), 0.5f);
         // Yaw 0 points north (-Z); a compass bearing turns clockwise seen from above, i.e. negative about +Y.
@@ -157,6 +166,9 @@ public class FlagClothRenderer implements BlockEntityRenderer<FlagpoleBlockEntit
                 drawDesign(design, p, sprites[i], LAYER_LIFT + LAYER_STEP * i, upright,
                         (c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF, light, overlay);
             }
+        }
+        if (customised) {
+            drawDevice(buffers.getBuffer(RenderType.entityCutoutNoCull(FlagClothModel.deviceFile(kind))), p, light, overlay);
         }
         pose.popPose();
     }
@@ -249,6 +261,29 @@ public class FlagClothRenderer implements BlockEntityRenderer<FlagpoleBlockEntit
             v(vc, p, x0 - front, BOTTOM, z0, u0b, v0b, -nx0, 0f, -nz0, r, g, b, light, overlay);
             v(vc, p, x0 - front, TOP, z0, u0t, v0t, -nx0, 0f, -nz0, r, g, b, light, overlay);
             v(vc, p, x1 - front, TOP, z1, u1t, v1t, -nx1, 0f, -nz1, r, g, b, light, overlay);
+        }
+    }
+
+    /**
+     * FLG4: the faction's device ({@link FlagClothModel#deviceFile}, the cloth's layout with the field transparent) over
+     * a customised flag's front and back faces, above every pattern layer ({@link #DEVICE_LIFT}), with the cloth's own
+     * texture columns per strip, so it ripples with the cloth and the back shows it mirrored like the plain flag's.
+     * Untinted; a cutout type that writes depth, so the device hides the patterns under it.
+     */
+    private void drawDevice(VertexConsumer vc, PoseStack.Pose p, int light, int overlay) {
+        float front = H + DEVICE_LIFT;
+        for (int k = 0; k < FlagRipple.STRIPS; k++) {
+            int k1 = k + 1;
+            float z0 = FlagRipple.z(k), z1 = FlagRipple.z(k1), u0 = FlagRipple.u(k), u1 = FlagRipple.u(k1);
+            float x0 = x[k], x1 = x[k1];
+            v(vc, p, x0 + front, BOTTOM, z0, u0, 1f, nx[k], 0f, nz[k], 255, 255, 255, light, overlay);
+            v(vc, p, x1 + front, BOTTOM, z1, u1, 1f, nx[k1], 0f, nz[k1], 255, 255, 255, light, overlay);
+            v(vc, p, x1 + front, TOP, z1, u1, 0f, nx[k1], 0f, nz[k1], 255, 255, 255, light, overlay);
+            v(vc, p, x0 + front, TOP, z0, u0, 0f, nx[k], 0f, nz[k], 255, 255, 255, light, overlay);
+            v(vc, p, x1 - front, BOTTOM, z1, u1, 1f, -nx[k1], 0f, -nz[k1], 255, 255, 255, light, overlay);
+            v(vc, p, x0 - front, BOTTOM, z0, u0, 1f, -nx[k], 0f, -nz[k], 255, 255, 255, light, overlay);
+            v(vc, p, x0 - front, TOP, z0, u0, 0f, -nx[k], 0f, -nz[k], 255, 255, 255, light, overlay);
+            v(vc, p, x1 - front, TOP, z1, u1, 0f, -nx[k1], 0f, -nz[k1], 255, 255, 255, light, overlay);
         }
     }
 

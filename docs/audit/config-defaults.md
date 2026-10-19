@@ -412,6 +412,11 @@ Not verdicts, tuning questions the docs leave open; each default below is the de
 | `whirlpools.drift_speed` | `0.02` | 0.0 – 0.5 | How fast a whirlpool drifts on its random heading, blocks/tick (0 = stationary) | WhirlpoolEntity |  | OK |
 | `kraken.enabled` | `true` |  | The kraken can appear in the deep ocean and attack ships | Kraken, KrakenSpawner, MobCommands | false | OK |
 | `kraken.chance_per_day` | `0.05` | 0.0 – 1.0 | Base chance per in-game day, for each player in the deep ocean, that the kraken appears (×mobs.kraken.night_multiplier at night, ×thunder_multiplier in storms; 0.05 is about one kraken per ten days at sea) | KrakenSpawner | 1.0 | **DESIGN**: Old config files keep `0.02` (seen in the human's dev config: server-5.toml.bak, the oldest); the config library never rewrites a changed default, it only adds missing keys, drops unknown ones and clamps ranges. Delete this line (or the whole file) so the new default applies. The code default is right; the old value contradicts the design: raised to 0.05 (commit b14815db). |
+| `kraken.elder_chance_per_day` | `0.005` | 0.0 – 1.0 | Base chance per in-game day, for each player in the deep ocean, that an elder kraken appears instead (rolled before the kraken; the same night and storm multipliers; 0.005 is a tenth of the kraken's) | KrakenSpawner | 1.0, 0.0 | OK (KRK2) |
+| `kraken.elder_min_water_depth` | `30` | 8 – 200 | Blocks of water an elder kraken needs under the surface where it appears | KrakenSpawner |  | OK (KRK2) |
+| `kraken.elder_min_separation` | `600` | 0 – 10000 | No elder kraken appears within this many blocks of any kraken, and no kraken within this many blocks of an elder | KrakenSpawner |  | OK (KRK2) |
+| `kraken.ocean_spawns` | `true` |  | Krakens can also appear in regular (not deep) oceans where the water is deep enough | KrakenSpawner | false | OK (KRK2) |
+| `kraken.ocean_chance_factor` | `0.3` | 0.0 – 1.0 | Factor on the chances in a regular ocean, against the deep ocean's | KrakenSpawner | 1.0 | OK (KRK2) |
 
 ### `crew_stations` (server): Ship stations operated by crew members (spike 4)
 
@@ -1176,6 +1181,17 @@ Not verdicts, tuning questions the docs leave open; each default below is the de
 | `kraken.thunder_multiplier` | `3.0` | 0.0 – 100.0 | Multiplier on hazards.kraken.chance_per_day during a thunderstorm (stacks with the night) | KrakenSpawner |  | OK |
 | `kraken.min_separation` | `200` | 0 – 10000 | No kraken appears within this many blocks of another one | KrakenSpawner |  | OK |
 | `kraken.min_water_depth` | `20` | 4 – 200 | Blocks of water a kraken needs under the surface where it appears | KrakenSpawner |  | OK |
+| `kraken.elder.scale` | `2.2` | 1.0 – 4.0 | Size of the elder kraken against the kraken (body, hit boxes and arms) | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.health` | `900.0` | 1.0 – 10000.0 | Health of the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.armour` | `12.0` | 0.0 – 30.0 | Armour of the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.reach_factor` | `2.0` | 0.5 – 4.0 | Factor on tentacle_reach for the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.grip_factor` | `2.0` | 0.0 – 10.0 | Factor on grip_force for the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.mass_cap_factor` | `2.5` | 0.1 – 100.0 | Factor on hazards.max_ship_mass_effect for the elder kraken's grips: heavier ships still feel its full pull | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.max_grips` | `6` | 0 – 8 | Most tentacles of the elder kraken gripping a ship's hull at once | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.mast_strike_factor` | `0.5` | 0.05 – 10.0 | Factor on mast_strike_interval_ticks for the elder kraken (0.5 = twice as often) | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.swipe_damage_factor` | `2.0` | 0.0 – 10.0 | Factor on swipe_damage for the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.attack_duration_factor` | `2.0` | 0.1 – 10.0 | Factor on attack_duration_ticks for the elder kraken | KrakenConfig, Kraken |  | OK (KRK2) |
+| `kraken.elder.retreat_health_fraction` | `0.2` | 0.0 – 1.0 | Below this fraction of its health the elder kraken sinks away (0 = fights to the death) | KrakenConfig, Kraken |  | OK (KRK2) |
 | `captain.health` | `40.0` | 1.0 – 1024.0 | Health of a pirate captain (a pirate has 24), applied when he is placed | IslandCaptains |  | OK |
 | `captain.skill` | `PIRATE_CAPTAIN` |  | Sword skill of pirate captains; scaled by melee.npc_skill_multiplier | MobConfig |  | OK |
 | `captain.bounty` | `300` | 0 – 1000000 | Doubloons of the navy's standing bounty on every pirate captain (0 = none); listed on the notice boards | IslandCaptains |  | OK |

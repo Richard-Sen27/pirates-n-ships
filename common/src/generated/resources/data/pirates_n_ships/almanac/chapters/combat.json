@@ -670,6 +670,10 @@
           "key": "pirates_n_ships.almanac.combat.p29.text2"
         },
         {
+          "type": "text",
+          "key": "pirates_n_ships.almanac.combat.p29.text3"
+        },
+        {
           "type": "spotlight3d",
           "id": "pirates_n_ships:kraken",
           "subject": "entity"

@@ -1349,6 +1349,22 @@ swimmers are pulled under. Crew on deck are swept overboard and grabbed like you
 until it grows back. Below 30 % health it sinks away. Drops a Kraken Beak and Kraken Ink. Switch it off with
 `hazards.kraken.enabled`; tune it under `mobs.kraken`. Operators: `/pirates mob spawn kraken`.
 
+Krakens also appear in regular oceans where the water is at least 20 blocks deep (`min_water_depth`), at 0.3 of the
+deep-ocean chance (`hazards.kraken.ocean_chance_factor`; off with `ocean_spawns = false`), so routes that never cross the
+deep ocean can still meet one.
+
+**The elder kraken** is a rarer, much larger kraken (2.2 times the size): dark and barnacled, scarred, with a spined
+crown, a torn fin and glowing eyes and crown spots. It has 900 health and armour 12, reaches twice as far, grips with up
+to six arms at twice the force (on ships up to 2.5 times the hazards' mass cap, so a brig feels it), breaks masts twice
+as often, swipes twice as hard, fights twice as long and sinks away only below 20 %. It appears only where the water is
+at least 30 blocks deep (`hazards.kraken.elder_min_water_depth`), at `hazards.kraken.elder_chance_per_day` (0.005, a
+tenth of the kraken's; the same night and storm multipliers; rolled before the kraken's), never within 600 blocks of
+another kraken (`elder_min_separation`). The lookout calls it "A great kraken". It drops two or three beaks, 6 to 12 ink
+and an Elder Kraken Eye, a trophy for now (a hidden advancement). Its numbers are under `mobs.kraken.elder` (`scale`,
+`health`, `armour`, `reach_factor`, `grip_factor`, `mass_cap_factor`, `max_grips`, `mast_strike_factor`,
+`swipe_damage_factor`, `attack_duration_factor`, `retreat_health_fraction`). Operators: `/pirates mob spawn kraken
+elder`, or the Elder Kraken Spawn Egg.
+
 ### Sharks
 Sharks roam every ocean, cruising a few blocks under the surface. A shark that spots you swimming circles you
 before it charges and bites. Wounded swimmers drive it into a blood frenzy, and then it charges straight in. Stay
@@ -2026,7 +2042,7 @@ other level in use.
 | `/pirates world voyages advance <id> <blocks>`, `… lane <from> <to>`, `… materialize <id>`, `… dematerialize <id>` | Moves a voyage on; prints a sea lane; turns a voyage into real ships and back. |
 | `/pirates world patrols` | The navy patrols. |
 | `/pirates hazard spawn <waterspout\|whirlpool> [pos]`, `/pirates hazard clear [radius]` | Spawns or removes sea hazards. |
-| `/pirates mob spawn <pirate\|sailor\|navy_soldier\|navy_officer\|pirate_captain\|harbor_master\|villager\|shark\|kraken> [count]`, `/pirates mob spawn sailor <unarmed\|cutlass\|musket> [look]` | Spawns the mod's mobs (a sailor with a given arming and look 0..3). |
+| `/pirates mob spawn <pirate\|sailor\|navy_soldier\|navy_officer\|pirate_captain\|harbor_master\|villager\|shark\|kraken> [count]`, `/pirates mob spawn sailor <unarmed\|cutlass\|musket> [look]`, `/pirates mob spawn kraken elder [count]` | Spawns the mod's mobs (a sailor with a given arming and look 0..3; an elder kraken). |
 | `/pirates village spawn <role>`, `/pirates village respawn` | Puts a villager of a role (`villager`, `fishwife`, `net_mender`, `dockhand`, `shipwright`, `innkeeper`, `lamplighter`, `vendor`) where you stand; fills the free places of the villages now. |
 | `/pirates mob debug on\|off` | Traces what nearby duelists decide. |
 | `/pirates mob captain spawn\|list`, `/pirates mob captain voyage <island>` | Pirate captains; sends an island's captain to sea now. |
@@ -2066,7 +2082,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `anchor_chain` | The anchor's fall and sink speed, raising speed, chain stiffness and damping, holding force, drag and scraping, heel, the sounds and their volumes. |
 | `hull_creaking` | Creaking on/off, creaks per second, minimum gap, volume and pitch ranges, the rolling rate that counts. |
 | `waves` | Sea state on/off, amplitude and components, wave groups, how fast the state and the wave direction change, heave and torque on ships, spill over low rims, vanilla boats and floating items riding the waves, sync. |
-| `hazards` | Waterspouts and whirlpools (`waterspouts`, `whirlpools`: on/off, chances, durations, radii, pull, lift, spin, drag-down, drift, sail damage, per-player cap), spawn distances and interval, ship force scale and mass cap; `kraken` (on/off, chance per day). |
+| `hazards` | Waterspouts and whirlpools (`waterspouts`, `whirlpools`: on/off, chances, durations, radii, pull, lift, spin, drag-down, drift, sail damage, per-player cap), spawn distances and interval, ship force scale and mass cap; `kraken` (on/off, chance per day; the elder kraken's chance, water depth and separation; regular-ocean spawns and their chance factor). |
 | `crew_stations` | Crew stations on/off, time per trim step, order and acknowledgement radius; `capstan` (crew at the capstan), `course` (the helmsman's course keeping), `job_board` (free hands taking open jobs). |
 | `lookout` | Crow's nest lookout on/off, calls on/off, range, scan interval, how long a sighting is remembered, when it is called again, how long its compass mark stays, the land rays. |
 | `crew` | Crew size; `wages`, `morale`, `desertion`, `mutiny`, `meals`, `hammock` (players sleeping in hammocks), `hiring`, `walk`, `rail_lean` (idle crew leaning on the rail: on/off, radius, how long, how many per ship, the pause between). |
@@ -2083,7 +2099,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
 | `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
-| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken`, `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
+| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |

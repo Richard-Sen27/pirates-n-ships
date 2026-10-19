@@ -43,6 +43,8 @@ public final class PlanReport {
     public final int[] childrenOf = new int[Reason.values().length];
     /** The pieces dropped for a reason of their own, with how many pieces hung from them (for the tests' logs). */
     public final java.util.List<String> roots = new java.util.ArrayList<>();
+    /** STR10: the search's point this plan was made at (null: the chunk's middle, the search off or a direct plan). */
+    public @org.jetbrains.annotations.Nullable SiteCandidate site;
 
     public PlanReport(PortKind kind, int x, int z) {
         this.kind = kind;
@@ -88,7 +90,12 @@ public final class PlanReport {
                 + ", dropped: trail " + trail + " (bed off its ground), land " + land + " (samples over water), corners " + corners
                 + " (a building's corner over water), wall " + wall + " (run over water), children of dropped " + children + " (of trail " + childrenOf[0] + ", land " + childrenOf[1]
                 + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + ")"
-                + "; saved: ramps " + ramps + ", shifted " + shifted + ", swapped " + swapped + ", rerooted " + rerooted;
+                + "; saved: ramps " + ramps + ", shifted " + shifted + ", swapped " + swapped + ", rerooted " + rerooted
+                + (site == null ? "" : "; STR10 site score " + com.richardsenger.piratesnships.core.text.Num.two(site.score())
+                        + " offset " + site.dx() + " " + site.dz() + " (sea " + com.richardsenger.piratesnships.core.text.Num.two(site.seaRun())
+                        + ", berth " + com.richardsenger.piratesnships.core.text.Num.two(site.berth())
+                        + ", land " + com.richardsenger.piratesnships.core.text.Num.two(site.land())
+                        + ", flat " + com.richardsenger.piratesnships.core.text.Num.two(site.flat()) + ")");
     }
 
     @Override

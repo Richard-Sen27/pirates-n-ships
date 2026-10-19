@@ -2561,6 +2561,27 @@ Blockbench: the geometry and its cubes are the sailor's, recoloured through the 
 What varies is only the sheet: the arming (cutlass or musket) is the held item, drawn by the renderer's hand locators as
 for every mob. The client resolves the sheet per entity (`mob/client/SailorModel`); a hired sailor keeps it aboard as
 its crew outfit (`CrewMember.outfit` holds the texture name, `CrewMemberModel` draws it on the sailor geometry).
+
+### The village watchman's sheet (MOB7)
+
+The village watchman (`mob.watch`) is a plain sailor in a fifth look no sailor rolls: `SailorLooks.WATCH` (look id 4,
+`textures/entity/sailor_watch.png`), painted by `SF.sailorWatch()` in a block appended at the very end of
+`art/models/entity/seafarer_skins.js`, registered with `Object.assign(SF.VARIANTS, {sailor_watch: 'sailor'})` and written
+with `node tools/paint_seafarer_skins.js sailor_watch`. No Blockbench and no new bones (`SailorLooks.bones(WATCH)` is
+empty); the other sailor sheets and the harbor master's stay identical (`--check sailor sailor_1 sailor_2 sailor_3
+harbor_master`).
+
+| part | paint |
+|---|---|
+| head | weathered tan skin, short black hair, stubble |
+| hat (the cap's cubes) | a black cocked hat: felt crown and top, the brim edged in brass with a white cockade at the front, a brass line on the peak |
+| body | a dark blue-grey watch coat closed to the throat, two rows of brass buttons, a broad brown belt with a brass buckle (base layer and jacket layer) |
+| arms | coat sleeves with lighter turned-back cuffs and a brass button, bare hands |
+| legs | grey breeches, black shoes; the coat's skirts to the knee on the upper trousers layer |
+| cubes (patch list, sailor order) | collar in the coat's colours, the rope belt as the leather belt with brass, shoes, brass buckles, the cap fold black, skin, cuffs |
+
+A hired watchman keeps the sheet aboard (`CrewMember.outfit` = `sailor_watch`); dismissed, `SailorLooks.ofTexture` gives
+the look back.
 ### Pirate kinds (MOB4)
 
 The pirate (`mob/entity/Pirate`) has a kind (`mob/pirate/PirateKind`): deckhand, cutthroat, pistoleer, musketeer,

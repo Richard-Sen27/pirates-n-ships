@@ -36,7 +36,7 @@ public final class LookBones {
             for (int look = 0; look < VillagerOutfit.LOOKS; look++) BY_TEXTURE.put(outfit.texture(look), outfit.bones(look));
             BY_TEXTURE.put(role.id(), outfit.bones(0)); // a hired villager's outfit is its role id (LIFE1)
         }
-        for (int look = 0; look < SailorLooks.COUNT; look++) BY_TEXTURE.put(SailorLooks.texture(look), SailorLooks.bones(look));
+        for (int look = 0; look < SailorLooks.ALL; look++) BY_TEXTURE.put(SailorLooks.texture(look), SailorLooks.bones(look));
     }
 
     private LookBones() {

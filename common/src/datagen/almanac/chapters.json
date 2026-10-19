@@ -2273,7 +2273,8 @@
          "pirates_n_ships.almanac.trade.p9.list1_1",
          "pirates_n_ships.almanac.trade.p9.list1_2",
          "pirates_n_ships.almanac.trade.p9.list1_3",
-         "pirates_n_ships.almanac.trade.p9.list1_4"
+         "pirates_n_ships.almanac.trade.p9.list1_4",
+         "pirates_n_ships.almanac.trade.p9.list1_5"
         ]
        },
        {
@@ -4308,7 +4309,7 @@
   "pirates_n_ships.almanac.crew.p7.show_me1": "Show me: slinging hammocks",
   "pirates_n_ships.almanac.crew.p7.text1": "Hang a hammock between two supports at the same height, such as posts, walls or the hull side: click the block next to one while looking toward the other.",
   "pirates_n_ships.almanac.crew.p7.text2": "At nightfall every hand off station turns in to the nearest free hammock. A night in one cheers him; a night aboard without one does not.",
-  "pirates_n_ships.almanac.crew.p7.text3": "Monsters hunt your hands as they hunt villagers, but on deck only one that came aboard: a hand with a blade fights it, one without runs.",
+  "pirates_n_ships.almanac.crew.p7.text3": "If the server lets monsters hunt the folk of the sea, they hunt your hands too, but on deck only one that came aboard: a hand with a blade fights it, one without runs.",
   "pirates_n_ships.almanac.crew.p8.heading": "Your own bunk",
   "pirates_n_ships.almanac.crew.p8.text1": "Right-click a free hammock at night to sleep in it as in a bed, even under way. Your respawn point sails with the ship.",
   "pirates_n_ships.almanac.crew.p8.text2": "A {item:pirates_n_ships:sea_cot}**sea cot** is the captain's bed for the great cabin, and works the same way.",
@@ -4416,7 +4417,8 @@
   "pirates_n_ships.almanac.trade.p9.list1_1": "By day they work at their stations; the fishwife moves from her drying rack to the fish market at noon.",
   "pirates_n_ships.almanac.trade.p9.list1_2": "At dusk they sit in the tavern or on a bench; at night they sleep in the village's beds.",
   "pirates_n_ships.almanac.trade.p9.list1_3": "The lamplighter walks the lamp posts with a lantern at dusk and at dawn.",
-  "pirates_n_ships.almanac.trade.p9.list1_4": "Monsters hunt them, and they run.",
+  "pirates_n_ships.almanac.trade.p9.list1_4": "They run from danger. Monsters leave them be unless the server says otherwise.",
+  "pirates_n_ships.almanac.trade.p9.list1_5": "The **village watch** guards them: watchmen in dark coats and cocked hats, with cutlass or musket, stand at the quay and the squares by day and walk the streets in pairs with lanterns at night. They fight monsters and pirates, never an honest captain.",
   "pirates_n_ships.almanac.trade.p9.text2": "Sneak and use a villager twice to hire them as crew: the fee of a sailor, and they keep their clothes aboard.",
   "pirates_n_ships.almanac.trade.p10.heading": "Village stalls",
   "pirates_n_ships.almanac.trade.p10.text1": "Talk to a vendor or a shipwright to see his wares, bought and sold with doubloons:",

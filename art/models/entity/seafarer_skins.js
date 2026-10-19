@@ -1396,3 +1396,63 @@ for (const r of SF.STR11_ROLES) {
   }
 }
 Object.assign(SF.VARIANTS, Object.fromEntries(SF.STR11_SHEETS.map(n => [n, 'sailor'])));
+// --- the village watch (MOB7) -----------------------------------------------------------------------------------
+// One sheet on the sailor's own model for the village watchman (mob.sailor.SailorLooks.WATCH, never rolled by a plain
+// sailor): a weathered man with dark hair and stubble, a black cocked hat edged in brass with a white cockade (the cap's
+// cubes), a dark blue-grey watch coat buttoned to the throat in two rows of brass, a broad brown belt with a brass buckle
+// over it, the coat's skirts to the knee (the upper trousers layer), grey breeches, black shoes with brass buckles. The
+// patch list keeps the sailor's order: neckerchief (0, 1) as the coat's collar, rope belt (2..6) as the leather belt,
+// shoes (7, 8), buckles (9, 10), cap fold (11, 12) as the hat, skin (13, 14), cuffs (15, 16).
+// Written with `node tools/paint_seafarer_skins.js sailor_watch`.
+Object.assign(SF.C, {
+  wt_coat_d: [24, 28, 38], wt_coat: [40, 46, 60], wt_coat_l: [62, 70, 88],
+  wt_breeches_d: [86, 84, 80], wt_breeches: [116, 112, 106]
+});
+SF.sailorWatch = function () {
+  const s = new SF.Sheet('sailor_watch'), R = SF.REGIONS.sailor;
+  const f = SF.head(s, {skin: 'tan', skin_d: 'tan_d', skin_l: 'tan_l', hair: 'hair_black', hair_d: 'hair_d', brow: 'hair_black', hairRows: 2, backRows: 5});
+  const [fx, fy] = f.front;
+  s.speckle(fx + 1, fy + 5, 6, 3, 'tan_d', 0.45); s.rect(fx + 3, fy + 6, 2, 1, 'mouth');               // stubble
+  for (const side of ['right', 'left']) { const [cx, cy] = SF.cheek(s, f, side); s.speckle(cx, cy + 5, 4, 3, 'tan_d', 0.4); }
+  // the coat on the base layer: closed to the throat, two rows of brass buttons, the belt over the waist
+  s.fill(SF.BODY, 'wt_coat', 'wt_coat_d', 0.12);
+  const b = s.faces(SF.BODY), [bx, by] = b.front;
+  s.rect(bx + 2, by, 4, 1, 'wt_coat_l');
+  for (let r = 2; r < 7; r += 2) { s.px(bx + 2, by + r, 'brass'); s.px(bx + 5, by + r, 'brass'); }
+  s.band(SF.BODY, 7, 2, 'belt', 'belt_d', 0.25);
+  s.rect(bx + 3, by + 7, 2, 2, 'brass'); s.px(bx + 3, by + 8, 'brass_d');
+  s.band(SF.BODY, 9, 3, 'wt_coat', 'wt_coat_d', 0.12);
+  // the jacket layer: the coat's sides and back with the belt again, open in front over the base layer
+  s.fill(SF.JACKET, 'wt_coat', 'wt_coat_d', 0.12);
+  const j = s.faces(SF.JACKET), [jx, jy] = j.front;
+  s.band(SF.JACKET, 7, 2, 'belt', 'belt_d', 0.25);
+  s.rect(...j.top, null); s.rect(...j.bottom, null);
+  s.rect(jx + 1, jy, 6, 12, null);
+  s.column(j.back, 3, 9, 3, 'wt_coat_d'); s.column(j.back, 4, 9, 3, 'wt_coat_d');
+  // sleeves: coat to the wrist with lighter turned-back cuffs and a brass button
+  for (const a of SF.ARMS) { s.fill(a, 'wt_coat', 'wt_coat_d', 0.12); s.band(a, 8, 2, 'wt_coat_l'); }
+  SF.hands(s, 'tan', 'tan_d');
+  for (const sl of SF.SLEEVES) {
+    s.fill(sl, 'wt_coat', 'wt_coat_d', 0.12); s.band(sl, 8, 2, 'wt_coat_l'); s.band(sl, 10, 2, null);
+    s.rect(...s.faces(sl).bottom, null); s.px(s.faces(sl).front[0] + 1, s.faces(sl).front[1] + 8, 'brass');
+  }
+  // grey breeches to the shoes; the coat's skirts on the upper trousers layer
+  for (const l of SF.LEGS) {
+    s.fill(l, 'wt_breeches', 'wt_breeches_d', 0.1); s.band(l, 11, 1, 'shoe');
+    s.rect(...s.faces(l).bottom, 'shoe_d'); s.column(s.faces(l).front, 2, 0, 9, 'wt_breeches_d');
+  }
+  for (const p of SF.PANTS) { s.band(p, 0, 4, 'wt_coat', 'wt_coat_d', 0.12); s.band(p, 3, 1, 'wt_coat_d'); }
+  s.rect(...s.faces(SF.RPANTS).left, null); s.rect(...s.faces(SF.LPANTS).right, null);
+  // the cocked hat: black felt, a brass edge on the brim, a white cockade at the front
+  s.region(R.cap_brim, 'hat', 'hat_d', 0.2); s.rect(R.cap_brim[0], R.cap_brim[1] + 2, 8, 1, 'brass_d');
+  s.px(R.cap_brim[0] + 3, R.cap_brim[1] + 1, 'cockade'); s.px(R.cap_brim[0] + 4, R.cap_brim[1] + 1, 'cockade');
+  s.region(R.cap_crown, 'hat', 'hat_d', 0.15); s.rect(R.cap_crown[0], R.cap_crown[1] + 2, 8, 1, 'hat_l');
+  s.region(R.cap_top, 'hat', 'hat_d', 0.12); s.rect(R.cap_top[0] + 3, R.cap_top[1] + 3, 2, 2, 'hat_l');
+  s.region(R.cap_peak, 'hat_d', 'hat', 0.3); s.rect(R.cap_peak[0], R.cap_peak[1] + 1, 8, 1, 'brass_d');
+  s.region(R.slops, 'wt_breeches', 'wt_breeches_d', 0.2); s.rect(R.slops[0], R.slops[1] + 2, 8, 1, 'wt_breeches_d');
+  s.patches(['wt_coat_l', 'wt_coat_d', 'belt', 'belt_d', 'belt', 'brass', 'brass_d', 'shoe', 'shoe_d', 'brass', 'brass_d',
+    'hat', 'hat_d', 'tan', 'tan_d', 'wt_coat_l', 'wt_coat_d']);
+  return s;
+};
+SF.sailor_watch = () => SF.sailorWatch();
+Object.assign(SF.VARIANTS, {sailor_watch: 'sailor'});

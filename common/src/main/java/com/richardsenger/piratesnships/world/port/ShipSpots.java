@@ -38,13 +38,14 @@ import java.util.function.Predicate;
 public final class ShipSpots {
 
     /**
-     * The largest shipped template's footprint and draught, what a new port's berths are made deep and long enough for:
-     * the brigs (SHIP1, {@code brig}, {@code navy_brig_armed}, {@code pirate_brig_armed}: 9 wide, 32 long, waterline row
-     * 4, so four rows under it; the sloops are 9 × 29 with draught 2). Numbers, not read from the templates: worldgen
-     * carves the basins from these constants without a server's datapacks at hand. {@code ShipSpotGameTests} checks every
-     * loaded template against them.
+     * The largest shipped templates' footprint and draught, what a new port's berths are made deep, wide and long enough
+     * for: the widest template is the merchant cog (SHIP4b, {@code merchant_cog}: 11 wide, 26 long, waterline row 4), the
+     * longest the brigs (SHIP1, {@code brig}, {@code navy_brig_armed}, {@code pirate_brig_armed}: 9 wide, 32 long,
+     * waterline row 4); both draw four rows under the waterline row (the sloops are 9 × 29 with draught 2). Numbers, not
+     * read from the templates: worldgen carves the basins from these constants without a server's datapacks at hand.
+     * {@code ShipSpotGameTests} checks every loaded template against them.
      */
-    public static final ShipSpot.Hull LARGEST_SHIPPED = new ShipSpot.Hull(9, 32);
+    public static final ShipSpot.Hull LARGEST_SHIPPED = new ShipSpot.Hull(11, 32);
     public static final int LARGEST_DRAUGHT = 4;
 
     private ShipSpots() {

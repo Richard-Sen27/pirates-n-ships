@@ -3198,8 +3198,9 @@ and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the cen
   `ships.build_time_days.merchant_cog` (3 days per 500 blocks).
 - **Convoys:** `world_simulation.voyages.merchant_templates` defaults to the cog alone (read live when a convoy is
   planned; the sloops and the brig stay selectable there).
-- **Ports:** she is 11 wide, wider than `ShipSpots.LARGEST_SHIPPED` (9 × 32, `world/port`, outside this package): new
-  ports' berth basins are carved for 9; see the hand-back of SHIP4b.
+- **Ports:** she is 11 wide, the widest template: `ShipSpots.LARGEST_SHIPPED` is now 11 × 32 (her beam, the brigs'
+  length; `LARGEST_DRAUGHT` 4 unchanged), so a new port's berth basin is 17 columns wide (15 before). Villages generated
+  before SHIP4b keep basins carved for 9.
 - **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
   `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
 

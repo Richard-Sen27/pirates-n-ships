@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.village;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -467,6 +468,7 @@ public final class VillageLayoutGameTests {
      * the region as {@code <prefix><seed>.schem}; returns the start.
      */
     private static StructureStart place(GameTestHelper helper, long seed, Double score, int size, String prefix) {
+        long t0 = System.nanoTime();
         ServerLevel level = helper.getLevel();
         PortStructure village = village(level);
         buildBeach(helper, size);
@@ -490,6 +492,7 @@ public final class VillageLayoutGameTests {
         assertOneLighthouseAtTheQuay(helper, layout, seed, true);
         clearCeiling(helper, size);
         place(level, start);
+        long placed = System.nanoTime();
 
         // the pier's far end stands in water
         BoundingBox pier = single(helper, layout, "pier", seed);
@@ -549,6 +552,8 @@ public final class VillageLayoutGameTests {
         // STR6: every door can be walked through from both sides (after the dump, so a failure leaves the region to look at)
         List<String> blockedDoors = DoorAccess.blockedDoors(level, start.getBoundingBox());
         helper.assertTrue(blockedDoors.isEmpty(), "seed " + seed + ": " + blockedDoors.size() + " blocked doors: " + blockedDoors);
+        Constants.LOG.info("TST3 {}{}: built and placed in {} ms, checked in {} ms", prefix, seed, (placed - t0) / 1_000_000,
+                (System.nanoTime() - placed) / 1_000_000);
         return start;
     }
 
@@ -612,20 +617,10 @@ public final class VillageLayoutGameTests {
      * land side of {@link #SHORE_Z}, a stone rim round the sea keeps the water in.
      */
     private static void buildBeach(GameTestHelper helper, int size) {
-        ServerLevel level = helper.getLevel();
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState water = Blocks.WATER.defaultBlockState();
-        BlockState sand = Blocks.SAND.defaultBlockState();
-        for (int x = 0; x < size; x++) {
-            for (int z = 0; z < size; z++) {
-                boolean sea = z < SHORE_Z;
-                boolean rim = x == 0 || x == size - 1 || z == 0;
-                for (int y = 1; y <= SEA_Y + 1; y++) {
-                    BlockState state = sea ? (y <= 4 || (rim && y <= SEA_Y) ? stone : y <= SEA_Y ? water : null) : sand;
-                    if (state != null) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder)
+        long t0 = System.nanoTime();
+        int blocks = CoastBuilder.straightBeach(helper, size, SHORE_Z, SEA_Y);
+        Constants.LOG.info("TST3 village beach: {} blocks in {} ms", blocks, (System.nanoTime() - t0) / 1_000_000);
     }
 
     /** Takes away the GameTest's barrier ceiling (vanilla's gravity processor would lay the streets on it). */

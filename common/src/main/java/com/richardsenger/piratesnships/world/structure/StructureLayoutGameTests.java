@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -193,6 +194,7 @@ public final class StructureLayoutGameTests {
 
     /** Builds the beach, places the island of {@code seed} on it, checks the jetty and the port, dumps the region. */
     private static void placeIsland(GameTestHelper helper, long seed) {
+        long t0 = System.nanoTime();
         ServerLevel level = helper.getLevel();
         PortStructure island = island(level);
         buildBeach(helper);
@@ -208,6 +210,7 @@ public final class StructureLayoutGameTests {
         StructureLayout layout = StructureLayout.of(pieces);
         clearCeiling(helper);
         place(level, start);
+        long placed = System.nanoTime();
 
         // the jetty's far end stands in water: the sea surface under its seaward row holds water
         BoundingBox jetty = single(helper, layout, "jetty", seed);
@@ -254,6 +257,8 @@ public final class StructureLayoutGameTests {
         // STR6: every door can be walked through from both sides (after the dump, so a failure leaves the region to look at)
         List<String> blockedDoors = DoorAccess.blockedDoors(level, start.getBoundingBox());
         helper.assertTrue(blockedDoors.isEmpty(), "seed " + seed + ": " + blockedDoors.size() + " blocked doors: " + blockedDoors);
+        Constants.LOG.info("TST3 pirate_island_{}: built and placed in {} ms, checked in {} ms", seed, (placed - t0) / 1_000_000,
+                (System.nanoTime() - placed) / 1_000_000);
         helper.succeed();
     }
 
@@ -298,20 +303,10 @@ public final class StructureLayoutGameTests {
      * stays inside the arena, and a stone rim round the sea keeps the water in.
      */
     private static void buildBeach(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState water = Blocks.WATER.defaultBlockState();
-        BlockState sand = Blocks.SAND.defaultBlockState();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                boolean sea = z < SHORE_Z;
-                boolean rim = x == 0 || x == SIZE - 1 || z == 0;
-                for (int y = 1; y <= SEA_Y + 1; y++) {
-                    BlockState state = sea ? (y <= 4 || (rim && y <= SEA_Y) ? stone : y <= SEA_Y ? water : null) : sand;
-                    if (state != null) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder)
+        long t0 = System.nanoTime();
+        int blocks = CoastBuilder.straightBeach(helper, SIZE, SHORE_Z, SEA_Y);
+        Constants.LOG.info("TST3 island beach: {} blocks in {} ms", blocks, (System.nanoTime() - t0) / 1_000_000);
     }
 
     /**

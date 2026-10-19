@@ -88,29 +88,29 @@ public final class TerraformGameTests {
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform")
     public static void villagePadsOnABumpyCoast(GameTestHelper helper) {
-        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, true, "str10_");
+        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, true, "str10_", 3);
     }
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform")
     public static void islandPadsOnABumpyCoast(GameTestHelper helper) {
-        placeOnCoast(helper, IslandKeys.PIRATE_ISLAND, PortKind.PIRATE_ISLAND, new long[] {11L, 2024L, 4242L}, true, "str10_");
+        placeOnCoast(helper, IslandKeys.PIRATE_ISLAND, PortKind.PIRATE_ISLAND, new long[] {11L, 2024L, 4242L}, true, "str10_", 3);
     }
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform")
     public static void outpostPadsOnABumpyCoast(GameTestHelper helper) {
-        placeOnCoast(helper, OutpostKeys.NAVY_OUTPOST, PortKind.NAVY_OUTPOST, new long[] {2024L, 11L, 4242L}, true, "str10_");
+        placeOnCoast(helper, OutpostKeys.NAVY_OUTPOST, PortKind.NAVY_OUTPOST, new long[] {2024L, 11L, 4242L}, true, "str10_", 3);
     }
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_config_world_terraform_off")
     public static void villageWithoutTerraformAsBefore(GameTestHelper helper) {
         ConfigOverrides.during(helper, WorldConfig.TERRAFORM_ENABLED, false);
-        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, false, "str10_off_");
+        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, false, "str10_off_", 0);
     }
 
     /** The first free row of the coast in plan coordinates (the lagoon {@code lagoonDepth} rows of water). */
     static int firstFree(int seaY, int x, int z, int lagoonDepth) {
         if (z < PortSiteGameTests.PLAN_SHORE_Z) return seaY - 4;
-        if (inLagoon(x, z)) return seaY - lagoonDepth + 1;
+        if (lagoonDepth > 0 && inLagoon(x, z)) return seaY - lagoonDepth + 1;
         return PortSiteGameTests.bumpySurface(seaY, x, z) + 1;
     }
 
@@ -119,10 +119,10 @@ public final class TerraformGameTests {
     }
 
     private static void placeOnCoast(GameTestHelper helper, ResourceKey<Structure> key, PortKind kind, long[] seeds, boolean pads,
-                                     String prefix) {
+                                     String prefix, int lagoon) {
         for (int i = 0; i < seeds.length; i++) {
             if (i > 0) clearArena(helper);
-            placeOnCoast(helper, key, kind, seeds[i], pads, prefix);
+            placeOnCoast(helper, key, kind, seeds[i], pads, prefix, lagoon);
         }
         helper.succeed();
     }
@@ -141,7 +141,8 @@ public final class TerraformGameTests {
         }
     }
 
-    private static void placeOnCoast(GameTestHelper helper, ResourceKey<Structure> key, PortKind kind, long seed, boolean pads, String prefix) {
+    private static void placeOnCoast(GameTestHelper helper, ResourceKey<Structure> key, PortKind kind, long seed, boolean pads, String prefix,
+                                     int lagoon) {
         ServerLevel level = helper.getLevel();
         PortStructure structure = PortSiteGameTests.structure(level, key);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
@@ -150,9 +151,8 @@ public final class TerraformGameTests {
         BlockPos planSite = new BlockPos(PortSiteGameTests.PLAN_X, seaY, PortSiteGameTests.PLAN_SHORE_Z + 9);
         int dx = site.getX() - planSite.getX();
         int dz = site.getZ() - planSite.getZ();
-        int lagoon = 3;
         buildCoast(helper, seaY, dx, dz, lagoon);
-        ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> inLagoon(x, z) && z >= PortSiteGameTests.PLAN_SHORE_Z
+        ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> lagoon > 0 && inLagoon(x, z) && z >= PortSiteGameTests.PLAN_SHORE_Z
                 ? seaY + 1 : PortSiteGameTests.bumpySurface(seaY, x, z) + 1);
         PortStructure.Terrain terrain = (x, z) -> firstFree(seaY, x, z, lagoon);
         List<StructurePiece> pieces = PortSiteGameTests.plan(helper, level, structure, gen, planSite, seaY, terrain, seed).orElse(null);
@@ -179,7 +179,7 @@ public final class TerraformGameTests {
             PoolElementStructurePiece p = (PoolElementStructurePiece) pieces.get(i);
             padded++;
             BoundingBox box = p.getBoundingBox();
-            boolean overLagoon = inLagoon((box.minX() + box.maxX()) / 2 - dx, (box.minZ() + box.maxZ()) / 2 - dz);
+            boolean overLagoon = lagoon > 0 && inLagoon((box.minX() + box.maxX()) / 2 - dx, (box.minZ() + box.maxZ()) / 2 - dz);
             if (overLagoon) reclaimed++;
             for (BlockPos cell : DoorClearing.cells(p, templates, 0)) {
                 BlockState under = level.getBlockState(cell.below());
@@ -189,8 +189,13 @@ public final class TerraformGameTests {
             }
             Predicate<BlockPos> own = DoorClearing.templateCells(p, templates);
             for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY() + 1, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
-                if (!own.test(pos) && NaturalGround.is(level.getBlockState(pos)) && !level.getBlockState(pos).canBeReplaced()) {
-                    inside.add(PortSiteGameTests.name(p) + " " + pos.toShortString() + " " + level.getBlockState(pos).getBlock());
+                if (!own.test(pos) && DoorClearing.owner(pos, p, pieces) == null && NaturalGround.is(level.getBlockState(pos))
+                        && !level.getBlockState(pos).canBeReplaced()) {
+                    String in = "";
+                    for (StructurePiece o : pieces) {
+                        if (o != p && o.getBoundingBox().isInside(pos)) in += " in " + PortSiteGameTests.name(o) + " " + o.getBoundingBox();
+                    }
+                    inside.add(PortSiteGameTests.name(p) + " " + box + " " + pos.toShortString() + " " + level.getBlockState(pos).getBlock() + in);
                 }
             }
         }
@@ -258,7 +263,7 @@ public final class TerraformGameTests {
             for (int z = 0; z < SIZE; z++) {
                 int ax = origin.getX() + x;
                 int az = origin.getZ() + z;
-                if (!inLagoon(ax - dx, az - dz)) continue;
+                if (lagoonDepth <= 0 || !inLagoon(ax - dx, az - dz)) continue;
                 for (int y = seaY - lagoonDepth - 2; y <= seaY + 8; y++) {
                     BlockState state = y < seaY - lagoonDepth ? Blocks.STONE.defaultBlockState()
                             : y == seaY - lagoonDepth ? Blocks.SAND.defaultBlockState()

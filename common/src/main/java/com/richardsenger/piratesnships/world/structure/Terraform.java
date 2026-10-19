@@ -83,7 +83,11 @@ public final class Terraform {
         if (!box.inflatedBy(reach).intersects(chunkBox)) return 0;
         List<BoundingBox> others = new ArrayList<>();
         for (StructurePiece other : pieces) {
-            if (other != piece && other.getBoundingBox().intersects(box.inflatedBy(reach))) others.add(other.getBoundingBox());
+            BoundingBox o = other.getBoundingBox();
+            if (other != piece && o.minX() <= box.maxX() + reach && o.maxX() >= box.minX() - reach && o.minZ() <= box.maxZ() + reach
+                    && o.maxZ() >= box.minZ() - reach) {
+                others.add(o);
+            }
         }
         Predicate<BlockPos> own = DoorClearing.templateCells(piece, templates);
         int changed = 0;
@@ -93,7 +97,7 @@ public final class Terraform {
             for (int z = z0; z <= z1; z++) {
                 int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
                 if (ring > 0 && insideAny(others, x, z)) continue;
-                changed += column(level, x, z, ring, box, own, reclaim, rules);
+                changed += column(level, x, z, ring, piece, pieces, own, reclaim, rules);
             }
         }
         return changed;
@@ -107,8 +111,11 @@ public final class Terraform {
     }
 
     /** One column of a pad; the blocks changed. */
-    static int column(WorldGenLevel level, int x, int z, int ring, BoundingBox box, Predicate<BlockPos> own, boolean reclaim,
-                      TerraformRules.Rules rules) {
+    static int column(WorldGenLevel level, int x, int z, int ring, PoolElementStructurePiece piece, List<StructurePiece> pieces,
+                      Predicate<BlockPos> own, boolean reclaim, TerraformRules.Rules rules) {
+        BoundingBox box = piece.getBoundingBox();
+        // a cell of another piece (a trail's bed lies a row under its box) is never cut nor filled
+        Predicate<BlockPos> foreign = pos -> DoorClearing.owner(pos, piece, pieces) != null;
         int foundation = box.minY();
         int changed = 0;
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -118,7 +125,7 @@ public final class Terraform {
         if (ring == 0) {
             for (int y = foundation + 1; y <= box.maxY(); y++) {
                 at.set(x, y, z);
-                if (own.test(at)) continue;
+                if (own.test(at) || foreign.test(at)) continue;
                 changed += cut(level, at);
             }
         }
@@ -145,7 +152,9 @@ public final class Terraform {
         // cut
         if (ring > 0) {
             int[] rows = TerraformRules.cutRows(ring, foundation, top, box.maxY(), rules);
-            for (int y = rows[0]; y <= rows[1]; y++) changed += cut(level, at.set(x, y, z));
+            for (int y = rows[0]; y <= rows[1]; y++) {
+                if (!foreign.test(at.set(x, y, z))) changed += cut(level, at);
+            }
             if (rows[0] <= rows[1] && topState.is(Blocks.GRASS_BLOCK)) {
                 BlockState now = level.getBlockState(at.set(x, rows[0] - 1, z));
                 if (now.is(Blocks.DIRT)) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
@@ -162,7 +171,7 @@ public final class Terraform {
         int fillTop = TerraformRules.fillTarget(ring, foundation);
         for (int y = rows[1]; y >= rows[0]; y--) {
             BlockState here = level.getBlockState(at.set(x, y, z));
-            if (!(here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced())) continue;
+            if (!(here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced()) || foreign.test(at)) continue;
             BlockState put = y == fillTop ? surface : fillTop - y <= FILLER_ROWS ? filler : deep;
             level.setBlock(at, put, Block.UPDATE_CLIENTS);
             changed++;

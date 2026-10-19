@@ -482,6 +482,9 @@ public final class PortStructure extends Structure {
             if (keep[i] && sinksIntoTerrain(pieces.get(i))) pieces.get(i).move(0, -1, 0);
         }
         if (WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) level(context, pieces, nodes, keep, why, env, resite, landPiecesOnLand, report);
+        // STR10: the pads need every building on its own ground; the levelling can close the vertical gap the jigsaw left
+        // between two buildings one above the other
+        if (WorldConfig.TERRAFORM_ENABLED.get()) dropOverlaps(pieces, nodes, keep, why);
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -540,6 +543,32 @@ public final class PortStructure extends Structure {
                 }
             }
             report.child(root);
+        }
+    }
+
+    /**
+     * STR10: drops every building or decoration (a rigid piece on a trail) whose box overlaps an earlier kept rigid
+     * piece's box, with what hangs from it ({@link PlanReport.Reason#OVERLAP}): a pad would fill the one into the other.
+     */
+    static void dropOverlaps(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why) {
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!keep[i] || !sinksIntoTerrain(pieces.get(i))) continue;
+            BoundingBox box = pieces.get(i).getBoundingBox();
+            for (int j = 0; j < i; j++) {
+                if (!keep[j] || levelsKind(pieces.get(j)) == TrailLevels.Kind.TRAIL) continue;
+                if (pieces.get(j).getBoundingBox().intersects(box)) {
+                    keep[i] = false;
+                    why[i] = PlanReport.Reason.OVERLAP;
+                    break;
+                }
+            }
+        }
+        for (int i = 1; i < pieces.size(); i++) {
+            int parent = nodes.get(i).parent();
+            if (keep[i] && parent >= 0 && parent < i && !keep[parent]) {
+                keep[i] = false;
+                why[i] = PlanReport.Reason.CHILD;
+            }
         }
     }
 

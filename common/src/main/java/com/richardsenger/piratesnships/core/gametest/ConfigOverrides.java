@@ -32,6 +32,11 @@ import java.util.Set;
  * after another, so a test alone in its batch cannot leak into others. Do not put two tests that override
  * the same value in one batch.
  *
+ * <p>Since TST2 the declared config batch is where the test runs only when it cannot share: {@link BatchGrouping}
+ * reads the overrides from the test's bytecode and puts tests that override exactly the same values the same way into
+ * one batch, as constants at the test's start ({@code during(helper, Config.X, false)}, not in a lambda, not a
+ * computed value). An override in a shared batch that the scan did not predict fails the test.
+ *
  * <p>Since Q3 that rule is a safety net, not the only guard. Tests of one batch start a few ticks apart (each waits
  * for its chunks) and end in any order, so an override can be restored while a newer override of the same value is
  * still running. Such a restore writes nothing and hands its saved value to the next newer active override instead:

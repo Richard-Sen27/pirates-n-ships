@@ -2667,6 +2667,68 @@ shadow by `VillageResident.CHILD_SCALE` (0.5), and the entity's box is halved th
 is turned from code. The fisherman's rod and the old salt's bottle are held items on the hand locator (the rig's
 `work` and `sit` clips); check in a playtest that they read well.
 
+### Village geometry (LIFE5)
+
+Women, elders and children have shapes of their own on the **sailor's geometry** (`geo/sailor.geo.json`,
+`art/models/entity/sailor.bbmodel`), which keeps the crew rig exactly and every existing sailor cube (sailor.png and
+every sheet without a bone set stay pixel-identical) and gains 13 **optional child bones** with MOB4's mechanism
+(`SF.CHILD_BONES.sailor`, cubes from `SF.life5Details()` appended to `SF.DETAILS.sailor` in `seafarer_models.js`).
+No animation keys them; they follow their parents. Every model that draws the sailor geometry shows the sheet's set
+and hides the rest every frame (`mob/client/LookBones.show`; GeckoLib shares one baked model between all entities, so
+the harbor master and every sheet without a set hide them all): `VillagerModel` (`VillagerOutfit.bones(look)`),
+`SailorModel` (`SailorLooks.bones(look)`), both through `SeafarerModel.lookBones`, and `CrewMemberModel`, which maps
+its outfit name back to the set with `LookBones.forTexture` (a role id, `villager_<role>[_<n>]`, `sailor[_<n>]`;
+other geometries' sheets, e.g. MOB6's pirates, plug in through `LookBones.addResolver`).
+
+| Bone | Parent | Pivot (file) | Cubes |
+|---|---|---|---|
+| `v_skirt` | `waist` | 0 12 0 | the band: flared round the hips (x ±4.6, z ±2.8, y 10.2..12.6) |
+| `v_skirt_right`, `v_skirt_left` | `right_leg`, `left_leg` | ∓1.9 12 0 | a panel round the leg (out to x ∓4.9, z ±3.1, y 2.6..10.6) and a wider hem (x ∓5.3, z ±3.5, y 1.2..2.6); the two panels meet at x 0 |
+| `v_bonnet` | `hat` | 0 24 0 | a crown over the top and back of the head, a brim framing the face, ribbons under the chin and a bow |
+| `v_headscarf` | `hat` | 0 24 0 | a kerchief over the crown (eyes free), a flap down the back, a knot and a tail |
+| `v_cap_small` | `hat` | 0 24 0 | a child's knitted cap: crown, rim, bobble |
+| `v_shawl` | `body` | 0 24 0 | a wrap round the shoulders, a point down the chest and one down the back |
+| `v_apron_bib` | `body` | 0 24 0 | a bib on the chest and two straps to the neck |
+| `v_stoop` | `body` | 0 24 0 | an elder's rounded upper back (two stacked cubes) |
+| `v_smock` | `body` | 0 24 0 | a child's smock flaring over the hips |
+| `v_pipe` | `head` | 0 24 0 | a clay pipe from the left corner of the mouth: stem and bowl |
+| `v_beard_long` | `head` | 0 24 0 | a long beard below the mouth tapering to a point at y 17.6 |
+| `v_basket` | `left_arm` | 5 22 0 | a wicker basket hung below the left hand outside the skirt (x 5..9), its load, two handle staves up into the hand |
+
+**Bone sets** (`VillagerOutfit.bones`, the same table as `SF.LIFE5_BONES` in `seafarer_skins.js`; `VillageGeometryRigTest`
+checks every set is in the geo and painted on its sheet): the women (fishwife, vendor, washerwoman, serving maid) get
+the skirt and a bonnet (vendor in straw, maid in white with red ribbons) or a headscarf (fishwife blue checks,
+washerwoman white), the fishwife the shawl, the washerwoman the apron bib, the vendor the basket; the shipwright the
+leather apron bib; every look with age lines a stoop (villager, net mender, shipwright, innkeeper, lamplighter, vendor,
+cooper, washerwoman, fishwife, fisherman in their old look), the bearded elders a long beard (net mender look 0, old salt
+looks 0 and 1, fisherman look 2); the old salt his pipe in every look; the chaplain and the dockhand stay plain; the
+children the small cap and the smock. The sailors (`SailorLooks.bones`): look 3, the woman, the headscarf only (a sailor
+keeps trousers aboard). The full table per look is in `docs/playtests/village-life.md`, "LIFE5".
+
+- **Sheets.** The bones read 15 new patch slots after the sailor's 17 (`SF.LIFE5_PATCHES`: `lv_low`, `lv_hat`, `lv_up`,
+  `lv_apron`, `lv_beard`, `lv_small`, `lv_basket` with shades; `SF.PATCHES.sailor` lists all 32 for the build while
+  `SF.SAILOR_PATCHES` and sailor.png keep 17) and seven new regions in corners no sailor-layout sheet used:
+  `skirt_front_r`/`skirt_front_l` (56,35 two 4×8 halves, so the apron runs across both panels), `skirt_top_front`
+  (56,43), `skirt_top` (56,47), `skirt_side` (0,0), `hatcloth` (56,0) and `beard` (56,4). `SF.life5Paint` paints them
+  after the LIFE1/LIFE4 painter through the sheet's own `px`, so a look's colour map recolours the skirt and the scarf
+  too; the skirt's cloth is the trousers' colour with folds and a hem, the apron painted over the front halves. A sheet
+  with a head bone clears the cap's regions and fold slots (the bone replaces the painted cap). `SF.LIFE5_DRESS[role]`
+  holds the colours. The painted skirt on the trousers layer stays as the cloth seen between the panels at full stride.
+  Written with `node tools/paint_seafarer_skins.js <SF.LIFE5_SHEETS...>` (29 sheets); every other sheet passes `--check`.
+- **Rebuild.** In Blockbench: eval `seafarer_skins.js` and `seafarer_models.js`, `SF.make('sailor', repo)` (73 cubes,
+  24 groups), then `SF.exportAll(repo)` in a second call while the sailor's own sheet is loaded (sailor.png comes out
+  pixel-identical). The previews swap the sheet by drawing into `Texture.all[0].canvas` and calling
+  `updateChangesAfterEdit()` (`Texture.fromDataURL`/`updateSource` did not refresh the material in Blockbench 5.2), hide
+  the other `v_` groups and call `SF.render`.
+- **Renders:** `renders/villager_<role>_<look>.png` for every role and look with a bone set and `renders/sailor_3.png`
+  (front three-quarter, side, back three-quarter).
+- **Motion.** No clip keys the skirt: the leg panels are rigid children of the legs and enclose them on the outer side,
+  front and back below the hip (`VillageGeometryRigTest`), so no stride pushes a leg through; at full stride a gap opens
+  between the panels. Sitting, the panels lie over the thighs and the band reaches about 1 px below them; asleep the
+  band follows the torso and dips about 1 px under the legs' line. Check both in a playtest.
+- Known: flat patch colours on the small cubes (pipe, bobble, basket); the basket rises with the arm in the `work`
+  clip; a hired villager wears look 0 (its outfit is the role id), so its bones are look 0's.
+
 ### Shark rig (M4)
 
 The shark (design.md §9, §12) is a GeckoLib model on its own rig. M4 shipped a script placeholder

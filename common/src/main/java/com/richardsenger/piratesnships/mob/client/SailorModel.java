@@ -31,4 +31,10 @@ public class SailorModel extends SeafarerModel<Sailor> {
     public ResourceLocation getTextureResource(Sailor animatable) {
         return texture(animatable.look());
     }
+
+    /** LIFE5: the look's bones (the woman's headscarf). */
+    @Override
+    protected java.util.Set<String> lookBones(Sailor animatable) {
+        return SailorLooks.bones(animatable.look());
+    }
 }

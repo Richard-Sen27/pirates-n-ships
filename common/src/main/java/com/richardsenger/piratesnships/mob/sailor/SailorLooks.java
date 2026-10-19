@@ -1,5 +1,6 @@
 package com.richardsenger.piratesnships.mob.sailor;
 
+import com.richardsenger.piratesnships.mob.village.VillagerOutfit;
 import net.minecraft.util.RandomSource;
 
 import java.util.OptionalInt;
@@ -42,6 +43,14 @@ public final class SailorLooks {
         } catch (NumberFormatException e) {
             return OptionalInt.empty();
         }
+    }
+
+    /**
+     * LIFE5: the optional bones of the sailor geometry {@code look} shows: the woman (look 3) wears her kerchief as a
+     * headscarf bone (and keeps her trousers aboard); the others none.
+     */
+    public static java.util.Set<String> bones(int look) {
+        return clamp(look) == 3 ? java.util.Set.of(VillagerOutfit.Bones.HEADSCARF) : java.util.Set.of();
     }
 
     /** A random look, or look 0 when the looks are off ({@code mobs.sailors.looks_enabled}). */

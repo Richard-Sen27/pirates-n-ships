@@ -206,3 +206,31 @@ lines with `STR11 town`), `/tp` to each.
 5. **The log.** Each village's `STR9:` log line ends its drop counts with `lighthouse 0 (one is kept)`.
    - **Expected:** 0 everywhere with the mod's own pools; a number only with a datapack that puts towers back into the
      buildings pool.
+
+## STR16: natural berth basins
+
+Fresh world (new seed), creative, night vision helps (`/effect give @s night_vision 9999`). Find a seafarer village
+(`/locate structure pirates_n_ships:seafarer_village`) and a navy outpost (`/locate structure
+pirates_n_ships:navy_outpost`); on a sandy or gravelly shore if you can.
+
+1. **Along the village pier.** Swim under the pier from the beach out to its end and back along the other side.
+   - **Expected:** the beach in front of the dock head keeps its natural gentle slope under the water; the bottom then
+     drops a block at a time down to the berths, is deepest beside the pier and in front of its end, and rises a block
+     at a time again away from it to the natural floor. No vertical wall of sand or stone anywhere round the basin, no
+     flat rectangular pit.
+2. **The floor.** Look at the deepened floor.
+   - **Expected:** sand (or gravel, clay, whatever the sea floor round the village is), never bare stone or dirt; seagrass
+     on it about as thick as on the floor round it, kelp on the slopes where the sea round has kelp, none right beside
+     the berths. No sand falls when you swim past (it rests on sandstone or stone).
+3. **Piles and pillars.** Look at every pile of the pier and its extension sections, then the navy outpost's quay.
+   - **Expected:** each pile reaches the floor in its own wood, its cobblestone footing on the floor; the quay's stone
+     pillars every four blocks stand on the bowl, none hangs in the water, none ends in a long cobblestone shaft.
+4. **The shore edge.** Swim along the dock head's quay edge and round any building standing over the water.
+   - **Expected:** the ground under them slopes down into the basin; no straight drop of several blocks from the quay's
+     foot to the basin floor, except where a berth or the water in front of the pier comes right up to it (there the
+     full depth is kept so a ship fits; report how often and how ugly such a step is).
+5. **A ship still fits.** At the shipwright order the brig (or `/pirates port spot pirates_n_ships:brig`).
+   - **Expected:** she is delivered at a berth (the chat names it), afloat, not aground and not across the pier.
+6. **Config.** In the server config set `world.ports.basin_slope` to 0 and `basin_floor_finish` to false, find a new
+   village in fresh chunks.
+   - **Expected:** the old straight-sided basin with a bare floor (for comparison); set them back afterwards.

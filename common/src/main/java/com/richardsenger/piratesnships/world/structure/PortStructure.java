@@ -86,7 +86,7 @@ import java.util.Optional;
  *     join the pad to the terrain the beard left, within {@code max_fill} and {@code max_cut}. Trails lay their own pads
  *     ({@link TrailBedProcessor}); the doors' approaches are cleared last ({@link DoorClearing}). A building keeps its
  *     street's row within {@code max_pad_step} of the ground at its door ({@link TrailLevels}). The harbour basin
- *     reaches in front of the pier ({@link BerthBasins#carveFronts}).</li>
+ *     reaches in front of the pier ({@link BerthBasins#fronts}), one bowl sloping to the natural floor (STR16, {@link BasinProfile}).</li>
  *     <li><b>Town (STR11).</b> A structure with a {@code town} ({@link TownTier}, the seafarer village) plans a searched
  *     site whose score reaches {@code town_min_score} as a town first: deeper, wider, with the town's pools through
  *     {@link TownTier#lookup}; when the town keeps less than {@code town_min_share} of its pieces the site is planned
@@ -1072,9 +1072,9 @@ public final class PortStructure extends Structure {
         if (terraform) Terraform.apply(level, chunkBox, pieces.pieces(), server.getStructureManager(), Terraform.rules());
         // STR7: deep water at the berths (before the port reads its berths: they do not change, the water does)
         if (WorldConfig.PORTS_CARVE_BERTHS.get()) {
-            BerthBasins.carve(level, chunkBox, pieces.pieces(), server.getStructureManager());
-            // STR10: and in front of the pier, jetty or quay, where arriving ships are put
-            if (terraform) BerthBasins.carveFronts(level, chunkBox, pieces.pieces(), server.getStructureManager(),
+            // STR10: and with the terraforming in front of the pier, jetty or quay, where arriving ships are put; STR16:
+            // one bowl round both, sloping to the natural floor and the shore, its floor finished
+            BerthBasins.carve(level, chunkBox, pieces.pieces(), server.getStructureManager(), terraform,
                     WorldConfig.TERRAFORM_MAX_BASIN_CUT.get());
         }
         // PIER1: the piles and pillars reach the (carved) floor

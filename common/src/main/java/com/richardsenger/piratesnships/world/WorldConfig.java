@@ -320,6 +320,15 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> PORTS_CARVE_BERTHS = PORTS.bool("carve_berths", true,
             "New ports deepen the sea floor beside their berths to berth_depth under the largest ship's keel, over her "
                     + "footprint and clearance (only ground under the sea surface; the beach and the buildings stay)");
+    /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
+            "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "
+                    + "the beach and the quays slope down into it (0 = straight-sided basins dug to one depth)");
+    public static final ConfigValue<Integer> PORTS_BASIN_STEP = PORTS.intRange("basin_step", 1, 1, 4,
+            "The most rows the deepened harbour floor drops from one block to the next on its slopes");
+    public static final ConfigValue<Boolean> PORTS_BASIN_FLOOR_FINISH = PORTS.bool("basin_floor_finish", true,
+            "The deepened harbour floor gets the sand or gravel of the sea floor around it and its seagrass and kelp back "
+                    + "(off = the bare ground left by the digging)");
 
     private static final ConfigSection TREASURE_MAPS = S.section("treasure_maps",
             "Treasure maps: blank maps bind to a pirate island's buried treasure and lead the way there");

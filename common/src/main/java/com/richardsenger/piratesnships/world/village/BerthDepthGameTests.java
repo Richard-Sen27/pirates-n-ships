@@ -1,5 +1,7 @@
 package com.richardsenger.piratesnships.world.village;
 
+import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.ConfigOverrides;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -9,13 +11,16 @@ import com.richardsenger.piratesnships.ship.template.ShipOrders;
 import com.richardsenger.piratesnships.ship.template.ShipTemplates;
 import com.richardsenger.piratesnships.trade.market.PortKind;
 import com.richardsenger.piratesnships.world.WorldConfig;
+import com.richardsenger.piratesnships.world.outpost.OutpostKeys;
 import com.richardsenger.piratesnships.world.port.Port;
 import com.richardsenger.piratesnships.world.port.PortRegistry;
 import com.richardsenger.piratesnships.world.port.PortService;
 import com.richardsenger.piratesnships.world.port.ShipSpot;
 import com.richardsenger.piratesnships.world.port.ShipSpots;
+import com.richardsenger.piratesnships.world.structure.BasinProfile;
 import com.richardsenger.piratesnships.world.structure.BerthBasins;
 import com.richardsenger.piratesnships.world.structure.PierExtensions;
+import com.richardsenger.piratesnships.world.structure.PileFootings;
 import com.richardsenger.piratesnships.world.structure.PortStructure;
 import com.richardsenger.piratesnships.world.structure.StructureLayout;
 import com.richardsenger.piratesnships.world.structure.StructureLayoutGameTests;
@@ -56,6 +61,11 @@ import java.util.UUID;
  *     first one's end is still too shallow for the brig, beyond the second it is deep enough), the port registers six berths, every berth's own mooring meets the depth rule
  *     for the largest shipped template (the floor was carved), no sand within the clearance, the piles reach the carved
  *     floor, and a brig (the largest template, SHIP1) ordered at the port lies at berth 1, assembled.</li>
+ *     <li>STR16, the natural basin: {@link #aSlopingSandyCoastGetsANaturalBowl} (the village, seagrass on the beach) and
+ *     {@link #theNavyQuayStandsOnTheBowl} (the outpost's quay on pillars): no two neighbouring sea columns of which one
+ *     was carved differ by more than a row, the carved floor is sand or gravel with seagrass back, the bowl has slopes
+ *     and full-depth columns, no footing hangs over water; {@link #straightSidedBasinsAsBefore} places both with
+ *     {@code basin_slope} 0 and the finish off for the comparison renders. Region dumps {@code str16_*.schem}.</li>
  * </ul>
  */
 public final class BerthDepthGameTests {
@@ -160,7 +170,7 @@ public final class BerthDepthGameTests {
         // the brig's 9 gave 15), 7 blocks under the surface
         ShipSpot.Rect basin = com.richardsenger.piratesnships.world.structure.BerthBasins.basin(anchors.get(0), ShipSpots.LARGEST_SHIPPED, clearance);
         int along = basin.maxZ() - basin.minZ() + 1, across = basin.maxX() - basin.minX() + 1;
-        com.richardsenger.piratesnships.Constants.LOG.info("[SHIP1] berth basin {} x {} columns, {} deep", across, along, depth);
+        Constants.LOG.info("[SHIP1] berth basin {} x {} columns, {} deep", across, along, depth);
         helper.assertValueEqual(along, 32 + 16 + 2 * clearance, "the basin's length along the pier");
         helper.assertValueEqual(across, 11 + 2 * clearance, "the basin's width");
         // the pier's berths stood in three blocks of water before the carve
@@ -186,15 +196,288 @@ public final class BerthDepthGameTests {
         helper.succeed();
     }
 
+    // --- STR16: natural berth basins -----------------------------------------------------------------------------
+
+    /**
+     * STR16 (the human, 2026-10-19: "somewhere it just removed the floor and made it flat"): the village on the sloped
+     * beach with seagrass on a third of its floor. Every two neighbouring sea columns of which one was carved end within a
+     * row of each other (no wall round the basin), every carved floor is sand or gravel, seagrass grows on the carved
+     * floor, the bowl has its slopes (columns between the beach and the full depth), the piles reach the floor and the
+     * berths are as deep as before ({@link #shallowBeachGetsADeepBerth}).
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_berth_bowl")
+    public static void aSlopingSandyCoastGetsANaturalBowl(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        Placed placed = placeOnBeach(helper, VillageLayoutGameTests.village(level), SEED, "str16_seafarer_village_" + SEED);
+        Survey s = survey(helper, placed);
+        Constants.LOG.info("[STR16] village {}: {} carved columns ({} full depth, {} on the slopes), {} with seagrass, {} walls, {} bare floors, "
+                + "{} footings over water, {} steps beside a pad", SEED, s.carved, s.full, s.slopes, s.seagrass, s.walls.size(), s.bare.size(), s.hanging.size(), s.padWalls);
+        helper.assertTrue(s.carved > 200, "a basin was carved: " + s.carved);
+        helper.assertTrue(s.full > 100, "the berths are dug to the full depth: " + s.full);
+        helper.assertTrue(s.slopes > 50, "the basin has slopes: " + s.slopes);
+        helper.assertTrue(s.walls.isEmpty(), s.walls.size() + " walls round the basin: " + s.walls.subList(0, Math.min(10, s.walls.size())));
+        helper.assertTrue(s.bare.isEmpty(), s.bare.size() + " carved floors not sand or gravel: " + s.bare.subList(0, Math.min(10, s.bare.size())));
+        helper.assertTrue(s.seagrass * 100 >= s.carved * 15, "seagrass on " + s.seagrass + " of " + s.carved + " carved columns");
+        helper.assertTrue(s.hanging.isEmpty(), s.hanging.size() + " footings over water: " + s.hanging);
+        helper.assertTrue(s.footings > 0, "the pier stands on footings");
+        cleanUp(helper, placed);
+        helper.succeed();
+    }
+
+    /** STR16: the navy outpost's quay on the sloped beach: its pillars stand on the bowl, no wall, sand and gravel. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_berth_bowl_quay")
+    public static void theNavyQuayStandsOnTheBowl(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        long seed = 2024L;
+        Placed placed = placeOnBeach(helper, structure(level, OutpostKeys.NAVY_OUTPOST), seed, "str16_navy_outpost_" + seed);
+        Survey s = survey(helper, placed);
+        Constants.LOG.info("[STR16] outpost {}: {} carved columns ({} full depth, {} on the slopes), {} with seagrass, {} walls, {} bare floors, "
+                + "{} footings over water, {} steps beside a pad", seed, s.carved, s.full, s.slopes, s.seagrass, s.walls.size(), s.bare.size(), s.hanging.size(), s.padWalls);
+        helper.assertTrue(StructureLayout.of(placed.pieces()).named("quay").size() == 1, "one quay");
+        helper.assertTrue(s.carved > 200 && s.full > 100 && s.slopes > 50, "a bowl: " + s.carved + " " + s.full + " " + s.slopes);
+        helper.assertTrue(s.walls.isEmpty(), s.walls.size() + " walls round the basin: " + s.walls.subList(0, Math.min(10, s.walls.size())));
+        helper.assertTrue(s.bare.isEmpty(), s.bare.size() + " carved floors not sand or gravel: " + s.bare.subList(0, Math.min(10, s.bare.size())));
+        helper.assertTrue(s.hanging.isEmpty(), s.hanging.size() + " pillar footings over water: " + s.hanging);
+        helper.assertTrue(s.footings >= 4, "the quay stands on pillars: " + s.footings);
+        cleanUp(helper, placed);
+        helper.succeed();
+    }
+
+    /**
+     * STR16, for the comparison renders: with {@code basin_slope} 0 and the floor finish off the basin is the old pit
+     * (walls round it, a bare stone floor), on the village's and the outpost's beach.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 900, batch = "pirates_n_ships_berth_bowl_off")
+    public static void straightSidedBasinsAsBefore(GameTestHelper helper) {
+        ConfigOverrides.during(helper, WorldConfig.PORTS_BASIN_SLOPE, 0);
+        ConfigOverrides.during(helper, WorldConfig.PORTS_BASIN_FLOOR_FINISH, false);
+        ServerLevel level = helper.getLevel();
+        Placed village = placeOnBeach(helper, VillageLayoutGameTests.village(level), SEED, "str16_off_seafarer_village_" + SEED);
+        Survey s = survey(helper, village);
+        Constants.LOG.info("[STR16] off, village: {} carved, {} walls, {} bare floors", s.carved, s.walls.size(), s.bare.size());
+        helper.assertTrue(!s.walls.isEmpty() && !s.bare.isEmpty(), "the old basin has walls and a bare floor");
+        cleanUp(helper, village);
+        clearArena(helper);
+        Placed outpost = placeOnBeach(helper, structure(level, OutpostKeys.NAVY_OUTPOST), 2024L, "str16_off_navy_outpost_2024");
+        cleanUp(helper, outpost);
+        helper.succeed();
+    }
+
+    /** A port placed on the sloped beach. */
+    record Placed(List<StructurePiece> pieces, StructureStart start, BlockPos origin, int seaY) {
+    }
+
+    /** What {@link #survey} found on the sea floor of the arena. */
+    static final class Survey {
+        int carved;
+        int full;
+        int slopes;
+        int seagrass;
+        int footings;
+        int padWalls;
+        final List<String> walls = new ArrayList<>();
+        final List<String> bare = new ArrayList<>();
+        final List<String> hanging = new ArrayList<>();
+    }
+
+    static PortStructure structure(ServerLevel level, net.minecraft.resources.ResourceKey<Structure> key) {
+        Structure s = level.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).get(key);
+        if (!(s instanceof PortStructure port)) throw new IllegalStateException(key.location() + " is not loaded: " + s);
+        return port;
+    }
+
+    /**
+     * Builds the sloped beach with seagrass on every third sea column (by the arena's own coordinates), plans
+     * {@code structure} of {@code seed} on it, places every chunk and writes the region to {@code dump}.schem.
+     */
+    static Placed placeOnBeach(GameTestHelper helper, PortStructure structure, long seed, String dump) {
+        ServerLevel level = helper.getLevel();
+        buildBeach(helper);
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        int seaY = origin.getY() + SEA_Y;
+        for (int x = 1; x < SIZE - 1; x++) {
+            for (int z = 1; z < SHORE_Z; z++) {
+                if ((x + 2 * z) % 3 != 0) continue;
+                level.setBlock(helper.absolutePos(new BlockPos(x, SEA_Y - water(SHORE_Z - z) + 1, z)), Blocks.SEAGRASS.defaultBlockState(),
+                        Block.UPDATE_CLIENTS);
+            }
+        }
+        clearCeiling(helper);
+        List<StructurePiece> pieces = plan(helper, level, structure, seaY, seed);
+        BlockPos site = new BlockPos(origin.getX() + SITE_X, seaY, origin.getZ() + SITE_Z);
+        int dx = site.getX() - PLAN_X;
+        int dz = site.getZ() - (PLAN_SHORE_Z + SITE_Z - SHORE_Z);
+        pieces.forEach(piece -> {
+            piece.move(dx, 0, dz);
+            if (piece instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe) {
+                com.richardsenger.piratesnships.world.structure.PlanRepair.shiftJunctions(pe, 0, dx, dz);
+            }
+        });
+        // pieces reaching out of the arena are left out (the outpost's fort reaches farther inland than the arena)
+        int x0 = origin.getX(), z0 = origin.getZ();
+        pieces.removeIf(p -> {
+            BoundingBox b = p.getBoundingBox();
+            return b.minX() < x0 || b.maxX() > x0 + SIZE - 1 || b.minZ() < z0 || b.maxZ() > z0 + SIZE - 1;
+        });
+        StructureStart start = new StructureStart(structure, new ChunkPos(site), 0, new PiecesContainer(pieces));
+        place(level, start);
+        BoundingBox b = start.getBoundingBox();
+        BoundingBox arena = new BoundingBox(x0, origin.getY(), z0, x0 + SIZE - 1, origin.getY() + HEIGHT - 1, z0 + SIZE - 1);
+        BoundingBox region = new BoundingBox(Math.max(b.minX(), arena.minX()), Math.max(level.getMinBuildHeight(), b.minY() - 8),
+                Math.max(b.minZ(), arena.minZ()), Math.min(b.maxX(), arena.maxX()), Math.min(level.getMaxBuildHeight() - 1, b.maxY() + 8),
+                Math.min(b.maxZ(), arena.maxZ()));
+        try {
+            com.richardsenger.piratesnships.world.structure.RegionSchematic.write(level, region, origin,
+                    java.nio.file.Path.of(System.getProperty(StructureLayoutGameTests.DIR_PROPERTY, "structure-layouts")).resolve(dump + ".schem"));
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("could not write the region", e);
+        }
+        return new Placed(pieces, start, origin, seaY);
+    }
+
+    /** The sea floor of the arena after the carve (see {@link #aSlopingSandyCoastGetsANaturalBowl}). */
+    static Survey survey(GameTestHelper helper, Placed placed) {
+        ServerLevel level = helper.getLevel();
+        int seaY = placed.seaY();
+        int depth = BerthBasins.depth();
+        Survey s = new Survey();
+        List<ShipSpot.Rect> basins = BerthBasins.basins(placed.pieces(), level.getStructureManager(), WorldConfig.PORTS_SHIP_CLEARANCE.get());
+        List<ShipSpot.Rect> fronts = BerthBasins.fronts(placed.pieces(), level.getStructureManager(), WorldConfig.PORTS_SHIP_CLEARANCE.get());
+        int[][] floor = new int[SIZE][SHORE_Z];
+        boolean[][] natural = new boolean[SIZE][SHORE_Z];
+        boolean[][] carved = new boolean[SIZE][SHORE_Z];
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = 1; x < SIZE - 1; x++) {
+            for (int z = 1; z < SHORE_Z; z++) {
+                int ax = placed.origin().getX() + x, az = placed.origin().getZ() + z;
+                if (!BerthBasins.seaWater(level.getBlockState(at.set(ax, seaY, az)))) continue;
+                int y = seaY - 1;
+                while (y > seaY - 40 && BerthBasins.seaWater(level.getBlockState(at.set(ax, y, az)))) y--;
+                BlockState top = level.getBlockState(at.set(ax, y, az));
+                if (!com.richardsenger.piratesnships.world.structure.NaturalGround.is(top)) continue;
+                natural[x][z] = true;
+                floor[x][z] = y;
+                int before = placed.origin().getY() + SEA_Y - water(SHORE_Z - z);
+                if (y >= before) continue;
+                carved[x][z] = true;
+                s.carved++;
+                if (y <= seaY - depth - 1) s.full++;
+                else s.slopes++;
+                if (!BerthBasins.seabedMaterial(top)) s.bare.add(ax + " " + y + " " + az + " " + top.getBlock());
+                BlockState on = level.getBlockState(at.set(ax, y + 1, az));
+                if (on.is(Blocks.SEAGRASS) || on.is(Blocks.TALL_SEAGRASS)) s.seagrass++;
+            }
+        }
+        for (int x = 1; x < SIZE - 1; x++) {
+            for (int z = 1; z < SHORE_Z; z++) {
+                if (!natural[x][z]) continue;
+                for (int[] d : new int[][] {{1, 0}, {0, 1}}) {
+                    int nx = x + d[0], nz = z + d[1];
+                    if (nx >= SIZE - 1 || nz >= SHORE_Z || !natural[nx][nz] || !carved[x][z] && !carved[nx][nz]) continue;
+                    if (Math.abs(floor[x][z] - floor[nx][nz]) > 1) {
+                        // a berth's own basin keeps its full depth beside a pad (the dock head, a bastion): allowed
+                        boolean xDeep = floor[x][z] < floor[nx][nz];
+                        int dx = placed.origin().getX() + (xDeep ? x : nx), dz = placed.origin().getZ() + (xDeep ? z : nz);
+                        int sx = placed.origin().getX() + (xDeep ? nx : x), sz = placed.origin().getZ() + (xDeep ? nz : z);
+                        boolean nearShore = nearPad(placed, sx, sz, depth + 1);
+                        // and the front keeps it right up to the beach
+                        boolean front = BasinProfile.distance(dx, dz, fronts) == 0
+                                && (nearShore || sz - placed.origin().getZ() >= SHORE_Z - depth - 1);
+                        if (BasinProfile.distance(dx, dz, basins) == 0 && nearShore || front) {
+                            s.padWalls++;
+                            continue;
+                        }
+                        s.walls.add((placed.origin().getX() + x) + " " + (placed.origin().getZ() + z) + " " + floor[x][z] + " | "
+                                + (placed.origin().getX() + nx) + " " + (placed.origin().getZ() + nz) + " " + floor[nx][nz]
+                                + in(placed, placed.origin().getX() + x, placed.origin().getZ() + z));
+                    }
+                }
+            }
+        }
+        // the piles and pillars: no footing hangs over water
+        for (StructurePiece piece : placed.pieces()) {
+            if (!PileFootings.applies(piece)) continue;
+            BoundingBox b = piece.getBoundingBox();
+            for (int x = b.minX(); x <= b.maxX(); x++) {
+                for (int z = b.minZ(); z <= b.maxZ(); z++) {
+                    for (int y = b.maxY(); y > seaY - 40; y--) {
+                        BlockState here = level.getBlockState(at.set(x, y, z));
+                        if (!here.is(Blocks.COBBLESTONE) && !here.is(Blocks.MOSSY_COBBLESTONE)) continue;
+                        BlockState below = level.getBlockState(at.set(x, y - 1, z));
+                        if (below.is(Blocks.COBBLESTONE) || below.is(Blocks.MOSSY_COBBLESTONE)) continue;
+                        s.footings++;
+                        if (BerthBasins.seaWater(below)) s.hanging.add(x + " " + y + " " + z);
+                        break;
+                    }
+                }
+            }
+        }
+        return s;
+    }
+
+    /** Whether column {@code (x, z)} lies within {@code reach} of a pad piece (any but the pier, jetty, quay and extensions). */
+    private static boolean nearPad(Placed placed, int x, int z, int reach) {
+        for (StructurePiece p : placed.pieces()) {
+            if (!BerthBasins.shorePiece(p)) continue;
+            BoundingBox b = p.getBoundingBox();
+            if (BasinProfile.distance(x, z, List.of(new ShipSpot.Rect(b.minX(), b.minZ(), b.maxX(), b.maxZ()))) <= reach) return true;
+        }
+        return false;
+    }
+
+    /** The pieces whose box holds column {@code (x, z)}, for a failure message. */
+    private static String in(Placed placed, int x, int z) {
+        StringBuilder out = new StringBuilder();
+        for (StructurePiece p : placed.pieces()) {
+            BoundingBox b = p.getBoundingBox();
+            if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) {
+                out.append(" in ").append(p instanceof net.minecraft.world.level.levelgen.structure.PoolElementStructurePiece pe
+                        ? StructureLayout.templateName(pe.getElement().toString()) : "?").append(' ').append(b);
+            }
+        }
+        return out.toString();
+    }
+
+    /** Removes the port and the people placed with it. */
+    static void cleanUp(GameTestHelper helper, Placed placed) {
+        ServerLevel level = helper.getLevel();
+        for (var e : level.getEntitiesOfClass(net.minecraft.world.entity.Mob.class,
+                net.minecraft.world.phys.AABB.of(placed.start().getBoundingBox()).inflate(16))) {
+            e.discard();
+        }
+        PortRegistry registry = PortRegistry.get(level.getServer());
+        for (PortKind kind : PortKind.values()) {
+            registry.index().byId(PortService.portId(kind, PortService.centreOf(new PiecesContainer(placed.pieces()))))
+                    .ifPresent(p -> registry.remove(p.id()));
+        }
+    }
+
+    /** Everything above the arena's floor back to air (between two ports of one test). */
+    static void clearArena(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        for (BlockPos p : BlockPos.betweenClosed(origin.getX(), origin.getY() + 1, origin.getZ(), origin.getX() + SIZE - 1,
+                origin.getY() + HEIGHT - 2, origin.getZ() + SIZE - 1)) {
+            if (!level.getBlockState(p).isAir()) {
+                level.removeBlockEntity(p);
+                level.setBlock(p, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_SUPPRESS_DROPS);
+            }
+        }
+    }
+
     /** The village planned on the sloped beach at the fixed site (the sea to the north). */
     static List<StructurePiece> plan(GameTestHelper helper, ServerLevel level, int seaY) {
-        PortStructure village = VillageLayoutGameTests.village(level);
+        return plan(helper, level, VillageLayoutGameTests.village(level), seaY, SEED);
+    }
+
+    /** {@code structure} of {@code seed} planned on the sloped beach at the fixed site. */
+    static List<StructurePiece> plan(GameTestHelper helper, ServerLevel level, PortStructure structure, int seaY, long seed) {
         BlockPos site = new BlockPos(PLAN_X, seaY, PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         PortStructure.Terrain terrain = (x, z) -> z < PLAN_SHORE_Z ? seaY - water(PLAN_SHORE_Z - z) + 1 : seaY + 2;
         ChunkGenerator beach = StructureLayoutGameTests.beachGenerator(helper, level, seaY + 2);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), beach, beach.getBiomeSource(),
-                level.getChunkSource().randomState(), level.getStructureManager(), SEED, new ChunkPos(site), level, b -> true);
-        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth());
+                level.getChunkSource().randomState(), level.getStructureManager(), seed, new ChunkPos(site), level, b -> true);
+        Optional<Structure.GenerationStub> stub = structure.plan(context, site, seaY, terrain, structure.maxDepth());
         helper.assertTrue(stub.isPresent(), "the shore gives a generation point");
         return new ArrayList<>(stub.get().getPiecesBuilder().build().pieces());
     }

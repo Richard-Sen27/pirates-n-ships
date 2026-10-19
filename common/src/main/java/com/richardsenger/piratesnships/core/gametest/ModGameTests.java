@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
+import org.jetbrains.annotations.Nullable;
 
 /** Builds vanilla {@link TestFunction}s from {@link ModGameTest} methods. */
 public final class ModGameTests {
@@ -69,14 +71,41 @@ public final class ModGameTests {
                 throw new IllegalStateException("@ModGameTest must be public static void " + m.getName() + "(GameTestHelper): " + testClass.getName());
             }
             String name = Constants.MOD_ID + "." + testClass.getSimpleName().toLowerCase() + "." + m.getName().toLowerCase();
-            tests.add(new TestFunction(a.batch(), name, a.template(), Rotation.NONE, a.timeoutTicks(), a.setupTicks(), a.required(),
-                    helper -> invoke(m, helper)));
+            String batch = batch(testClass, m.getName(), a.batch());
+            tests.add(new TestFunction(batch, name, a.template(), Rotation.NONE, a.timeoutTicks(), a.setupTicks(), a.required(),
+                    helper -> invoke(m, helper, name, batch)));
         }
         return tests;
     }
 
-    private static void invoke(Method m, GameTestHelper helper) {
-        checkPlacement(helper);
+    /**
+     * The batch the test runs in ({@link BatchGrouping}): its config overrides are read from its bytecode
+     * ({@link OverrideScan}) and resolved to the game's config values; one that cannot be resolved makes the test keep
+     * its declared batch.
+     */
+    private static String batch(Class<?> testClass, String method, String declared) {
+        if (!BatchGrouping.enabled()) return declared;
+        OverrideScan.Result scan = OverrideScan.scan(testClass, method);
+        Set<OverrideScan.Pinned> pinned = Set.of();
+        if (scan.shareable() && !scan.overrides().isEmpty()) {
+            Set<OverrideScan.Pinned> resolved = OverrideScan.resolve(scan.overrides(), testClass.getClassLoader());
+            if (resolved == null) scan = new OverrideScan.Result(scan.overrides(), "overrides not resolvable", null);
+            else pinned = resolved;
+        }
+        return BatchGrouping.finalBatch(declared, scan, testClass, method, pinned);
+    }
+
+    /** The batch of the test whose method runs on this thread right now (its synchronous part), or null. */
+    private static final ThreadLocal<String> CURRENT_BATCH = new ThreadLocal<>();
+
+    static @Nullable String currentBatch() {
+        return CURRENT_BATCH.get();
+    }
+
+    private static void invoke(Method m, GameTestHelper helper, String name, String batch) {
+        checkPlacement(helper, name, batch);
+        String outer = CURRENT_BATCH.get();
+        CURRENT_BATCH.set(batch);
         try {
             m.invoke(null, helper);
         } catch (InvocationTargetException e) {
@@ -86,6 +115,8 @@ public final class ModGameTests {
             throw new RuntimeException(e.getCause());
         } catch (IllegalAccessException e) {
             throw new RuntimeException(e);
+        } finally {
+            CURRENT_BATCH.set(outer);
         }
     }
 
@@ -95,9 +126,11 @@ public final class ModGameTests {
      * grid there; this fails the test loudly if the grid ever grows past it, instead of letting a physics test
      * measure different numbers. Tests started by hand in a game ({@code /test}) are not checked.
      */
-    static void checkPlacement(GameTestHelper helper) {
+    static void checkPlacement(GameTestHelper helper, String name, String batch) {
         if (!(helper.getLevel().getServer() instanceof GameTestServer)) return;
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        // TST2: where each test of each batch lands, to compare runs when a test fails only in the grouped suite
+        Constants.LOG.info("GameTest origin {} {} in {}", origin.toShortString(), name, batch);
         if (!GameTestGrid.inSafeRange(origin.getX(), origin.getZ())) {
             throw new GameTestAssertException("test placed at " + origin.toShortString() + ", beyond ±" + GameTestGrid.SAFE_RANGE
                     + " blocks of the origin where ship physics loses precision (see GameTestGrid)");

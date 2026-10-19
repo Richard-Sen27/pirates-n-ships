@@ -114,6 +114,8 @@ public final class ConfigOverrides {
 
     /** Sets {@code value} to {@code newValue} until the returned handle is restored. Works with and without a game. */
     public static <T> Handle<T> apply(ConfigValue<T> value, T newValue) {
+        // TST2: in a batch shared with other tests only the overrides it was formed for (BatchGrouping)
+        BatchGrouping.checkOverride(ModGameTests.currentBatch(), value, newValue);
         Handle<T> handle = new Handle<>(value);
         synchronized (ACTIVE) {
             ACTIVE.add(handle);
@@ -125,6 +127,7 @@ public final class ConfigOverrides {
     /** Sets {@code value} to {@code newValue} for the rest of this GameTest (see class doc for the batch rule). */
     public static <T> Handle<T> during(GameTestHelper helper, ConfigValue<T> value, T newValue) {
         GameTestInfo info = testInfo(helper);
+        BatchGrouping.checkOverride(info.getTestFunction().batchName(), value, newValue);
         Handle<T> handle = apply(value, newValue);
         info.addListener(new GameTestListener() {
             @Override public void testStructureLoaded(GameTestInfo testInfo) { }

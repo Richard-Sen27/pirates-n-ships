@@ -93,8 +93,9 @@ public final class SailorHiring {
     /** The candidate {@code sailor} signs on as: its own name, or a sailor's name seeded by its id. */
     public static Candidate candidate(Sailor sailor) {
         int fee = HiringConfig.fee(CandidateKind.SAILOR);
+        boolean woman = SailorLooks.woman(sailor.look()); // LIFE6: a woman's name for the woman's look
         String name = sailor.hasCustomName() ? sailor.getCustomName().getString()
-                : HiringRules.candidates(CandidateKind.SAILOR, sailor.getUUID().getLeastSignificantBits(), 1, fee).get(0).name();
+                : HiringRules.candidates(CandidateKind.SAILOR, sailor.getUUID().getLeastSignificantBits(), 1, fee, id -> woman).get(0).name();
         return new Candidate(sailor.getUUID(), name, CandidateKind.SAILOR, fee);
     }
 

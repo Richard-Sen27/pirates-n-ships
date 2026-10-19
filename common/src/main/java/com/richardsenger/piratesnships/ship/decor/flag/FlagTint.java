@@ -11,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
  * cloth of {@link FlagKind#CUSTOM} ({@link FlagClothModel#tinted}) with {@link #clothTint(FlagpoleState)} as vertex
  * colour: the banner's base dye colour, as vanilla draws the banner's base layer
  * ({@link DyeColor#getTextureDiffuseColor()}). The banner's pattern layers are drawn over the tinted cloth
- * ({@link FlagBanner}, FLG2).
+ * ({@link FlagBanner}, FLG2). FLG4: a customised faction flag draws the same custom cloth in its field's base colour.
  */
 public final class FlagTint {
 
@@ -36,10 +36,16 @@ public final class FlagTint {
         return clothTint(state.kind(), state.flagItem());
     }
 
-    /** The cloth tint of a flag of {@code kind} made from {@code item} (VIS1a: the flag being hoisted). */
+    /**
+     * The cloth tint of a flag of {@code kind} made from {@code item} (VIS1a: the flag being hoisted): a banner flag's
+     * base colour, a customised faction flag's field colour (FLG4, {@link FlagField}), {@link #NONE} otherwise.
+     */
     public static int clothTint(FlagKind kind, ItemStack item) {
-        if (kind != FlagKind.CUSTOM) return NONE;
-        DyeColor base = bannerBase(item);
-        return base == null ? NONE : rgb(base);
+        if (kind == FlagKind.CUSTOM) {
+            DyeColor base = bannerBase(item);
+            return base == null ? NONE : rgb(base);
+        }
+        FlagField field = FlagField.of(kind, item);
+        return field == null ? NONE : rgb(field.base());
     }
 }

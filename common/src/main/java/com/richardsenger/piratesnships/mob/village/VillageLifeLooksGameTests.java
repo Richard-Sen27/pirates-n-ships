@@ -156,6 +156,7 @@ public final class VillageLifeLooksGameTests {
             h.assertValueEqual(v.role(), plan.role(), "role of " + plan.slot());
             h.assertValueEqual(v.blockPosition(), plan.home().pos(), plan.role() + " on its first station");
             h.assertValueEqual(v.look(), VillagerLooks.choose(plan.slot(), plan.home().pos()), "the look from its slot");
+            assertNameMatchesLook(h, v);
         }
         h.assertTrue(placed.stream().filter(v -> v.role().isChild()).count() <= VillagerConfig.CHILDREN.get(), "at most `children`");
         cleanUp(h, port);
@@ -195,6 +196,7 @@ public final class VillageLifeLooksGameTests {
             h.assertTrue(v.isWorking(), "at work");
             h.assertTrue(horizontal(v, lectern.pos()) <= 1.5, "at the lectern");
             h.assertTrue(Math.abs(Mth.wrapDegrees(v.getYRot() - Direction.NORTH.toYRot())) < 1, "facing north: " + v.getYRot());
+            h.assertValueEqual(v.shownKind(), WorkKind.READ, "reading at the lectern");
             cleanUp(h, port);
         });
     }
@@ -219,6 +221,9 @@ public final class VillageLifeLooksGameTests {
             h.assertTrue(horizontal(v, end.pos()) <= 1.5, "at the pier's end");
             h.assertTrue(v.getMainHandItem().is(Items.FISHING_ROD), "a rod in hand: " + v.getMainHandItem());
             h.assertValueEqual(Direction.fromYRot(v.getYRot()), Direction.NORTH, "facing the sea");
+            // LIFE7: the fishing clip, the rod out over the water
+            h.assertValueEqual(v.shownKind(), WorkKind.FISH, "the pier end's work kind");
+            h.assertValueEqual(v.pose(false), com.richardsenger.piratesnships.crew.npc.CrewPose.WORK_FISH, "the fishing clip");
             cleanUp(h, port);
         });
     }
@@ -312,6 +317,33 @@ public final class VillageLifeLooksGameTests {
         h.assertValueEqual(VillagerLooks.choose(plan.slot(), plan.home().pos()), VillagerLooks.choose(plan.slot(), plan.home().pos()),
                 "deterministic");
         copy.discard();
+        cleanUp(h, port);
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ LIFE6
+
+    private static void assertNameMatchesLook(GameTestHelper h, VillageResident v) {
+        String first = v.getCustomName().getString().split(" ")[0];
+        boolean woman = VillagerOutfit.woman(v.role(), v.look());
+        h.assertTrue(woman ? VillageNames.WOMEN.contains(first) : VillageNames.MEN.contains(first),
+                "LIFE6: " + v.role() + " look " + v.look() + " is " + (woman ? "a woman" : "a man") + ", named " + v.getCustomName().getString());
+    }
+
+    /** LIFE6: every role in every look is named by its look. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, batch = BATCH + "names")
+    public static void everyRoleAndLookIsNamedByItsLook(GameTestHelper h) {
+        floor(h, 9);
+        ResourceLocation port = fakePort("life6_names");
+        for (VillageRole role : VillageRole.values()) {
+            for (int look = 0; look < VillagerOutfit.LOOKS; look++) {
+                ResidentPlan plan = ResidentPlan.standalone(role, h.absolutePos(new BlockPos(4, 1, 4)), Direction.NORTH);
+                VillageResident v = Residents.create(h.getLevel(), h.getLevel(), null, plan, net.minecraft.world.entity.MobSpawnType.COMMAND, look);
+                h.assertTrue(v != null, "created " + role + " " + look);
+                assertNameMatchesLook(h, v);
+                v.discard();
+            }
+        }
         cleanUp(h, port);
         h.succeed();
     }

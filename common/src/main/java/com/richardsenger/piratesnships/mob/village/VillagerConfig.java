@@ -51,6 +51,12 @@ public final class VillagerConfig {
     public static final ConfigValue<Integer> MARKET_VISIT_CROWD = S.intRange("market_visit_crowd", 3, 1, 16,
             "Most villagers standing at one stall post at once on their market visits");
 
+    // LIFE7
+    public static final ConfigValue<Boolean> STATION_ANIMATIONS = S.bool("station_animations", true,
+            "Villagers play a work animation that fits their station (planing at a bench, lifting crates, mending nets, "
+                    + "fishing, pouring, reading, scrubbing, hammering, the bellows, the lamps, the drying rack); off = the "
+                    + "crew's generic work animation everywhere");
+
     private VillagerConfig() {
     }
 

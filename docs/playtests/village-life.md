@@ -131,3 +131,87 @@ and `art/renders/sailor_3.png`.
 
 Report: screenshots of each role and look front and back, a walking and a sitting woman, a hired fishwife aboard;
 anything floating or clipping (role, look, pose); `logs/latest.log`.
+
+## LIFE6: names follow the look
+
+1. `/pirates village spawn <role> <look>` for every role and look 0..2 (fishwife, vendor, washerwoman, serving maid and the
+   child's look 1 are women): the name tag's first name is a woman's for those, a man's for the others.
+2. At a seafarer village's desk (Crew tab) check today's sailor recruits: after hiring, each one's sheet and name agree
+   (look 3, the woman with the headscarf, has a woman's name; the rest men's).
+3. At a pirate island's desk hire several recruits: a pistoleer (tricorne, woman) has a woman's name, the others men's.
+4. Existing villagers in an old world keep their saved names (no renaming on load).
+## LIFE7: work clips that fit the station
+
+Setup: a new world (or a village generated after this build; older villages get the role's default kinds), a seafarer
+village and a town (`/locate structure pirates_n_ships:seafarer_village`), creative, `/gamerule doDaylightCycle false`.
+Strips of every clip without the game: `art/renders/anim_villager_<kind>.png`.
+
+1. **Morning (`/time set 2000`).** Visit every role at its station:
+   - villager at the house bench, vendors at their stalls, the cooper at the barrels, the shipwright at the bench:
+     both hands on the top, the right planing; no hand or forearm sinks into the bench or counter.
+   - dockhand at the warehouse crates: bends to the top of the crate, lifts to the chest, sets down.
+   - net mender: hands in front of the chest pulling the net's lines.
+   - fisherman at the pier's end: the rod points out over the water, tip down, a slow lift.
+   - fishwife at the drying rack: both arms up at the rails.
+   - innkeeper and serving maid at the bar: the right hand lifts and tips over the left hand on the counter.
+   - chaplain at the lectern: leaning over the book, hands on it, a page turned.
+   - washerwoman at the well: bent over, scrubbing; the hands should be over or in the well's rim, not through its side.
+   - smith at the anvil (town): the hammer goes up over the head and comes down onto the anvil's top; the hammer's head
+     should meet the anvil, not stop in the air above it or go through it.
+   - clerk at the ledger shelves: reading standing; then `/time set 3000`: seated at his desk, leaning over the
+     ledger with both hands on it (`sit_read`), legs as in the plain sitting pose.
+   - lamplighter at the beacon's foot and, at `/time set 11600`, at each lamp post: reaching up to the lantern.
+2. **Afternoon (`/time set 7000`).** The fishwife at the fish market's counter (bench clip, hands on the counter), the
+   fisherman at the rack in his yard (arms up), the dockhand at the pier's cargo (lifting), the shipwright at the
+   hull, the smith at the forge (6000–8000: both hands on the bellows, pulling down), the
+   washerwoman at the laundry line (arms up, hanging the washing), the serving maid at the tables (bench clip).
+3. **Config.** Set `mobs.villagers.station_animations = false` and wait for a villager to arrive at a station again
+   (`/time set 1000`, then `/time set 2000`): every one plays the old hand-over-hand work motion.
+4. **Crew untouched.** Hire a villager onto a ship and post it at the helm, a gun and a winch: the ship clips (helm,
+   cannon, hand over hand at the winch) as before.
+
+Report: a screenshot per role at each station (front and side), anything that clips through a counter, bench, anvil or
+well, a clip that does not fit its station; `logs/latest.log`.
+## MOB7: the village watch, villages safe by default
+
+A **new** world (or new chunks: only villages generated with this build get a watch), survival, `/difficulty normal`,
+default server config. Find a seafarer village (`/locate structure pirates_n_ships:seafarer_village`).
+
+1. **By day at their posts.** `/time set 2000`, walk into the village. `/pirates village watch` (standing in it) lists
+   two watchmen "on duty" with their posts.
+   - Expected: one watchman stands on the quay where the street leaves the dock head (beside the barrel and the lantern
+     post), looking up the street; one at the mouth of a square (well or market), looking down the street that comes
+     in. Both wear the dark blue-grey coat with brass buttons, the broad brown belt and a black cocked hat with a white
+     cockade; one or both carry a cutlass or a musket. Each has a sailor's name. They do not stroll about.
+   - A village with only a dock head and no square: the second watchman stands one block beside the first.
+2. **At night in pairs with lanterns.** `/time set 13000` and follow them.
+   - Expected: both get a lantern in the off hand and leave their posts; one leads along the village's streets (one
+     point per street piece, the nearest next), the other follows two or three blocks behind; at a lamp post near the
+     way the leader stops for about three seconds, then walks on; the round loops. `/time set 23500`: they walk back to
+     their posts and the lanterns go away.
+   - Check that they do not get stuck on a street piece for long (a blocked stop is skipped after 20 seconds) and do
+     not walk into the sea from the pier.
+3. **A zombie near a villager.** By night, `/summon zombie` on a street about 20 blocks from a watchman, next to a
+   villager.
+   - Expected: the watchman runs at it (cutlass) or shoots it (musket) and kills it; the villager runs away. The zombie
+     does not go for the villager (it goes for you instead).
+4. **A pirate attacking a villager.** `/pirates mob spawn pirate` 15 blocks from a watchman.
+   - Expected: with `mobs.pirates_hostile` on (default) the watchman takes the pirate on at once, even before it hurts
+     anyone; the villagers run from the pirate.
+5. **A passing player is ignored.** Walk past both watchmen, stand next to them for a minute.
+   - Expected: they never draw on you. Hit one: he fights back (with `mobs.sailors.defend_players` on).
+6. **Respawn after death.** Kill a watchman (`/kill @e[tag=pirates_n_ships.watchman,limit=1,sort=nearest]`), then
+   `/pirates village watch`: his slot reads "lost on day N, to be replaced". `/time add 72000` (three days), wait five
+   seconds near the post.
+   - Expected: a new watchman (another name) stands on that post and the list shows him on duty.
+7. **Hiring.** Moor your ship at the village, sneak-use a watchman twice and pay.
+   - Expected: he goes aboard in the watch's coat and hat with his weapon; three days later a new watchman stands on
+     his post.
+8. **Villages intact after three nights.** Leave the game running at the village for three nights (or `/time add`
+   with the chunks loaded, standing in the village).
+   - Expected: zombies and husks walk about at night, but no villager, harbor master or sailor is hunted or killed by
+     them; the watch kills the ones that come near. `/pirates village watch` still lists every watchman on duty (or
+     replaced).
+
+Report: screenshots of a watchman front and back by day, the pair walking with lanterns at night, the fight against a
+zombie and a pirate, the list before and after a respawn; anything stuck, floating or clipping; `logs/latest.log`.

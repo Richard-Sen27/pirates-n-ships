@@ -417,6 +417,13 @@ public class Sailor extends SeafarerMob implements Musketeer {
         return PlayState.STOP;
     }
 
+    /** MOB7: a village watchman killed or discarded (hired away) frees his slot of the watch for a new one. */
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide) com.richardsenger.piratesnships.mob.watch.Watch.onRemoved(this, reason);
+        super.remove(reason);
+    }
+
     // --- sounds, persistence ------------------------------------------------------------------------------------
 
     @Override

@@ -108,6 +108,14 @@ public final class MonstersGameTests {
         return h.spawn(MobContent.SAILOR.get(), new BlockPos(x, 1, z));
     }
 
+    /**
+     * MOB7: {@code mobs.monsters_attack_npcs} is off by default; the tests of the hunt turn it on (each in its own config
+     * batch).
+     */
+    private static void hunting(GameTestHelper h) {
+        ConfigOverrides.during(h, MobConfig.MONSTERS_ATTACK_NPCS, true);
+    }
+
     private static CrewMember crew(GameTestHelper h, int x, int z) {
         return h.spawn(StationContent.CREW_MEMBER.get(), new BlockPos(x, 1, z));
     }
@@ -115,8 +123,9 @@ public final class MonstersGameTests {
     // ------------------------------------------------------------------ monsters hunt people
 
     /** A zombie next to a sailor hunts it, as it hunts villagers. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = BATCH + "zombie_sailor")
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = CONFIG_BATCH + "zombie_sailor")
     public static void aZombieHuntsASailor(GameTestHelper h) {
+        hunting(h);
         floor(h, 9);
         Sailor sailor = sailor(h, 2, 4);
         Zombie zombie = zombie(h, 6, 4);
@@ -155,8 +164,9 @@ public final class MonstersGameTests {
     // ------------------------------------------------------------------ the crew answers
 
     /** An armed crew member fights the husk that hunts it, and hurts it. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 300, batch = BATCH + "armed")
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 300, batch = CONFIG_BATCH + "armed")
     public static void anArmedCrewMemberFightsBack(GameTestHelper h) {
+        hunting(h);
         floor(h, 9);
         CrewMember crew = crew(h, 2, 4);
         crew.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
@@ -171,8 +181,9 @@ public final class MonstersGameTests {
     }
 
     /** An unarmed crew member runs from the husk that hunts it. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 200, batch = BATCH + "unarmed")
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 200, batch = CONFIG_BATCH + "unarmed")
     public static void anUnarmedCrewMemberRuns(GameTestHelper h) {
+        hunting(h);
         floor(h, 24);
         CrewMember crew = crew(h, 10, 12);
         Husk husk = husk(h, 14, 12);
@@ -219,8 +230,9 @@ public final class MonstersGameTests {
      * sailor's flee range (he must not run off the deck). Aboard is decided from the plot under the feet every tick
      * ({@link MonsterTargets#shipOf}), never from Sable's contact tracking alone, which drops for a tick now and then.
      */
-    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 360, batch = BATCH + "aboard")
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 360, batch = CONFIG_BATCH + "aboard")
     public static void onlyAMonsterAboardHuntsTheDeck(GameTestHelper h) {
+        hunting(h);
         for (int x = 0; x < 24; x++) {
             for (int z = 0; z < 24; z++) {
                 h.setBlock(new BlockPos(x, 1, z), Blocks.STONE);

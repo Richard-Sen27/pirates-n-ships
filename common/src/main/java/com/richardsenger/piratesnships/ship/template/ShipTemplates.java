@@ -113,10 +113,98 @@ public final class ShipTemplates {
             nameKey(PIRATE_BRIG_ARMED_ID), Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, 0, false,
             BRIG_NETS);
 
-    public static final Map<ResourceLocation, ShipTemplate> DEFAULTS = Map.of(STARTER_SLOOP_ID, STARTER_SLOOP,
-            STARTER_SLOOP_BASIC_ID, STARTER_SLOOP_BASIC, NAVY_SLOOP_ARMED_ID, NAVY_SLOOP_ARMED,
-            PIRATE_SLOOP_ARMED_ID, PIRATE_SLOOP_ARMED, BRIG_ID, BRIG, NAVY_BRIG_ARMED_ID, NAVY_BRIG_ARMED,
-            PIRATE_BRIG_ARMED_ID, PIRATE_BRIG_ARMED);
+    /** The cutter's helm on the quarterdeck (SHIP4a, art/schematics/cutter.py). */
+    public static final BlockPos CUTTER_HELM = new BlockPos(3, 8, 16);
+    /**
+     * The cutter's waterline row (SHIP4a): the keel (0), the bottom (1) and the lower hold row (2) under water, the wale
+     * (3) at the surface; she settles with 3.6 rows under water amidships (3.7 armed), the main deck 0.4 over the water
+     * (CutterGameTests).
+     */
+    public static final int CUTTER_WATERLINE = 3;
+
+    /**
+     * The cutter's ratline nets (SHIP4a): a fan of three strands on each side, from the railing latches on the
+     * quarterdeck's side rails (x 0 and 6, y 9, z 14, 16, 18: two apart) up to the mast hoops under the crow's nest
+     * (x 2 and 4, y 20, z 8).
+     */
+    public static final List<ShipTemplate.Net> CUTTER_NETS = fans(new int[][] {{0, 2}, {6, 4}}, 9, new int[] {14, 16, 18},
+            new BlockPos(0, 20, 8));
+
+    /**
+     * The cutter's two triangular sails, rigged on placement (SHIP4a): the boomed mainsail from the head cleat on the
+     * mast's after face [3, 19, 9] to the tack cleat on the taffrail post [3, 9, 19] (its boom at [3, 10, 9]), and the jib
+     * from the head cleat on the mast's fore face [3, 19, 7] to the bowsprit cleat [3, 7, 1] (its clew cleat at [3, 7, 7]).
+     */
+    public static final List<ShipTemplate.Stay> CUTTER_STAYS = List.of(
+            new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19)),
+            new ShipTemplate.Stay(new BlockPos(3, 19, 7), new BlockPos(3, 7, 1)));
+
+    public static final ResourceLocation CUTTER_ID = Constants.id("cutter");
+
+    /**
+     * The cutter (SHIP4a, art/schematics/cutter.py): a small, fast single-masted ship, 7×22×21, bow to the north; a
+     * boomed mainsail abaft the mast and a jib forward of it, both rigged on placement ({@link #CUTTER_STAYS}); a crow's
+     * nest on the masthead with the {@link #CUTTER_NETS}; a cabin aft under a short quarterdeck with the helm. Sold at the
+     * shipwright for {@link ShipOrderMath#cutterPrice()} (250) doubloons.
+     */
+    public static final ShipTemplate CUTTER = new ShipTemplate(Constants.id("ships/cutter"), nameKey(CUTTER_ID),
+            Optional.of(CUTTER_HELM), Optional.of(CUTTER_WATERLINE), Direction.NORTH, ShipOrderMath.cutterPrice(), true,
+            CUTTER_NETS, CUTTER_STAYS);
+
+    public static final ResourceLocation NAVY_CUTTER_ARMED_ID = Constants.id("navy_cutter_armed");
+
+    /**
+     * The navy's small chaser (SHIP4a, art/schematics/navy_cutter_armed.py): {@link #CUTTER} with a carriage cannon a side
+     * in the waist behind an open bulwark port, a shot locker in the hold [3, 3, 10] and two swivel guns on the
+     * taffrail's corner posts [1|5, 9, 19]. Same hull, helm, waterline, nets and stays. Not sold.
+     */
+    public static final ShipTemplate NAVY_CUTTER_ARMED = new ShipTemplate(Constants.id("ships/navy_cutter_armed"),
+            nameKey(NAVY_CUTTER_ARMED_ID), Optional.of(CUTTER_HELM), Optional.of(CUTTER_WATERLINE), Direction.NORTH, 0, false,
+            CUTTER_NETS, CUTTER_STAYS);
+
+    public static final ResourceLocation PIRATE_CUTTER_ARMED_ID = Constants.id("pirate_cutter_armed");
+
+    /** The pirates' small chaser (SHIP4a): the same blocks, nets and stays as {@link #NAVY_CUTTER_ARMED}. Not sold. */
+    public static final ShipTemplate PIRATE_CUTTER_ARMED = new ShipTemplate(Constants.id("ships/pirate_cutter_armed"),
+            nameKey(PIRATE_CUTTER_ARMED_ID), Optional.of(CUTTER_HELM), Optional.of(CUTTER_WATERLINE), Direction.NORTH, 0, false,
+            CUTTER_NETS, CUTTER_STAYS);
+
+    // ------------------------------------------------------------------ the merchant cog (SHIP4b)
+
+    /** The merchant cog's helm on the castle deck (art/schematics/merchant_cog.py). */
+    public static final BlockPos MERCHANT_COG_HELM = new BlockPos(5, 10, 21);
+    /**
+     * The merchant cog's waterline row: the keel (0), the bottom (1) and three of the hold's four rows (2..4) under water,
+     * the surface at the hold's top row (5), the main deck (6) clear (MerchantCogGameTests measures it).
+     */
+    public static final int MERCHANT_COG_WATERLINE = 4;
+    /**
+     * The merchant cog's ratline nets: a fan of three strands on each side, from the railing latches on the castle's side
+     * rails (x 0 and 10, y 11, z 18, 20, 22: two apart) up to the mast hoops under the crow's nest (x 4 and 6, y 21, z 12).
+     */
+    public static final List<ShipTemplate.Net> MERCHANT_COG_NETS = fans(new int[][] {{0, 4}, {10, 6}}, 11,
+            new int[] {18, 20, 22}, new BlockPos(0, 21, 12));
+
+    public static final ResourceLocation MERCHANT_COG_ID = Constants.id("merchant_cog");
+
+    /**
+     * The merchant cog (SHIP4b, art/schematics/merchant_cog.py): 11×23×26, bow to the north, a beamy, high-sided round
+     * hull with ballast in the bottom, a hold four rows deep in two watertight compartments stowed with empty cargo
+     * crates and barrels, a forecastle with the capstan, the cabin under a sterncastle with the helm, one mast with one
+     * large square sail and a small jib, a crow's nest with the {@link #MERCHANT_COG_NETS}. No guns. Slow by design. The
+     * merchant convoys' ship ({@code world_simulation.voyages.merchant_templates}); sold at the shipwright for
+     * {@link ShipOrderMath#merchantCogPrice()} doubloons.
+     */
+    public static final ShipTemplate MERCHANT_COG = new ShipTemplate(Constants.id("ships/merchant_cog"),
+            nameKey(MERCHANT_COG_ID), Optional.of(MERCHANT_COG_HELM), Optional.of(MERCHANT_COG_WATERLINE), Direction.NORTH,
+            ShipOrderMath.merchantCogPrice(), true, MERCHANT_COG_NETS);
+
+    public static final Map<ResourceLocation, ShipTemplate> DEFAULTS = Map.ofEntries(Map.entry(STARTER_SLOOP_ID, STARTER_SLOOP),
+            Map.entry(STARTER_SLOOP_BASIC_ID, STARTER_SLOOP_BASIC), Map.entry(NAVY_SLOOP_ARMED_ID, NAVY_SLOOP_ARMED),
+            Map.entry(PIRATE_SLOOP_ARMED_ID, PIRATE_SLOOP_ARMED), Map.entry(BRIG_ID, BRIG),
+            Map.entry(NAVY_BRIG_ARMED_ID, NAVY_BRIG_ARMED), Map.entry(PIRATE_BRIG_ARMED_ID, PIRATE_BRIG_ARMED),
+            Map.entry(CUTTER_ID, CUTTER), Map.entry(NAVY_CUTTER_ARMED_ID, NAVY_CUTTER_ARMED),
+            Map.entry(PIRATE_CUTTER_ARMED_ID, PIRATE_CUTTER_ARMED), Map.entry(MERCHANT_COG_ID, MERCHANT_COG));
 
     private static List<ShipTemplate.Net> brigNets() {
         return fans(new int[][] {{1, 3}, {7, 5}}, 11, new int[] {25, 26, 27}, new BlockPos(0, 25, 19));

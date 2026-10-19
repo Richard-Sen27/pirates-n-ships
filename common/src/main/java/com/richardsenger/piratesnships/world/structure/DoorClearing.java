@@ -171,6 +171,12 @@ public final class DoorClearing {
         }
     }
 
+    /** STR10: whether the piece's template puts a block (not air) at {@code pos} ({@link Terraform} never cuts those). */
+    static java.util.function.Predicate<BlockPos> templateCells(PoolElementStructurePiece piece, StructureTemplateManager templates) {
+        Placed placed = placed(piece, templates, new java.util.IdentityHashMap<>());
+        return placed::fills;
+    }
+
     private static Placed placed(PoolElementStructurePiece piece, StructureTemplateManager templates, Map<StructurePiece, Placed> memo) {
         Placed known = memo.get(piece);
         if (known != null) return known;

@@ -105,7 +105,7 @@ public final class VillagePlan {
 
     /** {@code local} of {@code piece} in the world, turned with it. */
     public static Post toWorld(PlacedPiece piece, Post local) {
-        return new Post(GarrisonPosts.toWorld(piece, local.pos()), piece.rotation().rotate(local.facing()));
+        return new Post(GarrisonPosts.toWorld(piece, local.pos()), piece.rotation().rotate(local.facing()), local.kind());
     }
 
     public static Bed toWorld(PlacedPiece piece, Bed local) {

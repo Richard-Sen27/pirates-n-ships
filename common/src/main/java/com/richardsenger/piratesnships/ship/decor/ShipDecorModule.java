@@ -244,7 +244,9 @@ public final class ShipDecorModule implements ModModule {
 
     @Override
     public List<Class<?>> gameTestClasses() {
-        return List.of(ShipDecorGameTests.class, FlagPedestalGameTests.class, FlagGameTests.class, FlagModelGameTests.class, com.richardsenger.piratesnships.ship.decor.flag.FlagStackGameTests.class, NameplateGameTests.class,
+        return List.of(ShipDecorGameTests.class, FlagPedestalGameTests.class, FlagGameTests.class, FlagModelGameTests.class, com.richardsenger.piratesnships.ship.decor.flag.FlagStackGameTests.class,
+                com.richardsenger.piratesnships.ship.decor.flag.FlagBannerGameTests.class, // FLG4
+                NameplateGameTests.class,
                 DecorGameTests.class, ShipsBellGameTests.class, com.richardsenger.piratesnships.ship.decor.railing.RailingGameTests.class,
                 com.richardsenger.piratesnships.ship.decor.railing.RailingGateGameTests.class, // RAIL3
                 com.richardsenger.piratesnships.ship.decor.railing.BulwarkGameTests.class, // RAIL4

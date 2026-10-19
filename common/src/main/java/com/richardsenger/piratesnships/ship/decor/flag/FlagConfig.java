@@ -22,6 +22,9 @@ public final class FlagConfig {
             "How often a flying flag on a ship re-checks which way is downwind, in ticks (the ship turns under it)");
     public static final ConfigValue<Boolean> CUSTOM_BANNER_FLAGS = SECTION.bool("custom_banner_flags", true,
             "Vanilla banners can be hoisted as custom flags (treated as neutral)");
+    /** FLG4: the {@code pirates_n_ships:flag_banner} recipe ({@link FlagBannerRecipe}). */
+    public static final ConfigValue<Boolean> CUSTOM_FACTION_FLAGS = SECTION.bool("custom_faction_flags", true,
+            "A Jolly Roger, navy or merchant flag crafted with a banner takes the banner as its field under its own device (it stays the same flag for the law); crafted alone it comes back plain. Off: the recipe is refused");
     public static final ConfigValue<Boolean> STACKED_POLES = SECTION.bool("stacked_poles", true,
             "Flagpoles stacked on each other form one tall pole: the top block flies the flag, the blocks below pass every use up to it. Off: every flagpole block is a pole of its own");
     public static final ConfigValue<Integer> MAX_POLE_HEIGHT = SECTION.intRange("max_pole_height", 6, 1, 16,

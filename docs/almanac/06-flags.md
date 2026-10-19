@@ -23,6 +23,10 @@ show_me: flags_and_allegiance | Show me: hoisting your colours
 Under the {item:pirates_n_ships:jolly_roger_flag}**Jolly Roger** the pirates let you be and merchants may strike to you. The navy fires on everyone aboard on sight, and being seen under it is a crime.
 {recipe:jolly_roger_flag}
 
+## Your own colours
+Craft a Jolly Roger, navy or merchant flag with any banner and the banner becomes its field, under the flag's own skull, cross or stripe. It is still the same flag to the navy and the pirates. Craft it alone to get the plain flag back.
+{recipe:flag_banner}
+
 ## The flagpole
 A {item:pirates_n_ships:flagpole}**flagpole** flies the flag downwind from its top, a block high and a block and a half long, so leave it room.
 {recipe:flagpole}

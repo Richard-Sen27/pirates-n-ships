@@ -246,12 +246,18 @@ public final class VillageLifeGameTests {
             switch (stage[0]) {
                 case 0 -> {
                     if (v.isWorking() && horizontal(v, plan.station(0).pos()) <= 1.5) {
+                        // LIFE7: hanging fish at the rack
+                        h.assertValueEqual(v.shownKind(), WorkKind.RACK, "the rack's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_RACK, "the rack clip");
                         stage[0] = 1;
                         setTime(h, 6000);
                     }
                 }
                 case 1 -> {
                     if (v.isWorking() && horizontal(v, plan.station(1).pos()) <= 1.5) {
+                        // LIFE7: at the counter
+                        h.assertValueEqual(v.shownKind(), WorkKind.BENCH, "the counter's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_BENCH, "the bench clip");
                         stage[0] = 2;
                         setTime(h, 14000);
                     }
@@ -401,11 +407,151 @@ public final class VillageLifeGameTests {
         });
     }
 
+    // ------------------------------------------------------------------ STR11: the town buildings
+
+    /** STR11: where the town buildings stand in the test area (local x, z of each template's origin). */
+    private static final Map<String, BlockPos> TOWN_LAYOUT = Map.of(
+            "town_hall", new BlockPos(0, 0, 0), "warehouse_large", new BlockPos(16, 0, 0), "chandlery", new BlockPos(32, 0, 0),
+            "bakery", new BlockPos(0, 0, 15), "smithy", new BlockPos(16, 0, 15), "customs_house", new BlockPos(32, 0, 15),
+            "street_square_fountain", new BlockPos(0, 0, 27), "row_houses", new BlockPos(18, 0, 27), "tower_house", new BlockPos(36, 0, 27));
+
+    /** Places the real template of village piece {@code name} with its origin at local {@code at}; its placed piece. */
+    private static PlacedPiece template(GameTestHelper h, String name, BlockPos at) {
+        net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate t = h.getLevel().getStructureManager()
+                .get(Constants.id("village/" + name)).orElseThrow(() -> new AssertionError("no template village/" + name));
+        BlockPos origin = h.absolutePos(at);
+        t.placeInWorld(h.getLevel(), origin, origin, new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings(),
+                h.getLevel().getRandom(), net.minecraft.world.level.block.Block.UPDATE_CLIENTS);
+        return new PlacedPiece(name, origin, Rotation.NONE);
+    }
+
+    /**
+     * STR11: every town building's people fit its real template: each resident ResidentPosts lists is planned, stands
+     * on a floor with room above, works facing a block (the counter, anvil, crates, shelves or bench), a slot that sleeps
+     * at home has its own bed there, and every seat is a stair whose back is behind its sitter.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 100, batch = BATCH + "town")
+    public static void townBuildingsHouseTheirResidents(GameTestHelper h) {
+        ServerLevel level = h.getLevel();
+        List<PlacedPiece> pieces = new ArrayList<>();
+        TOWN_LAYOUT.forEach((name, at) -> pieces.add(template(h, name, at)));
+        List<ResidentPlan> plans = VillagePlan.plan(pieces);
+        List<String> problems = new ArrayList<>();
+        for (PlacedPiece piece : pieces) {
+            List<ResidentPosts.Slot> slots = ResidentPosts.residentsOf(piece.name());
+            List<ResidentPlan> own = plans.stream().filter(p -> p.slot().startsWith(piece.name() + "@")).toList();
+            if (own.size() != slots.size()) problems.add(piece.name() + ": " + own.size() + " residents planned, " + slots.size() + " listed");
+            for (int i = 0; i < own.size() && i < slots.size(); i++) {
+                ResidentPlan plan = own.get(i);
+                for (int w = 0; w < slots.get(i).work().size(); w++) {
+                    ResidentPosts.Post post = plan.station(w);
+                    String where = piece.name() + " " + plan.role().id() + " station " + w + " at "
+                            + post.pos().subtract(piece.origin()).toShortString();
+                    if (!level.getBlockState(post.pos()).getCollisionShape(level, post.pos()).isEmpty()
+                            || !level.getBlockState(post.pos().above()).getCollisionShape(level, post.pos().above()).isEmpty()) {
+                        problems.add(where + ": no room to stand");
+                    }
+                    if (level.getBlockState(post.pos().below()).getCollisionShape(level, post.pos().below()).isEmpty()) {
+                        problems.add(where + ": no floor");
+                    }
+                    if (level.getBlockState(post.pos().relative(post.facing())).isAir()) problems.add(where + ": faces nothing");
+                }
+                if (slots.get(i).ownBed()) {
+                    Optional<Bed> bed = plan.bed();
+                    if (bed.isEmpty() || !(level.getBlockState(bed.get().foot()).getBlock() instanceof BedBlock)
+                            || !(level.getBlockState(bed.get().head()).getBlock() instanceof BedBlock)) {
+                        problems.add(piece.name() + " " + plan.role().id() + ": no bed of its own at " + bed.map(b -> b.foot().toShortString()));
+                    }
+                }
+            }
+            for (ResidentPosts.Post local : ResidentPosts.seatsOf(piece.name())) {
+                ResidentPosts.Post seat = VillagePlan.toWorld(piece, local);
+                BlockState state = level.getBlockState(seat.pos());
+                if (!(state.getBlock() instanceof net.minecraft.world.level.block.StairBlock)
+                        || state.getValue(net.minecraft.world.level.block.StairBlock.FACING) != seat.facing().getOpposite()) {
+                    problems.add(piece.name() + " seat " + local.pos().toShortString() + " facing " + local.facing() + ": " + state);
+                }
+            }
+        }
+        h.assertTrue(problems.isEmpty(), problems.size() + " problems: " + problems);
+        h.succeed();
+    }
+
+    /** STR11: at 2000 the smith works at the anvil, hammer in hand. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 600, batch = BATCH + "smith")
+    public static void theSmithHammersAtTheAnvil(GameTestHelper h) {
+        floor(h, 24);
+        PlacedPiece smithy = template(h, "smithy", new BlockPos(2, 0, 2));
+        ResidentPlan plan = VillagePlan.plan(List.of(smithy)).stream().filter(p -> p.role() == VillageRole.SMITH).findFirst()
+                .orElseThrow(() -> new AssertionError("the smithy has a smith"));
+        ResourceLocation port = fakePort("smith");
+        setTime(h, 2000);
+        VillageResident v = spawn(h, port, plan);
+        h.succeedWhen(() -> {
+            h.assertTrue(v.isWorking(), "working");
+            h.assertTrue(horizontal(v, plan.station(0).pos()) <= 1.5, "at the anvil post");
+            h.assertTrue(h.getLevel().getBlockState(plan.station(0).pos().relative(plan.station(0).facing()))
+                    .is(net.minecraft.tags.BlockTags.ANVIL), "facing the anvil");
+            h.assertTrue(v.getMainHandItem().is(BuiltInRegistries.ITEM.get(Constants.id("carpenters_hammer"))),
+                    "a hammer in hand: " + v.getMainHandItem());
+            // LIFE7: the hammer clip at the anvil
+            h.assertValueEqual(v.shownKind(), WorkKind.HAMMER, "the anvil's work kind");
+            h.assertValueEqual(v.pose(false), CrewPose.WORK_HAMMER, "the hammer clip");
+            v.discard();
+            cleanUp(h, port);
+        });
+    }
+
+    /** LIFE7: with {@code station_animations} off the smith at the anvil shows the generic work clip. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 600, batch = CONFIG_BATCH + "station_animations")
+    public static void withStationAnimationsOffTheGenericWorkPlays(GameTestHelper h) {
+        ConfigOverrides.during(h, VillagerConfig.STATION_ANIMATIONS, false);
+        floor(h, 24);
+        PlacedPiece smithy = template(h, "smithy", new BlockPos(2, 0, 2));
+        ResidentPlan plan = VillagePlan.plan(List.of(smithy)).stream().filter(p -> p.role() == VillageRole.SMITH).findFirst()
+                .orElseThrow(() -> new AssertionError("the smithy has a smith"));
+        ResourceLocation port = fakePort("smith_generic");
+        setTime(h, 2000);
+        VillageResident v = spawn(h, port, plan);
+        h.succeedWhen(() -> {
+            h.assertTrue(v.isWorking(), "working");
+            h.assertTrue(v.shownKind() == null, "no work kind synced: " + v.shownKind());
+            h.assertValueEqual(v.pose(false), CrewPose.WORK, "the generic work clip");
+            v.discard();
+            cleanUp(h, port);
+        });
+    }
+
+    /** STR11: in the morning the clerk sits at his desk with his ledger. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 600, batch = BATCH + "clerk")
+    public static void theClerkSitsAtHisDesk(GameTestHelper h) {
+        floor(h, 24);
+        PlacedPiece customs = template(h, "customs_house", new BlockPos(2, 0, 2));
+        ResidentPlan plan = VillagePlan.plan(List.of(customs)).stream().filter(p -> p.role() == VillageRole.CLERK).findFirst()
+                .orElseThrow(() -> new AssertionError("the customs house has a clerk"));
+        ResidentPosts.Post desk = VillagePlan.toWorld(customs, ResidentPosts.seatsOf("customs_house").get(0));
+        h.assertValueEqual(plan.seats().get(0), desk, "his desk chair is his first seat");
+        ResourceLocation port = fakePort("clerk");
+        setTime(h, 3000);
+        VillageResident v = spawn(h, port, plan);
+        h.succeedWhen(() -> {
+            h.assertTrue(v.getVehicle() instanceof BenchSeat, "seated");
+            h.assertTrue(desk.pos().closerToCenterThan(v.position(), 1.2), "at the desk");
+            h.assertTrue(v.getMainHandItem().is(Items.WRITABLE_BOOK), "his ledger: " + v.getMainHandItem());
+            // LIFE7: reading the ledger seated
+            h.assertValueEqual(v.pose(false), CrewPose.SIT_READ, "the seated reading clip");
+            v.discard();
+            cleanUp(h, port);
+        });
+    }
+
     // ------------------------------------------------------------------ monsters (MOB3)
 
     /** A zombie hunts a villager as it hunts sailors, and the villager runs from it. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = BATCH + "zombie")
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120, batch = CONFIG_BATCH + "zombie")
     public static void aZombieHuntsAVillager(GameTestHelper h) {
+        // MOB7: the hunt is off by default (mobs.monsters_attack_npcs); this test turns it on
+        ConfigOverrides.during(h, com.richardsenger.piratesnships.mob.MobConfig.MONSTERS_ATTACK_NPCS, true);
         floor(h, 9);
         setTime(h, 6000);
         ResourceLocation port = fakePort("zombie");

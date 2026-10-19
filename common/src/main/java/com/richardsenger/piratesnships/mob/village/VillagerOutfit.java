@@ -37,6 +37,9 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         put(VillageRole.SERVING_MAID, "hair_ribbon", "laced_bodice", "white_blouse_and_brown_skirt");
         put(VillageRole.FISHERMAN, "sou_wester", "oilskin_coat", "jersey_and_sea_boots");
         put(VillageRole.CHILD, "small_cap", "none", "linen_smock");
+        // STR11
+        put(VillageRole.SMITH, "none", "scorched_leather_apron", "sooty_shirt_and_breeches");
+        put(VillageRole.CLERK, "none", "green_frock_coat", "waistcoat_stock_and_breeches");
     }
 
     private static void put(VillageRole role, String hat, String coat, String clothing) {
@@ -143,6 +146,9 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
         bones(VillageRole.FISHERMAN, none, none, Bones.of(Bones.STOOP, Bones.BEARD_LONG));
         java.util.Set<String> child = Bones.of(Bones.CAP_SMALL, Bones.SMOCK);
         bones(VillageRole.CHILD, child, child, child);
+        // STR11's town roles: no optional bones yet (their sheets paint none)
+        bones(VillageRole.SMITH, none, none, none);
+        bones(VillageRole.CLERK, none, none, none);
     }
 
     @SafeVarargs
@@ -156,5 +162,20 @@ public record VillagerOutfit(VillageRole role, String hat, String coat, String c
      */
     public java.util.Set<String> bones(int look) {
         return BONES.get(role).get(look <= 0 || look >= LOOKS ? 0 : look);
+    }
+
+    /**
+     * LIFE6: whether the villager of {@code role} in look {@code look} is painted as a woman (the sheets of
+     * {@code art/models/entity/seafarer_skins.js}; the table is in art/README.md, "Names follow the look (LIFE6)"). Every
+     * look of the fishwife, vendor, washerwoman and serving maid, and the child's look 1 (a girl); the rest are men or boys.
+     * A look out of range is look 0.
+     */
+    public static boolean woman(VillageRole role, int look) {
+        int l = look <= 0 || look >= LOOKS ? 0 : look;
+        return switch (role) {
+            case FISHWIFE, VENDOR, WASHERWOMAN, SERVING_MAID -> true;
+            case CHILD -> l == 1;
+            default -> false;
+        };
     }
 }

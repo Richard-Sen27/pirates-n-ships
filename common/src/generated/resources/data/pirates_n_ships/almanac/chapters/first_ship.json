@@ -156,6 +156,10 @@
         {
           "type": "text",
           "key": "pirates_n_ships.almanac.first_ship.p8.text1"
+        },
+        {
+          "type": "text",
+          "key": "pirates_n_ships.almanac.first_ship.p8.text2"
         }
       ]
     }

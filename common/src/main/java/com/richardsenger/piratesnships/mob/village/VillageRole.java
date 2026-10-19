@@ -35,6 +35,11 @@ import java.util.Optional;
  *   <li>{@link #FISHERMAN}: the fisher's cottage's second resident; the pier's end with a rod, then the yard's rack;</li>
  *   <li>{@link #CHILD}: half size, no station, no stall, never hired: plays about the square, sleeps at home.</li>
  * </ul>
+ * STR11 adds two roles of the town buildings (extra roles as well, {@link #isExtra}):
+ * <ul>
+ *   <li>{@link #SMITH}: the smithy; at the anvil with a hammer, then at the forge;</li>
+ *   <li>{@link #CLERK}: the customs house; seated at the desk with a ledger, a turn at the shelves.</li>
+ * </ul>
  */
 public enum VillageRole implements StringRepresentable {
     VILLAGER,
@@ -51,7 +56,9 @@ public enum VillageRole implements StringRepresentable {
     OLD_SALT,
     SERVING_MAID,
     FISHERMAN,
-    CHILD;
+    CHILD,
+    SMITH,
+    CLERK;
 
     public static final Codec<VillageRole> CODEC = StringRepresentable.fromEnum(VillageRole::values);
 

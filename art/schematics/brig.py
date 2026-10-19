@@ -387,6 +387,20 @@ for x, zs, b in ((3, 9, "crate"), (5, 9, "crate"), (3, 10, "barrel"), (5, 10, "b
 for x in (3, 4, 5):
     fit(x, 6, STERN + 1, "plate_%d" % x)
 
+# SHIP3, the detail pass: a ship's lantern on the after bulkhead of each hold room, in the hold's top row above head
+# height on the centre line beside the ladders; rope coils on the quarterdeck either side of the flag pedestal (abaft
+# the helmsman, inboard of the swivel gunners); mooring rings beside the knighthead for the bow lines and on the
+# taffrail's quarters for the stern lines. All on the centre line or in pairs, so the rest roll stays 0.
+fit(CX, 4, BULKHEADS[0] - 1, "lantern_n")
+fit(CX, 4, BULKHEADS[1] - 1, "lantern_n")
+fit(CX, 4, 25, "lantern_n")
+for x in (3, 5):
+    fit(x, QD_FLOOR + 1, 29, "coil")
+fit(CX - 1, DECK + 2, OFF, "ring_w")
+fit(CX + 1, DECK + 2, OFF, "ring_e")
+for x in (2, 6):
+    fit(x, DECK + 1, STERN + 1, "ring_s")
+
 # the guns (SHIP2: the ordered brig carries them too): a carriage cannon behind every gun port, its lid held open
 for zs in GUN_ZS:
     for x, side in ((0, "w"), (8, "e")):
@@ -518,6 +532,11 @@ palette = {
     "lantern_s": "pirates_n_ships:ship_lantern[face=wall,facing=south]",
     "lantern_e": "pirates_n_ships:ship_lantern[face=wall,facing=east]",
     "lantern_w": "pirates_n_ships:ship_lantern[face=wall,facing=west]",
+    "lantern_n": "pirates_n_ships:ship_lantern[face=wall,facing=north]",
+    "coil": "pirates_n_ships:rope_coil[facing=north,layers=2,waterlogged=false]",
+    "ring_w": "pirates_n_ships:mooring_ring[face=wall,facing=west,waterlogged=false]",
+    "ring_e": "pirates_n_ships:mooring_ring[face=wall,facing=east,waterlogged=false]",
+    "ring_s": "pirates_n_ships:mooring_ring[face=wall,facing=south,waterlogged=false]",
     "ham_foot_s": "pirates_n_ships:hammock[facing=south,part=foot,waterlogged=false]",
     "ham_head_s": "pirates_n_ships:hammock[facing=south,part=head,waterlogged=false]",
     "ham_foot_e": "pirates_n_ships:hammock[facing=east,part=foot,waterlogged=false]",
@@ -606,7 +625,9 @@ NOTES = ["Bow toward -Z. Helm on the quarterdeck at [4, 10, 27], facing south.",
          "Guns: four a side on the lower gun deck at z=13, 17, 21, 25, muzzles at x=1 (west) and x=7 (east) behind open "
          "gun ports; shot lockers (barrels) at [1|7, 6, 15] and [1|7, 6, 23].",
          "Fore mast z=11 (top y=23), yards at z=10, y=12/17/21; main mast z=19 (top y=25), yards at z=18, y=12/18/23.",
-         "Jib: rope on the head cleat [4, 22, 10], then on the bowsprit cleat [4, 10, 1]; clew cleat [4, 11, 10]."]
+         "Jib: rope on the head cleat [4, 22, 10], then on the bowsprit cleat [4, 10, 1]; clew cleat [4, 11, 10].",
+         "Fittings (SHIP3): ship's lanterns on the hold bulkheads [4, 4, 13|22|25], rope coils beside the flag "
+         "pedestal [3|5, 10, 29], mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail [2|6, 9, 31]."]
 ARMED_NOTES = NOTES + [
     "Crow's nest on the main mast top at [4, 26, 19]; mast hoops at [3|5, 25, 19]; railing latches at "
     "[1|7, 11, 25..27] on the quarterdeck rails: the template strings a net from every latch to its side's hoop when "

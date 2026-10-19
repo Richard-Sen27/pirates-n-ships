@@ -159,7 +159,7 @@ public final class ResidentInteractions {
         Hiring.Result r = Hiring.hireCandidate(player, port, candidate);
         if (!r.done()) return r;
         CrewMember crew = r.crew();
-        if (crew != null) crew.setOutfit(v.role().id());
+        if (crew != null) crew.setOutfitTexture(v.textureName()); // MOB6: its look too; dismissal gives a plain sailor (a villager sheet has no sailor look)
         if (v.getVehicle() instanceof BenchSeat) v.stopRiding();
         v.discard(); // remove() marks its slot free (Residents.onLost)
         return r;

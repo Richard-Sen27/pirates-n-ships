@@ -1199,3 +1199,123 @@ for (const r of [...SF.VILLAGER_ROLES, ...SF.LIFE4_ROLES]) {
   }
 }
 Object.assign(SF.VARIANTS, Object.fromEntries(SF.LIFE4_SHEETS.map(n => [n, 'sailor'])));
+
+// --- LIFE5: the colours of the village geometry --------------------------------------------------------------------
+// The sailor's model gains optional v_ bones (seafarer_models.js, SF.CHILD_BONES.sailor): skirt, bonnet, headscarf,
+// shawl, apron bib, stoop, pipe, basket, long beard, and the children's small cap and smock. Their faces read 15 new
+// patch slots after the sailor's 17 (SF.LIFE5_PATCHES; sailor.png keeps its 17, SF.PATCHES.sailor lists all 32 for the
+// build) and seven new regions in corners no sailor-layout sheet used. A sheet that shows a bone paints them here, after
+// its LIFE1/LIFE4 painter, through the sheet's own px, so a look's colour map recolours the skirt and the scarf too. A
+// sheet with a head bone (bonnet, headscarf, small cap) clears the cap's regions and its fold slots (11, 12): the bone
+// replaces the painted cap. SF.LIFE5_BONES is mob.village.VillagerOutfit's and mob.sailor.SailorLooks's table.
+SF.LIFE5_PATCHES = ['lv_low', 'lv_low_d', 'lv_hat', 'lv_hat_d', 'lv_hat_l', 'lv_up', 'lv_up_d', 'lv_apron', 'lv_apron_d',
+  'lv_beard', 'lv_beard_d', 'lv_small', 'lv_small_d', 'lv_basket', 'lv_basket_d'];
+SF.PATCHES.sailor = SF.SAILOR_PATCHES.concat(SF.LIFE5_PATCHES);
+Object.assign(SF.REGIONS.sailor, {
+  skirt_front_r: [56, 35, 4, 8], skirt_front_l: [60, 35, 4, 8], skirt_top_front: [56, 43, 8, 4], skirt_top: [56, 47, 8, 1],
+  skirt_side: [0, 0, 8, 8], hatcloth: [56, 0, 8, 4], beard: [56, 4, 8, 4]
+});
+Object.assign(SF.C, {wicker_d: [128, 92, 46], wicker: [168, 128, 70], crust: [176, 112, 52], crust_d: [134, 80, 36]});
+
+// bone sets per role, looks 0, 1, 2 (short names: v_<name>; 'skirt' is v_skirt, v_skirt_right, v_skirt_left)
+SF.LIFE5_BONES = {
+  villager: [[], [], ['stoop']],
+  fishwife: [['skirt', 'headscarf', 'shawl'], ['skirt', 'headscarf', 'shawl'], ['skirt', 'headscarf', 'shawl', 'stoop']],
+  net_mender: [['stoop', 'beard_long'], ['stoop'], []],
+  dockhand: [[], [], []],
+  shipwright: [['apron_bib'], ['apron_bib'], ['apron_bib', 'stoop']],
+  innkeeper: [[], [], ['stoop']],
+  lamplighter: [[], [], ['stoop']],
+  vendor: [['skirt', 'bonnet', 'basket'], ['skirt', 'bonnet', 'basket'], ['skirt', 'bonnet', 'basket', 'stoop']],
+  chaplain: [[], [], []],
+  cooper: [[], [], ['stoop']],
+  washerwoman: [['skirt', 'headscarf', 'apron_bib'], ['skirt', 'headscarf', 'apron_bib'], ['skirt', 'headscarf', 'apron_bib', 'stoop']],
+  old_salt: [['pipe', 'beard_long', 'stoop'], ['pipe', 'beard_long', 'stoop'], ['pipe']],
+  serving_maid: [['skirt', 'bonnet'], ['skirt', 'bonnet'], ['skirt', 'bonnet']],
+  fisherman: [[], [], ['stoop', 'beard_long']],
+  child: [['cap_small', 'smock'], ['cap_small', 'smock'], ['cap_small', 'smock']]
+};
+SF.LIFE5_SAILOR_BONES = [[], [], [], ['headscarf']];
+
+// each role's colours for the slots, in its look-0 colour names (a look's map recolours them): low (skirt or smock),
+// hat (cloth, shade, light; pattern 'check' or 'dots'; the cloth's speckle, else the shade), up (shawl or the back under a stoop), apron (bib and the apron
+// over the skirt: rows of the skirt's front, stripe colour, wet speckle), beard, small (pipe or the basket's load), basket
+SF.LIFE5_DRESS = {
+  villager: {up: ['wc_brown', 'wc_brown_d']},
+  fishwife: {low: ['skirt', 'skirt_d'], hat: ['scarf', 'scarf_d', 'scarf_l', 'check'], up: ['shawl', 'shawl_d'], apron: ['apron', 'apron_d', 7]},
+  net_mender: {up: ['smock', 'smock_d'], beard: ['grey', 'grey_d']},
+  shipwright: {up: ['workshirt', 'workshirt_d'], apron: ['leather', 'leather_d', 0]},
+  innkeeper: {up: ['vest_red', 'vest_red_d']},
+  lamplighter: {up: ['lamp', 'lamp_d']},
+  vendor: {low: ['green', 'green_d'], hat: ['straw', 'green_d', 'straw_l', null, 'straw_d'], up: ['green', 'green_d'], apron: ['apron', 'apron_d', 7, 'green_l'],
+    small: ['crust', 'crust_d'], basket: ['wicker', 'wicker_d']},
+  cooper: {up: ['check', 'check_d']},
+  washerwoman: {low: ['skirt_grey', 'skirt_grey_d'], hat: ['apron', 'apron_d', 'white'], up: ['linen', 'linen_d'], apron: ['apron', 'apron_d', 7, null, true]},
+  old_salt: {up: ['navy', 'navy_d'], beard: ['white_hair', 'white_hair_d'], small: ['bone', 'grey_d']},
+  serving_maid: {low: ['skirt_brown', 'skirt_brown_d'], hat: ['white', 'bodice', 'apron'], apron: ['apron', 'apron_d', 4]},
+  fisherman: {up: ['oilskin', 'oilskin_d'], beard: ['hair', 'hair_d']},
+  child: {low: ['smock', 'smock_d'], hat: ['bandana', 'bandana_d', 'bandana_l']}
+};
+
+SF.life5Slot = (s, name, c) => { const i = 17 + SF.LIFE5_PATCHES.indexOf(name); s.rect(56 + 2 * (i % 4), 16 + 2 * Math.floor(i / 4), 2, 2, c); };
+
+// paints the LIFE5 slots and regions of sheet s for the bones `bones` in the colours `d`
+SF.life5Paint = function (s, bones, d) {
+  if (!bones.length) return;
+  const R = SF.REGIONS.sailor;
+  if (bones.some(b => b === 'bonnet' || b === 'headscarf' || b === 'cap_small')) {
+    for (const r of [R.cap_brim, R.cap_crown, R.cap_top, R.cap_peak]) s.rect(...r, null);
+    for (const i of [11, 12]) s.rect(56 + 2 * (i % 4), 16 + 2 * Math.floor(i / 4), 2, 2, null);
+  }
+  if (d.low) {
+    const [c, cd] = d.low;
+    SF.life5Slot(s, 'lv_low', c); SF.life5Slot(s, 'lv_low_d', cd);
+    // the skirt's cloth: folds every other column, a darker hem row; the front halves carry the apron
+    const cloth = r => { s.region(r, c, cd, 0.12); for (let x = r[0] + 1; x < r[0] + r[2]; x += 2) s.rect(x, r[1] + 1, 1, r[3] - 1, cd); s.rect(r[0], r[1] + r[3] - 1, r[2], 1, cd); };
+    cloth(R.skirt_side); cloth(R.skirt_front_r); cloth(R.skirt_front_l);
+    s.region(R.skirt_top_front, c, cd, 0.12); s.rect(...R.skirt_top, c);
+    if (d.apron && d.apron[2]) {
+      const [a, ad, rows, stripe, wet] = d.apron, x0 = R.skirt_front_r[0] + 1, y0 = R.skirt_front_r[1];
+      s.rect(x0, y0, 6, rows, a); s.speckle(x0, y0, 6, rows, ad, 0.1);
+      if (stripe) for (let x = x0; x < x0 + 6; x += 2) s.rect(x, y0, 1, rows, stripe);
+      if (wet) s.speckle(x0, y0 + rows - 3, 6, 3, 'shirt_d', 0.35);
+      s.rect(x0, y0 + rows - 1, 6, 1, ad);
+      const t = R.skirt_top_front; s.rect(t[0] + 1, t[1] + 1, 6, 3, a); s.rect(t[0], t[1], 8, 1, ad);
+      if (stripe) for (let x = t[0] + 1; x < t[0] + 7; x += 2) s.rect(x, t[1] + 1, 1, 3, stripe);
+    }
+  }
+  if (d.hat) {
+    const [c, cd, cl, pattern] = d.hat;
+    SF.life5Slot(s, 'lv_hat', c); SF.life5Slot(s, 'lv_hat_d', cd); SF.life5Slot(s, 'lv_hat_l', cl);
+    const r = R.hatcloth; s.region(r, c, d.hat[4] || cd, 0.15);
+    for (let y = r[1]; y < r[1] + r[3]; y++) for (let x = r[0]; x < r[0] + r[2]; x++) {
+      if (pattern === 'check' && (x + y) % 3 === 0) s.px(x, y, cl);
+      if (pattern === 'dots' && (x * 2 + y) % 5 === 0) s.px(x, y, cl);
+    }
+  }
+  if (d.up) { SF.life5Slot(s, 'lv_up', d.up[0]); SF.life5Slot(s, 'lv_up_d', d.up[1]); }
+  if (d.apron) { SF.life5Slot(s, 'lv_apron', d.apron[0]); SF.life5Slot(s, 'lv_apron_d', d.apron[1]); }
+  if (d.beard) {
+    SF.life5Slot(s, 'lv_beard', d.beard[0]); SF.life5Slot(s, 'lv_beard_d', d.beard[1]);
+    const r = R.beard; s.region(r, d.beard[0], d.beard[1], 0.3); s.rect(r[0] + 3, r[1], 2, 1, d.beard[1]);
+  }
+  if (d.small) { SF.life5Slot(s, 'lv_small', d.small[0]); SF.life5Slot(s, 'lv_small_d', d.small[1]); }
+  if (d.basket) { SF.life5Slot(s, 'lv_basket', d.basket[0]); SF.life5Slot(s, 'lv_basket_d', d.basket[1]); }
+};
+
+SF.villagerSheetLife4 = SF.villagerSheet;
+SF.villagerSheet = function (role, look) {
+  const s = SF.villagerSheetLife4(role, look);
+  SF.life5Paint(s, SF.LIFE5_BONES[role][look || 0], SF.LIFE5_DRESS[role] || {});
+  return s;
+};
+SF.sailorLookLife4 = SF.sailorLook;
+SF.sailorLook = function (n) {
+  const s = SF.sailorLookLife4(n);
+  if (n === 3) SF.life5Paint(s, SF.LIFE5_SAILOR_BONES[3], {hat: ['sl_scarf', 'sl_scarf_d', 'sl_scarf_l', 'dots']});
+  return s;
+};
+// the sheets LIFE5 repaints (every sheet with a bone set); write them with node tools/paint_seafarer_skins.js
+SF.LIFE5_SHEETS = [];
+for (const role in SF.LIFE5_BONES) SF.LIFE5_BONES[role].forEach((b, look) => { if (b.length) SF.LIFE5_SHEETS.push(SF.villagerTexture(role, look)); });
+SF.LIFE5_SHEETS.push('sailor_3');

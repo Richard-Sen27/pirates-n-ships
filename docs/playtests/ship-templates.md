@@ -147,3 +147,53 @@ Prepare: creative, open sea at least 40 blocks across, `/pirates wind set 180 8`
    - **Expected:** some sail the armed brig; she sails and her lookout sits in the nest.
 
 Report: screenshots from the side, from the bow and of the deck, one of the nets with the sails set, and `latest.log`.
+
+## SHIP3: ratline nets on every template and a detail pass
+
+The armed sloops drop RL1's ladder ratlines for RL2 ratline nets strung from railing latches to mast hoops, as on the
+armed brigs; every template got a detail pass from the mod's own blocks. Headless: the nets of every template with a
+nest are strung on placement and a mock player climbs one into the nest and back down (`ShipNetClimbGameTests`, all
+four armed templates), the nets stand on the assembled navy sloop (`ArmedShipGameTests`), their cells are free and
+clear of the cloth and the jib (`ArmedSloopLayoutTest`, `BrigLayoutTest`), the trim and floating tests pass. What needs
+eyes is how it looks and feels.
+
+Prepare: creative, a flat stretch of open sea, daytime and then night (`/time set night`), `/pirates wind set 180 8`.
+1. **Starter sloop:** `/pirates ship place starter_sloop assemble`.
+   - **Expected:** dark oak railings with turned posts round the forecastle and the quarterdeck (no spruce fences),
+     ship's lanterns standing on the rails' end posts (forecastle aft corners, taffrail corners) and lit at night; the
+     ship's bell on the mast's fore face over the hatch; two rope coils on the forecastle either side of the capstan;
+     mooring rings on the bulwark abaft the waist and on the stem head; a second hatch (cargo grating) abaft the winch.
+     The transom shows three stern windows over three joined name boards; the lion figurehead under the bowsprit faces
+     forward. No ladder ratlines anywhere.
+2. **The cabin:** go in by the cabin door.
+   - **Expected:** two hammocks fore and aft against the sides, each hung between a crate and the transom; a chart
+     table and a pantry either side of the sea chest at the back; a lantern on each side wall; the walk from the door
+     to the chest stays free. Lie in a hammock at night: you sleep (or the "not tired" message), you can get out.
+3. **The hold:** go down the ladder by the mast.
+   - **Expected:** two lanterns on the sides under the deck (above your head), crates and barrels both sides aft,
+     the water barrel; nothing in the way from the ladder.
+4. **The bell:** use the bell. **Expected:** it swings and rings.
+5. **Navy armed sloop:** `/pirates ship place navy_sloop_armed assemble` beside it.
+   - **Expected:** on each side three iron latches on the quarterdeck's side rail (z 19, 21, 23 of the template, the
+     three forward rail blocks beside the cabin) and one net sheet from them up to a mast hoop under the crow's nest;
+     the net stands behind the square sail (set the sail: the cloth never passes through the net) and clear of the jib;
+     the flag on its staff on the taffrail.
+6. **Climb as a player:** step from the quarterdeck onto the port rail by a latch, walk forward into the net and hold
+   forward.
+   - **Expected:** the net carries you up to the hoop and over the top you step into the nest without a jump; walk back
+     out over the hoop and the net catches you and lets you down to the rail. Sneak on the rail: you stand, the net
+     lets go.
+7. **Under way:** sail at half sail and climb again. **Expected:** as at rest, the ship carries you.
+8. **Pirate armed sloop and the brigs:** `/pirates ship place pirate_sloop_armed assemble`, then `brig`,
+   `navy_brig_armed` and `pirate_brig_armed` in turn.
+   - **Expected:** the pirate sloop like the navy sloop; the brigs as before, plus ship's lanterns on the bulkheads in
+     each hold room (top row, on the centre line beside the ladders), two rope coils either side of the flag pedestal,
+     mooring rings beside the knighthead and on the taffrail's quarters. The brigs' nets climb as before (step 6 from a
+     quarterdeck latch).
+9. **NPC lookout:** materialise a navy patrol (or meet one) on the armed sloop and on the armed brig.
+   - **Expected:** a lookout sits in the crow's nest; the nets hang from latch to hoop on both sides.
+10. **Look for z-fighting** on the stern windows, the name boards, the lanterns on the posts and the latches on the
+    rails, and for a ship that floats level at rest (no list) with her waterline where it was.
+
+Report: a screenshot of each template from the quarter, one of the sloop's cabin, one of a net from the deck, and
+`latest.log` (a "net … was not strung" warning is a bug).

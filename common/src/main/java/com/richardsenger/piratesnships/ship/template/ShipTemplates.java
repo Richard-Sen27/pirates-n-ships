@@ -37,23 +37,35 @@ public final class ShipTemplates {
     public static final ShipTemplate STARTER_SLOOP_BASIC = new ShipTemplate(Constants.id("ships/starter_sloop_basic"),
             nameKey(STARTER_SLOOP_BASIC_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 300);
 
+    /**
+     * The armed sloops' ratline nets (SHIP3, art/schematics/starter_sloop.py): a fan of three strands on each side, from
+     * the railing latches on the quarterdeck's side rails (x 0 and 8, y 9, z 19, 21, 23: two apart, so a strand leaving
+     * its latch through the north face finds the next cell free) up to the mast hoops under the crow's nest (x 3 and 5,
+     * y 19, z 13).
+     */
+    public static final List<ShipTemplate.Net> SLOOP_NETS = fans(new int[][] {{0, 3}, {8, 5}}, 9, new int[] {19, 21, 23},
+            new BlockPos(0, 19, 13));
+
     public static final ResourceLocation NAVY_SLOOP_ARMED_ID = Constants.id("navy_sloop_armed");
 
     /**
      * The navy patrols' sloop (WS4c, art/schematics/navy_sloop_armed.py): {@link #STARTER_SLOOP} with two cannons a side
      * in the waist, firing through gun ports cut in the bulwark, and a shot locker (barrel) in the hold beside the mast
      * at [4, 3, 14], within the gun crews' supply range of all four guns; TPL2: a crow's nest on the mast top at
-     * [4, 20, 13], ratlines on both sides of the mast from the quarterdeck up to it, and the flag on a taffrail staff.
-     * Same hull, helm and waterline. Not sold at the shipwright.
+     * [4, 20, 13] and the flag on a taffrail staff; SHIP3: mast hoops under the nest and railing latches on the
+     * quarterdeck's side rails, the {@link #SLOOP_NETS} strung between them on placement (they replaced RL1's ladder
+     * ratlines). Same hull, helm and waterline. Not sold at the shipwright.
      */
     public static final ShipTemplate NAVY_SLOOP_ARMED = new ShipTemplate(Constants.id("ships/navy_sloop_armed"),
-            nameKey(NAVY_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false);
+            nameKey(NAVY_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false,
+            SLOOP_NETS);
 
     public static final ResourceLocation PIRATE_SLOOP_ARMED_ID = Constants.id("pirate_sloop_armed");
 
-    /** The pirate raiders' sloop (WS4c): the same hull and guns as {@link #NAVY_SLOOP_ARMED}. Not sold at the shipwright. */
+    /** The pirate raiders' sloop (WS4c): the same hull, guns and nets as {@link #NAVY_SLOOP_ARMED}. Not sold at the shipwright. */
     public static final ShipTemplate PIRATE_SLOOP_ARMED = new ShipTemplate(Constants.id("ships/pirate_sloop_armed"),
-            nameKey(PIRATE_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false);
+            nameKey(PIRATE_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false,
+            SLOOP_NETS);
 
     /** The brig's helm on the quarterdeck (SHIP1, art/schematics/brig.py; SHIP2 lowered the quarterdeck to y 9). */
     public static final BlockPos BRIG_HELM = new BlockPos(4, 10, 27);
@@ -107,10 +119,18 @@ public final class ShipTemplates {
             PIRATE_BRIG_ARMED_ID, PIRATE_BRIG_ARMED);
 
     private static List<ShipTemplate.Net> brigNets() {
+        return fans(new int[][] {{1, 3}, {7, 5}}, 11, new int[] {25, 26, 27}, new BlockPos(0, 25, 19));
+    }
+
+    /**
+     * Two fans of nets: for each side {latch x, hoop x} a net from every latch at ({@code latch x}, {@code latchY}, z of
+     * {@code latchZs}) to the hoop at ({@code hoop x}, {@code hoop}'s y and z), port side first.
+     */
+    private static List<ShipTemplate.Net> fans(int[][] sides, int latchY, int[] latchZs, BlockPos hoop) {
         List<ShipTemplate.Net> out = new ArrayList<>();
-        for (int[] side : new int[][] {{1, 3}, {7, 5}}) {
-            for (int z = 25; z <= 27; z++) {
-                out.add(new ShipTemplate.Net(new BlockPos(side[0], 11, z), new BlockPos(side[1], 25, 19)));
+        for (int[] side : sides) {
+            for (int z : latchZs) {
+                out.add(new ShipTemplate.Net(new BlockPos(side[0], latchY, z), new BlockPos(side[1], hoop.getY(), hoop.getZ())));
             }
         }
         return List.copyOf(out);

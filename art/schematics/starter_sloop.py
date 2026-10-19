@@ -1,9 +1,12 @@
 """Generates the starter sloop BuildSpec (bow toward -Z) and prints it as JSON.
 
 Also the base of the armed sloops (WS4c, TPL2): ``navy_sloop_armed.py`` and ``pirate_sloop_armed.py`` import
-:func:`armed_spec`, which adds four guns and a shot locker (:func:`armed`) and a crow's nest with ratlines up to it
-(:func:`lookout`); the flag moves from the masthead to an ensign staff on the taffrail. Run on its own this file
-still prints the starter sloop byte for byte: the player's own ship has no nest (it is the player's to rig).
+:func:`armed_spec`, which adds four guns and a shot locker (:func:`armed`) and a crow's nest with the fittings of the
+ratline nets up to it (:func:`lookout`, SHIP3: railing latches and mast hoops; the nets are strung on placement); the
+flag moves from the masthead to an ensign staff on the taffrail. Run on its own this file prints the starter sloop:
+the player's own ship has no nest (it is the player's to rig). SHIP3 gave all three a detail pass (railings, ship's
+lanterns, the bell, rope coils, mooring rings, a cargo hatch, the cabin's hammocks, chart table and pantry, stern
+windows, name boards, more cargo in the hold; art/README.md "Ship detail (SHIP3)").
 """
 import json
 
@@ -187,11 +190,116 @@ put(6, 2, 17, "water")
 put(2, 5, 17, "water")
 put(CX, 8, 22, "helm")
 put(CX, 5, STERN - 1, "chest")
-put(CX, 4, STERN + 1, "plate")
 for x in (1, 7):
     put(x, 9, STERN, "lantern")
 for x in (1, 7):
     put(x, 7, FORE_END, "lantern")
+
+
+# ---------------------------------------------------------------- SHIP3: the detail pass
+# Every addition goes into a free cell (``fit``), symmetric about the centre line where it has any mass, out of the
+# crew's walkways (the centre lane of the cabin, the waist, the stairs and the quarterdeck's net feet stay free).
+
+def fit(x, y, z, b):
+    assert (x, y, z) not in blocks, ((x, y, z), b, blocks[(x, y, z)])
+    blocks[(x, y, z)] = b
+
+
+# name boards (NAME2) on the transom, three joined boards where the single plate hung
+for x in (3, 4, 5):
+    fit(x, 4, STERN + 1, "plate_%d" % x)
+# stern windows (ART2) in the transom: the cabin lies behind it
+for x in (2, 4, 6):
+    put(x, 6, STERN, "stern_window")
+# the ship's bell on the mast's fore face over the hatch, above a climber's head and below the jib's clew cleat (its
+# after face stays free for a hoop or a net over the winch)
+fit(CX, 7, MZ - 1, "bell_n")
+# rope coils on the forecastle either side of the capstan's lane
+for x in (2, 6):
+    fit(x, 6, FORE_END, "coil")
+# mooring rings: on the bulwark's cap abaft the waist, both sides, and on the stem head for the bow line
+for x in (0, 8):
+    fit(x, 6, 18, "mooring_ring")
+fit(CX, 7, OFF, "mooring_ring")
+# a cargo hatch (grating) over the hold abaft the winch
+assert blocks[(CX, 4, 17)] == "deck"
+put(CX, 4, 17, "hatch")
+# the cabin: two hammocks fore and aft between a crate and the transom, the chart table and the pantry either side of
+# the sea chest (the lane x 4 from the door to the chest stays free), a ship's lantern on each side wall
+for x in (2, 6):
+    fit(x, 5, 24, "crate")
+    fit(x, 5, 25, "ham_foot_s")
+    fit(x, 5, 26, "ham_head_s")
+fit(3, 5, STERN - 1, "chart_table")
+fit(5, 5, STERN - 1, "pantry")
+fit(1, 6, 21, "lantern_e")
+fit(7, 6, 21, "lantern_w")
+# the hold: more cargo abaft the crates, a ship's lantern on each side under the deck (above head height)
+for x in (2, 6):
+    fit(x, 2, 20, "crate")
+    fit(x, 2, 21, "barrel")
+fit(1, 3, 19, "lantern_e")
+fit(7, 3, 19, "lantern_w")
+
+
+# ---------------------------------------------------------------- SHIP3: the railing family for the rails
+# The spruce fences of the forecastle (y 6) and the quarterdeck (y 8) become dark oak railings (RAIL6), railed on the
+# edges that face off their deck, with posts where a run ends or turns (RailingRules.posts, as brig.py computes them).
+# The four deck lanterns become ship's lanterns standing on the posts at the rails' ends (RAIL3: a post carries one).
+
+def _on_forecastle(x, zs):
+    return inside(x, 5, zs) and zs <= FORE_END
+
+
+def _on_quarterdeck(x, zs):
+    return inside(x, 5, zs) and zs >= CABIN
+
+
+def _rail_dirs(x, y, zs):
+    on = _on_forecastle if y == 6 else _on_quarterdeck
+    out = []
+    for name, dx, dz in (("north", 0, -1), ("east", 1, 0), ("south", 0, 1), ("west", -1, 0)):
+        if not on(x + dx, zs + dz) and not (y == 6 and zs + dz > FORE_END):
+            out.append(name)
+    return out
+
+
+RAILS = {cell: _rail_dirs(*cell) for cell, key in blocks.items() if key == "rail"}
+POST_PROP = {"north": "post_nw", "east": "post_ne", "south": "post_se", "west": "post_sw"}
+CCW = {"north": "west", "west": "south", "south": "east", "east": "north"}
+STEP = {"north": (0, -1), "east": (1, 0), "south": (0, 1), "west": (-1, 0)}
+
+
+def _posts(cell):
+    dirs = RAILS[cell]
+    x, y, z = cell
+    out = set()
+    for key in ("north", "east", "south", "west"):
+        other = CCW[key]
+        a, b = key in dirs, other in dirs
+        if a and b:
+            out.add(key)
+        elif a or b:
+            dx, dz = STEP[other if a else key]
+            edge_dir = key if a else other
+            if edge_dir not in RAILS.get((x + dx, y, z + dz), []):
+                out.add(key)
+    return out
+
+
+RAIL_KEYS = {}
+for cell in sorted(RAILS):
+    assert RAILS[cell], cell
+    p = _posts(cell)
+    props = ["%s=%s" % (d, str(d in RAILS[cell]).lower()) for d in ("east", "north", "south", "west")]
+    props += ["%s=%s" % (POST_PROP[k], str(k in p).lower()) for k in ("east", "north", "south", "west")]
+    props.append("waterlogged=false")
+    state = "pirates_n_ships:dark_oak_railing[" + ",".join(sorted(props)) + "]"
+    blocks[cell] = RAIL_KEYS.setdefault(state, "rail_%d" % len(RAIL_KEYS))
+for cell, key in list(blocks.items()):
+    if key == "lantern":
+        assert _posts((cell[0], cell[1] - 1, cell[2])), ("a lantern on a rail without a post", cell)
+        blocks[cell] = "lantern_floor"
 
 palette = {
     "lower": "minecraft:dark_oak_planks",
@@ -225,6 +333,22 @@ palette = {
     "helm": "pirates_n_ships:helm[facing=south]",
     "chest": "pirates_n_ships:sea_chest[facing=north]",
     "plate": "pirates_n_ships:nameplate[facing=south]",
+    # SHIP3
+    "plate_3": "pirates_n_ships:dark_oak_nameplate[facing=south,left=false,right=true]",
+    "plate_4": "pirates_n_ships:dark_oak_nameplate[facing=south,left=true,right=true]",
+    "plate_5": "pirates_n_ships:dark_oak_nameplate[facing=south,left=true,right=false]",
+    "stern_window": "pirates_n_ships:stern_window[facing=south,shutters=false]",
+    "bell_n": "pirates_n_ships:ships_bell[face=wall,facing=north]",
+    "coil": "pirates_n_ships:rope_coil[facing=north,layers=2,waterlogged=false]",
+    "mooring_ring": "pirates_n_ships:mooring_ring[face=floor,facing=north,waterlogged=false]",
+    "ham_foot_s": "pirates_n_ships:hammock[facing=south,part=foot,waterlogged=false]",
+    "ham_head_s": "pirates_n_ships:hammock[facing=south,part=head,waterlogged=false]",
+    "chart_table": "pirates_n_ships:chart_table[facing=north]",
+    "pantry": "pirates_n_ships:pantry[facing=north]",
+    "lantern_e": "pirates_n_ships:ship_lantern[face=wall,facing=east]",
+    "lantern_w": "pirates_n_ships:ship_lantern[face=wall,facing=west]",
+    "lantern_floor": "pirates_n_ships:ship_lantern[face=floor,facing=north]",
+    **{key: state for state, key in RAIL_KEYS.items()},
 }
 
 # armed variant (WS4c): two cannons a side in the waist, a shot locker in the hold
@@ -266,70 +390,59 @@ def armed(base):
     return out
 
 
-# crow's nest and ratlines (TPL2, RL1b): the nest sits on the mast top (the mast runs to y 19) where the flag was, so
-# the flag moves to a two-block ensign staff on the taffrail rail. A run of ratlines on each side of the mast climbs
-# from the quarterdeck beside the helm to the masthead in one go: sloped (rising north, toward the bow) from x 3 / x 5
-# at z 22, y 8 up to z 13, y 17, the last link beside the mast right above and abaft the upper yard's end (y 16, z 12;
-# TPL3: the yards moved one block forward, so the link stands on the link before, not on the yard). The slope stays aft
-# of the square sail's cloth (which stands off the yards' plane z 12 by at most 1.5 blocks, bellied aft) and outside
-# the jib's plane x 4; the top link is above the upper yard, clear of the cloth. Then hung on the mast's west / east
-# face at z 13 at y 18 and 19.
-# A climber walks up the slope into its top link, which touches the mast, faces the mast and climbs (the top sloped
-# link is climbable too, so pushing against the mast lifts him onto the hung net without a jump); at the top he steps
-# sideways into the nest. The yards, the sail (only air or mast between the yards' middle blocks) and the stay stay
-# untouched.
+# crow's nest and ratline nets (TPL2; SHIP3 replaced RL1's ladder ratlines with RL2's nets): the nest sits on the mast
+# top (the mast runs to y 19) where the flag was, so the flag moves to a two-block ensign staff on the taffrail rail. On
+# each side a fan of three ratline nets runs from railing latches on the quarterdeck's side rail (x 0 / x 8, y 9 over
+# the rail at y 8, z 19, 21 and 23) up to a mast hoop on the mast's top block right under the nest (x 3 / x 5, y 19,
+# z 13), as on the brig (SHIP1). The latches stand two apart: a strand leaving its latch toward the bow climbs only
+# about ten blocks over eight, so it leaves the latch's cell through its north face, and that cell must be free (SHIP2's
+# finding on the brig). The nets are strung when the template is placed, from the ``nets`` list of its ship template
+# definition (``NETS``, ShipTemplates.SLOOP_NETS). The sheet stands aft of the square sail's cloth (more than three
+# blocks abaft the yards' plane wherever it is below the upper yard) and west / east of the jib's plane x 4; the yards,
+# the sail and the stay stay untouched. A climber steps from the quarterdeck onto the rail by a latch, climbs the net to
+# the hoop and over the top into the nest.
 NEST = (CX, 20, MZ)
 ENSIGN = [(CX, 9, STERN), (CX, 10, STERN)]   # on the taffrail rail (CX, 8, STERN)
-SLOPE_START = (22, 8)                        # (z, y) of each run's foot on the quarterdeck (deck at y 7)
-SLOPE_TOP = (13, 17)                         # (z, y) of the last sloped link, beside the mast over the yard
-HUNG_YS = range(18, 20)                      # hung links on the mast face, above the top sloped link
-RAT_SIDES = ((CX - 1, "w"), (CX + 1, "e"))   # x of each run and the face of the mast it hangs on (port, starboard)
+HOOPS = [(CX - 1, 19, MZ, "west"), (CX + 1, 19, MZ, "east")]
+LATCH_ZS = (19, 21, 23)
+LATCH_Y = 9                                  # over the quarterdeck's side rail (y 8)
 LOOKOUT_PALETTE = {
     "nest": "pirates_n_ships:crows_nest",
     "ensign_bottom": "pirates_n_ships:flagpole[facing=north,flag=none,part=bottom]",
     "ensign_top": "pirates_n_ships:flagpole[facing=north,flag=none,part=top]",
-    "rat_slope": "pirates_n_ships:ratlines[facing=north,kind=slope,waterlogged=false]",
-    "rat_w": "pirates_n_ships:ratlines[facing=west,kind=wall,waterlogged=false]",
-    "rat_e": "pirates_n_ships:ratlines[facing=east,kind=wall,waterlogged=false]",
+    "hoop_w": "pirates_n_ships:mast_hoop[facing=west,waterlogged=false]",
+    "hoop_e": "pirates_n_ships:mast_hoop[facing=east,waterlogged=false]",
+    "latch_w": "pirates_n_ships:railing_latch[facing=west,waterlogged=false]",
+    "latch_e": "pirates_n_ships:railing_latch[facing=east,waterlogged=false]",
 }
 
 
-def ratline_cells():
-    """The ratlines of both runs: (x, y, z) -> palette key, foot first."""
-    out = {}
-    (z0, y0), (z1, y1) = SLOPE_START, SLOPE_TOP
-    assert z0 - z1 == y1 - y0  # 45 degrees: one up, one forward (north) per link
-    for x, side in RAT_SIDES:
-        for i in range(z0 - z1 + 1):
-            out[(x, y0 + i, z0 - i)] = "rat_slope"
-        for y in HUNG_YS:
-            out[(x, y, MZ)] = "rat_" + side
-    return out
+def latches():
+    return [(0, LATCH_Y, zs, "west") for zs in LATCH_ZS] + [(8, LATCH_Y, zs, "east") for zs in LATCH_ZS]
+
+
+# the ratline nets of the armed sloops: every latch on a side to that side's hoop (a fan of three strands each)
+NETS = [((x, y, z), next((hx, hy, hz) for hx, hy, hz, f in HOOPS if f == side)) for x, y, z, side in latches()]
 
 
 def lookout(base):
-    """``base`` with the crow's nest on the mast top, the ratlines up to it and the flag on the taffrail."""
+    """``base`` with the crow's nest on the mast top, the ratline fittings and the flag on the taffrail."""
     out = dict(base)
     nx, ny, nz = NEST
     assert out.get(NEST) == "flag" and out.get((nx, ny - 1, nz)) == "mast", "the nest goes where the flag was"
     out[NEST] = "nest"
     for (x, y, z), key in zip(ENSIGN, ("ensign_bottom", "ensign_top")):
         assert (x, y, z) not in out, (x, y, z)
-    assert out.get((ENSIGN[0][0], ENSIGN[0][1] - 1, ENSIGN[0][2])) == "rail"
+    assert out.get((ENSIGN[0][0], ENSIGN[0][1] - 1, ENSIGN[0][2])).startswith("rail_")
     out[ENSIGN[0]] = "ensign_bottom"
     out[ENSIGN[1]] = "ensign_top"
-    for cell, key in ratline_cells().items():
-        assert cell not in out, cell  # free: no yard, no rail, nothing in the way
-        out[cell] = key
-    # the foot stands on the quarterdeck, the top sloped link sits beside the mast right above and abaft the upper
-    # yard's end (it stands on the link before it), the hung links hang on mast logs
-    for x, _ in RAT_SIDES:
-        assert out.get((x, SLOPE_START[1] - 1, SLOPE_START[0])) == "deck"
-        assert SLOPE_TOP[0] == MZ and out.get((x, SLOPE_TOP[1] - 1, MZ - 1)) == "yard"
-        assert out.get((x, SLOPE_TOP[1] - 1, MZ)) is None and out.get((x, SLOPE_TOP[1] - 1, MZ + 1)) == "rat_slope"
-        assert out.get((CX, SLOPE_TOP[1], MZ)) == "mast"
-        for y in HUNG_YS:
-            assert out.get((CX, y, MZ)) == "mast"
+    for x, y, z, facing in HOOPS:
+        assert (x, y, z) not in out and out.get((CX, y, z)) == "mast", (x, y, z)
+        out[(x, y, z)] = "hoop_" + facing[0]
+    for x, y, z, facing in latches():
+        assert (x, y, z) not in out, (x, y, z)
+        assert facing in RAILS[(x, y - 1, z)], ("the latch's railing has no %s edge" % facing, (x, y - 1, z))
+        out[(x, y, z)] = "latch_" + facing[0]
     return out
 
 
@@ -361,12 +474,17 @@ def spec(cells, pal, spec_id, name, style, notes):
 NOTES = ["Bow toward -Z. Helm faces south.",
          "Square sail: yards at y=10 (9 long) and y=16 (7 long) at z=12, one block forward of the mast at z=13.",
          "Jib: use a rope on the head cleat above the upper yard [4, 17, 12], then on the bowsprit cleat [4, 7, 1]; "
-         "the clew cleat sits below the lower yard [4, 9, 12]."]
+         "the clew cleat sits below the lower yard [4, 9, 12].",
+         "Fittings (SHIP3): dark oak railings on the forecastle and quarterdeck, ship's lanterns on the rails' end "
+         "posts, the ship's bell on the mast's fore face [4, 7, 12], rope coils on the forecastle, mooring rings on "
+         "the bulwark and the stem head, a cargo hatch [4, 4, 17]; cabin: two hammocks, chart table, pantry, sea chest, "
+         "lanterns, three stern windows; hold: crates, barrels, water barrel, lanterns; name boards on the transom."]
 ARMED_NOTES = NOTES + ["Guns: two a side in the waist at z=13 and z=15, muzzles at x=1 (west) and x=7 (east) "
                        "through gun ports cut in the bulwark; shot locker (barrel) in the hold at [4, 3, 14].",
-                       "Crow's nest on the mast top at [4, 20, 13]; ratlines on both sides of the mast, sloped from "
-                       "the quarterdeck at z=22 up to z=13, y=17 beside the mast, then hung on the mast at "
-                       "y=18 and 19; the flag on an ensign staff on the taffrail at [4, 9..10, 27]."]
+                       "Crow's nest on the mast top at [4, 20, 13]; mast hoops at [3|5, 19, 13]; railing latches at "
+                       "[0|8, 9, 19|21|23] on the quarterdeck rails: the template strings a net from every latch to "
+                       "its side's hoop when it is placed. The flag on an ensign staff on the taffrail at "
+                       "[4, 9..10, 27]."]
 
 
 def armed_spec(spec_id, name):

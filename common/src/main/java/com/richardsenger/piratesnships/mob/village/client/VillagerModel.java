@@ -45,4 +45,10 @@ public class VillagerModel extends SeafarerModel<VillageResident> {
     public ResourceLocation getTextureResource(VillageResident animatable) {
         return texture(animatable.role(), animatable.look());
     }
+
+    /** LIFE5: the outfit's bones in its look (skirt, bonnet, stoop, the children's cap and smock, ...). */
+    @Override
+    protected java.util.Set<String> lookBones(VillageResident animatable) {
+        return VillagerOutfit.of(animatable.role()).bones(VillagerLooks.valid(animatable.look()));
+    }
 }

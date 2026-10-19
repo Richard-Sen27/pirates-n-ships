@@ -4789,9 +4789,10 @@ shore cracked instead of mossy), the island cobblestone (35 % mossy; stone on a 
 on the face in the worked column's air.
 
 **Renders** (`renders/structures/str13/`, `_top` and `_iso`): `HillGameTests` places the ports on the bumpy coast with
-a hill rising six rows over ten blocks across it, 22 blocks inland: `str13_seafarer_village_{7,1234,5150}` (10, 4 and 7
-stair pieces), `str13_pirate_island_11` (5), `str13_navy_outpost_2024` (3), and `str13_off_seafarer_village_7` with
-`hills.*` off (no stairs, 368 bare cut faces, 6 doors not reached by steps of a block). To regenerate:
+a hill rising six rows over ten blocks across it, 22 blocks inland: `str13_seafarer_village_{7,1234,5150}` (4, 4 and 5
+stair pieces since STR12a's shore connector reshuffled the layouts), `str13_pirate_island_11` (5), `str13_navy_outpost_2024`
+(3), and `str13_off_seafarer_village_7` with `hills.*` off (no stairs, about 130 bare cut faces, 4 doors not reached by
+steps of a block). The walker climbs ladders (the net loft's, through the hatch in its landing). To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HillGameTests \

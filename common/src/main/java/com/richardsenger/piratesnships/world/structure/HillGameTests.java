@@ -341,7 +341,8 @@ public final class HillGameTests {
     /**
      * The buildings on a trail none of whose doors is reached from the joint with their street, walking on the placed
      * blocks: a walker stands on a block with two free rows over it (a door counts as free) and steps to a neighbouring
-     * column whose surface lies at most a block higher or lower (a slab's or a stair's top counts as its height).
+     * column whose surface lies at most a block higher or lower (a slab's or a stair's top counts as its height), or
+     * climbs a ladder beside it (with an open trapdoor at its top as the hatch it climbs through).
      */
     static List<String> unreachableDoors(BlockGetter level, List<StructurePiece> pieces, StructureTemplateManager templates) {
         List<String> out = new ArrayList<>();
@@ -430,6 +431,18 @@ public final class HillGameTests {
                     seen.add(t.asLong());
                     queue.add(t);
                 }
+                // STR13b: a ladder beside the walker's feet is climbed up and down its whole run (the net loft's ladder
+                // through the hatch in its landing, STR12a); every row of the run is a place the walker stands
+                for (int dy = -1; dy <= 1; dy++) {
+                    BlockPos feet = n.above(dy + 1);
+                    if (!climbable(level, feet)) continue;
+                    BlockPos bottom = feet;
+                    while (climbable(level, bottom.below()) && bottom.getY() > area.minY() - 8) bottom = bottom.below();
+                    for (BlockPos f = bottom; climbable(level, f) && f.getY() <= area.maxY() + 8; f = f.above()) {
+                        BlockPos t = f.below();
+                        if (seen.add(t.asLong())) queue.add(t);
+                    }
+                }
             }
         }
         return false;
@@ -451,6 +464,15 @@ public final class HillGameTests {
         BlockPos head = feet.above();
         BlockState h = level.getBlockState(head);
         return h.getBlock() instanceof DoorBlock || !h.isCollisionShapeFullBlock(level, head);
+    }
+
+    /** A ladder (or a vine), or an open trapdoor over one, which vanilla climbs as the ladder's top. */
+    private static boolean climbable(BlockGetter level, BlockPos pos) {
+        BlockState state = level.getBlockState(pos);
+        if (state.is(net.minecraft.tags.BlockTags.CLIMBABLE)) return true;
+        return state.getBlock() instanceof net.minecraft.world.level.block.TrapDoorBlock
+                && state.getValue(net.minecraft.world.level.block.TrapDoorBlock.OPEN)
+                && level.getBlockState(pos.below()).is(Blocks.LADDER);
     }
 
     private static double surface(BlockGetter level, BlockPos support) {

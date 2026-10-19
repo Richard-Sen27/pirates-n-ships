@@ -4221,14 +4221,21 @@ ground at its door (`TrailLevels.solve(nodes, maxCut, maxPadStep)`).
 largest hull's length plus the clearance out, the piece's width plus beam and clearance either side) is carved to the
 berths' depth like the berths, leaving columns that would lose more than `max_basin_cut` (5) rows.
 
-**Renders** (`renders/structures/str10/`): `TerraformGameTests` writes `str10_<structure>_<seed>.schem` (pads on) and
-`str10_off_seafarer_village_7.schem` (pads off) for its bumpy coast with a three-deep lagoon; the layout GameTests'
-flat-beach dumps are the comparison without terrain. To regenerate:
+**Renders** (`renders/structures/str10/`, `_top` and `_iso` each): `TerraformGameTests` places each kind on the bumpy
+snowy coast with a three-deep lagoon behind the shore (west of the pier), pads on:
+`str10_seafarer_village_{7,1234,5150}`, `str10_pirate_island_{11,2024,4242}`, `str10_navy_outpost_{2024,11,4242}`
+(the houses over the lagoon stand on reclaimed sand). For the comparison, the village on the same shore without the
+lagoon: `str10_off_seafarer_village_{7,1234,5150}` with `terraform.enabled` off (buildings sunk into the snowy bumps,
+76 foundation cells over air and about 1500 terrain blocks inside the buildings for seed 7) and
+`seafarer_village_bumpy_7` (`PortTerrainGameTests`, pads on: none of either). With the lagoon and the pads off the
+village keeps only 5 of its pieces (`theLagoonIsReclaimedInThePlan`), so there is no off render of the lagoon.
+To regenerate:
 
 ```sh
-./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests \
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests,PortTerrainGameTests \
     -Ppirates_n_ships.layout.dir=/tmp/str10
-python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem --out art/renders/structures/str10
+python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem /tmp/str10/seafarer_village_bumpy_7.schem \
+    --out art/renders/structures/str10
 ```
 
 ## The boom and the triangular-sail scene (SAIL5)

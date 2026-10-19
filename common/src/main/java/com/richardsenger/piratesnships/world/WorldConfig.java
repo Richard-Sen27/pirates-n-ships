@@ -115,6 +115,46 @@ public final class WorldConfig {
             "Where a level street, trail or lane piece of a new port lies one block above the piece before it, the lower piece's "
                     + "last row gets half slabs so it can be walked up without a jump (off = a full block step)");
 
+    private static final ConfigSection SITE_SEARCH = STRUCTURES.section("site_search",
+            "STR10: where in its spread cell a new port is built (read at placement)");
+    /** STR10: read by {@code world.structure.PortStructure.findGenerationPoint} ({@code world.structure.SiteSearch}). */
+    public static final ConfigValue<Boolean> SITE_SEARCH_ENABLED = SITE_SEARCH.bool("enabled", true,
+            "A new seafarer village, pirate island or navy outpost scores points round its chunk (sea in front for the pier, deep "
+                    + "water at the berths, flat land behind it) and is built at the best that fits (off = only at the chunk's "
+                    + "middle, as before)");
+    public static final ConfigValue<Integer> SITE_SEARCH_RADIUS = SITE_SEARCH.intRange("radius", 48, 0, 112,
+            "How far from its chunk's middle a port's site may move, in blocks; capped per kind so the port stays within the "
+                    + "8 chunks vanilla places a structure in");
+    public static final ConfigValue<Integer> SITE_SEARCH_STEP = SITE_SEARCH.intRange("step", 8, 2, 32,
+            "The spacing of the points scored, in blocks");
+    public static final ConfigValue<Double> SITE_SEARCH_MIN_SCORE = SITE_SEARCH.doubleRange("min_score", 0.3, 0.0, 1.0,
+            "The lowest score (0 to 1) a site needs; a chunk whose best point scores less gets no port (0 = any point that "
+                    + "faces the sea)");
+    public static final ConfigValue<Integer> SITE_SEARCH_CANDIDATES = SITE_SEARCH.intRange("candidates", 4, 1, 16,
+            "How many of the best points are planned, best first, before the chunk is given up");
+
+    private static final ConfigSection TERRAFORM = STRUCTURES.section("terraform",
+            "STR10: how new ports shape the ground under and round their buildings (read at placement)");
+    /** STR10: read by {@code world.structure.Terraform} in {@code PortStructure.afterPlace} and by the plan. */
+    public static final ConfigValue<Boolean> TERRAFORM_ENABLED = TERRAFORM.bool("enabled", true,
+            "The buildings of new ports stand on a pad of natural ground (filled below, cut clear above and one block round "
+                    + "them, stepping down to the terrain), a building planned over shallow water stands on reclaimed ground, "
+                    + "and the water in front of the pier is deepened for ships (off = the terrain stays as the noise made it)");
+    public static final ConfigValue<Integer> TERRAFORM_APRON = TERRAFORM.intRange("apron", 2, 0, 6,
+            "How many rings of ground round a building's clear apron step down (or up) to the terrain, one block a ring");
+    public static final ConfigValue<Integer> TERRAFORM_MAX_FILL = TERRAFORM.intRange("max_fill", 6, 0, 16,
+            "The most rows of ground a pad fills under a building or its apron");
+    public static final ConfigValue<Integer> TERRAFORM_MAX_CUT = TERRAFORM.intRange("max_cut", 4, 0, 16,
+            "The most rows of terrain the apron round a building cuts away above its floor (a higher hillside is left)");
+    public static final ConfigValue<Integer> TERRAFORM_MAX_FILL_DEPTH = TERRAFORM.intRange("max_fill_depth", 4, 0, 8,
+            "A building planned over water at most this deep stands on reclaimed ground instead of being left out (0 = never)");
+    public static final ConfigValue<Integer> TERRAFORM_MAX_BASIN_CUT = TERRAFORM.intRange("max_basin_cut", 5, 0, 16,
+            "The most rows of sea floor dug away in front of a pier, jetty or quay so ships arriving there float (a higher "
+                    + "bank is left)");
+    public static final ConfigValue<Integer> TERRAFORM_MAX_PAD_STEP = TERRAFORM.intRange("max_pad_step", 4, 0, 16,
+            "How far a building's floor may lie above or below the ground at its door to stay level with its street; beyond "
+                    + "it the building is set this far from the ground");
+
     private static final ConfigSection ISLAND = STRUCTURES.section("pirate_island", "Placement of pirate islands");
 
     /**

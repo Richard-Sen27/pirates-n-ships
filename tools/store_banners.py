@@ -16,8 +16,10 @@ Every banner is 1280x400 (the hero 1280x640) and is made of four layers:
 1. **The picture.** When the human's screenshot `docs/release/screenshots/<shot>.png` exists (the names are the
    README's "Screenshots" list, mapped per banner in BANNERS below), it is used. Otherwise the banner's stand-in is
    built from what the repository has: a ship schematic from `art/schematics/` drawn by the shape-aware isometric
-   renderer of `tools/iso_render.py` (with sails between yard pairs, a painted sky and sea, foam at the waterline), or
-   a crop of a committed render under `art/renders/`, or render sprites keyed off their flat backdrop.
+   renderer of `tools/iso_render.py` (with sails between yard pairs, a painted sky and sea, foam at the waterline),
+   the land of an isometric structure render lifted off its slab and set into the same painted sea, a GUI render on
+   a painted plank table, or render sprites keyed off their flat backdrop. No stand-in shows a source image's
+   backdrop or its straight edges (`render`, a plain crop, is only for pictures without a backdrop).
 2. **A cover crop** to the banner's size round the spec's focus point (fractions of the picture).
 3. **The grade:** a light warm tint towards the Almanac's leather and parchment, a vignette, and a darker band on the
    title's side so the title reads on any picture.
@@ -81,8 +83,9 @@ def ship(schem, view=0, waterline=2, sails=True, sail_colour=SAIL, cut=None, flo
     """A ship scene: `schem` under art/schematics, seen from corner `view` (0..3 = SE, NE, NW, SW, as iso_render),
     blocks below `waterline` hidden under the sea, sails between yard pairs, `cut` hides rows above a y (to look
     inside), `flood` fills the hold's air up to that y with water, `heel` tilts the picture in degrees, `second` is
-    another (schem, dx, dz, quarter turns) drawn in the same scene, `smoke` is a list of (fx, fy, radius) puffs, `ship_x` where the ship's middle sits across the scene (the scene
-    takes the banner's shape, so the title's side stays open)."""
+    another (schem, dx, dz, quarter turns) drawn in the same scene, `smoke` is a list of (fx, fy, radius) puffs,
+    `ship_x` where the ship's middle sits across the scene (the scene takes the banner's shape, so the title's side
+    stays open)."""
     return {"kind": "ship", "schem": schem, "view": view, "waterline": waterline, "sails": sails,
             "sail_colour": sail_colour, "cut": cut, "flood": flood, "heel": heel, "scale": scale, "second": second,
             "smoke": smoke, "ship_x": ship_x, "seed": seed}
@@ -97,6 +100,19 @@ def sprites(backdrop, items):
     """Render sprites keyed off their flat backdrop and set onto `backdrop` (another picture spec): `items` are
     (path, crop box in pixels, centre fx, baseline fy, height as a fraction of the banner)."""
     return {"kind": "sprites", "backdrop": backdrop, "items": items}
+
+
+def island(path, centre=(0.62, 0.62), height=0.95, seed=1):
+    """The land of an isometric structure render (art/renders/structures/*_iso.png) lifted out of its slab: the
+    render's flat sea, the slab's cut sides and the backdrop are masked away, and the land is set into the banner's
+    own painted sea at `centre` (fractions of the scene), `height` its height as a fraction of the scene's, with a
+    foam ring along the new shore."""
+    return {"kind": "island", "path": path, "centre": centre, "height": height, "seed": seed}
+
+
+def table_book(path, centre=(0.36, 0.52), height=0.86, tilt=-3.0):
+    """A render keyed off its flat backdrop (the Almanac's open spread) lying on a painted dark plank table."""
+    return {"kind": "table_book", "path": path, "centre": centre, "height": height, "tilt": tilt}
 
 
 # Each banner: file name, title, size, the README screenshot that replaces the stand-in, the stand-in picture, the
@@ -124,14 +140,14 @@ BANNERS = [
      ]),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "guns", "title": "Guns and Blades", "size": (1280, 400), "shot": "broadside",
-     "picture": ship("pirate_brig_armed", view=0, waterline=3, scale=28, second=("navy_brig_armed", 24, 2, 2), ship_x=0.64,
-                     smoke=((0.62, 0.55, 40), (0.66, 0.50, 50), (0.70, 0.57, 35)), seed=6),
+     "picture": ship("pirate_brig_armed", view=0, waterline=3, scale=28, second=("navy_brig_armed", 24, 2, 2),
+                     ship_x=0.64, smoke=((0.62, 0.55, 40), (0.66, 0.50, 50), (0.70, 0.57, 35)), seed=6),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "coast", "title": "The Coast", "size": (1280, 400), "shot": "harbour-village",
-     "picture": render("structures/pirate_island_smoke_iso.png", (0.08, 0.06, 0.95, 0.80)),
-     "focus": (0.5, 0.52), "zoom": 1.0, "side": "left"},
+     "picture": island("structures/pirate_island_smoke_iso.png", centre=(0.64, 0.56), height=0.92, seed=8),
+     "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "almanac", "title": "The Captain's Almanac", "size": (1280, 400), "shot": "almanac-open",
-     "picture": render("captains_almanac.png", (0.25, 0.0, 0.75, 1.0)),
+     "picture": table_book("captains_almanac_screen.png", centre=(0.225, 0.5), height=0.72, tilt=-4.0),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "right"},
 ]
 
@@ -295,6 +311,26 @@ def draw_boxes(boxes, scale, light=True):
     return img, (lambda x, y, z: (proj(x, y, z)[0] - minx, proj(x, y, z)[1] - miny))
 
 
+def paste_shadow(canvas, alpha, colour, blur, at):
+    """A blurred shadow of `alpha` in `colour` composited onto `canvas` with its top left at `at`. The layer is
+    padded before blurring, so the blur never stops at the source's box in a straight edge."""
+    pad = int(blur * 3) + 2
+    mask = Image.new("L", (alpha.width + 2 * pad, alpha.height + 2 * pad), 0)
+    mask.paste(alpha, (pad, pad))
+    layer = Image.new("RGBA", mask.size, tuple(colour) + (0,))
+    layer.putalpha(mask.filter(ImageFilter.GaussianBlur(blur)))
+    composite_at(canvas, layer, at[0] - pad, at[1] - pad)
+
+
+def composite_at(canvas, layer, x, y):
+    """alpha_composite at any offset: the part of `layer` that falls outside the canvas is cut off."""
+    x, y = int(x), int(y)
+    left, top = max(0, -x), max(0, -y)
+    if left >= layer.width or top >= layer.height:
+        return
+    canvas.alpha_composite(layer.crop((left, top, layer.width, layer.height)), (x + left, y + top))
+
+
 def build_ship(spec, aspect):
     states, size = load_states(spec["schem"])
     blocks = turn(states, size, spec["view"])
@@ -343,10 +379,8 @@ def build_ship(spec, aspect):
         fdraw.ellipse([cx - r * 1.6, cy - r * 0.55, cx + r * 1.6, cy + r * 0.55], fill=(230, 236, 236, 150))
     foam = foam.filter(ImageFilter.GaussianBlur(spec["scale"] * 0.35))
     scene.alpha_composite(foam)
-    shadow = Image.new("RGBA", ship_img.size, (0, 0, 0, 0))
-    shadow.putalpha(ship_img.getchannel("A").point(lambda a: 70 if a else 0))
-    shadow = shadow.filter(ImageFilter.GaussianBlur(10))
-    scene.alpha_composite(shadow, (margin_x + 14, margin_top + 18))
+    paste_shadow(scene, ship_img.getchannel("A").point(lambda a: 70 if a else 0), (0, 0, 0), 10,
+                 (margin_x + 14, margin_top + 18))
     scene.alpha_composite(ship_img, (margin_x, margin_top))
 
     if spec["smoke"]:
@@ -366,12 +400,13 @@ def build_ship(spec, aspect):
 
 # --------------------------------------------------------------------------------------------------- other pictures
 
-def key_out(img, tolerance=26):
-    """A render on a flat backdrop as RGBA: pixels near the corner colour (and the grey grid lines on it) go clear."""
+def key_out(img, tolerance=26, ramp=6):
+    """A render on a flat backdrop as RGBA: pixels near the corner colour (and the grey grid lines on it) go clear;
+    `ramp` is how fast the alpha rises past the tolerance (255: a hard key for flat GUI art)."""
     img = img.convert("RGB")
     bg = img.getpixel((2, 2))
     diff = ImageChops.difference(img, Image.new("RGB", img.size, bg)).convert("L")
-    alpha = diff.point(lambda d: 0 if d < tolerance else min(255, (d - tolerance) * 6))
+    alpha = diff.point(lambda d: 0 if d < tolerance else min(255, (d - tolerance + 1) * ramp))
     alpha = alpha.filter(ImageFilter.MinFilter(3))
     out = img.convert("RGBA")
     out.putalpha(alpha)
@@ -397,13 +432,132 @@ def build_picture(spec, size):
                 sprite = sprite.crop(bbox)
             h = int(size[1] * frac)
             sprite = sprite.resize((max(1, int(sprite.width * h / sprite.height)), h), Image.LANCZOS)
-            shade = Image.new("RGBA", sprite.size, (0, 0, 0, 0))
-            shade.putalpha(sprite.getchannel("A").point(lambda a: a // 2))
             x, y = int(fx * size[0] - sprite.width / 2), int(fy * size[1] - sprite.height)
-            back.alpha_composite(shade.filter(ImageFilter.GaussianBlur(6)), (x + 8, y + 6))
-            back.alpha_composite(sprite, (x, y))
+            paste_shadow(back, sprite.getchannel("A").point(lambda a: a // 2), (0, 0, 0), 6, (x + 8, y + 6))
+            composite_at(back, sprite, x, y)
         return back.convert("RGB")
+    if spec["kind"] == "island":
+        return build_island(spec, size[0] / size[1])
+    if spec["kind"] == "table_book":
+        return build_table_book(spec, size)
     raise ValueError(f"unknown picture kind {spec['kind']}")
+
+
+def land_layer(img):
+    """The land of an isometric slab render as RGBA. The slab is a hexagon on a flat backdrop: its top face is the
+    render's sea with the land on it, its two front faces the cut sides. Everything below the top face's two front
+    edges goes (the cut sides), and so do the backdrop and the sea; the land fades out over the last pixels before
+    those edges so no straight cut shows."""
+    img = img.convert("RGB")
+    w, h = img.size
+    px = img.load()
+    bg = px[2, 2]
+
+    def solid(x, y):
+        r, g, b = px[x, y]
+        return abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2]) > 12
+
+    cols = [x for x in range(w) if any(solid(x, y) for y in range(0, h, 2))]
+    minx, maxx = cols[0] + 2, cols[-1] - 2
+
+    def extent(x):
+        ys = [y for y in range(h) if solid(x, y)]
+        return ys[0], ys[-1]
+
+    left_top, left_bot = extent(minx)
+    right_top, right_bot = extent(maxx)
+    bottom = max(y for y in range(h) if any(solid(x, y) for x in range(minx, maxx, 3)))
+    bottom_xs = [x for x in range(minx, maxx) if solid(x, bottom)]
+    front_x = sum(bottom_xs) / len(bottom_xs)
+    front_y = bottom - (left_bot - left_top)
+
+    def edge(x):
+        if x <= front_x:
+            return left_top + (front_y - left_top) * (x - minx) / max(1.0, front_x - minx)
+        return front_y + (right_top - front_y) * (x - front_x) / max(1.0, maxx - front_x)
+
+    # The cut is pulled back by a ragged, deterministic amount and faded, so the land ends like a shore.
+    fade = max(8.0, h * 0.05)
+    alpha = Image.new("L", img.size, 0)
+    apx = alpha.load()
+    for x in range(minx, maxx + 1):
+        t = x / w * 2 * math.pi
+        ragged = h * (0.035 + 0.012 * math.sin(3 * t + 0.7) + 0.008 * math.sin(7 * t + 2.1)
+                      + 0.005 * math.sin(17 * t + 4.3))
+        limit = edge(x) - ragged
+        for y in range(0, min(h, int(limit) + 1)):
+            r, g, b = px[x, y]
+            if not solid(x, y) or (b > r + 50 and b > g + 25):  # backdrop or the render's sea
+                continue
+            apx[x, y] = int(255 * min(1.0, (limit - y) / fade))
+    alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    out = img.convert("RGBA")
+    out.putalpha(alpha)
+    return out.crop(alpha.getbbox())
+
+
+def build_island(spec, aspect):
+    land = land_layer(Image.open(RENDERS / spec["path"]))
+    height = int(land.height / spec["height"])
+    width = int(height * aspect)
+    scene = sky_and_sea(width, height, int(height * 0.24), spec["seed"]).convert("RGBA")
+    # Pad the land so the foam ring can grow past its box without a straight cut.
+    pad = 24
+    padded = Image.new("RGBA", (land.width + 2 * pad, land.height + 2 * pad), (0, 0, 0, 0))
+    padded.paste(land, (pad, pad))
+    land = padded
+    x = int(spec["centre"][0] * width - land.width / 2)
+    y = int(spec["centre"][1] * height - land.height / 2)
+    # Foam where the beach meets the painted sea: sand-coloured land, grown a little, minus the land itself.
+    r, g, b = land.convert("RGB").split()
+    beach = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 if v > 170 else 0),
+                                                    ImageChops.subtract(r, b).point(lambda v: 255 if v > 25 else 0)),
+                                land.getchannel("A").point(lambda a: 255 if a > 128 else 0))
+    grown = beach.filter(ImageFilter.MaxFilter(15))
+    ring = ImageChops.subtract(grown, land.getchannel("A")).filter(ImageFilter.GaussianBlur(5))
+    foam = Image.new("RGBA", land.size, (232, 238, 236, 0))
+    foam.putalpha(ring.point(lambda v: v * 150 // 255))
+    paste_shadow(scene, land.getchannel("A").point(lambda a: a // 3), (6, 18, 28), 12, (x + 10, y + 14))
+    composite_at(scene, foam, x, y)
+    composite_at(scene, land, x, y)
+    return scene.convert("RGB")
+
+
+def plank_table(size, seed=11):
+    """A dark plank table top in the Almanac's wood colours: boards of slightly different tint, grain and seams."""
+    w, h = size
+    img = Image.new("RGB", size, (64, 42, 26))
+    draw = ImageDraw.Draw(img)
+    rng = random.Random(seed)
+    board = max(24, h // 7)
+    for top in range(0, h, board):
+        tint = rng.uniform(0.8, 1.15)
+        base = tuple(int(c * tint) for c in (78, 52, 32))
+        draw.rectangle([0, top, w, top + board], fill=base)
+        for _ in range(int(w / 14)):
+            gy = top + rng.uniform(2, board - 2)
+            gx = rng.uniform(-40, w)
+            shade = tuple(max(0, int(c * rng.uniform(0.7, 0.92))) for c in base)
+            draw.line([(gx, gy), (gx + rng.uniform(30, 160), gy + rng.uniform(-1.5, 1.5))], fill=shade, width=1)
+        draw.line([(0, top), (w, top)], fill=(30, 18, 10), width=2)
+        for _ in range(2):
+            jx = rng.uniform(0, w)
+            draw.line([(jx, top), (jx, top + board)], fill=(30, 18, 10), width=2)
+    return img
+
+
+def build_table_book(spec, size):
+    table = plank_table(size).convert("RGBA")
+    book = key_out(Image.open(RENDERS / spec["path"]), tolerance=2, ramp=255)
+    book = book.crop(book.getchannel("A").getbbox())
+    h = int(size[1] * spec["height"])
+    book = book.resize((int(book.width * h / book.height), h), Image.LANCZOS)
+    book = book.rotate(spec["tilt"], resample=Image.BICUBIC, expand=True)
+    x = int(spec["centre"][0] * size[0] - book.width / 2)
+    y = int(spec["centre"][1] * size[1] - book.height / 2)
+    paste_shadow(table, book.getchannel("A").point(lambda a: a * 3 // 4), (10, 6, 4), 10, (x + 12, y + 14))
+    composite_at(table, book, x, y)
+    return table.convert("RGB")
 
 
 def cover(img, size, focus, zoom):

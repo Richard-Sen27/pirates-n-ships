@@ -806,7 +806,8 @@ Guns and blades, The coast), the Almanac, Get aboard (three steps), Needs, Licen
 `docs/features.md` (checked like the page). Eight banners (hero plus one per section and the Almanac) from
 `tools/store_banners.py`: stand-ins are ship schematics drawn with `tools/iso_render.py`'s shapes plus sails between
 yard pairs, a painted dusk sea and foam (hero, build, sail, afloat, guns), crew render sprites keyed onto a blurred
-ship (crew), and crops of the pirate island render and the placed-tome render (coast, almanac); each swaps to the
+ship (crew), the pirate island's land masked off its render's slab and set into the painted sea with a ragged,
+foamy shore (coast), and the Almanac's open spread on a painted plank table (almanac); each swaps to the
 README's screenshot named in the tool's table when the file exists. Title font IM FELL English SC (OFL) in
 `art/fonts/`. The checker enforces the word budget, lists of at most three, player-first openings
 (`OPENING_VERBS`), the banned phrases, question marks, em-dashes, adjective triplets, internal names (pasted part and

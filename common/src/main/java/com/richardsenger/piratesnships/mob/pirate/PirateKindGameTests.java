@@ -99,9 +99,10 @@ public final class PirateKindGameTests {
         h.assertValueEqual((int) loaded.getMaxHealth(), 30, "loaded max health");
         h.assertValueEqual(loaded.getHealth(), 17f, "loaded health (no heal on load)");
         h.assertTrue(loaded.getMainHandItem().is(CombatContent.SABER.get()), "loaded saber");
-        // a spawn egg's NBT (no Health): a fresh pirate of that kind
+        // a spawn egg's entity data is merged into the new pirate's own save (EntityType#updateCustomEntityTag): a
+        // kind there without the applied marker makes a fresh pirate of that kind
         Pirate egg = MobContent.PIRATE.get().create(h.getLevel());
-        CompoundTag eggTag = new CompoundTag();
+        CompoundTag eggTag = egg.saveWithoutId(new CompoundTag());
         eggTag.putString(PirateKind.TAG, "musketeer");
         egg.load(eggTag);
         h.assertValueEqual(egg.pirateKind(), PirateKind.MUSKETEER, "preset kind");

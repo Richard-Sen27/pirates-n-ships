@@ -65,6 +65,8 @@ public class Pirate extends SeafarerMob implements Musketeer, PistoleerGoal.Pist
     private static final String TAG_SHOTS_USED = "pirates_n_ships:shots_used";
     private static final String TAG_PISTOL_RELOAD = "pirates_n_ships:pistol_reload";
     private static final String TAG_PISTOL_RELOADS = "pirates_n_ships:pistol_reloads";
+    /** Written beside the kind once it was applied (gear, health): a kind without it is a preset (spawn egg, summon NBT). */
+    private static final String TAG_KIND_APPLIED = "pirates_n_ships:kind_applied";
     /** Reloads a pistoleer has after its first shot. */
     public static final int PISTOL_RELOADS = 1;
 
@@ -395,7 +397,10 @@ public class Pirate extends SeafarerMob implements Musketeer, PistoleerGoal.Pist
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
-        if (hasKinds() && hasPirateKind()) tag.putString(PirateKind.TAG, pirateKind().id());
+        if (hasKinds() && hasPirateKind()) {
+            tag.putString(PirateKind.TAG, pirateKind().id());
+            tag.putBoolean(TAG_KIND_APPLIED, true);
+        }
         if (reloadLeft > 0) tag.putInt(TAG_RELOAD, reloadLeft);
         if (shotsUsed > 0) tag.putInt(TAG_SHOTS_USED, shotsUsed);
         if (pistolReloadLeft > 0) tag.putInt(TAG_PISTOL_RELOAD, pistolReloadLeft);
@@ -414,7 +419,7 @@ public class Pirate extends SeafarerMob implements Musketeer, PistoleerGoal.Pist
         PirateKind.byId(tag.getString(PirateKind.TAG)).ifPresent(kind -> {
             if (hasPirateKind()) return;
             entityData.set(DATA_KIND, (byte) kind.ordinal());
-            boolean fresh = !tag.contains("Health"); // spawn egg / summon NBT: a new pirate of that kind
+            boolean fresh = !tag.getBoolean(TAG_KIND_APPLIED); // spawn egg / summon NBT: a new pirate of that kind
             if (fresh && !level().isClientSide) {
                 setPirateKind(kind);
             } else {

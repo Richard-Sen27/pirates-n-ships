@@ -23,7 +23,7 @@ public final class StationConfig {
             "Degrees per tick a crew member turns to face its station (or meal) after it took its place, then it stays facing it (180 = at once)");
 
     private static final ConfigSection JOB_BOARD = S.section("job_board",
-            "Orders instead of assignments (CR1): unmanned stations that take a ship-wide order become open jobs, and free crew on board claim them");
+            "Orders instead of assignments: unmanned stations that take a ship-wide order become open jobs, and free crew on board claim them");
     public static final ConfigValue<Boolean> JOB_BOARD_ENABLED = JOB_BOARD.bool("enabled", true,
             "Ship-wide orders post open jobs for unmanned stations that free crew take by themselves. Off = only manned stations carry orders out");
     public static final ConfigValue<Integer> CLAIM_INTERVAL_TICKS = JOB_BOARD.intRange("claim_interval_ticks", 20, 1, 200,

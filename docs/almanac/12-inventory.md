@@ -81,6 +81,7 @@ Every block and item a hand may need, a line on each, and the chapter that tells
 - {item:pirates_n_ships:treasure_map}**Treasure map:** leads to buried treasure.
 - {item:pirates_n_ships:shipwright_toolkit}**Shipwright's toolkit,** from the {item:pirates_n_ships:carpenters_hammer}**carpenter's hammer,** {item:pirates_n_ships:saw}**saw** and {item:pirates_n_ships:nails}**nails:** joins a broken ship.
 - {item:pirates_n_ships:kraken_beak}**Kraken beak,** {item:pirates_n_ships:kraken_ink}**kraken ink:** spoils of the deep.
+- {item:pirates_n_ships:elder_kraken_eye}**Elder kraken eye:** the elder kraken's trophy.
 
 ## Dress
 - {item:pirates_n_ships:pirate_hat}**Pirate hat,** {item:pirates_n_ships:bandana}**bandana,** {item:pirates_n_ships:navy_hat}**navy tricorn,** {item:pirates_n_ships:officer_hat}**officer's bicorne,** {item:pirates_n_ships:captains_hat}**captain's hat:** hats.

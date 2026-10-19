@@ -48,3 +48,29 @@ chunks change), cheats on. Please send `latest.log` (grep `STR10`), screenshots 
    - **Expected:** ports sit at their chunk's middle as before STR10 (no `STR10 site score` in the log) and the ground
      is as the noise made it (STR8/STR9's trail beds and door clearing still work). Also try `terraform.apron = 0`
      (only the one-block ring), `max_fill_depth = 0` (no reclaim), `site_search.min_score = 0.6` (fewer, better sites).
+
+## STR13: hills used, not flattened
+
+Your screenshot of 2026-10-19 showed a street ending against a cut face. Find a village (and if you can a pirate island
+and a navy outpost) built against a hill: new world, `/locate structure pirates_n_ships:seafarer_village` a few times
+until one has rising ground a little inland of its dock head.
+
+1. **Streets climb by stairs.** Walk every street from the dock head inland.
+   - **Expected:** where the ground rises two to four blocks along a street, the street is a flight of stone steps
+     between retaining walls with a lantern at the top (cobblestone steps and walls on an island, stone bricks with
+     andesite kerbs at an outpost); a higher hill is climbed by two flights in a row. Every step is one block or a
+     stair/slab; you never have to jump more than a block.
+2. **No street ends at a wall.** Walk to the end of every street, trail and lane.
+   - **Expected:** a street ends in a turning place, at a stair whose top meets the ground, or runs out onto a ramp up
+     the slope; none stops dead against a wall or an earth face two or more blocks high.
+3. **Terraces and door steps.** Walk round every building on the slope.
+   - **Expected:** uphill of a building the ground is cut level with its floor and held by a stone wall (mossy, with
+     vines, on a temperate shore); downhill it still steps down to the terrain. A building standing above its street has
+     one to three stone stairs from the street up to its door; every door can be reached from the street without a jump
+     of more than a block.
+4. **Retaining walls.** Look along the sides of streets cut into the hill and round the terraces.
+   - **Expected:** every vertical cut taller than a block is a wall of the port's stone (at most four blocks high,
+     ground may continue above it), no bare dirt or stone faces; no wall blocks a doorway.
+5. **Toggles.** `world.structures.hills.stairs`, `terraces`, `retaining_walls` off (new world, same seed).
+   - **Expected:** streets cut into the hill a block a piece as before (no stair pieces), the ground steps up a block a
+     ring round buildings, cut faces are bare earth. `terrace_cut = 0` cuts every uphill ring level.

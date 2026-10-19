@@ -39,6 +39,8 @@ public class KrakenPart extends Entity {
     private static final EntityDataAccessor<Integer> DATA_PARENT = SynchedEntityData.defineId(KrakenPart.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_INDEX = SynchedEntityData.defineId(KrakenPart.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> DATA_CUT = SynchedEntityData.defineId(KrakenPart.class, EntityDataSerializers.BOOLEAN);
+    /** The kraken's scale (KRK2: the elder's hit boxes grow with it). */
+    private static final EntityDataAccessor<Float> DATA_SCALE = SynchedEntityData.defineId(KrakenPart.class, EntityDataSerializers.FLOAT);
 
     /** Ticks without a living kraken after which a part discards itself. */
     private static final int ORPHAN_TICKS = 2;
@@ -56,6 +58,21 @@ public class KrakenPart extends Entity {
         builder.define(DATA_PARENT, -1);
         builder.define(DATA_INDEX, 0);
         builder.define(DATA_CUT, false);
+        builder.define(DATA_SCALE, 1f);
+    }
+
+    /** The size of this hit box against the kraken's (the owner's scale). */
+    public float scale() {
+        return entityData.get(DATA_SCALE);
+    }
+
+    /** Grows or shrinks the hit box, keeping its centre. */
+    void setScale(float scale) {
+        if (Math.abs(scale() - scale) < 1e-4f) return;
+        Vec3 c = centre();
+        entityData.set(DATA_SCALE, scale);
+        refreshDimensions();
+        moveCentreTo(c);
     }
 
     /** Sets the owner and the index (call before adding the part to the level). */
@@ -94,12 +111,12 @@ public class KrakenPart extends Entity {
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
-        if (DATA_INDEX.equals(key)) refreshDimensions();
+        if (DATA_INDEX.equals(key) || DATA_SCALE.equals(key)) refreshDimensions();
     }
 
     @Override
     public EntityDimensions getDimensions(Pose pose) {
-        return isEye() ? EYE_SIZE : TENTACLE_SIZE;
+        return (isEye() ? EYE_SIZE : TENTACLE_SIZE).scale(scale());
     }
 
     /** The centre of the hit box. */

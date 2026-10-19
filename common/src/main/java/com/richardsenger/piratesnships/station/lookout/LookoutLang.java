@@ -29,6 +29,8 @@ public final class LookoutLang {
     public static final String KEY_WHAT_LAND = KEY_WHAT + "land";
     public static final String KEY_WHAT_SHARK = KEY_WHAT + "shark";
     public static final String KEY_WHAT_KRAKEN = KEY_WHAT + "kraken";
+    /** KRK2: the elder kraken, called by name. */
+    public static final String KEY_WHAT_ELDER_KRAKEN = KEY_WHAT + "elder_kraken";
 
     static final String KEY_BEARING = KEY + "bearing.";
     public static final String KEY_CUE_AHEAD = KEY_BEARING + "ahead";
@@ -69,6 +71,7 @@ public final class LookoutLang {
         m.put(KEY_WHAT_LAND, "Land");
         m.put(KEY_WHAT_SHARK, "Shark");
         m.put(KEY_WHAT_KRAKEN, "Kraken");
+        m.put(KEY_WHAT_ELDER_KRAKEN, "A great kraken");
         m.put(KEY_CUE_AHEAD, "ahead");
         m.put(KEY_CUE_ASTERN, "astern");
         m.put(KEY_CUE_POINTS, "%s to %s");
@@ -114,6 +117,7 @@ public final class LookoutLang {
             case LAND -> KEY_WHAT_LAND;
             case SHARK -> KEY_WHAT_SHARK;
             case KRAKEN -> KEY_WHAT_KRAKEN;
+            case ELDER_KRAKEN -> KEY_WHAT_ELDER_KRAKEN;
         };
     }
 

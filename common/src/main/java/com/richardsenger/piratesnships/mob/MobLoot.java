@@ -81,6 +81,20 @@ public final class MobLoot {
                 .build();
     }
 
+    /** The elder kraken (KRK2): two or three beaks, 6-12 ink and its eye. */
+    public static LootTable elderKraken() {
+        return LootTable.lootTable().setParamSet(LootContextParamSets.ENTITY)
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(KrakenContent.KRAKEN_BEAK.get())
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(2, 3)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(KrakenContent.KRAKEN_INK.get())
+                                .apply(SetItemCountFunction.setCount(UniformGenerator.between(6, 12)))))
+                .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))
+                        .add(LootItem.lootTableItem(KrakenContent.ELDER_KRAKEN_EYE.get())))
+                .build();
+    }
+
     public static LootTable shark() {
         return LootTable.lootTable().setParamSet(LootContextParamSets.ENTITY)
                 .withPool(LootPool.lootPool().setRolls(ConstantValue.exactly(1))

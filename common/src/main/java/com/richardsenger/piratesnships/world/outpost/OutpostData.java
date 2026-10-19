@@ -98,6 +98,8 @@ public final class OutpostData {
      * draws, were 7 of 15; the bends 2 of 15, were 4 of 15).
      */
     public static final Map<String, Integer> LANES_STRAIGHT = weights("lane", 3, "lane_long", 2);
+    /** STR13: the stair lanes (2, 3 and 4 rows up), never drawn by the jigsaw: the planner picks one by its rise. */
+    public static final Map<String, Integer> LANES_STAIRS = weights("lane_stairs_2", 1, "lane_stairs_3", 1, "lane_stairs_4", 1);
     /** The lanes' dead ends against the wall (their fallback): a store shed, the privy, a woodpile. */
     public static final Map<String, Integer> LANE_ENDS = weights("lane_end_store", 1, "lane_end_privy", 1,
             "lane_end_woodpile", 1);
@@ -151,6 +153,8 @@ public final class OutpostData {
         PortStructureData.pool(data, OutpostKeys.LANES, GROUP, laneEnds, "terrain_matching", OutpostKeys.LANE_PROCESSORS, LANES);
         PortStructureData.pool(data, OutpostKeys.LANES_STRAIGHT, GROUP, laneEnds, "terrain_matching", OutpostKeys.LANE_PROCESSORS,
                 LANES_STRAIGHT);
+        PortStructureData.pool(data, OutpostKeys.LANES_STAIRS, GROUP, laneEnds, "terrain_matching", OutpostKeys.LANE_PROCESSORS,
+                LANES_STAIRS);
         PortStructureData.pool(data, OutpostKeys.LANE_ENDS, GROUP, "minecraft:empty", "terrain_matching", OutpostKeys.LANE_PROCESSORS,
                 LANE_ENDS);
         PortStructureData.pool(data, OutpostKeys.BUILDINGS, GROUP, "minecraft:empty", "rigid", BUILDINGS);

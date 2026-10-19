@@ -22,6 +22,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.ChunkPos;
@@ -92,6 +93,9 @@ import java.util.Optional;
  *     as the village ({@link #plan}). STR10b: with {@code town_must_outgrow} the village is planned too and the town is
  *     kept only when it keeps at least as many pieces ({@link TownTier#outgrows}); a building swapped by
  *     {@link PlanRepair} comes from the town's pool through the same aliases.</li>
+ *     <li><b>One lighthouse (STR12a).</b> The village's lighthouse hangs from the dock head's shore connector
+ *     ({@link ShoreBuildings}): a land building for the plan (corners on land, a pad, never shifted off the quay), and
+ *     {@link PlanRepair#oneLighthouse} keeps only the lighthouse nearest the shore anchor.</li>
  * </ol>
  * Terrain adaptation comes from the JSON; the village uses {@code none}, because vanilla's beardifier treats every
  * rigid piece alike and would raise land under the pier (see {@code VillageData}); the pirate island (STR2) and the navy
@@ -550,6 +554,8 @@ public final class PortStructure extends Structure {
         boolean[] keep = filled(pieces.size());
         PlanReport.Reason[] why = new PlanReport.Reason[pieces.size()];
         if (landPiecesOnLand) PlanRepair.land(pieces, nodes, keep, why, env, resite, report);
+        // STR12a: a shore building reclaims no water (its pad leaves the harbour to the berths), so it needs real land
+        if (landPiecesOnLand) PlanRepair.shoreOnLand(pieces, nodes, keep, why, water);
         boolean[] chain = rigidChain(pieces, nodes);
         if (landPiecesOnLand) {
             for (WallRuns.Closure closure : WallRuns.closeOnLand(pieces, nodes, keep, chain, water, templates, pools, resite)) {
@@ -562,17 +568,28 @@ public final class PortStructure extends Structure {
         for (int i = 1; i < pieces.size(); i++) {
             if (keep[i] && sinksIntoTerrain(pieces.get(i))) pieces.get(i).move(0, -1, 0);
         }
-        if (WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) level(context, pieces, nodes, keep, why, env, resite, landPiecesOnLand, report);
+        if (WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) {
+            // STR13: the levelling may add stair pieces at the trails' open ends
+            Levelled levelled = level(context, pieces, nodes, keep, why, env, resite, landPiecesOnLand, report);
+            keep = levelled.keep();
+            why = levelled.why();
+            chain = java.util.Arrays.copyOf(chain, pieces.size());
+        }
         // STR10: the pads need every building on its own ground; the levelling can close the vertical gap the jigsaw left
         // between two buildings one above the other
         if (WorldConfig.TERRAFORM_ENABLED.get()) dropOverlaps(pieces, nodes, keep, why);
+        // STR12a: one lighthouse, the one nearest the sea
+        BlockPos anchor = anchorOf(pieces.get(0));
+        if (anchor != null) PlanRepair.oneLighthouse(pieces, nodes, keep, why, anchor.getX(), anchor.getZ());
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
             if (!keep[i]) continue;
             // the rigid chain from the start (STR4: quay, walls, towers; jetty; pier) and, with unbearded_start
-            // (STR3), the start itself; unbearded_start also drops the rigid junctions' beard
-            if ((chain[i] || (i == 0 && unbeardedStart)) && piece instanceof PoolElementStructurePiece p
+            // (STR3), the start itself; unbearded_start also drops the rigid junctions' beard. STR12a: and a shore building
+            // beside the start (the beard round the lighthouse raised the shallows beside the pier; its pad shapes its ground)
+            boolean shore = unbeardedStart && ShoreBuildings.isShoreBuilding(piece);
+            if ((chain[i] || (i == 0 && unbeardedStart) || shore) && piece instanceof PoolElementStructurePiece p
                     && p.getGroundLevelDelta() != UNBEARDED_GROUND_LEVEL_DELTA) {
                 piece = unbearded(p, templates, !unbeardedStart);
             }
@@ -585,6 +602,16 @@ public final class PortStructure extends Structure {
             placed.addAll(PierExtensions.extend(templates, extensionPool.get(), placed, terrain, seaSurface, BerthBasins.depth()));
         }
         return placed;
+    }
+
+    /**
+     * STR12a: the column of the start piece's shore anchor (its sea edge's anchor, {@link ShoreAnchor}) in the world, or
+     * null when the start is not a pool piece. Templates rotate about their origin.
+     */
+    @org.jetbrains.annotations.Nullable
+    public BlockPos anchorOf(StructurePiece start) {
+        if (!(start instanceof PoolElementStructurePiece p)) return null;
+        return p.getPosition().offset(new BlockPos(shoreAnchor.x(), 0, shoreAnchor.z()).rotate(p.getRotation()));
     }
 
     /**
@@ -634,7 +661,11 @@ public final class PortStructure extends Structure {
     static void dropOverlaps(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why) {
         for (int i = 1; i < pieces.size(); i++) {
             if (!keep[i] || !sinksIntoTerrain(pieces.get(i))) continue;
-            BoundingBox box = pieces.get(i).getBoundingBox();
+            BoundingBox own = pieces.get(i).getBoundingBox();
+            // STR13: and one standing right on top of one or right under one (the upper one's foundation would stand on
+            // the other's box, unfilled; a building set lower on a slope to reach its street by steps can come down onto
+            // a decoration's box)
+            BoundingBox box = new BoundingBox(own.minX(), own.minY() - 1, own.minZ(), own.maxX(), own.maxY() + 1, own.maxZ());
             for (int j = 0; j < i; j++) {
                 if (!keep[j] || levelsKind(pieces.get(j)) == TrailLevels.Kind.TRAIL) continue;
                 if (pieces.get(j).getBoundingBox().intersects(box)) {
@@ -659,19 +690,28 @@ public final class PortStructure extends Structure {
         return out;
     }
 
+    /** STR13: what the levelling leaves: {@code keep} and {@code why}, grown with the stair pieces it added. */
+    private record Levelled(boolean[] keep, PlanReport.Reason[] why) {
+    }
+
     /**
      * STR8: lays the trails level ({@link TrailLevels}) from the generator's surface (the heights vanilla's jigsaw read
      * for them): a trail's natural row under its centre, a building's connector row at its joint. Moves the pieces and
      * their junctions; a dropped trail drops what hangs from it ({@code keep}). STR9: the limit is
      * {@code max_trail_step_rows}; with {@code resite} a trail piece beyond it is first swapped for a straight on the same
-     * connector ({@link PlanRepair#swapTrail}) whose row would lie within it, and the rows are solved again.
+     * connector ({@link PlanRepair#swapTrail}) whose row would lie within it, and the rows are solved again. STR13 (with
+     * {@code hills.stairs}): a trail piece whose ground climbs or falls away from its parent is swapped for a stair piece
+     * ({@link TrailStairs#swap}, {@link HillRules#riseFor}), and a stair is hung on a trail's open way on whose ground beyond
+     * stands three rows or more off it ({@link TrailStairs#extend}); with {@code hills.terraces} a building stands at most
+     * {@link HillRules#MAX_DOOR_STEPS} + 1 rows above its street (its door steps reach it).
      */
-    private static void level(GenerationContext context, List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep,
-                              PlanReport.Reason[] why, PlanRepair.Env env, boolean resite, boolean landRule, PlanReport report) {
-        ChunkGenerator generator = context.chunkGenerator();
+    private static Levelled level(GenerationContext context, List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep,
+                                  PlanReport.Reason[] why, PlanRepair.Env env, boolean resite, boolean landRule, PlanReport report) {
         int maxCut = WorldConfig.STRUCTURE_MAX_TRAIL_STEP_ROWS.get();
         // STR10: a building keeps its street's row within max_pad_step of the ground at its door
         int padStep = WorldConfig.TERRAFORM_ENABLED.get() ? WorldConfig.TERRAFORM_MAX_PAD_STEP.get() : Integer.MAX_VALUE;
+        // STR13: and stands at most as high over it as its door steps climb
+        int above = WorldConfig.TERRAFORM_ENABLED.get() && WorldConfig.HILLS_TERRACES.get() ? HillRules.MAX_DOOR_STEPS + 1 : Integer.MAX_VALUE;
         int n = pieces.size();
         Integer[] naturals = new Integer[n];
         boolean[] tried = new boolean[n];
@@ -679,7 +719,7 @@ public final class PortStructure extends Structure {
         List<TrailLevels.Node> levels;
         while (true) {
             levels = levelNodes(context, pieces, nodes, keep, naturals);
-            result = TrailLevels.solve(levels, maxCut, padStep);
+            result = TrailLevels.solve(levels, maxCut, padStep, above);
             int root = -1;
             for (int i = 1; i < n; i++) {
                 int parent = levels.get(i).parent();
@@ -706,6 +746,92 @@ public final class PortStructure extends Structure {
                 report.rerooted += rerooted;
             }
         }
+        // STR13: a trail climbing (or falling) a hill becomes a stair piece instead of a cutting into it
+        if (WorldConfig.HILLS_STAIRS.get()) {
+            boolean[] judged = new boolean[n];
+            java.util.Set<Long> ends = new java.util.HashSet<>();
+            while (true) {
+                levels = levelNodes(context, pieces, nodes, keep, naturals);
+                result = TrailLevels.solve(levels, maxCut, padStep, above);
+                int pick = -1;
+                int rise = 0;
+                for (int i = 1; i < n && pick < 0; i++) {
+                    TrailLevels.Node node = levels.get(i);
+                    int p = node.parent();
+                    if (!keep[i] || judged[i] || node.kind() != TrailLevels.Kind.TRAIL || node.rise() != 0 || p < 0
+                            || result.dropped()[p] || levels.get(p).kind() == TrailLevels.Kind.OTHER) {
+                        continue;
+                    }
+                    judged[i] = true;
+                    BlockPos far = WallRuns.farEnd(pieces, nodes, i, env.templates());
+                    StructureTemplate.StructureBlockInfo joint = PlanRepair.connector(pieces, nodes, i, env.templates());
+                    if (far == null || joint == null) continue;
+                    int out = result.out()[p];
+                    if (leadsOn(pieces, levels, keep, i, env.templates())) {
+                        rise = HillRules.riseFor(node.natural() - out, surfaceRow(context, far.getX(), far.getZ()) - out);
+                    } else {
+                        // a dead end: the ground just beyond its far side
+                        BlockPos beyond = far.relative(net.minecraft.world.level.block.JigsawBlock.getFrontFacing(joint.state()));
+                        rise = HillRules.riseForEnd(surfaceRow(context, beyond.getX(), beyond.getZ()) - out);
+                    }
+                    if (rise != 0) pick = i;
+                }
+                if (pick >= 0) {
+                    int i = pick;
+                    int parent = levels.get(i).parent();
+                    // a piece the levelling keeps as a ramp may lose its two side pieces to become a stair, one it drops any
+                    int maxLoss = result.dropped()[i] ? Integer.MAX_VALUE : HillRules.MAX_STAIR_LOSS;
+                    TrailStairs.Swap swap = null;
+                    for (int r = Math.abs(rise); r >= HillRules.MIN_RISE && swap == null; r--) {
+                        swap = TrailStairs.swap(pieces, nodes, keep, why, i, Integer.signum(rise) * r, env,
+                                candidate -> !landRule || PlanRepair.onLand(candidate, parent, false, env.water()), maxLoss);
+                    }
+                    if (swap == null) continue;
+                    why[i] = PlanReport.Reason.STAIRS;
+                    report.stairs++;
+                    naturals[i] = null;
+                    for (int m : swap.moved()) naturals[m] = null;
+                    continue;
+                }
+                // a way on that leads nowhere against (or over the edge of) a hill: a stair hung on it
+                PoolElementStructurePiece added = null;
+                int addedParent = -1;
+                for (int i = 1; i < n && added == null; i++) {
+                    if (!keep[i] || result.dropped()[i] || levels.get(i).kind() != TrailLevels.Kind.TRAIL
+                            || !(pieces.get(i) instanceof PoolElementStructurePiece trail)) {
+                        continue;
+                    }
+                    for (StructureTemplate.StructureBlockInfo end : openEnds(pieces, levels, keep, i, env.templates())) {
+                        if (!ends.add(end.pos().asLong())) continue;
+                        BlockPos beyond = end.pos().relative(net.minecraft.world.level.block.JigsawBlock.getFrontFacing(end.state()));
+                        int row = end.pos().getY() - 1 + result.delta()[i];
+                        int r0 = HillRules.riseForOpenEnd(surfaceRow(context, beyond.getX(), beyond.getZ()) - row);
+                        for (int r = Math.abs(r0); r >= HillRules.MIN_RISE && added == null; r--) {
+                            int parent = i;
+                            added = TrailStairs.extend(pieces, nodes, keep, trail, end, Integer.signum(r0) * r, env,
+                                    candidate -> !landRule || PlanRepair.onLand(candidate, parent, false, env.water()));
+                        }
+                        if (added != null) {
+                            addedParent = i;
+                            break;
+                        }
+                    }
+                }
+                if (added == null) break;
+                pieces.add(added);
+                nodes.add(new LandFilter.Node(added.getBoundingBox(), addedParent, true, false));
+                n = pieces.size();
+                keep = java.util.Arrays.copyOf(keep, n);
+                keep[n - 1] = true;
+                why = java.util.Arrays.copyOf(why, n);
+                why[n - 1] = PlanReport.Reason.STAIRS;
+                naturals = java.util.Arrays.copyOf(naturals, n);
+                judged = java.util.Arrays.copyOf(judged, n);
+                judged[n - 1] = true;
+                report.stairs++;
+                report.planned++;
+            }
+        }
         for (int i = 0; i < n; i++) {
             if (!keep[i]) continue;
             if (result.dropped()[i]) {
@@ -715,7 +841,8 @@ public final class PortStructure extends Structure {
                 continue;
             }
             TrailLevels.Node node = levels.get(i);
-            if (node.kind() == TrailLevels.Kind.TRAIL && Math.abs(result.levelled(node, i) - node.natural()) > TrailLevels.MAX_CUT) {
+            if (node.kind() == TrailLevels.Kind.TRAIL
+                    && Math.abs(result.levelled(node, i) + Math.abs(node.rise()) / 2 - node.natural()) > TrailLevels.MAX_CUT) {
                 report.ramps++;
             }
             int delta = result.delta()[i];
@@ -739,13 +866,48 @@ public final class PortStructure extends Structure {
                 why[i] = PlanReport.Reason.CHILD;
             }
         }
+        return new Levelled(keep, why);
+    }
+
+    /** STR13: whether trail piece {@code i} has a kept trail piece hanging from it. */
+    private static boolean leadsOn(List<StructurePiece> pieces, List<TrailLevels.Node> levels, boolean[] keep, int i, StructureTemplateManager templates) {
+        for (int j = i + 1; j < levels.size(); j++) {
+            if (keep[j] && levels.get(j).parent() == i && levels.get(j).kind() == TrailLevels.Kind.TRAIL) return true;
+        }
+        return false;
+    }
+
+    /**
+     * STR13: the open ways on of trail piece {@code i}: its connectors that lead on to another trail (not a building's, a
+     * hut's or a decoration's) with no kept piece hanging from them.
+     */
+    private static List<StructureTemplate.StructureBlockInfo> openEnds(List<StructurePiece> pieces, List<TrailLevels.Node> levels, boolean[] keep,
+                                                                      int i, StructureTemplateManager templates) {
+        List<StructureTemplate.StructureBlockInfo> out = new java.util.ArrayList<>();
+        PoolElementStructurePiece trail = (PoolElementStructurePiece) pieces.get(i);
+        for (StructureTemplate.StructureBlockInfo jigsaw : trail.getElement().getShuffledJigsawBlocks(templates, trail.getPosition(),
+                trail.getRotation(), RandomSource.create(0L))) {
+            if (!TrailStairs.leadsOnConnector(jigsaw)) continue;
+            boolean taken = false;
+            for (int j = i + 1; j < pieces.size() && !taken; j++) {
+                if (!keep[j] || levels.get(j).parent() != i || !(pieces.get(j) instanceof PoolElementStructurePiece child)
+                        || child.getJunctions().isEmpty()) {
+                    continue;
+                }
+                JigsawJunction up = child.getJunctions().get(0);
+                taken = up.getSourceX() == jigsaw.pos().getX() && up.getSourceZ() == jigsaw.pos().getZ();
+            }
+            if (!taken) out.add(jigsaw);
+        }
+        return out;
     }
 
     /** The levelled row of piece {@code i}'s parent (the start's or a trail's), or its own planned row. */
     private static int parentRow(List<TrailLevels.Node> levels, TrailLevels.Result result, int i) {
         int parent = levels.get(i).parent();
         if (parent < 0) return levels.get(i).row();
-        return result.levelled(levels.get(parent), parent);
+        // STR13: a stair's children hang from its far end
+        return result.out()[parent];
     }
 
     private static int surfaceRow(GenerationContext context, int x, int z) {
@@ -766,7 +928,9 @@ public final class PortStructure extends Structure {
             } else if (piece instanceof PoolElementStructurePiece p
                     && p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING) {
                 if (naturals[i] == null) naturals[i] = surfaceRow(context, (box.minX() + box.maxX()) / 2, (box.minZ() + box.maxZ()) / 2);
-                levels.add(new TrailLevels.Node(TrailLevels.Kind.TRAIL, parent, box.minY() - 1, naturals[i]));
+                // STR13: a stair piece's rise as seen from its parent
+                int rise = TrailStairs.signedRise(piece, context.structureTemplateManager());
+                levels.add(new TrailLevels.Node(TrailLevels.Kind.TRAIL, parent, box.minY() - 1, naturals[i], rise));
             } else {
                 int row = box.minY();
                 if (piece instanceof PoolElementStructurePiece p && !p.getJunctions().isEmpty() && parent >= 0
@@ -865,10 +1029,13 @@ public final class PortStructure extends Structure {
                         if (up.getSourceGroundY() >= b.minY() - 1 && up.getSourceGroundY() <= b.maxY() + 1) break;
                     }
                 }
-                land = p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING || sinksIntoTerrain(piece);
+                land = p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING || sinksIntoTerrain(piece)
+                        || ShoreBuildings.isShoreBuilding(piece);
             }
-            // STR8: a rigid land piece (a building or decoration on a trail) needs its corners on land as well
-            out.add(new LandFilter.Node(piece.getBoundingBox(), i == 0 ? -1 : Math.max(parent, 0), land, i > 0 && sinksIntoTerrain(piece)));
+            // STR8: a rigid land piece (a building or decoration on a trail) needs its corners on land as well; STR12a: a
+            // shore building (the lighthouse on the dock head) too
+            out.add(new LandFilter.Node(piece.getBoundingBox(), i == 0 ? -1 : Math.max(parent, 0), land,
+                    i > 0 && (sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece))));
         }
         return out;
     }
@@ -926,10 +1093,20 @@ public final class PortStructure extends Structure {
         com.richardsenger.piratesnships.mob.watch.Watch.place(level, chunkBox, pieces, port); // MOB7: the village watch
         // STR8: last, so the beard's fill, the surface and every piece of this chunk are in place
         if (WorldConfig.STRUCTURE_CLEAR_DOORS.get()) DoorClearing.clear(level, chunkBox, pieces.pieces(), server.getStructureManager());
+        // STR13: a ramp up the slope beyond a trail's open end where no stair fitted, then retaining walls on the cut faces,
+        // after the door clearing (a cleared approach stays open)
+        if (WorldConfig.HILLS_STAIRS.get() && WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) {
+            TrailEnds.cut(level, chunkBox, pieces.pieces(), server.getStructureManager());
+        }
+        if (WorldConfig.HILLS_RETAINING_WALLS.get()) {
+            RetainingWalls.place(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind, cold);
+        }
         // STR9: half slabs on the trails' one-row steps, after the doors (a bottom slab before a door is a step, STR6)
         if (WorldConfig.STRUCTURE_TRAIL_SLABS.get() && WorldConfig.STRUCTURE_LEVEL_TRAILS.get()) {
             TrailSlabs.place(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind);
         }
+        // STR13: steps from the doors of buildings standing above their street down into it
+        if (terraform && WorldConfig.HILLS_TERRACES.get()) Terraform.doorSteps(level, chunkBox, pieces.pieces(), server.getStructureManager(), portKind);
     }
 
     @Override

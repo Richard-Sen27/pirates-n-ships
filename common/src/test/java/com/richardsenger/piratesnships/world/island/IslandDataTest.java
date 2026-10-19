@@ -112,7 +112,8 @@ class IslandDataTest {
         Map<String, String> projections = new HashMap<>();
         Map<String, String> processors = new HashMap<>();
         for (ResourceKey<StructureTemplatePool> key : List.of(IslandKeys.START, IslandKeys.PATHS, IslandKeys.HUTS,
-                IslandKeys.JETTY, IslandKeys.JETTY_EXTENSION, IslandKeys.TERMINATORS, IslandKeys.DECORATIONS, IslandKeys.TRAILHEADS)) {
+                IslandKeys.JETTY, IslandKeys.JETTY_EXTENSION, IslandKeys.TERMINATORS, IslandKeys.DECORATIONS, IslandKeys.TRAILHEADS,
+                IslandKeys.PATHS_STAIRS)) {
             JsonObject json = StandAloneOps.generated("worldgen/template_pool/" + key.location().getPath()).getAsJsonObject();
             StructureTemplatePool pool = StructureTemplatePool.DIRECT_CODEC.parse(ops, json).getOrThrow();
             int total = 0;
@@ -136,7 +137,7 @@ class IslandDataTest {
         expected.put("pirates_n_ships:pirate_island/jetty", 1);
         expected.put("pirates_n_ships:pirate_island/jetty_extension", 1);   // STR7, hung by PierExtensions
         for (Map<String, Integer> pool : List.of(IslandData.PATHS, IslandData.HUTS, IslandData.TERMINATORS, IslandData.DECORATIONS,
-                IslandData.TRAILHEADS)) {
+                IslandData.TRAILHEADS, IslandData.PATHS_STAIRS)) {
             pool.forEach((piece, weight) -> expected.put("pirates_n_ships:pirate_island/" + piece, weight));
         }
         assertEquals(expected, weights);

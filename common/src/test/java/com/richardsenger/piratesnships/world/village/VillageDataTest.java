@@ -135,7 +135,8 @@ class VillageDataTest {
         Map<String, String> processors = new java.util.HashMap<>();
         for (ResourceKey<StructureTemplatePool> key : List.of(VillageKeys.START, VillageKeys.STREETS,
                 VillageKeys.BUILDINGS, VillageKeys.PIER, VillageKeys.TERMINATORS, VillageKeys.STREETHEADS, VillageKeys.DECORATIONS,
-                VillageKeys.TOWN_STREETS, VillageKeys.TOWN_BUILDINGS, VillageKeys.TOWN_STREETHEADS, VillageKeys.DOCK_BUILDINGS)) {
+                VillageKeys.TOWN_STREETS, VillageKeys.TOWN_BUILDINGS, VillageKeys.TOWN_STREETHEADS, VillageKeys.DOCK_BUILDINGS,
+                VillageKeys.SHORE_BUILDINGS)) {
             JsonObject json = generated("worldgen/template_pool/" + key.location().getPath()).getAsJsonObject();
             StructureTemplatePool pool = StructureTemplatePool.DIRECT_CODEC.parse(ops, json).getOrThrow();
             List<String> locations = new ArrayList<>();
@@ -161,7 +162,7 @@ class VillageDataTest {
         expected.put("pirates_n_ships:village/pier", 1);
         for (Map<String, Integer> pool : List.of(VillageData.STREETS, VillageData.BUILDINGS, VillageData.TERMINATORS,
                 VillageData.STREETHEADS, VillageData.DECORATIONS, VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS,
-                VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS)) {
+                VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS, VillageData.SHORE_BUILDINGS)) {
             pool.forEach((piece, weight) -> expected.put("pirates_n_ships:village/" + piece, weight));
         }
         assertEquals(expected, weights);
@@ -193,7 +194,12 @@ class VillageDataTest {
         long houses = VillageData.BUILDINGS.keySet().stream().filter(k -> k.startsWith("house_")).count();
         assertTrue(houses >= 3 && houses <= 5, "house looks " + houses);
         assertTrue(VillageData.BUILDINGS.keySet().containsAll(List.of("tavern", "inn", "shipwright", "slipway", "warehouse",
-                "net_loft", "fish_market", "lighthouse", "chapel", "well")), VillageData.BUILDINGS.keySet().toString());
+                "net_loft", "fish_market", "chapel", "well")), VillageData.BUILDINGS.keySet().toString());
+        // STR12a: the lighthouse hangs from the dock head's shore connector only, never from a street
+        assertEquals(Map.of("lighthouse", 3), VillageData.SHORE_BUILDINGS);
+        for (Map<String, Integer> pool : List.of(VillageData.BUILDINGS, VillageData.TOWN_BUILDINGS, VillageData.DOCK_BUILDINGS)) {
+            assertTrue(!pool.containsKey("lighthouse"), "the lighthouse is in no buildings pool: " + pool.keySet());
+        }
         assertEquals(10, VillageData.DECORATIONS.size(), VillageData.DECORATIONS.keySet().toString());
         assertTrue(VillageData.TERMINATORS.size() >= 2, "street ends " + VillageData.TERMINATORS.keySet());
         VillageData.STREETHEADS.forEach((piece, weight) -> {
@@ -201,7 +207,7 @@ class VillageDataTest {
             assertTrue(piece.contains("fork") || piece.contains("crossroads"), piece + " does not branch at the dock head");
         });
         for (String pool : List.of("streets", "streetheads", "terminators", "buildings", "decorations", "town_streets",
-                "town_streetheads", "town_buildings", "dock_buildings")) {
+                "town_streetheads", "town_buildings", "dock_buildings", "shore_buildings")) {
             JsonObject json = generated("worldgen/template_pool/village/" + pool).getAsJsonObject();
             for (JsonElement e : json.getAsJsonArray("elements")) {
                 JsonObject element = e.getAsJsonObject().getAsJsonObject("element");
@@ -228,7 +234,8 @@ class VillageDataTest {
             assertEquals(VillageKeys.PIER_EXTENSION.location().toString(),
                     generated("worldgen/structure/seafarer_village").getAsJsonObject().get("extension_pool").getAsString());
             for (Map<String, Integer> pool : List.of(streets, VillageData.BUILDINGS, VillageData.TERMINATORS, VillageData.DECORATIONS,
-                    VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS)) {
+                    VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS,
+                    VillageData.STREETS_STAIRS, VillageData.SHORE_BUILDINGS)) {
                 drawn.addAll(pool.keySet());
             }
             files.forEach(f -> {

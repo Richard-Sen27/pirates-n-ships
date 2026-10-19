@@ -31,9 +31,9 @@ public final class CrewConfig {
     public static final ConfigValue<Integer> NO_HAMMOCK_PER_NIGHT = MORALE.intRange("no_hammock_per_night", 10, 0, 100,
             "Morale a crew member loses at dawn after a night on a ship without a free hammock for it (floored at 0)");
     public static final ConfigValue<Integer> PRESS_GANG_START = MORALE.intRange("press_gang_start", 30, 0, 100,
-            "Morale of a sailor press-ganged into the crew (LA2)");
+            "Morale of a sailor press-ganged into the crew");
 
-    private static final ConfigSection WAGES = S.section("wages", "Daily wages in doubloons, paid at dawn from the coins in the ship's containers (CR2)");
+    private static final ConfigSection WAGES = S.section("wages", "Daily wages in doubloons, paid at dawn from the coins in the ship's containers");
 
     public static final ConfigValue<Boolean> WAGES_ENABLED = WAGES.bool("enabled", true,
             "Crew members are paid wages in doubloons from the coins in the ship's crates, barrels and chests at dawn and lose morale when unpaid. Off = crew work for free");
@@ -44,9 +44,9 @@ public final class CrewConfig {
     public static final ConfigValue<Integer> PAID_PER_DAY = WAGES.intRange("paid_per_day", 1, 0, 100,
             "Morale a paid crew member gains at dawn");
     public static final ConfigValue<Boolean> WAGES_FROM_WALLET = WAGES.bool("from_wallet", true,
-            "When the coins aboard do not cover the wages, the rest comes from the doubloons the ship's owner carries, while the owner is online in the ship's dimension (CRW2). Chests and crates aboard always pay first. Off = only coins aboard pay");
+            "When the coins aboard do not cover the wages, the rest comes from the doubloons the ship's owner carries, while the owner is online in the ship's dimension. Chests and crates aboard always pay first. Off = only coins aboard pay");
 
-    private static final ConfigSection DESERTION = S.section("desertion", "Crew with low morale leave the ship (CR2)");
+    private static final ConfigSection DESERTION = S.section("desertion", "Crew with low morale leave the ship");
 
     public static final ConfigValue<Boolean> DESERTION_ENABLED = DESERTION.bool("enabled", true,
             "A crew member whose morale stays low for several dawns deserts and becomes a neutral sailor. Off = crew never desert");
@@ -55,13 +55,13 @@ public final class CrewConfig {
     public static final ConfigValue<Integer> DESERT_DAYS = DESERTION.intRange("desert_days", 2, 1, 100,
             "Consecutive dawns with low morale after which a crew member deserts");
     public static final ConfigValue<Boolean> DESERT_AT_PORT_ONLY = DESERTION.bool("at_port_only", true,
-            "A deserter does not leave at once: it stays aboard, marked as deserting, and walks off onto the quay when the ship is at a port (CRW2), or anywhere after desert_anywhere_after_days. Off = it leaves the ship at the dawn it deserts (the old behaviour)");
+            "A deserter does not leave at once: it stays aboard, marked as deserting, and walks off onto the quay when the ship is at a port, or anywhere after desert_anywhere_after_days. Off = it leaves the ship at the dawn it deserts (the old behaviour)");
     public static final ConfigValue<Integer> DESERT_PORT_RADIUS = DESERTION.intRange("desert_port_radius", 48, 0, 512,
             "Blocks around a port's area within which a ship counts as at that port for deserters");
     public static final ConfigValue<Integer> DESERT_ANYWHERE_AFTER_DAYS = DESERTION.intRange("desert_anywhere_after_days", 3, 0, 100,
             "Dawns a deserter waits for a port; after that it leaves wherever the ship is (0 = at once)");
 
-    private static final ConfigSection MUTINY = S.section("mutiny", "A whole crew with very low morale takes the ship (CR2)");
+    private static final ConfigSection MUTINY = S.section("mutiny", "A whole crew with very low morale takes the ship");
 
     public static final ConfigValue<Boolean> MUTINY_ENABLED = MUTINY.bool("enabled", false,
             "Crew with very low average morale may mutiny: they turn into hostile pirates and the ship loses its owner. While the average is that low nobody deserts (they plot instead). Off = they only desert");

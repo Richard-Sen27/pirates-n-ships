@@ -490,6 +490,7 @@ public final class KrakenGameTests {
     @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 40, batch = CONFIG_BATCH + "spawner")
     public static void spawnerPlacesAKrakenButKeepsThemApart(GameTestHelper h) {
         ConfigOverrides.during(h, HazardsConfig.KRAKEN_CHANCE_PER_DAY, 1.0);
+        ConfigOverrides.during(h, HazardsConfig.ELDER_KRAKEN_CHANCE_PER_DAY, 0.0);
         ServerLevel level = h.getLevel();
         Player player = KrakenTestSupport.playerInLevel(h, new Vec3(20.5, 3, 20.5));
         Vec3 place = h.absoluteVec(new Vec3(30.5, 3, 30.5));
@@ -512,13 +513,26 @@ public final class KrakenGameTests {
         h.succeed();
     }
 
-    /** A test spawn site: deep ocean or not; records each spot asked for and answers {@code place}. */
+    /**
+     * A test spawn site: deep ocean or not at all at sea; records each spot asked for and answers a column at
+     * {@code place}, deep enough that the kraken's feet land on {@code place}.
+     */
     private static KrakenSpawner.Site testSite(boolean deep, Vec3 place, List<Vec3> asked) {
+        return testSite(deep ? KrakenRules.Waters.DEEP_OCEAN : KrakenRules.Waters.NONE, place, 200, asked);
+    }
+
+    /**
+     * A test spawn site in {@code waters}: records each spot asked for and answers a column {@code depth} blocks deep
+     * whose surface is placed so that a kraken (not an elder) put {@link KrakenRules#placeDepth} under it stands at
+     * {@code place}.
+     */
+    static KrakenSpawner.Site testSite(KrakenRules.Waters waters, Vec3 place, int depth, List<Vec3> asked) {
         return new KrakenSpawner.Site() {
-            @Override public boolean inDeepOcean(ServerLevel level, Player player) { return deep; }
-            @Override public @Nullable Vec3 deepWater(ServerLevel level, double x, double z, int minDepth) {
+            @Override public KrakenRules.Waters waters(ServerLevel level, Player player) { return waters; }
+            @Override public KrakenSpawner.Column column(ServerLevel level, double x, double z, boolean deepOnly, int maxDepth) {
                 asked.add(new Vec3(x, place.y, z));
-                return place;
+                double under = KrakenRules.placeDepth(Math.max(maxDepth, depth), maxDepth, KrakenConfig.stats(KrakenVariant.KRAKEN).lurkDepth());
+                return new KrakenSpawner.Column(place.x, place.y + under, place.z, Math.min(depth, maxDepth));
             }
         };
     }

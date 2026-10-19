@@ -12,6 +12,10 @@ import com.richardsenger.piratesnships.crew.npc.CrewStations;
 import com.richardsenger.piratesnships.law.flag.Faction;
 import com.richardsenger.piratesnships.mob.MobContent;
 import com.richardsenger.piratesnships.mob.entity.Shark;
+import com.richardsenger.piratesnships.mob.kraken.Kraken;
+import com.richardsenger.piratesnships.mob.kraken.KrakenSpawner;
+import com.richardsenger.piratesnships.mob.kraken.KrakenVariant;
+import net.minecraft.world.entity.MobSpawnType;
 import com.richardsenger.piratesnships.sailing.ship.SailingGameTestsShips;
 import com.richardsenger.piratesnships.sailing.ship.SailingGameTestsShips.Fixture;
 import com.richardsenger.piratesnships.ship.ShipTestCleanup;
@@ -385,6 +389,36 @@ public final class LookoutGameTests {
                     && call.distance() == rep.sighting().distance() && call.ship().equals(r.ship().id()), "call " + call);
             h.assertTrue(about(scan(h, r, List.of(), now + 60), key(s)).isEmpty(), "the shark was called twice");
             s.discard();
+            CrewStations.release(h.getLevel(), c);
+            c.discard();
+            Lookouts.forget(r.ship().id());
+            h.succeed();
+        });
+    }
+
+    /** KRK2: the lookout calls an elder kraken by name ("A great kraken"), a kraken as a kraken. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 100, batch = BATCH + "elder_kraken")
+    public static void anElderKrakenIsCalledAGreatKraken(GameTestHelper h) {
+        Rig r = rig(h);
+        CrewMember c = lookout(h, r);
+        Vec3 n = r.floor();
+        double y = h.absolutePos(new BlockPos(0, 2, 0)).getY() + 0.1;
+        Kraken elder = KrakenSpawner.spawn(h.getLevel(), new Vec3(n.x + 26, y, n.z + 26), MobSpawnType.COMMAND, KrakenVariant.ELDER);
+        Kraken kraken = KrakenSpawner.spawn(h.getLevel(), new Vec3(n.x + 30, y, n.z + 4), MobSpawnType.COMMAND, KrakenVariant.KRAKEN);
+        h.assertTrue(elder != null && kraken != null, "no krakens");
+        elder.setNoAi(true);
+        kraken.setNoAi(true);
+        h.runAtTickTime(5, () -> {
+            long now = firstScan(h, r);
+            List<Lookouts.Report> reports = scan(h, r, List.of(), now);
+            List<Lookouts.Report> e = about(reports, "entity:" + elder.getUUID());
+            List<Lookouts.Report> k = about(reports, "entity:" + kraken.getUUID());
+            h.assertTrue(e.size() == 1 && e.get(0).payload().what() == SightingPayload.What.ELDER_KRAKEN, "elder calls " + e);
+            h.assertTrue(k.size() == 1 && k.get(0).payload().what() == SightingPayload.What.KRAKEN, "kraken calls " + k);
+            String line = SightingCue.text(e.get(0).payload().what(), "", 0, 20, key -> LookoutLang.ENGLISH.getOrDefault(key, key));
+            h.assertTrue(line.startsWith("A great kraken"), "the call: " + line);
+            elder.discard();
+            kraken.discard();
             CrewStations.release(h.getLevel(), c);
             c.discard();
             Lookouts.forget(r.ship().id());

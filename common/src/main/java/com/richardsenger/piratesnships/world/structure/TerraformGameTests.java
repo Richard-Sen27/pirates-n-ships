@@ -62,6 +62,10 @@ import java.util.function.Predicate;
  *     footprint to the floor; over six rows (deeper than {@code max_fill_depth}) only the bounded fill under its floor.</li>
  *     <li>{@link #theLagoonIsReclaimedInThePlan}: a plan over a three-deep lagoon keeps more pieces with the pads than
  *     without; over a six-deep one the same as without (the old rules stay the fallback).</li>
+ *     <li>{@link #theQuayLeadsIntoTheVillageOnARisingBeach} (the human, 2026-10-19: a sand mound between the quay and
+ *     the first street): a village on a beach rising two then three rows right behind the shore; the cells from inside
+ *     the dock head through its street connector into the first street are walkable (a solid surface, two free rows,
+ *     steps of at most a block).</li>
  *     <li>{@link #theSearchMovesOffACliff}: a chunk whose middle faces the sea from a cliff gets its port at the flat
  *     shore beside it through {@link PortStructure#search}; the middle alone gives none.</li>
  * </ul>
@@ -273,6 +277,123 @@ public final class TerraformGameTests {
                 }
             }
         }
+    }
+
+    // --- the way from the quay into the village (the human, 2026-10-19) ---------------------------------------
+
+    /** The rising beach in plan coordinates: the surface row (sand) of a column. */
+    static int risingBeach(int seaY, int x, int z) {
+        int shore = PortSiteGameTests.PLAN_SHORE_Z;
+        if (z < shore) return seaY - 5;
+        if (z < shore + 3) return seaY + 1;
+        return z < shore + 12 ? seaY + 3 : seaY + 4;
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform_exit")
+    public static void theQuayLeadsIntoTheVillageOnARisingBeach(GameTestHelper helper) {
+        List<String> problems = quayToStreet(helper, "str10_exit_seafarer_village_7.schem");
+        helper.assertTrue(problems.isEmpty(), problems.size() + " cells from the quay into the village are not walkable: " + problems);
+        helper.succeed();
+    }
+
+    /** Places the village on the rising beach and walks every exit of the dock head; the problems found. */
+    private static List<String> quayToStreet(GameTestHelper helper, String schem) {
+        ServerLevel level = helper.getLevel();
+        PortStructure structure = PortSiteGameTests.structure(level, VillageKeys.SEAFARER_VILLAGE);
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        int seaY = origin.getY() + SEA_Y;
+        BlockPos site = new BlockPos(origin.getX() + PortTerrainGameTests.SITE_X, seaY, origin.getZ() + PortTerrainGameTests.SITE_Z);
+        BlockPos planSite = new BlockPos(PortSiteGameTests.PLAN_X, seaY, PortSiteGameTests.PLAN_SHORE_Z + 9);
+        int dx = site.getX() - planSite.getX();
+        int dz = site.getZ() - planSite.getZ();
+        // the beach: sand two rows deep on stone, the sea five deep
+        BlockState sand = Blocks.SAND.defaultBlockState();
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                int ax = origin.getX() + x;
+                int az = origin.getZ() + z;
+                int surface = risingBeach(seaY, ax - dx, az - dz);
+                boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
+                for (int y = origin.getY() + 1; y <= Math.max(seaY, surface); y++) {
+                    BlockState state = y > surface ? Blocks.WATER.defaultBlockState() : y > surface - 2 ? sand : Blocks.STONE.defaultBlockState();
+                    if (sea && (x == 0 || x == SIZE - 1 || z == 0) && y <= seaY) state = Blocks.STONE.defaultBlockState();
+                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+        ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> Math.max(seaY, risingBeach(seaY, x, z)) + 1);
+        PortStructure.Terrain terrain = (x, z) -> risingBeach(seaY, x, z) + 1;
+        List<StructurePiece> pieces = PortSiteGameTests.plan(helper, level, structure, gen, planSite, seaY, terrain, 7L).orElse(null);
+        helper.assertTrue(pieces != null, "the rising beach gives a village");
+        pieces.forEach(p -> {
+            p.move(dx, 0, dz);
+            if (p instanceof PoolElementStructurePiece pe) PlanRepair.shiftJunctions(pe, 0, dx, dz);
+        });
+        BoundingBox arena = new BoundingBox(origin.getX(), origin.getY(), origin.getZ(), origin.getX() + SIZE - 1,
+                origin.getY() + HEIGHT - 1, origin.getZ() + SIZE - 1);
+        pieces.removeIf(p -> !PortTerrainGameTests.insideXZ(arena, p.getBoundingBox()));
+        StructureStart start = new StructureStart(structure, new ChunkPos(site), 0, new PiecesContainer(pieces));
+        PortTerrainGameTests.clearCeiling(helper);
+        PortTerrainGameTests.place(level, start);
+        write(level, start, origin, schem);
+        List<String> problems = new ArrayList<>();
+        int walks = 0;
+        List<LandFilter.Node> nodes = PortStructure.landNodes(pieces);
+        for (int i = 1; i < pieces.size(); i++) {
+            if (nodes.get(i).parent() != 0 || !PortSiteGameTests.isTrail(pieces.get(i))) continue;
+            walks++;
+            problems.addAll(walk(level, pieces.get(0), (PoolElementStructurePiece) pieces.get(i)));
+        }
+        Constants.LOG.info("STR10 quay to street on a rising beach: {} exits walked, {} problems: {}", walks, problems.size(), problems);
+        helper.assertTrue(walks >= 1, "the dock head has a street");
+        return problems;
+    }
+
+    /**
+     * The cells from three blocks inside the start piece, through its connector, to four blocks into the first trail
+     * piece, along the connector's axis: each has a solid surface with two free rows above it, and neighbouring
+     * surfaces differ by at most a block (a slab counts half).
+     */
+    static List<String> walk(ServerLevel level, StructurePiece start, PoolElementStructurePiece trail) {
+        List<String> out = new ArrayList<>();
+        var up = trail.getJunctions().get(0);
+        BoundingBox box = trail.getBoundingBox();
+        int cx = (box.minX() + box.maxX()) / 2;
+        int cz = (box.minZ() + box.maxZ()) / 2;
+        int sx = 0, sz = 0;
+        if (Math.abs(cx - up.getSourceX()) >= Math.abs(cz - up.getSourceZ())) sx = Integer.signum(cx - up.getSourceX());
+        else sz = Integer.signum(cz - up.getSourceZ());
+        int floor = start.getBoundingBox().minY();
+        double previous = Double.NaN;
+        for (int k = -3; k <= 5; k++) {
+            int x = up.getSourceX() + sx * k;
+            int z = up.getSourceZ() + sz * k;
+            double surface = Double.NaN;
+            int top = 0;
+            for (int y = floor + 8; y >= floor - 4; y--) {
+                BlockPos pos = new BlockPos(x, y, z);
+                var shape = level.getBlockState(pos).getCollisionShape(level, pos);
+                if (!shape.isEmpty()) {
+                    surface = y + shape.max(net.minecraft.core.Direction.Axis.Y);
+                    top = y;
+                    break;
+                }
+            }
+            String at = x + " " + z + " (" + k + ")";
+            if (Double.isNaN(surface)) {
+                out.add(at + ": no ground");
+                continue;
+            }
+            for (int h = 1; h <= 2; h++) {
+                BlockPos pos = new BlockPos(x, top + h, z);
+                if (!level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()) out.add(at + ": blocked at " + (top + h));
+            }
+            if (!Double.isNaN(previous) && Math.abs(surface - previous) > 1.0) {
+                out.add(at + ": a step of " + (surface - previous) + " (" + level.getBlockState(new BlockPos(x, top, z)).getBlock() + ")");
+            }
+            previous = surface;
+        }
+        return out;
     }
 
     // --- one house over a lagoon ------------------------------------------------------------------------------

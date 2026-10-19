@@ -27,17 +27,23 @@ chunks change), cheats on. Please send `latest.log` (grep `STR10`), screenshots 
      terrain; nothing looks like a box on stilts or a cube of dirt sticking out of the sea.
 4. **No terrain in walls or doorways.** Inside each building and in front of each door.
    - **Expected:** no grass, dirt, snow or stone block inside a room or against a doorway; snow layers outside are fine.
-5. **Streets lined up.** Walk along a village street with houses on both sides.
+5. **From the quay into the village** (your screenshot of 2026-10-19: a sand mound behind the lamp posts). On a fresh
+   seed, stand on the dock head's quay and walk inland through its street exit onto the first street piece, on a
+   village whose beach rises behind the shore if you can find one.
+   - **Expected:** air above the paving all the way, steps of at most one block (a slab or stair on a one-row step); no
+     sand or grass mound between the quay and the first cobbled street piece. Report the F3 coordinates if a mound is
+     still there (also say whether it lies inside the dock head's area or beside the street opening).
+6. **Streets lined up.** Walk along a village street with houses on both sides.
    - **Expected:** each house's floor is level with the street in front of its door (a house far above or below its
      ground may sit up to four blocks off the street; report any with a step of two or more at the door).
-6. **Reclaimed shallows.** Find a village or island with a lagoon or shallow bay behind the shore (a spit).
+7. **Reclaimed shallows.** Find a village or island with a lagoon or shallow bay behind the shore (a spit).
    - **Expected:** a house planned over shallow water (up to four deep) stands on a sandy pad built up from the bottom;
      over deeper water the house is left out or moved as before (no house in the sea on nothing).
-7. **Berth and spot depth.** At the pier's end, `/pirates port spot <a ship template>` and deliver or order a large ship
+8. **Berth and spot depth.** At the pier's end, `/pirates port spot <a ship template>` and deliver or order a large ship
    (or wait for an NPC ship).
    - **Expected:** the water at the berths and straight ahead of the pier, jetty or quay is deep (draught + 3 rows); no
      ship grounds there; a bank or reef more than five rows high in front is left (not dug through).
-8. **Toggles.** In the server config `world.structures.site_search.enabled = false` and
+9. **Toggles.** In the server config `world.structures.site_search.enabled = false` and
    `world.structures.terraform.enabled = false`, new world, same seed.
    - **Expected:** ports sit at their chunk's middle as before STR10 (no `STR10 site score` in the log) and the ground
      is as the noise made it (STR8/STR9's trail beds and door clearing still work). Also try `terraform.apron = 0`

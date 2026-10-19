@@ -65,9 +65,10 @@ class AlmanacPonderPluginTest {
             assertTrue(registry.doScenesExistForId(ResourceLocation.parse("pirates_n_ships:" + item)),
                     "the Ponder key of " + item + " plays its scene");
         }
-        // PND5: the helm's own scenes first, then the ones that show it
-        assertEquals(List.of(AlmanacScenes.SHIP_ASSEMBLY, AlmanacScenes.STEERING, AlmanacScenes.CREW_ORDERS,
-                        AlmanacScenes.OARS, AlmanacScenes.SHIP_IDENTITY),
+        // PND5: the helm's own scenes first, then the ones that show it (PND6a: the ship sets carry a helm aft)
+        assertEquals(List.of(AlmanacScenes.SHIP_ASSEMBLY, AlmanacScenes.STEERING, AlmanacScenes.PUMPS_AND_FLOODING,
+                        AlmanacScenes.HULL_REPAIR, AlmanacScenes.MOORING, AlmanacScenes.CARGO_AND_WEIGHT,
+                        AlmanacScenes.CREW_ORDERS, AlmanacScenes.OARS, AlmanacScenes.SHIP_IDENTITY),
                 schematicsOf(registry, AlmanacScenes.HELM_ITEM), "the helm's scenes in order");
     }
 

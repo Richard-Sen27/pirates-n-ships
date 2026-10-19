@@ -375,16 +375,16 @@ public class Sailor extends SeafarerMob implements Musketeer {
     }
 
     /** Remembers that {@code player} was told the fee, until game time {@code until}. */
-    public void offerHire(Player player, long until) {
+    public void offerSailorHire(Player player, long until) {
         hireOffer = player.getUUID();
         hireOfferUntil = until;
     }
 
-    public boolean hasHireOffer(Player player) {
+    public boolean hasSailorHireOffer(Player player) {
         return hireOffer != null && hireOffer.equals(player.getUUID()) && level().getGameTime() <= hireOfferUntil;
     }
 
-    public void clearHireOffer() {
+    public void clearSailorHireOffer() {
         hireOffer = null;
     }
 

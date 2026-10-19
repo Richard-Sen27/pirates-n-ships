@@ -78,13 +78,13 @@ public final class SailorHiring {
             return Talk.HIRE_REFUSED;
         }
         int fee = HiringConfig.fee(CandidateKind.SAILOR);
-        if (!sailor.hasHireOffer(player)) {
-            sailor.offerHire(player, sailor.level().getGameTime() + SailorConfig.HIRE_CONFIRM_TICKS.get());
+        if (!sailor.hasSailorHireOffer(player)) {
+            sailor.offerSailorHire(player, sailor.level().getGameTime() + SailorConfig.HIRE_CONFIRM_TICKS.get());
             sailor.getLookControl().setLookAt(player);
             say(player, Component.translatable(HIRE_OFFER, sailor.getDisplayName(), fee).withStyle(ChatFormatting.GRAY));
             return Talk.HIRE_OFFER;
         }
-        sailor.clearHireOffer();
+        sailor.clearSailorHireOffer();
         Hiring.Result r = hireNow(player, sailor, port.get());
         say(player, r.message());
         return r.done() ? Talk.HIRED : Talk.HIRE_REFUSED;

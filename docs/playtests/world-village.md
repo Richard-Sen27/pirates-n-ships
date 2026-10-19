@@ -206,3 +206,34 @@ lines with `STR11 town`), `/tp` to each.
 5. **The log.** Each village's `STR9:` log line ends its drop counts with `lighthouse 0 (one is kept)`.
    - **Expected:** 0 everywhere with the mod's own pools; a number only with a datapack that puts towers back into the
      buildings pool.
+
+## MOB7b: the watch keeps the street clear and walks by day
+
+Fresh world (new seed), creative. Find a village and a town (`/locate structure pirates_n_ships:seafarer_village`; towns
+log `STR11 town`), `/time set 6000` (noon), `/pirates village watch` on the quay lists the watch.
+
+1. **The dock head by day.** Stand on the quay of a town (four watchmen) and look at the street leaving it inland.
+   - **Expected:** two watchmen flank the street where it leaves the quay: one on the paving by the stacked cargo, one
+     beside the lantern post, both looking up the street. The street itself (three cobbled blocks wide) is free; nobody
+     stands in a row across it.
+2. **The others walk.** Follow the other two for a minute.
+   - **Expected:** they stroll the streets at a walk (slower than at night), each on his own, and stop for about ten
+     seconds beside a square (at its edge, under the market's awning or by the well's bench), then walk on. They never
+     stand still in the middle of a street.
+3. **They swap.** `/time add 6000` and look again (or wait a quarter day).
+   - **Expected:** different watchmen now stand at the dock head; one of the two who stood before is walking. Over a
+     day each watchman both stands and walks. In a village (two watchmen) one stands at the dock head, the other walks.
+4. **Step aside.** Walk straight up to a standing watchman and stop right in front of him.
+   - **Expected:** within about three seconds he steps a block to the side (off the cobbles where he can), waits there
+     while you stay, and goes back to his place a few seconds after you have left. He never steps into water or through
+     a door. Do the same with a villager walking past: he makes way for them too.
+5. **Passing on the street.** Walk towards a walking watchman along a street.
+   - **Expected:** he moves over to his right to let you pass and then carries on.
+6. **Never a wall.** Check two or three towns at different hours of the day.
+   - **Expected:** a town's four never form a row across a street or a square's mouth.
+7. **Night unchanged.** `/time set 14000`.
+   - **Expected:** the watch leaves the posts and walks the streets in pairs with lanterns, pausing at the lamp posts,
+     as before; at dawn (`/time set 23500`) they return to the day duty.
+8. **Day rounds off.** Set `mobs.village_watch.day_rounds = false`, `/time set 6000`.
+   - **Expected:** one watchman stands at each post all day (a town of four: both dock head posts and one post of each
+     square, or both posts of the first square); none in the street.

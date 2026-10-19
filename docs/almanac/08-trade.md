@@ -73,7 +73,7 @@ A seafarer village has one soul per building, each dressed for the trade: villag
 - At dusk they sit in the tavern or on a bench; at night they sleep in the village's beds.
 - The lamplighter walks the lamp posts with a lantern at dusk and at dawn.
 - They run from danger. Monsters leave them be unless the server says otherwise.
-- The **village watch** guards them: watchmen in dark coats and cocked hats, with cutlass or musket, stand at the quay and the squares by day and walk the streets in pairs with lanterns at night. They fight monsters and pirates, never an honest captain.
+- The **village watch** guards them: watchmen in dark coats and cocked hats, with cutlass or musket, take turns by day standing beside the way at the quay and the squares and strolling the streets, and walk the streets in pairs with lanterns at night. They step aside when you come up to them, and fight monsters and pirates, never an honest captain.
 
 >! Sneak and use a villager twice to hire them as crew: the fee of a sailor, and they keep their clothes aboard.
 

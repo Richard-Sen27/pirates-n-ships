@@ -36,8 +36,12 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.ai.goal.WrappedGoal;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LanternBlock;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.phys.AABB;
@@ -132,8 +136,8 @@ public final class VillageWatchGameTests {
     // ------------------------------------------------------------------ placement
 
     /**
-     * A village of a dock head, two streets and a well square, laid out in the test area: {@code count} (2) watchmen, one
-     * on the dock head's post and one on the square's, each armed with a cutlass or a musket, in the watch's coat,
+     * A village of a dock head, two streets and a well square, laid out in the test area: {@code count} (2) watchmen on
+     * the dock head's two posts beside its street mouth (MOB7b), each armed with a cutlass or a musket, in the watch's coat,
      * named, persistent, stationary and registered alive with the village's round over its three street waypoints.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_40, batch = BATCH + "placed")
@@ -161,8 +165,11 @@ public final class VillageWatchGameTests {
             h.assertValueEqual(w.lookTexture(), "sailor_watch", "the coat's sheet (kept as the crew outfit when hired)");
             h.assertTrue(w.hasCustomName() && w.isPersistenceRequired() && w.isStationary(), "named, persistent, stationary");
         }
-        h.assertValueEqual(posts.get(0).pos(), h.absolutePos(new BlockPos(4, 1, 11)), "the dock head's land side");
-        h.assertValueEqual(posts.get(1).pos(), h.absolutePos(new BlockPos(29, 1, 24)), "the square's mouth");
+        h.assertValueEqual(posts.get(0).pos(), h.absolutePos(new BlockPos(2, 1, 11)), "beside the dock head's street mouth, by the cargo");
+        h.assertValueEqual(posts.get(1).pos(), h.absolutePos(new BlockPos(6, 1, 12)), "beside it, by the lantern post");
+        h.assertValueEqual(posts.get(2).pos(), h.absolutePos(new BlockPos(24, 1, 26)), "the square's edge");
+        for (Post p : posts) h.assertFalse(WatchPosts.onWay(pieces, p.pos()), "a post on the way: " + p);
+        h.assertValueEqual(watch.get(0).posts(), posts, "the village's posts are registered for the turns");
         h.assertValueEqual(Watch.place(h.getLevel(), everywhere(h), pieces, port), 0, "a living watch is not doubled");
         cleanUp(h, port);
         h.succeed();
@@ -224,9 +231,10 @@ public final class VillageWatchGameTests {
         });
     }
 
-    /** By day a watchman walks back to his post and drops the lantern. */
-    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 400, batch = BATCH + "day")
+    /** By day (day rounds off: every post keeps its man) a watchman walks back to his post and drops the lantern. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 400, batch = CONFIG_BATCH + "day")
     public static void byDayTheWatchmanKeepsHisPost(GameTestHelper h) {
+        ConfigOverrides.during(h, WatchConfig.DAY_ROUNDS, false);
         floor(h, 24);
         setTime(h, 6000);
         ResourceLocation port = fakePort("day");
@@ -236,6 +244,118 @@ public final class VillageWatchGameTests {
         h.succeedWhen(() -> {
             h.assertTrue(horizontal(w, h.absolutePos(new BlockPos(4, 1, 4))) <= 1.5, "not back at his post: " + w.position());
             h.assertTrue(w.getItemInHand(InteractionHand.OFF_HAND).isEmpty(), "still holds the lantern");
+            cleanUp(h, port);
+        });
+    }
+
+    // ------------------------------------------------------------------ MOB7b: the street kept clear
+
+    /** Places the real template of village piece {@code name} with its origin at local {@code at}; its placed piece. */
+    private static PlacedPiece template(GameTestHelper h, String name, BlockPos at) {
+        StructureTemplate t = h.getLevel().getStructureManager().get(Constants.id("village/" + name))
+                .orElseThrow(() -> new AssertionError("no template village/" + name));
+        BlockPos origin = h.absolutePos(at);
+        t.placeInWorld(h.getLevel(), origin, origin, new StructurePlaceSettings(), h.getLevel().getRandom(), Block.UPDATE_CLIENTS);
+        return new PlacedPiece(name, origin, Rotation.NONE);
+    }
+
+    /**
+     * A town's watch of four in a village laid from the real pieces (a dock head, a street hanging from its street mouth,
+     * a well square after it) at noon, the hour of the screenshot: two stand beside the dock head's street mouth and two
+     * walk; no two of them ever stand side by side on the way (the street's crown, the squares' and the quay's walked
+     * lines), and within 200 ticks at least one has walked off.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 360, batch = CONFIG_BATCH + "day_town")
+    public static void byDayATownsWatchKeepsTheStreetClearAndWalks(GameTestHelper h) {
+        ConfigOverrides.during(h, WatchConfig.COUNT, 4);
+        for (int x = 0; x < 48; x++) {
+            for (int z = 0; z < 48; z++) {
+                h.setBlock(new BlockPos(x, 0, z), Blocks.STONE);
+                h.setBlock(new BlockPos(x, 1, z), Blocks.GRASS_BLOCK);
+            }
+        }
+        // the dock head's street mouth (2, 0, 10) meets the street's (3, 0, 0), the street's end (3, 0, 6) the square's (7, 0, 0)
+        List<PlacedPiece> pieces = List.of(template(h, "dock_head", new BlockPos(8, 1, 2)),
+                template(h, "street", new BlockPos(7, 1, 13)), template(h, "street_square_well", new BlockPos(3, 1, 20)));
+        ServerLevel level = h.getLevel();
+        setTime(h, 6000);
+        ResourceLocation port = fakePort("day_town");
+        h.assertValueEqual(Watch.place(level, everywhere(h), pieces, port), 4, "watchmen placed");
+        List<Sailor> watch = Watch.loaded(level, port);
+        h.assertValueEqual(watch.size(), 4, "four watchmen loaded");
+        List<Post> posts = WatchPosts.posts(pieces);
+        List<Vec3> start = watch.stream().map(Sailor::position).toList();
+        h.onEachTick(() -> {
+            if (h.getTick() < 40) return;
+            for (int i = 0; i < watch.size(); i++) {
+                for (int j = i + 1; j < watch.size(); j++) {
+                    BlockPos a = watch.get(i).blockPosition(), b = watch.get(j).blockPosition();
+                    boolean neighbours = Math.max(Math.abs(a.getX() - b.getX()), Math.abs(a.getZ() - b.getZ())) <= 1;
+                    boolean standing = watch.get(i).getNavigation().isDone() && watch.get(j).getNavigation().isDone();
+                    if (neighbours && standing && onWay(level, pieces, a) && onWay(level, pieces, b)) {
+                        h.fail("two watchmen stand side by side on the way at " + a.toShortString() + " and " + b.toShortString());
+                    }
+                }
+            }
+        });
+        h.runAfterDelay(300, () -> {
+            double farthest = 0;
+            for (int i = 0; i < watch.size(); i++) farthest = Math.max(farthest, watch.get(i).position().distanceTo(start.get(i)));
+            h.assertTrue(farthest >= 3.0, "nobody walked: " + farthest);
+            int atDock = 0;
+            for (Sailor w : watch) {
+                if (horizontal(w, posts.get(0).pos()) <= 1.5 || horizontal(w, posts.get(1).pos()) <= 1.5) atDock++;
+                h.assertFalse(onWay(level, pieces, w.blockPosition()) && w.getNavigation().isDone()
+                                && posts.stream().noneMatch(p -> horizontal(w, p.pos()) <= 1.5) && !walking(w),
+                        "a watchman stands on the way at " + w.blockPosition().toShortString());
+            }
+            h.assertValueEqual(atDock, 2, "two flank the dock head's street mouth");
+            h.assertTrue(watch.stream().filter(VillageWatchGameTests::walking).count() == 2, "two walk their day round");
+            setTime(h, 1000);
+            cleanUp(h, port);
+            h.succeed();
+        });
+    }
+
+    private static boolean onWay(ServerLevel level, List<PlacedPiece> pieces, BlockPos pos) {
+        return WatchGoal.way(level, pos) || WatchPosts.onWay(pieces, pos);
+    }
+
+    private static boolean walking(Sailor w) {
+        for (WrappedGoal g : w.goalSelector.getAvailableGoals()) {
+            if (g.getGoal() instanceof WatchGoal goal) return goal.walkingByDay();
+        }
+        return false;
+    }
+
+    /**
+     * A player comes up right in front of a standing watchman: he leaves his place within 60 ticks, stepping aside, and
+     * once the player has gone he goes back to it.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 400, batch = BATCH + "yield")
+    public static void aStandingWatchmanStepsAsideForAPlayer(GameTestHelper h) {
+        floor(h, 24);
+        ResourceLocation port = fakePort("yield");
+        BlockPos post = new BlockPos(10, 1, 10);
+        Sailor w = watchman(h, port, 0, post, List.of());
+        BlockPos postAbs = h.absolutePos(post);
+        Player[] player = new Player[1];
+        long[] left = {-1};
+        h.runAfterDelay(20, () -> {
+            h.assertValueEqual(w.blockPosition(), postAbs, "he stands on his post");
+            // facing north (-z): the player one block in front of him
+            player[0] = MobTestSupport.playerInLevel(h, new Vec3(10.5, 1, 9.3), 180f);
+        });
+        h.onEachTick(() -> {
+            if (player[0] != null && left[0] < 0 && !w.blockPosition().equals(postAbs)) left[0] = h.getTick();
+        });
+        h.runAfterDelay(80, () -> {
+            h.assertTrue(left[0] >= 0, "he did not leave his place for the player within 60 ticks");
+            player[0].discard();
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(h.getTick() > 80, "not yet");
+            h.assertTrue(horizontal(w, postAbs) <= 0.8, "not back on his post: " + w.position());
             cleanUp(h, port);
         });
     }

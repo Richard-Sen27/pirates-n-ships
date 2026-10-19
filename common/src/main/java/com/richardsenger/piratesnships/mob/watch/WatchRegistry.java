@@ -43,9 +43,11 @@ public final class WatchRegistry extends SavedData {
      * @param post      the block he stands in by day
      * @param facing    the way he faces at his post
      * @param route     the village's night round (street waypoints in walking order, a loop); empty: he keeps his post
+     * @param posts     MOB7b: the village's day posts ({@code WatchPosts#posts}), which the watch takes in turns
+     *                  ({@link WatchDuty}); empty (a watch from before, a watchman put by command): his own post only
      */
     public record Entry(UUID id, boolean alive, long diedDay, ResourceKey<Level> dimension, BlockPos post, Direction facing,
-                        List<BlockPos> route) {
+                        List<BlockPos> route, List<WatchPosts.Post> posts) {
 
         public static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
                 UUIDUtil.CODEC.fieldOf("id").forGetter(Entry::id),
@@ -54,16 +56,29 @@ public final class WatchRegistry extends SavedData {
                 Level.RESOURCE_KEY_CODEC.fieldOf("dimension").forGetter(Entry::dimension),
                 BlockPos.CODEC.fieldOf("post").forGetter(Entry::post),
                 Direction.CODEC.fieldOf("facing").forGetter(Entry::facing),
-                BlockPos.CODEC.listOf().optionalFieldOf("route", List.of()).forGetter(Entry::route)
+                BlockPos.CODEC.listOf().optionalFieldOf("route", List.of()).forGetter(Entry::route),
+                WatchPosts.Post.CODEC.listOf().optionalFieldOf("posts", List.of()).forGetter(Entry::posts)
         ).apply(i, Entry::new));
 
         public Entry {
             route = List.copyOf(route);
+            posts = List.copyOf(posts);
+        }
+
+        /** A slot without the village's posts (his own post only). */
+        public Entry(UUID id, boolean alive, long diedDay, ResourceKey<Level> dimension, BlockPos post, Direction facing,
+                     List<BlockPos> route) {
+            this(id, alive, diedDay, dimension, post, facing, route, List.of());
         }
 
         /** The same slot, lost on {@code day}. */
         public Entry gone(long day) {
-            return new Entry(id, false, day, dimension, post, facing, route);
+            return new Entry(id, false, day, dimension, post, facing, route, posts);
+        }
+
+        /** The day posts the watch takes in turns: the village's, or his own post alone. */
+        public List<WatchPosts.Post> dayPosts() {
+            return posts.isEmpty() ? List.of(new WatchPosts.Post(post, facing)) : posts;
         }
 
         /** Whether a new watchman is due on world day {@code today}: lost {@code respawnDays} days ago or more. */
@@ -97,6 +112,13 @@ public final class WatchRegistry extends SavedData {
     public Map<Integer, Entry> watch(ResourceLocation port) {
         Map<Integer, Entry> w = watches.get(port);
         return w == null ? Map.of() : Map.copyOf(w);
+    }
+
+    /** MOB7b: the slots of {@code port} whose watchman lives, ascending. */
+    public List<Integer> livingSlots(ResourceLocation port) {
+        Map<Integer, Entry> w = watches.get(port);
+        if (w == null) return List.of();
+        return w.entrySet().stream().filter(e -> e.getValue().alive()).map(Map.Entry::getKey).sorted().toList();
     }
 
     /** Every port's watch (copies). */

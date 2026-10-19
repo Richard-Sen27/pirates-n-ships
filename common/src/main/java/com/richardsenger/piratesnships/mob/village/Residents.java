@@ -132,8 +132,8 @@ public final class Residents {
         v.setPersistenceRequired();
         v.assign(port, plan);
         v.setLook(look >= 0 ? VillagerLooks.valid(look) : VillagerLooks.choose(plan, VillagerConfig.LOOKS.get()));
-        v.setCustomName(Component.literal(VillageNames.name(plan.role(),
-                v.getUUID().getMostSignificantBits() ^ plan.slot().hashCode())));
+        v.setCustomName(Component.literal(VillageNames.name(v.getUUID().getMostSignificantBits() ^ plan.slot().hashCode(),
+                plan.role(), v.look()))); // LIFE6: the name follows the look chosen just above
         v.finalizeSpawn(accessor, accessor.getCurrentDifficultyAt(home.pos()), reason, null);
         return v;
     }

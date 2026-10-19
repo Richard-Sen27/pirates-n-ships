@@ -132,6 +132,48 @@ public final class ArmedHiringGameTests {
         });
     }
 
+    // ------------------------------------------------------------------ LIFE6
+
+    private static String firstName(CrewMember crew) {
+        return crew.getCustomName().getString().split(" ")[0];
+    }
+
+    /** LIFE6: a look-3 sailor (the woman) signs on under a woman's name, a look-2 sailor under a man's. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 300, batch = BATCH)
+    public static void aWomanSailorSignsOnUnderAWomansName(GameTestHelper h) {
+        ServerPlayer p = player(h, "life6_hiring_captain", 100);
+        Fixture f = fixture(h, p, PortKind.SEAFARER_VILLAGE, "life6_sailor");
+        Sailor woman = h.spawnWithNoFreeWill(MobContent.SAILOR.get(), new BlockPos(10, 5, 20));
+        woman.setLook(3);
+        h.runAfterDelay(3, () -> {
+            Hiring.Result r = SailorHiring.hireNow(p, woman, f.port());
+            h.assertTrue(r.done(), "hired: " + r.key());
+            h.assertValueEqual(r.crew().outfit(), "sailor_3", "in the woman's look");
+            h.assertTrue(com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(r.crew())),
+                    "a woman's name: " + r.crew().getCustomName().getString());
+            r.crew().discard();
+            forget(h, f.port());
+            h.succeed();
+        });
+    }
+
+    /** LIFE6: the desk's sailor recruits are named by the look they wear . */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 300, batch = BATCH)
+    public static void aDeskSailorRecruitIsNamedByItsLook(GameTestHelper h) {
+        ServerPlayer p = player(h, "life6_desk_captain", 1000);
+        Fixture f = fixture(h, p, PortKind.SEAFARER_VILLAGE, "life6_desk");
+        h.runAfterDelay(3, () -> {
+            Hiring.Result r = Hiring.hireNew(p, f.port(), com.richardsenger.piratesnships.crew.hiring.CandidateKind.SAILOR);
+            h.assertTrue(r.done(), "hired: " + r.key());
+            int look = SailorLooks.ofTexture(r.crew().outfit()).orElse(0);
+            boolean named = com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(r.crew()));
+            h.assertValueEqual(named, SailorLooks.woman(look), "the name follows the look " + look + ": " + r.crew().getCustomName().getString());
+            r.crew().discard();
+            forget(h, f.port());
+            h.succeed();
+        });
+    }
+
     // ------------------------------------------------------------------ MOB6
 
     private record Fixture(ShipBody ship, Port port) {
@@ -179,6 +221,8 @@ public final class ArmedHiringGameTests {
             h.assertTrue(r.done(), "hired: " + r.key());
             CrewMember crew = r.crew();
             h.assertValueEqual(crew.outfit(), want.textureName(), "in the kind's sheet");
+            h.assertTrue(com.richardsenger.piratesnships.crew.hiring.HiringRules.WOMEN_NAMES.contains(firstName(crew)),
+                    "LIFE6: a pistoleer is a woman, her name " + crew.getCustomName().getString());
             Item main = switch (want.weapon()) {
                 case CUTLASS, PISTOL -> CombatContent.CUTLASS.get();
                 case SABER -> CombatContent.SABER.get();

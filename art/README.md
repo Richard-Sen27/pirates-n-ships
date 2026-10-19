@@ -4581,3 +4581,21 @@ then replaces the clew cleat by a boom facing north (a forward, club-footed boom
 would for each wind (white arrows): port beam 45 to starboard, starboard beam across to port, starboard quarter 60,
 the gybe to 60 to starboard on the port quarter, one hand click and a sneak click. Component the cleat; subjects the
 rope, the boom and the winch.
+
+### Names follow the look (LIFE6)
+
+`VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;
+`VillagerOutfit.woman(role, look)`, `SailorLooks.woman(look)` and `PirateKind.woman()` are the table, read from the
+painters in `seafarer_skins.js` (`SF.VILLAGER_LOOKS`, `base.shortHair`/`base.woman`, the skirt bones of `SF.LIFE5_BONES`):
+
+| sheet | woman |
+|---|---|
+| fishwife, vendor, washerwoman, serving maid | every look (0, 1, 2) |
+| child | look 1 (the girl); looks 0 and 2 are boys |
+| sailor | look 3; looks 0..2 are men |
+| pirate kinds | the pistoleer; deckhand, cutthroat, musketeer, bosun are men |
+| every other village role (villager, net mender, dockhand, shipwright, innkeeper, lamplighter, chaplain, cooper, old salt, fisherman, smith, clerk) | none: all looks are men |
+
+The Crew tab's candidates take their look from their id (`crew.hiring.CandidateLooks`): an island pirate's kind and a
+village sailor's look are rolled from the id, the name is made by it, and the hire dresses the recruit in the same
+sheet. Saved villagers keep their names. A new woman's look needs a row here and in `VillagerOutfit.woman`.

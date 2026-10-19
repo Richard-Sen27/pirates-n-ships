@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * The pure hiring rules (CRW1, docs/design.md §7.1, §7.5, §15): today's candidates of a port from a seed, who may hire
@@ -47,10 +48,12 @@ public final class HiringRules {
     public record Settings(InfamyRank pirateMinInfamy, boolean navyRequiresEnlistment) {
     }
 
-    static final List<String> FIRST_NAMES = List.of(
+    /** LIFE6: the men's and the women's first names (a recruit's name follows the look it will wear). */
+    public static final List<String> MEN_NAMES = List.of(
             "Tom", "Will", "Jack", "Ned", "Sam", "Harry", "Dick", "Ben", "Joe", "Kit", "Abel", "Amos",
-            "Caleb", "Eli", "Hugh", "Jem", "Luke", "Matt", "Nat", "Owen", "Pip", "Ralph", "Seth", "Walt",
-            "Anne", "Bess", "Kate", "Meg", "Nan", "Peg", "Sally", "Ruth");
+            "Caleb", "Eli", "Hugh", "Jem", "Luke", "Matt", "Nat", "Owen", "Pip", "Ralph", "Seth", "Walt");
+    public static final List<String> WOMEN_NAMES = List.of(
+            "Anne", "Bess", "Kate", "Meg", "Nan", "Peg", "Sally", "Ruth", "Martha", "Molly", "Polly", "Grace");
     static final List<String> SURNAMES = List.of(
             "Barker", "Cobb", "Dunn", "Fletcher", "Gale", "Hobbs", "Kidd", "Lane", "Moss", "Nash", "Oakes", "Penn",
             "Quinn", "Rook", "Shaw", "Tate", "Vane", "Wade", "Yates", "Bligh", "Cotton", "Drake", "Fry", "Grey",
@@ -64,6 +67,14 @@ public final class HiringRules {
      * same candidates (ids included); names are distinct within the list.
      */
     public static List<Candidate> candidates(CandidateKind kind, long seed, int n, int fee) {
+        return candidates(kind, seed, n, fee, id -> false);
+    }
+
+    /**
+     * As {@link #candidates(CandidateKind, long, int, int)}; {@code woman} says from a candidate's id whether the
+     * recruit will look like a woman (LIFE6: {@link CandidateLooks}), and then it gets a woman's first name.
+     */
+    public static List<Candidate> candidates(CandidateKind kind, long seed, int n, int fee, Predicate<UUID> woman) {
         List<Candidate> out = new ArrayList<>();
         Set<String> names = new HashSet<>();
         long s = mix(seed ^ (kind.ordinal() + 1L) * 0x9E3779B97F4A7C15L);
@@ -71,10 +82,12 @@ public final class HiringRules {
         while (out.size() < Math.max(0, n) && guard++ < n * 20 + 20) {
             long a = mix(s += 0x9E3779B97F4A7C15L);
             long b = mix(s += 0x9E3779B97F4A7C15L);
-            String name = FIRST_NAMES.get((int) Long.remainderUnsigned(a, FIRST_NAMES.size())) + " "
+            UUID id = new UUID(a, b);
+            List<String> firsts = woman.test(id) ? WOMEN_NAMES : MEN_NAMES;
+            String name = firsts.get((int) Long.remainderUnsigned(a, firsts.size())) + " "
                     + SURNAMES.get((int) Long.remainderUnsigned(b, SURNAMES.size()));
             if (!names.add(name)) continue;
-            out.add(new Candidate(new UUID(a, b), name, kind, Math.max(0, fee)));
+            out.add(new Candidate(id, name, kind, Math.max(0, fee)));
         }
         return out;
     }

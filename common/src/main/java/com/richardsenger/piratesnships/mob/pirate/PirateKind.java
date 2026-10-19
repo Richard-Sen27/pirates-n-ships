@@ -97,6 +97,11 @@ public enum PirateKind {
         return bones;
     }
 
+    /** LIFE6: whether the kind is painted as a woman (the pistoleer); names follow it. */
+    public boolean woman() {
+        return this == PISTOLEER;
+    }
+
     /** Its sheet: {@code textures/entity/<name>.png}; the cutthroat keeps the pirate's {@code pirate.png}. */
     public String textureName() {
         return this == CUTTHROAT ? "pirate" : "pirate_" + id();

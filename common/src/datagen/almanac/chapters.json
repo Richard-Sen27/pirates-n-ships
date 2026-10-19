@@ -286,6 +286,10 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.first_ship.p8.text1"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.first_ship.p8.text2"
        }
       ]
      }
@@ -807,10 +811,6 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.ships.p20.text5"
-       },
-       {
-        "type": "text",
-        "key": "pirates_n_ships.almanac.ships.p20.text6"
        }
       ]
      },
@@ -4082,7 +4082,8 @@
   "pirates_n_ships.almanac.first_ship.p7.text2": "To unmake her, sneak and use the helm with an empty hand and press **Disassemble** twice.",
   "pirates_n_ships.almanac.first_ship.p7.text3": "Now read [[pirates_n_ships:ships|Ships]] and [[pirates_n_ships:sailing|Sailing]].",
   "pirates_n_ships.almanac.first_ship.p8.heading": "No hand for building?",
-  "pirates_n_ships.almanac.first_ship.p8.text1": "A seafarer village's shipwright builds to order: a small, fast cutter (250 doubloons) with a boomed mainsail and a jib, a sloop (300 or 400) or a two-masted brig (1250) with eight cannons on her gun deck, ballast in her bottom, three holds, a cabin and four square sails and a jib. See the **Orders** tab of the harbour master's desk, and [[pirates_n_ships:ships|Ships]].",
+  "pirates_n_ships.almanac.first_ship.p8.text1": "A seafarer village's shipwright builds to order: a sloop (300 or 400 doubloons) or a two-masted brig (1250) with eight cannons on her gun deck, ballast in her bottom, three holds, a cabin and four square sails and a jib. See the **Orders** tab of the harbour master's desk, and [[pirates_n_ships:ships|Ships]].",
+  "pirates_n_ships.almanac.first_ship.p8.text2": "For a trader there is the **merchant cog** (625): wide and slow, with a deep hold of two watertight rooms stowed with 32 cargo crates and 16 barrels, a forecastle, a cabin under the sterncastle, one great square sail and a small jib, and a crow's nest with ratline nets. The merchants' convoys sail her too.",
   "pirates_n_ships.almanac.ships.title": "Ships",
   "pirates_n_ships.almanac.ships.p1.heading": "Ships",
   "pirates_n_ships.almanac.ships.p1.text1": "Timber that agreed to float. Mend her quickly when she is hurt.",
@@ -4159,8 +4160,7 @@
   "pirates_n_ships.almanac.ships.p20.text2": "**1.** Bring the doubloons and materials and press **Order** for a {item:pirates_n_ships:ship_receipt}**ship receipt** that counts the days.",
   "pirates_n_ships.almanac.ships.p20.text3": "**2.** When it reads \"Ready for pickup\", use the desk with the receipt in hand.",
   "pirates_n_ships.almanac.ships.p20.text4": "**3.** She waits at a berth by the pier, or in the nearest deep water off it when the berth is shallow or taken. Never on the sand: with no deep water near, the harbour master says so and keeps your receipt.",
-  "pirates_n_ships.almanac.ships.p20.text5": "The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit, both rigged when she is built. Her boom swings out to leeward by itself, so she sails on either tack; use the boom to sheet it by hand.",
-  "pirates_n_ships.almanac.ships.p20.text6": "Armed sloops, brigs and cutters are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).",
+  "pirates_n_ships.almanac.ships.p20.text5": "Armed sloops are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).",
   "pirates_n_ships.almanac.ships.p21.heading": "Limits to know",
   "pirates_n_ships.almanac.ships.p21.list1_1": "Keep near the middle of the world: very far out, ships stop moving true.",
   "pirates_n_ships.almanac.ships.p21.list1_2": "A ship floats only on water beneath her own hull.",

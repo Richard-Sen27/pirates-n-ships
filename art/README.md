@@ -3088,6 +3088,7 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
 | `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
 | `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
+| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with six ratline nets, no guns, 1051 blocks | shipwright (625), merchant convoys |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3394,6 +3395,65 @@ dark oak planks and a stripped dark oak wale and keel, spruce decks and mast, th
   `SchemToStructureTest`, `TemplateWeightsTest`.
 - **Renders:** the lab previews `art/renders/ships/{cutter,navy_cutter_armed,pirate_cutter_armed}.png` and
   `tools/iso_render.py` at scale 16: `cutter_{se,ne,nw,sw}.png`, `navy_cutter_armed_{se,ne,nw,sw}.png`.
+**The merchant cog (SHIP4b).** design.md §4.1 "Ship detail and nets": a merchant cog, wide and deep-holded, slow, for
+the shipwright's list and as the convoys' ship. Source `art/schematics/merchant_cog.py` (one generator, no variants),
+built through the lab on port 8776 with its own npm cache and converted like the others. Bow north, **11 wide, 23 high,
+26 long** over all (hull z 3..24, a short bowsprit z 0..3, the name boards at z 25), dark oak and spruce like the sloop
+and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the centre line, out of the walkways).
+
+- **Hull** (`HW`, `BODY`): a bluff, full bow (half-widths 1, 2, 3, 4, 4 from the stem), five either side of the centre
+  line for fifteen rows, a broad stern (4, 3); round below the water: the keel row two in from the bilge (`BODY`
+  reduction 3: the keel log with ballast stones beside it), the bottom two in, the lowest hold row one in. Rows: keel 0,
+  bottom 1, **hold 2..5** (four rows, two deeper than the sloop's), main deck 6, a high bulwark 7 (dark oak, the wale a
+  stripped log at the waterline row 4, the spruce stripe at the deck). Forward a **forecastle** one row up (floor y 7,
+  z 3..8, dark oak railing at y 8, open aft, a stair up at [5, 7, 9]) with the **capstan** [5, 8, 6] (the anchor) and two
+  rope coils; aft the **sterncastle** from z 17: the cabin on the main deck (y 7..8, door [5, 7..8, 17], two side
+  lights, three stern windows in the transom [3|5|7, 8, 24]) under the castle deck (floor y 9, railing y 10, its front
+  rail gapped over the two stairs at x 1 and 9, z 14..16), the **helm** on it at [5, 10, 21] facing south.
+- **Hold:** the bulkhead at z 14 cuts it into two watertight rooms (fore z 4..13, aft z 15..23), each with a hatch and
+  ladder from the main deck (on the mast's fore face [5, 2..5, 11], on the bulkhead's aft face [5, 2..5, 15]) and a ship's
+  lantern on the bulkhead over the lane; a cargo grating forward [5, 6, 9]. **48 cargo containers**, empty in the
+  template: crates two high along both sides (x 2 and 8) and barrels inboard of them (x 3 and 7) at z 8..10 and 17..21,
+  the centre lane x 4..6 and the ladders free; three more in the cabin. A convoy carries one to three goods (64 units
+  each by default), one good a container (`VoyageShips.load` fills the ship's `CargoContainerBlockEntity`s in plot
+  order), so a convoy needs at most three: the hold carries sixteen times that. Two bilge pumps over the two rooms
+  ([1, 7, 10] and [8, 7, 16]; `pump_reach` 4 reaches the hold from the deck row).
+- **Rig:** one mast z 12 (y 1..21); the yard rule: the lower yard 11 long at y 11, the upper 9 long at y 17, both at z 11,
+  one large square sail; the winch abaft the mast [5, 7, 13]; the bell on the mast's fore face [5, 9, 11]. The jib:
+  head cleat [5, 18, 11], clew cleat [5, 10, 11], tack on the bowsprit [5, 9, 1]: 0.5 x 8 x 10 = **40** blocks² (the
+  sloop's 44). Sail area about 60 + 40 against a mass of 713 kpg (the sloop 48 + 44 against 333): under half the
+  sloop's area to displacement.
+- **Nets:** the crow's nest on the masthead [5, 22, 12], mast hoops under it [4|6, 21, 12], railing latches on the
+  castle's side rails [0|10, 11, 18|20|22] (two apart, so a strand leaving its latch's cell through the north face
+  finds the next cell free), `ShipTemplates.MERCHANT_COG_NETS` strung on placement: a fan of three a side. The latch
+  rings stand at y 11.1, the hoop rings at [4.7|6.3, 21.5, 12.5]: strands rise 10.4 over 7.1 to 10.7 horizontally (the
+  sloop's geometry, one row higher). Below the upper yard the sheet stays abaft the cloth with its belly and flutter and
+  off the jib's plane x 5 (`MerchantCogLayoutTest`). Climb: step from the castle deck onto the side rail by a latch and
+  walk forward into the net, over the hoop into the nest.
+- **Details (SHIP3's set):** the dark oak railing family on the forecastle and the castle, four ship's lanterns on the
+  rails' end posts (the forecastle's after corners, the taffrail's quarters), mooring rings on the bulwark cap
+  [0|10, 8, 15], the cabin with two hammocks between a crate and the transom, a chart table, the sea chest and a pantry
+  across its after end (the lane x 5 from the door free), a water barrel and a barrel by the front wall, lanterns on the
+  side walls, the lion figurehead under the bowsprit, three joined name boards [4..6, 6, 25], the flag on a two-block
+  ensign staff on the taffrail [5, 11..12, 24]. No guns (merchants carry armed sailors, MOB5) and no ladder ratlines.
+- **Ballast and trim:** 145 cobbled deepslate stones in the bottom (y 1, inside its planking) and beside the keel log
+  (y 0), mirrored. Measured on NeoForge (`MerchantCogGameTests`): mass **713.1 kpg**, centre of mass 4.02 rows over the
+  keel's bottom on the centre line, 2.15 abaft z 13; at rest **4.95 rows under water** amidships (the surface at the
+  waterline row 4: the keel, the bottom and the hold's three lower rows under water, the hold's top row and the main
+  deck clear; `MERCHANT_COG_WATERLINE` 4, so `ShipSpots.LARGEST_DRAUGHT` 4 holds), roll **0.00°**, pitch 0.63°, four
+  compartments, dry; heeled 12° by hand she is back at 1.1° within 3 s (7.3, 2.4, 0.2 at 1, 2, 3 s) and lies there.
+- **Speed:** a beam reach in wind 6 under the square sail, 400 ticks from rest beside the starter sloop
+  (`theCogIsSlowerThanTheSloopOnABeamReach`): the cog **0.17** blocks/s, the sloop **0.26** (65 %).
+- **Price:** `ShipOrderMath.merchantCogPrice()`: her 1051 blocks at the starter sloop's 400 per 685, no guns, rounded to
+  25: **625** (`MERCHANT_COG_BLOCKS`; `MerchantCogLayoutTest` ties it to the structure). Build time from
+  `ships.build_time_days.merchant_cog` (3 days per 500 blocks).
+- **Convoys:** `world_simulation.voyages.merchant_templates` defaults to the cog alone (read live when a convoy is
+  planned; the sloops and the brig stay selectable there).
+- **Ports:** she is 11 wide, the widest template: `ShipSpots.LARGEST_SHIPPED` is now 11 × 32 (her beam, the brigs'
+  length; `LARGEST_DRAUGHT` 4 unchanged), so a new port's berth basin is 17 columns wide (15 before). Villages generated
+  before SHIP4b keep basins carved for 9.
+- **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
+  `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never

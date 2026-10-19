@@ -243,3 +243,43 @@ Prepare: creative, a flat stretch of open sea, `/pirates wind set 90 8` (from th
    order, finish with `/pirates ship orders finish <id>` and pick her up: she lies at the berth with both sails rigged.
 
 Report: screenshots of the cutter from the quarter, with the boom out on each tack, and the speeds of step 3.
+## SHIP4b: the merchant cog
+
+A new template, `merchant_cog`: 11 wide, 26 long, a deep hold in two rooms stowed with crates and barrels, a
+forecastle, a sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with ratline
+nets, no guns; sold at the shipwright (625) and sailed by the merchant convoys. Headless: placed and assembled with
+her six nets, afloat 4.95 rows deep, roll 0.00°, pitch 0.63°, righting from 12° of heel, 0.17 blocks/s on a beam
+reach in wind 6 against the sloop's 0.26, a convoy materialised on her with its cargo in two crates, a mock player up
+a net into the nest, every station reachable from the helm, ordered and picked up (`MerchantCogGameTests`,
+`MerchantCogLayoutTest`). What needs eyes is how she looks, sails and feels.
+
+Prepare: creative, a flat stretch of open sea at least 8 deep, daytime, `/pirates wind set 180 6`.
+1. **Place her:** `/pirates ship place merchant_cog assemble`.
+   - **Expected:** a broad, high-sided hull (dark oak, a stripped log wale at the waterline, a spruce stripe at the
+     deck) with a small railed forecastle forward and a higher sterncastle aft; she settles upright with her wale at the
+     water and the main deck about a row and a half above it; no list.
+2. **The hold and cargo:** go down the hatch by the mast and the hatch abaft the bulkhead.
+   - **Expected:** two rooms divided by a bulkhead, each with a ladder, a lantern over the centre lane, crates two high
+     and barrels along both sides, the lane free; open a crate: empty.
+3. **The cabin and the castle:** in by the door under the castle, then up either stair to the castle deck.
+   - **Expected:** two hammocks against the sides, chart table, sea chest and pantry at the back, a water barrel and a
+     barrel by the door, lanterns on the walls, three stern windows; on the castle the helm, the ensign staff on the
+     taffrail and lanterns on the rail's posts at the taffrail's quarters.
+4. **Her speed against the sloop:** place a starter sloop 30 blocks beside her, set the square sail of both at the
+   winch, wind on the beam (`/pirates wind set <heading + 90> 6`).
+   - **Expected:** both make way; the cog clearly slower (about two thirds of the sloop's speed) and slower to gather
+     way; she heels a little and stands up again when furled. Rig the jib (rope from the head cleat above the upper yard
+     to the bowsprit cleat): it sets.
+5. **The nets and the nest:** step from the castle deck onto the side rail by a latch and walk forward into the net.
+   - **Expected:** three nets a side from the castle rails to a hoop under the nest, behind the square sail (set it:
+     the cloth never touches a net); the net carries you up, you step into the nest, and back out the net lets you down.
+6. **A convoy on a cog:** `/pirates world voyages spawn near convoy` (or meet one at sea).
+   - **Expected:** she is a merchant cog under the merchant flag; armed sailors on deck, a lookout in the nest; her hold
+     has the convoy's goods in one or more crates or barrels; boarding and taking cargo works as on the other hulls.
+7. **Order her:** at a seafarer village's harbour desk, Orders tab.
+   - **Expected:** "Merchant Cog" for 625 doubloons, 53 logs and 20 wool; once built she is delivered at a berth. She is
+     11 wide, two wider than the brig the berths were carved for: report if she is delivered over the quay or the beach
+     or refused where a brig is not.
+
+Report: screenshots from the quarter, the bow, of the hold and the cabin, of a net with the sail set, the speeds seen
+in step 4 (the ship HUD), and `latest.log`.

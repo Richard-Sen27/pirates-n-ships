@@ -106,7 +106,8 @@ public final class ShipNetClimbGameTests {
         return origin;
     }
 
-    private static void climb(GameTestHelper h, ResourceLocation id) {
+    /** The climb of {@code id}'s aftmost port net into the nest and back down (also MerchantCogGameTests, SHIP4b). */
+    static void climb(GameTestHelper h, ResourceLocation id) {
         ShipTemplate template = ShipTemplates.DEFAULTS.get(id);
         h.assertTrue(template.nets().size() >= 2, id + " has no nets");
         BlockPos origin = onLand(h, id);

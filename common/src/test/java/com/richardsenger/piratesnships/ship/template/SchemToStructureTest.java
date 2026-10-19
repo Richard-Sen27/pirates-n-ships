@@ -297,6 +297,17 @@ class SchemToStructureTest {
         assertTrue(log.contains(helm), log);
     }
 
+    /** SHIP4b: the committed merchant cog is what the converter makes from its schematic, its helm on the castle deck. */
+    @Test
+    void committedMerchantCogIsUpToDate() throws Exception {
+        String name = "merchant_cog";
+        Path out = tmp.resolve(name);
+        String log = convert(out, root.resolve("art/schematics/" + name + ".schem"));
+        assertArrayEquals(Files.readAllBytes(root.resolve("common/src/main/resources/data/pirates_n_ships/structure/ships/" + name + ".nbt")),
+                Files.readAllBytes(out.resolve(name + ".nbt")), "rerun python3 tools/schem_to_structure.py and commit the result");
+        assertTrue(log.contains("helm at [5, 10, 21]"), log);
+    }
+
     // ------------------------------------------------------------------ block entity check (FIX3)
 
     /** Runs a tool script under {@code python3 -I}; returns the exit code, the output in {@code log[0]}. */

@@ -45,6 +45,11 @@ public final class ShipOrderMath {
      * structure). She is sold without guns: 449 blocks at the sloop's price per block, 250 doubloons.
      */
     public static final int CUTTER_BLOCKS = 449;
+    /**
+     * The merchant cog's blocks (SHIP4b, art/schematics/merchant_cog.py; {@code MerchantCogLayoutTest} checks them against
+     * the committed structure). No guns.
+     */
+    public static final int MERCHANT_COG_BLOCKS = 1051;
 
     private ShipOrderMath() {
     }
@@ -72,6 +77,11 @@ public final class ShipOrderMath {
     /** The cutter's price (SHIP4a): her blocks at the starter sloop's price per block, no guns. */
     public static int cutterPrice() {
         return templatePrice(CUTTER_BLOCKS, 0);
+    }
+
+    /** The merchant cog's price (SHIP4b): her blocks at the starter sloop's price per block, no guns. */
+    public static int merchantCogPrice() {
+        return templatePrice(MERCHANT_COG_BLOCKS, 0);
     }
 
     /** What a template costs at a shipwright, never negative. */

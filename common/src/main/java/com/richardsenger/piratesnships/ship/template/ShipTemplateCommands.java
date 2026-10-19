@@ -82,6 +82,7 @@ public final class ShipTemplateCommands {
                 .add(KEY_OCCUPIED, "Another ship lies there")
                 .add(ShipTemplates.STARTER_SLOOP.name(), "Starter Sloop")
                 .add(ShipTemplates.STARTER_SLOOP_BASIC.name(), "Starter Sloop (basic)")
+                .add(ShipTemplates.MERCHANT_COG.name(), "Merchant Cog")
                 .add(ShipTemplates.NAVY_SLOOP_ARMED.name(), "Navy Sloop (armed)")
                 .add(ShipTemplates.PIRATE_SLOOP_ARMED.name(), "Pirate Sloop (armed)")
                 .add(ShipTemplates.BRIG.name(), "Brig")

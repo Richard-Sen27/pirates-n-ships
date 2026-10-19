@@ -24,7 +24,9 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -303,6 +305,168 @@ public final class NameplateGameTests {
             // off a ship the boards show nothing, as the plate did
             for (BlockPos rel : ROW) assertText(helper, helper.absolutePos(rel), "");
         });
+    }
+
+    // ------------------------------------------------------------------ paint (NAME4)
+
+    private static final List<BlockPos> WALL_ROW = List.of(new BlockPos(5, 2, 2), new BlockPos(4, 2, 2), new BlockPos(3, 2, 2));
+
+    private static void wallRow(GameTestHelper helper) {
+        wall(helper, 1, 7, 2, 3, 3);
+        for (BlockPos p : WALL_ROW) helper.setBlock(p, boardState(Direction.NORTH));
+    }
+
+    /** A player right-clicks the board at {@code at} holding {@code item}; returns the result of the board's item use. */
+    private static InteractionResult use(GameTestHelper helper, Player player, BlockPos at, ItemStack stack) {
+        player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+        BlockPos abs = helper.absolutePos(at);
+        BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(abs).add(0, 0, -0.45), Direction.NORTH, abs, false);
+        return helper.getLevel().getBlockState(abs).useItemOn(stack, helper.getLevel(), player, InteractionHand.MAIN_HAND, hit)
+                .result();
+    }
+
+    private static NameBoardPaint paintAt(GameTestHelper helper, BlockPos rel) {
+        if (!(helper.getLevel().getBlockEntity(helper.absolutePos(rel)) instanceof NameplateBlockEntity be)) {
+            throw new GameTestAssertException("no name board at " + rel);
+        }
+        return be.paint();
+    }
+
+    private static void assertRowPaint(GameTestHelper helper, DyeColor ink, boolean glowing, boolean waxed) {
+        for (BlockPos p : WALL_ROW) {
+            NameBoardPaint paint = paintAt(helper, p);
+            if (paint.ink() != ink || paint.glowing() != glowing || paint.waxed() != waxed) {
+                throw new GameTestAssertException("board " + p + " is painted " + paint + ", expected " + ink + " glowing " + glowing
+                        + " waxed " + waxed);
+            }
+        }
+    }
+
+    /** Dye on one board paints the whole row; the update tag carries it; glow ink, an ink sac and honeycomb follow the sign's rules. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 100)
+    public static void dyeGlowInkSacAndHoneycombPaintTheRow(GameTestHelper helper) {
+        wallRow(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertRow(helper, WALL_ROW))
+                .thenExecute(() -> {
+                    ItemStack dye = new ItemStack(Items.RED_DYE, 2);
+                    helper.assertTrue(use(helper, player, new BlockPos(3, 2, 2), dye).consumesAction(), "a dye was refused");
+                    helper.assertTrue(dye.getCount() == 1, "the dye was not used up");
+                    assertRowPaint(helper, DyeColor.RED, false, false);
+                    for (BlockPos p : WALL_ROW) {
+                        CompoundTag tag = ((NameplateBlockEntity) helper.getLevel().getBlockEntity(helper.absolutePos(p)))
+                                .getUpdateTag(helper.getLevel().registryAccess());
+                        helper.assertTrue("red".equals(tag.getString("ink")), "the update tag of " + p + " lacks the ink: " + tag);
+                    }
+                    // the same dye again does nothing and is kept
+                    helper.assertTrue(!use(helper, player, new BlockPos(4, 2, 2), dye).consumesAction(), "the same dye did something");
+                    helper.assertTrue(dye.getCount() == 1, "the same dye was used up");
+                    helper.assertTrue(use(helper, player, new BlockPos(5, 2, 2), new ItemStack(Items.BLUE_DYE)).consumesAction(), "blue refused");
+                    assertRowPaint(helper, DyeColor.BLUE, false, false);
+                    helper.assertTrue(use(helper, player, new BlockPos(4, 2, 2), new ItemStack(Items.GLOW_INK_SAC)).consumesAction(), "glow ink refused");
+                    assertRowPaint(helper, DyeColor.BLUE, true, false);
+                    helper.assertTrue(use(helper, player, new BlockPos(4, 2, 2), new ItemStack(Items.INK_SAC)).consumesAction(), "ink sac refused");
+                    assertRowPaint(helper, DyeColor.BLUE, false, false);
+                    helper.assertTrue(use(helper, player, new BlockPos(4, 2, 2), new ItemStack(Items.INK_SAC)).consumesAction(), "second ink sac refused");
+                    assertRowPaint(helper, null, false, false);
+                    helper.assertTrue(use(helper, player, new BlockPos(3, 2, 2), new ItemStack(Items.GREEN_DYE)).consumesAction(), "green refused");
+                    helper.assertTrue(use(helper, player, new BlockPos(3, 2, 2), new ItemStack(Items.HONEYCOMB)).consumesAction(), "honeycomb refused");
+                    assertRowPaint(helper, DyeColor.GREEN, false, true);
+                    helper.assertTrue(!use(helper, player, new BlockPos(3, 2, 2), new ItemStack(Items.RED_DYE)).consumesAction(), "a waxed row took a dye");
+                    helper.assertTrue(!use(helper, player, new BlockPos(3, 2, 2), new ItemStack(Items.INK_SAC)).consumesAction(), "a waxed row took an ink sac");
+                    assertRowPaint(helper, DyeColor.GREEN, false, true);
+                    // creative keeps the item
+                    Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+                    ItemStack kept = new ItemStack(Items.WHITE_DYE);
+                    helper.assertTrue(!use(helper, creative, new BlockPos(3, 2, 2), kept).consumesAction(), "a waxed row took creative dye");
+                })
+                .thenSucceed();
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 100)
+    public static void creativeKeepsTheDye(GameTestHelper helper) {
+        wallRow(helper);
+        Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertRow(helper, WALL_ROW))
+                .thenExecute(() -> {
+                    ItemStack dye = new ItemStack(Items.WHITE_DYE);
+                    helper.assertTrue(use(helper, creative, new BlockPos(4, 2, 2), dye).consumesAction(), "creative dye refused");
+                    helper.assertTrue(dye.getCount() == 1, "creative used the dye up");
+                    assertRowPaint(helper, DyeColor.WHITE, false, false);
+                })
+                .thenSucceed();
+    }
+
+    /** Breaking an end board and putting it back, or adding a board at the master's end, keeps the row's paint. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 200)
+    public static void relinkingARowKeepsItsPaint(GameTestHelper helper) {
+        wallRow(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertRow(helper, WALL_ROW))
+                .thenExecute(() -> use(helper, player, new BlockPos(4, 2, 2), new ItemStack(Items.RED_DYE)))
+                .thenExecute(() -> helper.getLevel().destroyBlock(helper.absolutePos(new BlockPos(5, 2, 2)), false))
+                .thenWaitUntil(() -> {
+                    assertRow(helper, List.of(new BlockPos(4, 2, 2), new BlockPos(3, 2, 2)));
+                    for (BlockPos p : List.of(new BlockPos(4, 2, 2), new BlockPos(3, 2, 2))) {
+                        if (paintAt(helper, p).ink() != DyeColor.RED) throw new GameTestAssertException("the paint was lost at " + p);
+                    }
+                })
+                .thenExecute(() -> helper.setBlock(new BlockPos(5, 2, 2), boardState(Direction.NORTH)))
+                .thenWaitUntil(() -> {
+                    assertRow(helper, WALL_ROW);
+                    assertRowPaint(helper, DyeColor.RED, false, false);
+                })
+                .thenSucceed();
+    }
+
+    /** A board loaded from an older save has no paint tag and is plain. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 40)
+    public static void aBoardWithoutPaintTagsIsPlain(GameTestHelper helper) {
+        BlockPos abs = helper.absolutePos(PLATE);
+        NameplateBlockEntity be = new NameplateBlockEntity(abs, boardState(Direction.NORTH));
+        CompoundTag old = new CompoundTag();
+        old.putString("text", "Black Gull");
+        be.loadWithComponents(old, helper.getLevel().registryAccess());
+        helper.assertTrue(be.paint().isPlain(), "an old board should be plain: " + be.paint());
+        CompoundTag painted = new CompoundTag();
+        painted.putString("ink", "orange");
+        painted.putBoolean("glowing", true);
+        be.loadWithComponents(painted, helper.getLevel().registryAccess());
+        helper.assertTrue(be.paint().equals(new NameBoardPaint(DyeColor.ORANGE, true, false)), "paint tags not read: " + be.paint());
+        helper.succeed();
+    }
+
+    /** A wreck piece's board keeps the row's ink while it reads "Wreck of ...". */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 40)
+    public static void aWreckBoardKeepsItsInk(GameTestHelper helper) {
+        BlockPos abs = helper.absolutePos(PLATE);
+        NameplateBlockEntity be = new NameplateBlockEntity(abs, boardState(Direction.NORTH));
+        CompoundTag tag = new CompoundTag();
+        tag.putString("text", "Black Gull");
+        tag.putBoolean("wreck_of", true);
+        tag.putString("ink", "cyan");
+        be.loadWithComponents(tag, helper.getLevel().registryAccess());
+        helper.assertTrue(be.wreckOf() && be.paint().ink() == DyeColor.CYAN, "the wreck board lost its ink: " + be.paint());
+        helper.succeed();
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 100, batch = "pirates_n_ships_config_decor_name_board_dye")
+    public static void boardsStayPlainWhenDyeingIsOff(GameTestHelper helper) {
+        ConfigOverrides.during(helper, ShipIdentityConfig.NAME_BOARD_DYEABLE, false);
+        wallRow(helper);
+        Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+        helper.startSequence()
+                .thenWaitUntil(() -> assertRow(helper, WALL_ROW))
+                .thenExecute(() -> {
+                    ItemStack dye = new ItemStack(Items.RED_DYE);
+                    helper.assertTrue(!use(helper, player, new BlockPos(4, 2, 2), dye).consumesAction(), "a dye was taken with dyeing off");
+                    helper.assertTrue(dye.getCount() == 1, "the dye was used up");
+                    assertRowPaint(helper, null, false, false);
+                })
+                .thenSucceed();
     }
 
     // ------------------------------------------------------------------ helpers

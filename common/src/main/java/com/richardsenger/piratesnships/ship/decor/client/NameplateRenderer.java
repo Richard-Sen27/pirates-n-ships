@@ -2,11 +2,14 @@ package com.richardsenger.piratesnships.ship.decor.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.richardsenger.piratesnships.ship.decor.NameBoardBlock;
+import com.richardsenger.piratesnships.ship.decor.NameBoardPaint;
 import com.richardsenger.piratesnships.ship.decor.NameBoardRow;
 import com.richardsenger.piratesnships.ship.decor.NameplateBlockEntity;
 import com.richardsenger.piratesnships.ship.decor.NameplateText;
 import com.richardsenger.piratesnships.ship.decor.ShipIdentityConfig;
 import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.network.chat.Component;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -78,8 +81,17 @@ public class NameplateRenderer implements BlockEntityRenderer<NameplateBlockEnti
                 normal.x * s, normal.y * s, normal.z * s, 0,
                 at.x, at.y, at.z, 1);
         pose.last().pose().mul(basis);
-        font.drawInBatch(text, -width / 2f, -NameplateText.GLYPH_HEIGHT / 2f, COLOR, false, pose.last().pose(), buffers,
-                Font.DisplayMode.POLYGON_OFFSET, 0, light);
+        NameBoardPaint paint = be.paint();
+        int color = paint.color(COLOR);
+        if (paint.glowing()) {
+            // as a sign's glowing text: the dye's colour at full brightness inside a dark outline
+            int outline = paint.ink() == null ? NameBoardPaint.dark(0) : NameBoardPaint.dark(color);
+            font.drawInBatch8xOutline(Component.literal(text).getVisualOrderText(), -width / 2f, -NameplateText.GLYPH_HEIGHT / 2f,
+                    color, outline, pose.last().pose(), buffers, LightTexture.FULL_BRIGHT);
+        } else {
+            font.drawInBatch(text, -width / 2f, -NameplateText.GLYPH_HEIGHT / 2f, paint.ink() == null ? color : NameBoardPaint.dark(color),
+                    false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+        }
         pose.popPose();
     }
 

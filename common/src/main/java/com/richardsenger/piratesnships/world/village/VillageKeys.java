@@ -56,6 +56,8 @@ public final class VillageKeys {
     public static final ResourceKey<StructureTemplatePool> TOWN_STREETHEADS = pool("town_streetheads");
     /** STR11: what a dock fork's {@code dock_building_out} draws (the customs house). */
     public static final ResourceKey<StructureTemplatePool> DOCK_BUILDINGS = pool("dock_buildings");
+    /** STR12a: what the dock head's {@code shore_out} draws (the lighthouse, beside the quay). */
+    public static final ResourceKey<StructureTemplatePool> SHORE_BUILDINGS = pool("shore_buildings");
 
     private VillageKeys() {
     }

@@ -90,6 +90,9 @@ import java.util.Optional;
  *     site whose score reaches {@code town_min_score} as a town first: deeper, wider, with the town's pools through
  *     {@link TownTier#lookup}; when the town keeps less than {@code town_min_share} of its pieces the site is planned
  *     as the village ({@link #plan}).</li>
+ *     <li><b>One lighthouse (STR12a).</b> The village's lighthouse hangs from the dock head's shore connector
+ *     ({@link ShoreBuildings}): a land building for the plan (corners on land, a pad, never shifted off the quay), and
+ *     {@link PlanRepair#oneLighthouse} keeps only the lighthouse nearest the shore anchor.</li>
  * </ol>
  * Terrain adaptation comes from the JSON; the village uses {@code none}, because vanilla's beardifier treats every
  * rigid piece alike and would raise land under the pier (see {@code VillageData}); the pirate island (STR2) and the navy
@@ -535,6 +538,9 @@ public final class PortStructure extends Structure {
         // STR10: the pads need every building on its own ground; the levelling can close the vertical gap the jigsaw left
         // between two buildings one above the other
         if (WorldConfig.TERRAFORM_ENABLED.get()) dropOverlaps(pieces, nodes, keep, why);
+        // STR12a: one lighthouse, the one nearest the sea
+        BlockPos anchor = anchorOf(pieces.get(0));
+        if (anchor != null) PlanRepair.oneLighthouse(pieces, nodes, keep, why, anchor.getX(), anchor.getZ());
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -554,6 +560,16 @@ public final class PortStructure extends Structure {
             placed.addAll(PierExtensions.extend(templates, extensionPool.get(), placed, terrain, seaSurface, BerthBasins.depth()));
         }
         return placed;
+    }
+
+    /**
+     * STR12a: the column of the start piece's shore anchor (its sea edge's anchor, {@link ShoreAnchor}) in the world, or
+     * null when the start is not a pool piece. Templates rotate about their origin.
+     */
+    @org.jetbrains.annotations.Nullable
+    public BlockPos anchorOf(StructurePiece start) {
+        if (!(start instanceof PoolElementStructurePiece p)) return null;
+        return p.getPosition().offset(new BlockPos(shoreAnchor.x(), 0, shoreAnchor.z()).rotate(p.getRotation()));
     }
 
     /**
@@ -834,10 +850,13 @@ public final class PortStructure extends Structure {
                         if (up.getSourceGroundY() >= b.minY() - 1 && up.getSourceGroundY() <= b.maxY() + 1) break;
                     }
                 }
-                land = p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING || sinksIntoTerrain(piece);
+                land = p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING || sinksIntoTerrain(piece)
+                        || ShoreBuildings.isShoreBuilding(piece);
             }
-            // STR8: a rigid land piece (a building or decoration on a trail) needs its corners on land as well
-            out.add(new LandFilter.Node(piece.getBoundingBox(), i == 0 ? -1 : Math.max(parent, 0), land, i > 0 && sinksIntoTerrain(piece)));
+            // STR8: a rigid land piece (a building or decoration on a trail) needs its corners on land as well; STR12a: a
+            // shore building (the lighthouse on the dock head) too
+            out.add(new LandFilter.Node(piece.getBoundingBox(), i == 0 ? -1 : Math.max(parent, 0), land,
+                    i > 0 && (sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece))));
         }
         return out;
     }

@@ -238,6 +238,14 @@ buildspec.SELECTION_PRIORITY.update({"streethead_out": 3, "street_out": 2, "stre
 buildspec.CONNECTORS["dock_building_out"] = ("building_in", f"{POOL}/dock_buildings", "rollable")
 buildspec.SELECTION_PRIORITY["dock_building_out"] = 1
 
+# STR12a (the human, 2026-10-19: "one is enough and it should be close to the water"): the dock head's shore connector,
+# on its east side beside the quay, hangs one shore building (the lighthouse) from its own pool, after the inland street
+buildspec.CONNECTORS.update({
+    "shore_out": ("shore_in", f"{POOL}/shore_buildings", "rollable"),
+    "shore_in": ("shore_out", buildspec.EMPTY_POOL, "rollable"),
+})
+buildspec.SELECTION_PRIORITY["shore_out"] = 1
+
 PALETTE.update({
     "andesite": "minecraft:andesite",
     "grass": "minecraft:grass_block[snowy=false]",

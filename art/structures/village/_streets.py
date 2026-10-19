@@ -198,11 +198,14 @@ def fork(left: bool, dock: bool = False):
     p.connector(mx(3), 0, 0, "street_in", "north", "minecraft:cobblestone")
     p.connector(mx(3), 0, L - 1, "street_straight_out", "south", "minecraft:cobblestone")
     p.connector(mx(10), 0, 9, "street_straight_out", flip("east", left), "minecraft:cobblestone")
-    p.connector(mx(0), 0, 4, "dock_building_out" if dock else "building_out", flip("west", left), "minecraft:dirt_path")
+    # the dock twin hangs its customs house three blocks farther from the quay: at z 4 the house's box would reach one row
+    # into the dock head's and never fit
+    p.connector(mx(0), 0, 7 if dock else 4, "dock_building_out" if dock else "building_out", flip("west", left),
+                "minecraft:dirt_path")
     p.connector(mx(0), 0, 10, "deco_out", flip("west", left), "minecraft:dirt_path")
     p.emit(f"a fork of the cobbled street ({side}): on south, and a branch sweeping off to the {flip('east', left)}",
            [f"street_in at [{mx(3)}, 0, 0], street_out at [{mx(3)}, 0, {L - 1}] (south) and [{mx(10)}, 0, 9] "
-            f"({flip('east', left)}), building_out at [{mx(0)}, 0, 4] and deco_out at [{mx(0)}, 0, 10] "
+            f"({flip('east', left)}), {'dock_building_out' if dock else 'building_out'} at [{mx(0)}, 0, {7 if dock else 4}] and deco_out at [{mx(0)}, 0, 10] "
             f"({flip('west', left)})."])
 
 

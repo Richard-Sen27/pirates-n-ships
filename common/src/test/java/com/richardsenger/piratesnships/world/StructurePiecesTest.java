@@ -451,7 +451,7 @@ class StructurePiecesTest {
             Jigsaw dock = jigsaws(village(fork)).stream().filter(j -> j.name().endsWith("dock_building_out")).findFirst().orElseThrow();
             Jigsaw plain = jigsaws(village(fork.replace("_dock", ""))).stream().filter(j -> j.name().endsWith(":building_out"))
                     .findFirst().orElseThrow();
-            assertEquals(plain.pos(), dock.pos(), fork + ": where the plain fork hangs its building");
+            assertEquals(plain.pos().offset(0, 0, 3), dock.pos(), fork + ": three rows farther from the quay than the plain fork's building");
             assertEquals(1, dock.nbt().getInt("selection_priority"), fork);
         }
         for (String end : List.of("street_end", "street_end_green", "street_end_loop")) {

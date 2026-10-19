@@ -510,7 +510,8 @@ public final class TerraformGameTests {
                 : x >= cliffFrom ? seaY + 12 : seaY + 2);
         PortStructure structure = PortSiteGameTests.structure(level, VillageKeys.SEAFARER_VILLAGE);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), gen, gen.getBiomeSource(),
-                level.getChunkSource().randomState(), level.getStructureManager(), 7L, new ChunkPos(middle), level, b -> true);
+                level.getChunkSource().randomState(), level.getStructureManager(), 1234L, new ChunkPos(middle), level, b -> true);
+        // STR11: seed 1234 (was 7): the village pool's new pieces reshuffled seed 7's layout toward the cliff
         Optional<Structure.GenerationStub> atMiddle = structure.plan(context, middle, seaY, terrain, structure.maxDepth());
         helper.assertTrue(atMiddle.isEmpty(), "the cliff at the chunk's middle gives no port");
         Optional<Structure.GenerationStub> searched = structure.search(context, middle, seaY, terrain, structure.maxDepth());

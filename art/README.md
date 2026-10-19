@@ -4412,7 +4412,11 @@ every rigid piece on a trail); the fountain square is a street piece and is laid
 
 **Renders**: `renders/structures/village/<piece>.png` (the lab's, from `tools/build_structures.py`), and three towns
 placed whole by `VillageLayoutGameTests.townPlaced{1,2,3}` on a 224-block beach (`EMPTY_224_DEEP`):
-`renders/structures/str11/seafarer_town_{7,1234,5150}_{top,iso}.png`. To regenerate:
+`renders/structures/str11/seafarer_town_{202,3434,4040}_{top,iso}.png`. A scan of 40 seeds (101 to 4040) on the flat
+test beach: towns of 29 to 103 pieces (their villages 29 to 71), 8 to 15 building kinds, 0 to 5 squares (a third with
+fewer than two); the 22 that start with a dock fork have their customs house, and they run smaller (median 55 pieces
+against 81 for the crossroads starts: the customs house takes the room beside the fork), five of them smaller than
+their village. To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=VillageLayoutGameTests \

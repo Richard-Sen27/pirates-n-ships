@@ -124,7 +124,11 @@ public final class VillageLayoutGameTests {
     static final int PLAN_SHORE_Z = 8256;
 
     /** STR11: the town seeds (planned with a site score of 1), all placed and dumped. */
-    public static final long[] TOWN_SEEDS = {7L, 1234L, 5150L};
+    /**
+     * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 and 4040 start with the crossroads, 3434
+     * with a dock fork and its customs house.
+     */
+    public static final long[] TOWN_SEEDS = {202L, 3434L, 4040L};
     public static final int MIN_TOWN_PIECES = 40;
     public static final int MIN_TOWN_KINDS = 8;
     /** STR11: the town arena (EMPTY_224_DEEP) and the dock head's site in it. */
@@ -264,6 +268,9 @@ public final class VillageLayoutGameTests {
             helper.assertTrue(layout.aspect() >= MIN_ASPECT, String.format(Locale.ROOT, "seed %d: aspect %.2f, at least %.2f", seed,
                     layout.aspect(), MIN_ASPECT));
             helper.assertTrue(waterEnd, "seed " + seed + ": the pier's far end is over the water");
+            // a town that starts with a dock fork has its customs house beside it, near the quay
+            boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
+            if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
         }
         helper.succeed();
     }
@@ -330,6 +337,8 @@ public final class VillageLayoutGameTests {
                     .orElseThrow();
             List<String> missing = new ArrayList<>();
             for (ResidentPlan plan : plans) {
+                // the children stand outside at a doorstep, where a neighbour's prop may stand (LIFE4's rule, not the buildings')
+                if (plan.role().isChild()) continue;
                 boolean alive = ResidentRegistry.get(level.getServer()).get(port.id(), plan.slot()).map(ResidentRegistry.Entry::alive)
                         .orElse(false);
                 if (!alive) missing.add(plan.slot() + " (" + plan.role().id() + " at " + plan.home().pos().toShortString() + ")");

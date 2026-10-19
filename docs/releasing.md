@@ -149,11 +149,22 @@ So write commit subjects for players: the subject of every `feat` and `fix` ends
 
 Hand-written texts for the platforms and the release, in `docs/release/` (REL4), checked by a script:
 
-- [`release/store-page.md`](release/store-page.md): the Modrinth and CurseForge description (one text for both, with what CurseForge's renderer does not take).
+- [`release/store-page.md`](release/store-page.md): the Modrinth and CurseForge description (one text for both, with what CurseForge's renderer does not take). Since REL2 a short page in the second person, a banner per section; its maintainer notes hold the voice rules.
+- [`features.md`](features.md): everything the mod has, as one list ("Everything she can do", linked from the store page and the README).
 - [`release/0.1.0-notes.md`](release/0.1.0-notes.md): the 0.1.0 release notes (hand-written, since there is no earlier tag to generate from). The workflow publishes `docs/release/<version>-notes.md` for the tag's version (`v0.1.0` → `0.1.0-notes.md`) when it exists.
 - [`release/save-compatibility.md`](release/save-compatibility.md): what a pre-release world keeps and loses under 0.1.0 (SAV1), and the ids kept from 0.1.0 on; the notes link to it.
 - [`../README.md`](../README.md): the repository's front page, with the screenshot list for the galleries.
-- `tools/check_release_texts.py`: fails when the store page, the README or the notes of the version being released (`docs/release/<version>-notes.md`, the version from the workflow's `VERSION` or else `mod_version`; skipped with a message when there is none) name an item, block, mob or config key that the generated lang does not have, or a dependency version that differs from `gradle.properties` (`--self-test` checks its rules).
+- `tools/check_release_texts.py`: fails when the store page, the README or the notes of the version being released (`docs/release/<version>-notes.md`, the version from the workflow's `VERSION` or else `mod_version`; skipped with a message when there is none) name an item, block, mob or config key that the generated lang does not have, or a dependency version that differs from `gradle.properties` (`--self-test` checks its rules). It also checks `docs/features.md`, fails on an image link that is not a raw `main` URL of a committed PNG under `docs/release/images/`, holds the store page's pasted part to its voice rules (450 words, lists of at most three, sections that open with the player doing something, no banned phrases, question marks, em-dashes or adjective triplets) and keeps internal names off the pasted part and the README's top (REL2).
+
+### Store banners
+
+The store page's banners (`docs/release/images/*.png`, 1280×400, the hero 1280×640) come from `tools/store_banners.py` (REL2):
+
+- **Setup, once:** the system Python has no Pillow, so `python3 -m venv tools/.venv` and `tools/.venv/bin/pip install pillow` (`tools/.venv/` is git-ignored).
+- **Rebuild:** `tools/.venv/bin/python tools/store_banners.py` rebuilds every banner from the table `BANNERS` at the top of the tool (title, size, picture, focus, zoom, title side, screenshot name); `--only hero,coast` rebuilds some, `--check` fails when a committed PNG differs from a rebuild. The output is deterministic, so an unchanged spec gives the same bytes. Commit the PNGs.
+- **Swap-in rule:** a banner uses the human's screenshot `docs/release/screenshots/<shot>.png` (the README's "Screenshots" list, whose table says which shot feeds which banner and how to frame it) as soon as that file exists, and otherwise its stand-in from the repository: a ship schematic drawn by `tools/iso_render.py`'s shapes with sails, sea and sky, a crop of a committed render, or render sprites keyed off their backdrop. Drop the screenshot in, rerun the tool, commit both.
+- **Look:** the Almanac's colours (bone, brass, leather) over a warm grade and a vignette, the title in IM FELL English SC (`art/fonts/`, SIL Open Font License) with a brass rule and brass corner brackets.
+- **Links:** the page references the banners by `https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/<name>.png`, so push them to `main` before pasting the page; the store page's maintainer notes say what each store renders.
 
 ## Cutting a release
 
@@ -164,7 +175,7 @@ Before tagging, check:
 3. `docs/progress.md` has no open blocker for the features in this release.
 4. `docs/release/save-compatibility.md` is current: every stored format, block state, registry id or config key changed since the last release is in it (what converts, what is lost, what a player does by hand), and `KeptIdsTest` passes.
 5. Preview the notes: `python3 tools/release_notes.py <previous-tag> HEAD`.
-6. Check the release texts: `python3 tools/check_release_texts.py` passes, and `docs/release/store-page.md` and the version's notes still describe what is on `main` (paste the store page into both platforms when it changed).
+6. Check the release texts: `python3 tools/check_release_texts.py` passes, `tools/.venv/bin/python tools/store_banners.py --check` passes (rebuild and commit the banners when a new screenshot came in), and `docs/release/store-page.md`, `docs/features.md` and the version's notes still describe what is on `main` (paste the store page into both platforms when it changed, after the banners are on `main`).
 7. The configuration table in `docs/guide.md` §13 matches the code: `python3 tools/check_config_docs.py` prints `ok` (it fails on a config section without a row, a row without a section, a nested group its row does not name, or a backticked name that is no longer a key; `--keys` lists the keys a row leaves out, `--self-test` checks the parser). Values whose defaults changed since the last release belong in the release notes.
 8. The structure files carry no misplaced block entities: `python3 tools/check_structures.py` ends with `0 with problems` (it fails on block entity data on a state without one or with another block's id, and on an entity block without a block entity in a generated structure, which worldgen logs as "Tried to load a block entity … but failed"; keep its `MOD_RULES` in step with every new entity block).
 9. Optionally a dry run: Actions → Release → Run workflow, `version` = the planned tag, `dry_run` checked. It builds, runs the tests on both loaders, shows the notes in the build job's summary and attaches both jars as a workflow artifact; the publish job shows as skipped.

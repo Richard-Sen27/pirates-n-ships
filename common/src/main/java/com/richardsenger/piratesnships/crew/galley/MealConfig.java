@@ -12,7 +12,7 @@ import java.util.List;
 public final class MealConfig {
 
     private static final ConfigSection S = CrewConfig.sub("meals",
-            "Crew sit down at the pantry or water barrel at meal times and eat there for a while (CRW2). Only a sight: the rations are taken at dawn");
+            "Crew sit down at the pantry or water barrel at meal times and eat there for a while. Only a sight: the rations are taken at dawn");
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
             "At every meal time the free crew (not at a station, not asleep) sit down beside the nearest pantry or water barrel aboard. Off = no meals");

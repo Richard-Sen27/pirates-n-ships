@@ -11,7 +11,7 @@ import com.richardsenger.piratesnships.crew.CrewConfig;
 public final class WalkConfig {
 
     private static final ConfigSection S = CrewConfig.sub("walk",
-            "Crew walk across the deck to their station, meal spot and hammock (WALK1); an unreachable spot seats them there after a timeout");
+            "Crew walk across the deck to their station, meal spot and hammock; an unreachable spot seats them there after a timeout");
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
             "Crew members walk to their station, meal spot and hammock over the deck. Off = they are seated there at once (the old behaviour)");
@@ -25,7 +25,7 @@ public final class WalkConfig {
             "Ticks between two path searches while the ship moves");
     public static final ConfigValue<Boolean> AVOIDS_CREW = S.bool("avoids_crew", true,
             "Walking crew steer round crew members, villagers and players standing or seated in their way: a sidestep where there is room, "
-                    + "else they wait; two walkers meeting head-on in a narrow gangway let the one give way (WALK2). Off = they walk into them (WALK1)");
+                    + "else they wait; two walkers meeting head-on in a narrow gangway let the one give way. Off = they walk into them");
     public static final ConfigValue<Integer> WAIT_TICKS = S.intRange("wait_ticks", 20, 1, 400,
             "Ticks a walking crew member waits for someone in its way when there is no room to step round, before it looks for a way again; "
                     + "the wait counts towards timeout_ticks");

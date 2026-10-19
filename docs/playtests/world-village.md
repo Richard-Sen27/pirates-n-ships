@@ -180,3 +180,29 @@ check the log line of each.
      the smith and the two shop vendors in their own beds.
 7. **Towns off.** Set `world.structures.seafarer_village.towns = false`, restart, fly to new coast.
    - **Expected:** only villages generate (no `STR11 town` log lines); existing towns stay.
+
+## STR12a: one lighthouse, by the quay
+
+Fresh world (new seed), creative. `/locate structure pirates_n_ships:seafarer_village` a few times (and towns: log
+lines with `STR11 town`), `/tp` to each.
+
+1. **One tower, at the water.** Look along the quay of every village and town you find.
+   - **Expected:** at most one beacon tower per village or town, standing on the shore right beside the stone quay on
+     the side of the harbor master's hut, its front flush with the quay's sea edge and its door facing the quay (the
+     paving between the notice board and the hut). Never a tower inland among the houses, never two. A village on a
+     cliff or a spit may have none (the tower would stand over deep water); report how often that happens.
+2. **The ground under it.** Walk round the tower.
+   - **Expected:** it stands on its own pad (sand or soil filled under it, a stepped apron round it), not floating over
+     water and not sunk into a bank; the door is reachable from the quay without jumping.
+3. **The light and the lamplighter.** `/time set 13000` and stand on the pier.
+   - **Expected:** the lantern room shines (glowstone and sea lantern); the lamplighter walks to the tower at dusk and
+     his lamp round still works (the posts and lanterns he lights as before). Climb the ladder inside: it leads through
+     the hatch onto the gallery.
+4. **The net loft's ladder.** Find a net loft (a loft on posts with nets drying under it) and climb its outside ladder.
+   - **Expected:** the ladder carries on through an open trapdoor in the landing; at the top step south through the
+     loft door. Coming down, step onto the trapdoor from the landing and you drop onto the ladder. A villager that sleeps
+     or works upstairs in the other houses still gets up (the inn, the tall house, the chandlery, the customs house, the
+     row houses and the tower house all climb through an open hatch).
+5. **The log.** Each village's `STR9:` log line ends its drop counts with `lighthouse 0 (one is kept)`.
+   - **Expected:** 0 everywhere with the mod's own pools; a number only with a datapack that puts towers back into the
+     buildings pool.

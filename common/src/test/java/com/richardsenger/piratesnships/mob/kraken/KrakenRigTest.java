@@ -73,6 +73,77 @@ class KrakenRigTest {
             BONES.put("tentacle_" + i + "_2", new Object[]{"tentacle_" + i + "_1", x, 20f + SEGMENT, z});
             BONES.put("tentacle_" + i + "_3", new Object[]{"tentacle_" + i + "_2", x, 20f + 2 * SEGMENT, z});
         }
+        // KRK2: the elder's bones (shown for the elder only)
+        BONES.put("v_crown", new Object[]{"mantle", 0f, 86f, 0f});
+        BONES.put("v_barnacles", new Object[]{"mantle", 0f, 40f, 0f});
+        BONES.put("v_fin_torn", new Object[]{"mantle", -24f, 74f, 0f});
+        for (int i = 0; i < KrakenTentacles.COUNT; i++) {
+            Object[] arm = BONES.get("tentacle_" + i + "_1");
+            BONES.put("v_barnacles_" + i, new Object[]{"tentacle_" + i + "_1", arm[1], 20f, arm[3]});
+        }
+    }
+
+    private static final Path ELDER_TEXTURE = ASSETS.resolve("textures/entity/kraken_elder.png");
+    private static final Path ELDER_GLOW = ASSETS.resolve("textures/entity/kraken_elder_glowmask.png");
+
+    @Test
+    void theEldersBonesAreTheVariantBonesOfTheModel() throws IOException {
+        List<String> v = new ArrayList<>();
+        for (String name : BONES.keySet()) if (name.startsWith("v_")) v.add(name);
+        assertEquals(Set.copyOf(v), Set.copyOf(KrakenModel.elderBones()), "KrakenModel#elderBones");
+        BakedGeoModel baked = baked();
+        for (String name : KrakenModel.elderBones()) {
+            GeoBone bone = baked.getBone(name).orElseThrow();
+            int cubes = bone.getCubes().size();
+            assertTrue(cubes >= 4, name + " has " + cubes + " cubes");
+        }
+        assertEquals("tentacle_3_1", baked.getBone(KrakenModel.elderArmBone(3)).orElseThrow().getParent().getName(),
+                "arm barnacles follow the aimed first segment");
+        // the crown sits on the mantle's crest, above the head
+        double low = Double.POSITIVE_INFINITY;
+        for (GeoCube cube : baked.getBone("v_crown").orElseThrow().getCubes()) for (double[] q : corners(cube)) low = Math.min(low, q[1]);
+        assertTrue(low > 75, "the crown starts at y " + low);
+    }
+
+    @Test
+    void theElderHasItsOwnSheetAndGlowingEyes() throws IOException {
+        BufferedImage kraken = ImageIO.read(TEXTURE.toFile());
+        BufferedImage elder = ImageIO.read(ELDER_TEXTURE.toFile());
+        BufferedImage glow = ImageIO.read(ELDER_GLOW.toFile());
+        for (BufferedImage img : List.of(elder, glow)) {
+            assertEquals(128, img.getWidth());
+            assertEquals(64, img.getHeight());
+        }
+        long lit = 0, darker = 0, painted = 0;
+        for (int y = 0; y < 64; y++) {
+            for (int x = 0; x < 128; x++) {
+                int g = glow.getRGB(x, y), e = elder.getRGB(x, y), k = kraken.getRGB(x, y);
+                if ((g >>> 24) > 0) {
+                    lit++;
+                    assertEquals(e, g, "a glowing texel is the elder's own colour at " + x + "," + y);
+                }
+                if ((e >>> 24) == 0 || (k >>> 24) == 0) continue;
+                painted++;
+                if (luma(e) < luma(k)) darker++;
+            }
+        }
+        assertTrue(lit >= 20 && lit < 600, "glowing texels: " + lit);
+        assertTrue(darker > painted * 0.6, "the elder is darker than the kraken on only " + darker + " of " + painted + " texels");
+    }
+
+    private static double luma(int argb) {
+        return 0.3 * ((argb >> 16) & 255) + 0.59 * ((argb >> 8) & 255) + 0.11 * (argb & 255);
+    }
+
+    @Test
+    void theEldersReachIsTheGeosTimesItsScale() {
+        KrakenStats.Elder e = KrakenStats.Elder.DEFAULTS;
+        // the arm's rest length from the geo (60 px) times the scale, and the server's ring times the scale
+        assertEquals(TENTACLE_LENGTH / 16.0 * e.scale(), Kraken.TENTACLE_LENGTH * e.scale(), 1e-9);
+        assertEquals(22.4 / 16.0 * e.scale(), Kraken.ANCHOR_RING * e.scale(), 1e-9);
+        // the reach doubles while the arm grows 2.2 times: the elder's arm stretches less than the kraken's to reach
+        double kraken = 10 / Kraken.TENTACLE_LENGTH, elder = 10 * e.reachFactor() / (Kraken.TENTACLE_LENGTH * e.scale());
+        assertTrue(elder < kraken, "elder stretch " + elder + ", kraken " + kraken);
     }
 
     @BeforeAll

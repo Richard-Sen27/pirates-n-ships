@@ -116,7 +116,7 @@ public final class WorldConfig {
                     + "last row gets half slabs so it can be walked up without a jump (off = a full block step)");
 
     private static final ConfigSection SITE_SEARCH = STRUCTURES.section("site_search",
-            "STR10: where in its spread cell a new port is built (read at placement)");
+            "Where in its spread cell a new port is built (read at placement)");
     /** STR10: read by {@code world.structure.PortStructure.findGenerationPoint} ({@code world.structure.SiteSearch}). */
     public static final ConfigValue<Boolean> SITE_SEARCH_ENABLED = SITE_SEARCH.bool("enabled", true,
             "A new seafarer village, pirate island or navy outpost scores points round its chunk (sea in front for the pier, deep "
@@ -134,7 +134,7 @@ public final class WorldConfig {
             "How many of the best points are planned, best first, before the chunk is given up");
 
     private static final ConfigSection TERRAFORM = STRUCTURES.section("terraform",
-            "STR10: how new ports shape the ground under and round their buildings (read at placement)");
+            "How new ports shape the ground under and round their buildings (read at placement)");
     /** STR10: read by {@code world.structure.Terraform} in {@code PortStructure.afterPlace} and by the plan. */
     public static final ConfigValue<Boolean> TERRAFORM_ENABLED = TERRAFORM.bool("enabled", true,
             "The buildings of new ports stand on a pad of natural ground (filled below, cut clear above and one block round "
@@ -154,6 +154,26 @@ public final class WorldConfig {
     public static final ConfigValue<Integer> TERRAFORM_MAX_PAD_STEP = TERRAFORM.intRange("max_pad_step", 4, 0, 16,
             "How far a building's floor may lie above or below the ground at its door to stay level with its street; beyond "
                     + "it the building is set this far from the ground");
+
+    private static final ConfigSection HILLS = STRUCTURES.section("hills",
+            "How new ports use the hills they are built on instead of cutting them away (read at placement)");
+    /** STR13: read by {@code world.structure.PortStructure.plan} ({@code TrailStairs}). */
+    public static final ConfigValue<Boolean> HILLS_STAIRS = HILLS.bool("stairs", true,
+            "A street, trail or lane of a new port that climbs a hill becomes a flight of stone steps between retaining walls "
+                    + "(two to four blocks up) instead of a cutting into the slope (off = it is cut into the hill, rising a block "
+                    + "a piece)");
+    /** STR13: read by {@code world.structure.Terraform} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> HILLS_TERRACES = HILLS.bool("terraces", true,
+            "The ground uphill of a building of a new port is cut level with its floor and held by a retaining wall, and a "
+                    + "building standing above its street gets stone steps down to it (off = the ground steps up a block a ring "
+                    + "round the building, no steps)");
+    public static final ConfigValue<Integer> HILLS_TERRACE_CUT = HILLS.intRange("terrace_cut", 2, 0, 16,
+            "How many blocks the ground round a building may stand above its floor before it is cut level as a terrace");
+    /** STR13: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> HILLS_RETAINING_WALLS = HILLS.bool("retaining_walls", true,
+            "Where a street's bed or a building's pad is cut more than a block into the ground, the face is built as a wall "
+                    + "of the port's stone (mossy and hung with vines on mild shores), at most max_cut blocks high, instead of "
+                    + "bare earth (off = bare earth)");
 
     private static final ConfigSection ISLAND = STRUCTURES.section("pirate_island", "Placement of pirate islands");
 
@@ -283,7 +303,7 @@ public final class WorldConfig {
             "Minimum distance between two wrecks; kept below spacing (a larger value counts as spacing - 1)" + SPREAD_NOTE);
 
     private static final ConfigSection PORTS = S.section("ports",
-            "Ports in general: their names (NAME3), where a delivered or arriving ship appears and how deep the berths are (STR7)");
+            "Ports in general: their names, where a delivered or arriving ship appears and how deep the berths are");
 
     public static final ConfigValue<Integer> PORTS_SHIP_CLEARANCE = PORTS.intRange("ship_clearance", 3, 0, 16,
             "Blocks round a ship's footprint that must hold no sand, soil, stone or ice when a ship is delivered or "
@@ -302,7 +322,7 @@ public final class WorldConfig {
                     + "footprint and clearance (only ground under the sea surface; the beach and the buildings stay)");
 
     private static final ConfigSection TREASURE_MAPS = S.section("treasure_maps",
-            "Treasure maps (TM1): blank maps bind to a pirate island's buried treasure and lead the way there");
+            "Treasure maps: blank maps bind to a pirate island's buried treasure and lead the way there");
 
     public static final ConfigValue<Boolean> TREASURE_MAPS_ENABLED = TREASURE_MAPS.bool("enabled", true,
             "Blank treasure maps bind to a treasure when used and fences sell them (off = blank maps stay blank, fences "

@@ -36,6 +36,8 @@ public final class OutpostKeys {
     public static final ResourceKey<StructureTemplatePool> DECORATIONS = pool("decorations");
     /** STR8: what a bend's, a fork's and the junction's ways on draw (straights only). */
     public static final ResourceKey<StructureTemplatePool> LANES_STRAIGHT = pool("lanes_straight");
+    /** STR13: the stair lanes, read only by the planner on a hill ({@code TrailStairs}). */
+    public static final ResourceKey<StructureTemplatePool> LANES_STAIRS = pool("lanes_stairs");
     /** STR8: the lanes' processors (the connections, the loot chests, {@code TrailBedProcessor}: level on a cut and filled bed). */
     public static final ResourceKey<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList> LANE_PROCESSORS =
             ResourceKey.create(Registries.PROCESSOR_LIST, Constants.id("navy_outpost_lane"));

@@ -19,7 +19,8 @@ import java.util.Map;
  * <p><b>The rule</b> ({@link #qualifies}): {@code PortStructure.plan} plans a site whose STR10 score ({@code SiteScore})
  * is at least {@code world.structures.seafarer_village.town_min_score} (0.6) as a town first; the town is kept when its
  * plan keeps at least {@code town_min_share} (0.7) of its pieces, otherwise the site is planned as a village (the
- * village's own {@code min_port_share} rule then applies). {@code towns} off, or a plan without a scored site (the
+ * village's own {@code min_port_share} rule then applies). STR10b: with {@code town_must_outgrow} (on) the village is
+ * planned as well and the town is kept only when it keeps at least as many pieces ({@link #outgrows}). {@code towns} off, or a plan without a scored site (the
  * search off, a direct plan): a village. A town is one structure with the village (same structure set, same placement,
  * the same {@code /locate}); the plan's log line ({@code PlanReport}) says {@code town}.
  */
@@ -55,6 +56,16 @@ public record TownTier(int size, int maxDistanceFromCenter, Map<ResourceKey<Stru
     /** Whether a site of {@code score} is planned as a town first (the score rule; the toggle is the caller's). */
     public static boolean eligible(double score, double minScore) {
         return score >= minScore;
+    }
+
+    /**
+     * STR10b, the keep rule (pure): a town plan that keeps {@code townKept} pieces is kept against the village plan of
+     * the same site keeping {@code villageKept} when it keeps at least as many, or always when {@code mustOutgrow}
+     * ({@code world.structures.seafarer_village.town_must_outgrow}) is off. STR11's scan found five of forty towns
+     * smaller than their village (the dock forks' customs house takes the room beside the fork).
+     */
+    public static boolean outgrows(int townKept, int villageKept, boolean mustOutgrow) {
+        return !mustOutgrow || townKept >= villageKept;
     }
 
     /**

@@ -160,7 +160,7 @@
         "processors": "pirates_n_ships:connections",
         "projection": "rigid"
       },
-      "weight": 1
+      "weight": 2
     },
     {
       "element": {

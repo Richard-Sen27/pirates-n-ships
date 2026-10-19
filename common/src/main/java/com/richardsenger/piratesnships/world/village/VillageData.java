@@ -109,9 +109,12 @@ public final class VillageData {
     public static final int TOWN_SIZE = 9;
     public static final int TOWN_MAX_DISTANCE_FROM_CENTER = 80;
 
-    /** STR11: the buildings only a town draws (beside the village's), at their weights in {@link #TOWN_BUILDINGS}. */
+    /**
+     * STR11: the buildings only a town draws (beside the village's), at their weights in {@link #TOWN_BUILDINGS} (STR10b:
+     * the town hall 2, was 1: at 1 it missed a test town).
+     */
     public static final Map<String, Integer> TOWN_ONLY = weights(
-            "town_hall", 1, "warehouse_large", 2, "chandlery", 2, "row_houses", 3);
+            "town_hall", 2, "warehouse_large", 2, "chandlery", 2, "row_houses", 3);
 
     /**
      * STR11: the town's buildings pool: the village's pool with the small new pieces (bakery, smithy, tower house) at
@@ -120,7 +123,7 @@ public final class VillageData {
      */
     public static final Map<String, Integer> TOWN_BUILDINGS = townBuildings();
 
-    /** STR11: the town's streets: the village's with the fountain square, a second square. */
+    /** STR11: the town's streets: the village's with the fountain square, a second square (STR10b: weight 4, was 2). */
     public static final Map<String, Integer> TOWN_STREETS = townStreets();
 
     /** STR11: the town's streetheads: the dock forks (the customs house on their side) and the crossroads. */
@@ -139,7 +142,7 @@ public final class VillageData {
 
     private static Map<String, Integer> townStreets() {
         Map<String, Integer> out = new java.util.LinkedHashMap<>(STREETS);
-        out.put("street_square_fountain", 2);
+        out.put("street_square_fountain", 4);
         return java.util.Collections.unmodifiableMap(out);
     }
 

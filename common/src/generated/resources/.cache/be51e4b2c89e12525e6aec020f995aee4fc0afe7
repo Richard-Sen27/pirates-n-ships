@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T14:51:19.242677	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-19T17:32:23.297462	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -8914,6 +8914,6 @@ df93bd74a20bd5d6ae292f4b5b85ec24e44d15f8 data/pirates_n_ships/worldgen/template_
 627be9d905f737f58fa0db43eb7c27152fb17c1f data/pirates_n_ships/worldgen/template_pool/village/streets.json
 642d31cfe451d47039d66cdf7c5c943fbda7c968 data/pirates_n_ships/worldgen/template_pool/village/streets_straight.json
 b31cde9855c84dc0434eeb442db1e4a3c669accf data/pirates_n_ships/worldgen/template_pool/village/terminators.json
-067ce913730c18fc417a54f0604cea40a47cddcb data/pirates_n_ships/worldgen/template_pool/village/town_buildings.json
+f4ae4854e1b75f297437d598e86d82aa45263867 data/pirates_n_ships/worldgen/template_pool/village/town_buildings.json
 5469cdaf0d0d8f6aff6368cccba2d3aab4ff0707 data/pirates_n_ships/worldgen/template_pool/village/town_streetheads.json
-26f5519369e4d7841d1267c1cd3cf2bc209e1d6e data/pirates_n_ships/worldgen/template_pool/village/town_streets.json
+1d5c5799cd5208f5ac10e3a74536d4e32c8ce537 data/pirates_n_ships/worldgen/template_pool/village/town_streets.json

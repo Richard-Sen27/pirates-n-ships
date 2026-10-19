@@ -96,4 +96,19 @@ class TerraformRulesTest {
         assertEquals(66, str10.levelled(nodes.get(2), 2), "four under its door's ground");
         assertEquals(64, str10.levelled(nodes.get(3), 3), "within the step: the street's row");
     }
+
+    @Test
+    void aNeighboursEmptyCellUnderTheFoundationIsFilled() {
+        // STR10b: under the foundation, where the neighbour's template has no block, over air or water
+        assertTrue(TerraformRules.fillsForeign(F - 1, F, false, true));
+        assertTrue(TerraformRules.fillsForeign(F - 4, F, false, true));
+    }
+
+    @Test
+    void aNeighboursBlockOrInteriorIsNeverTouched() {
+        assertFalse(TerraformRules.fillsForeign(F - 1, F, true, true), "the neighbour's own block stays");
+        assertFalse(TerraformRules.fillsForeign(F - 1, F, false, false), "a solid block there is not replaced");
+        assertFalse(TerraformRules.fillsForeign(F, F, false, true), "nothing at or above the foundation row");
+        assertFalse(TerraformRules.fillsForeign(F + 2, F, false, true), "nothing inside the neighbour above the floor");
+    }
 }

@@ -7716,6 +7716,8 @@
   "pirates_n_ships.configuration.world.structures.seafarer_village.town_min_score.tooltip": "The least site score (site_search) a village needs to be planned as a town",
   "pirates_n_ships.configuration.world.structures.seafarer_village.town_min_share": "Town Min Share",
   "pirates_n_ships.configuration.world.structures.seafarer_village.town_min_share.tooltip": "The least share of its planned pieces a town must keep on its site; a town that keeps less is planned as a village",
+  "pirates_n_ships.configuration.world.structures.seafarer_village.town_must_outgrow": "Town Must Outgrow",
+  "pirates_n_ships.configuration.world.structures.seafarer_village.town_must_outgrow.tooltip": "A town is kept only when it keeps at least as many pieces as the village planned on the same site (off = a town that keeps its share is kept even when smaller)",
   "pirates_n_ships.configuration.world.structures.seafarer_village.towns": "Towns",
   "pirates_n_ships.configuration.world.structures.seafarer_village.towns.tooltip": "A village on a good site grows into a town: more pieces, a wider reach, the town buildings and a second square (off = every village keeps the village size)",
   "pirates_n_ships.configuration.world.structures.site_search": "Site Search",

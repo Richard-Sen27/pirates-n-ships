@@ -52,7 +52,8 @@ import java.util.function.Predicate;
  * <ul>
  *     <li>{@code villagePadsOnABumpyCoast}, {@code islandPadsOnABumpyCoast}, {@code outpostPadsOnABumpyCoast}: the port on
  *     {@link PortSiteGameTests}' bumpy, snowy shore with a three-deep lagoon behind it, placed with the pads: every
- *     building has ground under every foundation cell and no natural ground inside its box above the floor, every door
+ *     building has ground under every foundation cell (STR10b: the start has nothing but ground or water under its
+ *     foundation; a cell inside a neighbour's box is filled too) and no natural ground inside its box above the floor, every door
  *     is clear, the port registers, the water in front of the pier is ship-deep; the region goes to
  *     {@code str10_<structure>_<seed>.schem} for the renders.</li>
  *     <li>{@link #villageWithoutTerraformAsBefore}: the village on the same shore without the lagoon and with
@@ -93,7 +94,8 @@ public final class TerraformGameTests {
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform")
     public static void villagePadsOnABumpyCoast(GameTestHelper helper) {
-        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, true, "str10_", 3);
+        // STR10b: 27182 had a foundation cell over a trail's box left over air (the foreign rule)
+        placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L, 27182L}, true, "str10_", 3);
     }
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform")
@@ -179,19 +181,22 @@ public final class TerraformGameTests {
         int reclaimed = 0;
         List<String> unsupported = new ArrayList<>();
         List<String> inside = new ArrayList<>();
-        for (int i = 1; i < pieces.size(); i++) {
+        for (int i = 0; i < pieces.size(); i++) {
             if (!Terraform.padded(pieces, i)) continue;
             PoolElementStructurePiece p = (PoolElementStructurePiece) pieces.get(i);
-            padded++;
+            // STR10b: the start (the dock head, its quay edge at the sea) only over air; every other rigid piece on ground
+            boolean head = i == 0;
+            if (!head) padded++;
             BoundingBox box = p.getBoundingBox();
             boolean overLagoon = lagoon > 0 && inLagoon((box.minX() + box.maxX()) / 2 - dx, (box.minZ() + box.maxZ()) / 2 - dz);
-            if (overLagoon) reclaimed++;
+            if (overLagoon && !head) reclaimed++;
             for (BlockPos cell : DoorClearing.cells(p, templates, 0)) {
                 BlockState under = level.getBlockState(cell.below());
-                if (under.isAir() || NaturalGround.isFluid(under) || under.canBeReplaced()) {
+                if (head ? under.isAir() : under.isAir() || NaturalGround.isFluid(under) || under.canBeReplaced()) {
                     unsupported.add(PortSiteGameTests.name(p) + " " + cell.below().toShortString() + " " + under.getBlock());
                 }
             }
+            if (head) continue;
             Predicate<BlockPos> own = DoorClearing.templateCells(p, templates);
             for (BlockPos pos : BlockPos.betweenClosed(box.minX(), box.minY() + 1, box.minZ(), box.maxX(), box.maxY(), box.maxZ())) {
                 if (!own.test(pos) && DoorClearing.owner(pos, p, pieces) == null && NaturalGround.is(level.getBlockState(pos))

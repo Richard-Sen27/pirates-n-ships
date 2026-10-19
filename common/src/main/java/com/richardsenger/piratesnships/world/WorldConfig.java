@@ -222,6 +222,10 @@ public final class WorldConfig {
             "The least site score (site_search) a village needs to be planned as a town");
     public static final ConfigValue<Double> SEAFARER_VILLAGE_TOWN_MIN_SHARE = VILLAGE.doubleRange("town_min_share", 0.7, 0.0, 1.0,
             "The least share of its planned pieces a town must keep on its site; a town that keeps less is planned as a village");
+    /** STR10b: the keep rule ({@code world.village.TownTier#outgrows}). */
+    public static final ConfigValue<Boolean> SEAFARER_VILLAGE_TOWN_MUST_OUTGROW = VILLAGE.bool("town_must_outgrow", true,
+            "A town is kept only when it keeps at least as many pieces as the village planned on the same site "
+                    + "(off = a town that keeps its share is kept even when smaller)");
     public static final PortPlacement SEAFARER_VILLAGE_PLACEMENT = new PortPlacement(SEAFARER_VILLAGE_ENABLED,
             SEAFARER_VILLAGE.frequency(), SEAFARER_VILLAGE.spacing(), SEAFARER_VILLAGE_SEPARATION, SEAFARER_VILLAGE_SHORE_PROBE,
             SEAFARER_VILLAGE_MAX_DISTANCE_FROM_WATER, SEAFARER_VILLAGE_MAX_SHORE_HEIGHT, SEAFARER_VILLAGE_COLD_FREQUENCY);

@@ -784,8 +784,12 @@ water. Server config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_
 `carve_berths`).
 
 The shipwright offers the starter sloop (400 doubloons), the basic sloop (300) and the **brig** (1250: her hull at the
-sloop's price per block, 1215 hull blocks against the sloop's 685, plus her eight cannons at their recipe's cost; she
-takes longer to build and wants more logs and wool). The brig is a two-masted ship 32 blocks long and 9 wide: two
+sloop's price per block, 1224 hull blocks at 400 doubloons per 685, plus her eight cannons at their recipe's cost; she
+takes longer to build and wants more logs and wool). The starter sloop comes fitted out (709 blocks): dark oak
+railings round the forecastle and the quarterdeck with ship's lanterns on their end posts, the ship's bell on the
+mast over the hatch, rope coils on the forecastle, mooring rings on the bulwark and the stem, a cargo hatch over the
+hold, and aft a cabin with two hammocks, a chart table, a pantry, the sea chest, lanterns and three stern windows,
+her name boards on the transom below them; more crates and barrels and two lanterns in the hold. The brig is a two-masted ship 32 blocks long and 9 wide: two
 square sails on each mast (set at the sail winch abaft each mast) and a jib (rig a rope from the head cleat high on
 the fore mast to the bowsprit cleat), ballast stones in her bottom, a hold in three watertight compartments under the
 lower gun deck (hatches and ladders from the gun deck) with a brig cell behind a brig door in the aft hold, a gun deck
@@ -797,7 +801,9 @@ forward works the anchor; the bilge pump on the gun deck reaches the main hold. 
 stairs down through the weather deck, one forward, one abaft the main mast). She is too big to rejoin as one piece
 with the shipwright's toolkit (200 blocks). Navy patrols and pirate raiders also sail armed brigs: the same eight
 guns, plus a crow's nest on the main mast with ratline nets up to it from the quarterdeck rails, and swivel guns on
-the taffrail.
+the taffrail. Their armed sloops carry the starter sloop's fittings, four guns, a crow's nest on the mast top and
+on each side a fan of three ratline nets from latches on the quarterdeck rail up to a mast hoop under the nest:
+step onto the rail by a latch and climb into the nest.
 
 ### Seafarer villages
 Seafarer villages generate on beaches. A stone quay with the harbor master's hut faces the sea, and a plank pier runs

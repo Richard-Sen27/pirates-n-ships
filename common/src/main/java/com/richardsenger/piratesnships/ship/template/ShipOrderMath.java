@@ -37,9 +37,9 @@ public final class ShipOrderMath {
     public static final int PRICE_STEP = 25;
     /**
      * The brig's blocks (art/schematics/brig.py; {@code BrigLayoutTest} checks them against the committed structure) and
-     * her carriage guns, two blocks each.
+     * her carriage guns, two blocks each. SHIP3's detail pass added nine (1231 before): the price stays 1250.
      */
-    public static final int BRIG_BLOCKS = 1231, BRIG_GUNS = 8;
+    public static final int BRIG_BLOCKS = 1240, BRIG_GUNS = 8;
 
     private ShipOrderMath() {
     }

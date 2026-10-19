@@ -3204,6 +3204,64 @@ say, this section holds; the generator's docstring and `NOTES` are the short for
   (cut above y 7: the gun deck with its guns, lockers, galley and the great cabin). `brig_side.png`, `brig_bow.png`,
   `brig_deck.png`, `brig_quarter.png` and `brig_cutaway.png` show SHIP1's brig.
 
+**Ship detail and nets (SHIP3).** The human (2026-10-19): "regarding ships, they need to have more detail, and for the
+climbing nets, don't use the ladder like blocks, but the actual nets". Every generated template dropped RL1's ladder
+ratlines for RL2 ratline nets and got a detail pass from the mod's own blocks. The generators are
+`art/schematics/starter_sloop.py` (the starter sloop and, through `armed()` and `lookout()`, both armed sloops) and
+`art/schematics/brig.py` (the brig and both armed brigs). `starter_sloop_basic` is the human's own schematic without a
+generator and stays as it is: the cheap sloop, no nest, no nets. Every addition goes in through `fit()` (a free cell
+only), on the centre line or in mirrored pairs (no list at rest), and out of the crew's walkways.
+
+- **The starter sloop (all three sloops):** 685 → **709** blocks (the armed sloops 717 → **725**: 24 ratlines out,
+  six latches and two hoops in). The forecastle's and quarterdeck's spruce fences are dark oak railings (RAIL6), each
+  railed on the edges that face off its deck, with posts where a run ends or turns (`RailingRules.posts`, computed in
+  the generator as `brig.py` does); the quarterdeck's front rail keeps its two gaps over the stairs. The four vanilla
+  lanterns are ship's lanterns standing on the rails' end posts (RAIL3: a post carries a lantern; the generator asserts
+  every one stands on a post): forecastle aft corners [1|7, 7, 9], taffrail corners [1|7, 9, 27]. The ship's bell
+  hangs on the mast's fore face [4, 7, 12], over the hatch, above a climber's head and below the jib's clew cleat
+  (not on the after face over the winch, where `PerformanceGameTests` strings a net to a hoop). Rope coils (two
+  layers, pathfindable) on the forecastle [2|6, 6, 9] either side of the capstan's lane; mooring rings on the
+  bulwark's cap abaft the waist [0|8, 6, 18] and on the stem head [4, 7, 3] (none in the waist z 10..16, where the
+  performance test rails the bulwark); a cargo hatch (grating) over the hold [4, 4, 17]. The cabin: two hammocks fore
+  and aft [2|6, 5, 25..26], each hung between a cargo crate [2|6, 5, 24] and the transom (no sea cots: an entity block
+  without a block entity is refused by the converter, SHIP1), a chart table [3, 5, 26] and a pantry [5, 5, 26] either
+  side of the sea chest, a ship's lantern on each side wall [1|7, 6, 21]; the lane x 4 from the door to the chest stays
+  free. The transom: three stern windows [2|4|6, 6, 27] over three joined dark oak name boards [3..5, 4, 28] (NAME2;
+  the single plate is gone). The hold: crates [2|6, 2, 20] and barrels [2|6, 2, 21] abaft the old cargo, a ship's
+  lantern on each side under the deck [1|7, 3, 19] (above head height). Kept: the lion figurehead, the capstan, the
+  pump, the water barrels, the sea chest, the helm, the flag (on the masthead of the starter sloop, on the taffrail
+  staff of the armed ones).
+- **The armed sloops' nets:** a crow's nest on the mast top [4, 20, 13] as before; mast hoops on the mast's top
+  block right under it [3, 19, 13] facing west and [5, 19, 13] facing east; railing latches on the quarterdeck's side
+  rails [0, 9, 19|21|23] facing west and [8, 9, 19|21|23] facing east. `ShipTemplates.SLOOP_NETS` strings every latch
+  to its side's hoop on placement (`ShipTemplatePlacer.stringNets`), so each side is one fan of three strands (RL4/RL5:
+  feet two apart in a row, one hub). Geometry: the latch rings at y 9.11, the hoop rings at [3.7|5.3, 19.5, 13.5]; the
+  strands rise 10.4 over 7.0 to 10.6 horizontally (pitch 44° to 56°, 12.5 to 14.8 long; limits 30° and 32). The latches
+  stand **two apart** (19, 21, 23), not side by side: a strand climbing toward the bow at about 0.6 to 1.0 blocks
+  forward per block of rise leaves its latch's cell through the north face, and the cell there must be free (SHIP2's
+  finding on the brig: a latch there blocks the net). Below the upper yard every point of the sheet stands more than
+  three blocks abaft the yards' plane (z 15.5 or more at y 16), clear of the square sail's cloth with its belly and
+  flutter, and west / east of the jib's plane x 4 (`ArmedSloopLayoutTest.netsKeepClearOfTheClothAndTheJib`).
+- **The climb route** (both sloops, both brigs): step from the quarterdeck onto the side rail beside a latch (the
+  latch's cell is the net's foot), walk forward into the net: the assist (RL2, `rigging.net_assist`) carries the climber
+  along the strand to the hoop; over the hoop he rises free (RL3) and steps sideways into the crow's nest beside the
+  cell over the hoop. Back out over the hoop the net catches him and lets him down to the rail (RL6).
+  `ShipNetClimbGameTests` runs this for all four armed templates (placed on land, nets strung by the placer). The NPC
+  lookout is seated in the nest when a voyage materialises (`VoyageCrew.man`, TPL2), as before.
+- **The brig (SHIP3):** 1231 → **1240** blocks (the armed brigs 1242 → **1251**), nine fittings: a ship's lantern on
+  the after bulkhead of each hold room [4, 4, 13|22|25] (the hold's top row, above head height, beside the ladders),
+  two rope coils either side of the flag pedestal [3|5, 10, 29] (abaft the helmsman, inboard of the swivel gunners),
+  mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail's quarters [2|6, 9, 31]. Her nets, hammocks,
+  lanterns, bell, galley, chart table, stern windows and name boards were already there (SHIP1/SHIP2). No hatch was
+  added (`BrigLayoutTest`: one hatch per hold room). Price unchanged: 1224 hull blocks at 400 / 685 plus eight guns at
+  67.75 is 1256.75, rounded to 25: **1250** (`ShipOrderMath.BRIG_BLOCKS` 1240).
+- **Mass and trim:** no ballast added or moved. Measured on NeoForge (`ArmedShipGameTests.armedSloopFloatsUprightAndItsGunsAreManned`, before → after SHIP3): the starter sloop's main deck stands 0.35 → **0.30** blocks over the water (she floats 0.05 deeper, still at her waterline row 2), pitch −0.20 → −0.21°, roll 0.00°; the armed sloop 0.23 → **0.21** (her 24 ratlines out, the fittings in), pitch −0.24 → −0.25°, roll 0.00°. The brig (`BrigTrimGameTests`): mass 757.6 → **759.6** kpg (the armed brigs 759 → **761.1**), centre of mass 4.77 / 4.79 rows over the keel's bottom on the centre line, **5.01** (armed 5.01 to 5.04) rows under water, rest roll **0.00°**, pitch 0.07 to 0.08°, heeled 12° by hand back under 0.9° in 12 s, a beam reach in wind 6 heels at most 9.95°: all inside SHIP2's bounds, so her ballast stays at 114 stones.
+- **Renders:** the lab previews `art/renders/ships/<template>.png` (flat block colours, all six) and
+  `tools/iso_render.py` at scale 16: `starter_sloop_{se,ne,nw,sw}.png`, `navy_sloop_armed_{se,ne,nw,sw}.png`,
+  `brig_{se,ne,nw,sw}.png`, `navy_brig_armed_{se,ne,nw,sw}.png` (replacing SHIP2's), and `starter_sloop_cut_{se,nw}.png`
+  (cut above y 6: the cabin and the waist). Built through the lab on an agent's own port with its own npm cache
+  (`npx --cache <dir>`: a half-installed shared npx cache failed with ENOTEMPTY), then `schem_to_structure.py`.
+
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never
 become part of a ship.

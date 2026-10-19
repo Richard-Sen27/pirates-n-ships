@@ -2,8 +2,8 @@
 """Checks the release texts against the code (docs/releasing.md, "Cutting a release").
 
 Usage:
-    check_release_texts.py [file ...]   check the given Markdown files (default: the store page, the README and
-                                        the notes of the version being released, see below)
+    check_release_texts.py [file ...]   check the given Markdown files (default: the store page, the README,
+                                        docs/features.md and the notes of the version being released, see below)
     check_release_texts.py --self-test  check the rules on fixed input
 
 What fails, per file and line:
@@ -17,7 +17,21 @@ What fails, per file and line:
   WOOD1); write emphasis in bold instead;
 - a dependency named with a version (`Sable 2.0.6`, `GeckoLib: 4.9.3`, `| JEI | 19.39.0.372 |`) whose version is not
   the one in gradle.properties (a Maven suffix such as `+mc.1.21.1` may be left out);
-- in a release-notes file (`*-notes.md`), a dependency of the release that is not named with its version at all.
+- in a release-notes file (`*-notes.md`), a dependency of the release that is not named with its version at all;
+- an image link (`![alt](url)`) in any checked file that is not an absolute raw URL on `main` under
+  docs/release/images/ (IMAGE_BASE) or whose PNG is not in docs/release/images/ (REL2).
+
+The pasted part of the store page (everything after the line "PASTE FROM HERE") is also held to the voice rules of
+its maintainer notes (REL2, the human, 2026-10-19: short, a scene per section, nothing that reads machine-written):
+- at most WORD_BUDGET words (image links, link targets and Markdown marks do not count);
+- no bullet or numbered list longer than three items;
+- every `##` section, and the hook above the first one, opens with the player doing something: its first word is
+  "You"/"Your" or an imperative from OPENING_VERBS;
+- none of the BANNED phrases (case-insensitive: "immersive", "seamless", "robust", "experience", "dive into", ...),
+  no question mark (rhetorical questions), no em-dash, no adjective triplet ("fast, fun and deep": three bare
+  lowercase words joined by commas and "and"/"or").
+That part and the README's top (above its first `##` heading) must not carry internal names (INTERNAL: work-package
+ids such as MOB5 or STR10b, "GameTest", "playtest", "agent", "package", "TODO").
 
 The version being released is the environment variable VERSION when set (the release workflow's "Release notes"
 step sets it to the tag without its `v`, e.g. 0.1.0 for v0.1.0), otherwise `mod_version` from gradle.properties. Its
@@ -30,12 +44,47 @@ import json
 import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LANG = ROOT / "common/src/generated/resources/assets/pirates_n_ships/lang/en_us.json"
 GRADLE_PROPERTIES = ROOT / "gradle.properties"
-DEFAULT_FILES = ["docs/release/store-page.md", "README.md"]
+DEFAULT_FILES = ["docs/release/store-page.md", "README.md", "docs/features.md"]
+STORE_PAGE = "store-page.md"
+PASTE_MARKER = "PASTE FROM HERE"
+IMAGES = ROOT / "docs/release/images"
+IMAGE_BASE = "https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/"
+IMAGE_LINK = re.compile(r"!\[[^\]]*\]\(([^)\s]+)\)")
+LINK = re.compile(r"\[([^\]]*)\]\([^)\s]+\)")
+WORD_BUDGET = 450
+MAX_LIST_ITEMS = 3
+LIST_ITEM = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
+# First words that put the player to work (REL2). Add a verb when a new section needs one.
+OPENING_VERBS = {
+    "you", "your", "build", "lay", "set", "sail", "turn", "take", "hire", "blow", "run", "follow", "open", "install",
+    "put", "load", "fire", "hold", "trim", "steer", "raise", "pump", "nail", "throw", "cross", "find", "read",
+    "press", "haul", "drop", "sign", "dig", "chart", "trade", "fly", "launch", "fight", "board", "row", "climb",
+}
+BANNED = [
+    (re.compile(r"\bimmersive\b", re.I), "immersive"),
+    (re.compile(r"\bseamless(?:ly)?\b", re.I), "seamless"),
+    (re.compile(r"\brobust\b", re.I), "robust"),
+    (re.compile(r"\bcomprehensive\b", re.I), "comprehensive"),
+    (re.compile(r"\bexperiences?\b", re.I), "experience"),
+    (re.compile(r"\bwhether you(?:'re|’re| are)\b", re.I), "whether you're"),
+    (re.compile(r"\blook no further\b", re.I), "look no further"),
+    (re.compile(r"\bdive into\b", re.I), "dive into"),
+    (re.compile(r"\belevates?\b", re.I), "elevate"),
+    (re.compile(r"\bunleash(?:es)?\b", re.I), "unleash"),
+    (re.compile(r"\bwelcome to\b", re.I), "welcome to"),
+    (re.compile(r"\bin this mod\b", re.I), "in this mod"),
+    (re.compile("—"), "an em-dash"),
+    (re.compile(r"\?"), "a question mark (rhetorical question)"),
+]
+TRIPLET = re.compile(r"(?<![\w'])([a-z]+), ([a-z]+),? (?:and|or) ([a-z]+)\b")
+INTERNAL = re.compile(r"\b(?:[A-Z]{1,5}\d+[a-z]?|GameTests?|playtests?|agents?|packages?|TODO)\b", re.I)
+INTERNAL_ID = re.compile(r"^[A-Z]{1,5}\d+[a-z]?$")
 NOTES = "docs/release/{version}-notes.md"
 MOD_ID = "pirates_n_ships"
 
@@ -108,6 +157,7 @@ class Facts:
         self.config_sections = {k for k in self.config_keys if "." not in k}
         self.family_nouns = family_nouns(self.names)
         self.props = props
+        self.images = IMAGES
 
     def is_name(self, text):
         text = text.strip().casefold()
@@ -164,10 +214,94 @@ def check_text(name, text, facts):
                                     f"{key}={expected}")
             # Blank out what this dependency matched so a shorter name ("Fabric" in "Fabric API") cannot re-match it.
             rest = re.sub(r"(?<![\w-])" + re.escape(dependency) + r"(?![\w-])", " " * len(dependency), rest)
+    for number, line in enumerate(text.splitlines(), 1):
+        for match in IMAGE_LINK.finditer(BACKTICK.sub(" ", line)):
+            url = match[1]
+            if not url.startswith(IMAGE_BASE):
+                problems.append(f"{name}:{number}: image {url} is no absolute raw URL under {IMAGE_BASE}")
+            elif not (facts.images / url[len(IMAGE_BASE):]).is_file():
+                problems.append(f"{name}:{number}: image {url[len(IMAGE_BASE):]} is not in docs/release/images/")
+    if name.endswith(STORE_PAGE):
+        lines = text.splitlines()
+        start = next((i + 1 for i, line in enumerate(lines) if line.strip() == PASTE_MARKER), None)
+        if start is None:
+            problems.append(f"{name}: no line \"{PASTE_MARKER}\" marks the pasted part")
+        else:
+            problems += check_voice(name, lines[start:], start)
+    if name.endswith("README.md"):
+        lines = text.splitlines()
+        end = next((i for i, line in enumerate(lines) if i > 0 and line.startswith("## ")), len(lines))
+        problems += check_internal(name, lines[:end], 0)
     if is_notes:
         for dependency, _ in DEPENDENCIES:
             if dependency not in seen_dependencies:
                 problems.append(f"{name}: the release notes do not name {dependency} with its version")
+    return problems
+
+
+def prose(line):
+    """A line as read: images dropped, links reduced to their text, inline code and Markdown marks removed."""
+    line = IMAGE_LINK.sub(" ", line)
+    line = LINK.sub(lambda m: m[1], line)
+    line = BACKTICK.sub(" ", line)
+    line = LIST_ITEM.sub("", line)
+    return re.sub(r"[#*_>]|^-{3,}$", " ", line)
+
+
+def count_words(lines):
+    return sum(len(re.findall(r"[A-Za-z0-9][\w'’.-]*", prose(line))) for line in lines)
+
+
+def check_internal(name, lines, offset):
+    """Internal names (package ids, "GameTest", "playtest", ...) on a page players read."""
+    problems = []
+    for number, line in enumerate(lines, offset + 1):
+        for match in INTERNAL.finditer(prose(line)):
+            word = match[0]
+            if word[0].isalpha() and (INTERNAL_ID.match(word) or not re.search(r"\d", word)):
+                problems.append(f"{name}:{number}: internal name \"{word}\" on a page players read")
+    return problems
+
+
+def check_voice(name, lines, offset):
+    """The store page's voice rules (REL2) on its pasted part; `offset` is the line number before `lines`."""
+    problems = []
+    words = count_words(lines)
+    if words > WORD_BUDGET:
+        problems.append(f"{name}: the pasted part has {words} words, over the budget of {WORD_BUDGET}")
+    run, run_start = 0, 0
+    for number, line in enumerate(lines + ["end"], offset + 1):
+        if LIST_ITEM.match(line):
+            if run == 0:
+                run_start = number
+            run += 1
+        elif line.strip() and not line.startswith((" ", "\t")):
+            if run > MAX_LIST_ITEMS:
+                problems.append(f"{name}:{run_start}: a list of {run} items (at most {MAX_LIST_ITEMS}; "
+                                f"write a scene instead)")
+            run = 0
+    for number, line in enumerate(lines, offset + 1):
+        text = prose(line)
+        for pattern, label in BANNED:
+            if pattern.search(text):
+                problems.append(f"{name}:{number}: {label} reads as machine-written")
+        for match in TRIPLET.finditer(text):
+            problems.append(f"{name}:{number}: adjective triplet \"{match[0]}\"; show one thing instead")
+    problems += check_internal(name, lines, offset)
+    # Each section (and the hook above the first) opens with the player doing something.
+    heading, opened = "the hook", False
+    for number, line in enumerate(lines, offset + 1):
+        if line.startswith("## "):
+            heading, opened = line[3:].strip(), False
+            continue
+        text = prose(line).strip()
+        if opened or not text:
+            continue
+        opened = True
+        first = re.match(r"[A-Za-z']+", text)
+        if not first or first[0].casefold() not in OPENING_VERBS:
+            problems.append(f"{name}:{number}: \"{heading}\" opens with \"{text.split()[0]}\"; open with the player "
+                            f"doing something (You, Your or a verb from OPENING_VERBS)")
     return problems
 
 
@@ -203,6 +337,39 @@ def self_test():
     assert len(problems) == len(expected), problems
     notes = check_text("0.1.0-notes.md", "Sable 2.0.6 only\n", facts)
     assert any("do not name GeckoLib" in p for p in notes) and not any("name Sable" in p for p in notes), notes
+    # REL2: images, the store page's voice and internal names.
+    with tempfile.TemporaryDirectory() as tmp:
+        facts.images = Path(tmp)
+        (facts.images / "hero.png").write_bytes(b"png")
+        img = ("![a](" + IMAGE_BASE + "hero.png) ![b](" + IMAGE_BASE + "gone.png) ![c](docs/release/images/hero.png)"
+               " `![in code](https://example.org/x.png)`\n")
+        problems = check_text("README.md", img, facts)
+        assert len(problems) == 2 and "gone.png is not in" in problems[0] and "no absolute raw URL" in problems[1], \
+            problems
+        page = ("Notes may say anything: a list\n- 1\n- 2\n- 3\n- 4\nand GameTest.\n" + PASTE_MARKER + "\n---\n"
+                "![x](" + IMAGE_BASE + "hero.png)\n\nYou lay a keel and set a *Helm*.\n\n## Sail her\n\n"
+                "Turn her bow off the wind, then the sail, the wheel and the swell.\n\n## Get aboard\n\n"
+                "1. Install it.\n2. Open the book.\n3. Sail.\n\n**Needs:** [Sable](https://modrinth.com/mod/sable).\n")
+        assert check_text("docs/release/store-page.md", page, facts) == [], \
+            check_text("docs/release/store-page.md", page, facts)
+        bad_page = (PASTE_MARKER + "\nThis immersive mod will elevate your experience — seamlessly.\n\n"
+                    "## Sail her\n\nWhether you're new, look no further: dive into the sea. Ready to sail?\n"
+                    "It is fast, fun and deep. Unleash it, welcome to the fleet, in this mod (STR10b, a playtest).\n"
+                    "\n## Lists\n\nYou read:\n- a\n- b\n  more of b\n- c\n- d\n")
+        problems = check_text("docs/release/store-page.md", bad_page, facts)
+        for fragment in ["immersive", "elevate", "experience", "em-dash", "seamless", "whether you're",
+                         "look no further", "dive into", "question mark", "adjective triplet", "unleash", "welcome to",
+                         "in this mod", "\"STR10b\"", "\"playtest\"", "\"the hook\" opens with \"This\"",
+                         "\"Sail her\" opens with \"Whether\"", "a list of 4 items"]:
+            assert any(fragment in p for p in problems), f"missed {fragment!r}: {problems}"
+        long_page = PASTE_MARKER + "\nYou sail. " + "word " * WORD_BUDGET + "\n"
+        assert any("over the budget" in p for p in check_text("docs/release/store-page.md", long_page, facts))
+        assert count_words(["![x](https://a/b.png) You [read it](https://c/d) **now**, 1.21.1."]) == 5
+        readme = "# Title\n\nYou sail (MOB5) on 1.21.1.\n\n## Developers\n\nThe package and GameTests.\n"
+        problems = check_text("README.md", readme, facts)
+        assert len(problems) == 1 and "\"MOB5\"" in problems[0], problems
+        assert any("no line" in p for p in check_text("docs/release/store-page.md", "You sail.\n", facts))
+    facts.images = IMAGES
     assert release_version({"mod_version": "0.1.0"}, {}) == "0.1.0"
     assert release_version({"mod_version": "0.1.0"}, {"VERSION": "0.2.0-beta.1"}) == "0.2.0-beta.1"
     assert NOTES.format(version="0.1.0") == "docs/release/0.1.0-notes.md"

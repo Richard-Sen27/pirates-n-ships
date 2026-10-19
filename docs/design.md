@@ -800,7 +800,19 @@ All gameplay settings live in the **server config** (synced to clients). Audio a
 Spikes 1–4 are throwaway-quality prototypes that prove feasibility. They may live in `neoforge/` while exploring Sable, but must be moved into `common` (behind platform services) before milestone 5.
 
 - **Release numbering (the human, 2026-10-10):** the first public release is 0.1.0 ("i will not release right now 1.0.0, but 0.1.0. as i cannot test it out right now"); 1.0.0 follows the playtest rounds. Everything written as "for 1.0.0" or "after 1.0.0" before this date reads as "for 0.1.0" or "after 0.1.0". Version scheme and channels: `docs/releasing.md`; 0.x versions publish on the beta channel.
-- **The store page, short and with pictures (REL2, the human, 2026-10-19):** "there is WAY too much text. it would be great to also have some section images or similar (like some large mods) which make the page feel more vibrant and not ai generated. it does not serve to give the player a list of all features of the mod, but should attract him to download it and give it a go." Decision: the pasted part of `docs/release/store-page.md` becomes under 450 words in the second person, a hero banner and six sections each with a banner and a few sentences of one scene from play, the full feature list moved out and linked; banners (`tools/store_banners.py`, Pillow in a venv, a licensed font under `art/fonts/`) composed from the repo's renders now and from the human's screenshots (`docs/release/screenshots/`, the README's list) when they exist, referenced by raw GitHub URLs; `tools/check_release_texts.py` gains the word budget, a banned-phrase list and image-link checks; the README's top gets the hero and the hook.
+- **The store page, short and with pictures (REL2, the human, 2026-10-19):** "there is WAY too much text. it would be great to also have some section images or similar (like some large mods) which make the page feel more vibrant and not ai generated. it does not serve to give the player a list of all features of the mod, but should attract him to download it and give it a go." Decision: the pasted part of `docs/release/store-page.md` becomes under 450 words in the second person, a hero banner and six sections each with a banner and a few sentences of one scene from play, the full feature list moved out and linked; banners (`tools/store_banners.py`, Pillow in a venv, a licensed font under `art/fonts/`) composed from the repo's renders now and from the human's screenshots (`docs/release/screenshots/`, the README's list) when they exist, referenced by raw GitHub URLs; `tools/check_release_texts.py` gains the word budget, a banned-phrase list and image-link checks; the README's top gets the hero and the hook. **Implemented (REL2):** the pasted part is 442 words (headings and the
+Needs, Licence and Credits lines included): a hook, six sections (Build her, Sail her, Keep her afloat, Crew and orders,
+Guns and blades, The coast), the Almanac, Get aboard (three steps), Needs, Licence, Credits; the old list moved to
+`docs/features.md` (checked like the page). Eight banners (hero plus one per section and the Almanac) from
+`tools/store_banners.py`: stand-ins are ship schematics drawn with `tools/iso_render.py`'s shapes plus sails between
+yard pairs, a painted dusk sea and foam (hero, build, sail, afloat, guns), crew render sprites keyed onto a blurred
+ship (crew), the pirate island's land masked off its render's slab and set into the painted sea with a ragged,
+foamy shore (coast), and the Almanac's open spread on a painted plank table (almanac); each swaps to the
+README's screenshot named in the tool's table when the file exists. Title font IM FELL English SC (OFL) in
+`art/fonts/`. The checker enforces the word budget, lists of at most three, player-first openings
+(`OPENING_VERBS`), the banned phrases, question marks, em-dashes, adjective triplets, internal names (pasted part and
+README top) and image links (raw `main` URLs of committed PNGs). CurseForge's handling of raw GitHub image URLs was
+not verified live; the maintainer notes give the fallback (upload to the project's Images tab).
 
 ---
 

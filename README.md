@@ -1,22 +1,20 @@
 # Pirates 'n' Ships
 
+![Pirates 'n' Ships](https://raw.githubusercontent.com/Richard-Sen27/pirates-n-ships/main/docs/release/images/hero.png)
+
 A Minecraft mod about sailing, piracy and life at sea, for Minecraft 1.21.1 on NeoForge and Fabric.
 
-Build a ship out of ordinary blocks, take the helm and she becomes a real vessel: she floats, heels in a gust, keeps
-her hold dry below the waterline until a cannonball holes her, floods compartment by compartment and sinks if the
-crew does not pump and patch. Sail her by the wind, hire a crew and whistle your orders, trade in harbours, serve in
-the navy or turn pirate, duel with timed swordplay, fire muskets and cannons, grapple and board other ships, and
-meet sharks, waterspouts, whirlpools and the kraken on the deep ocean. Every player starts with the Captain's
-Almanac, the in-game guide.
+You lay a keel of planks in the shallows, set a *Helm* on her deck and use it. The blocks lift off the sand as one
+ship and rock on the swell. You let out the sail, take the wheel and feel her heel into the first gust.
 
-The full feature list, as players see it on Modrinth and CurseForge, is in
-[`docs/release/store-page.md`](docs/release/store-page.md). What exists, what is open and what is being tuned is
-tracked in [`docs/progress.md`](docs/progress.md).
+[Everything she can do](docs/features.md) is in one list; the store page
+([`docs/release/store-page.md`](docs/release/store-page.md)) shows the rest in pictures. What exists, what is open and
+what is being tuned is tracked in [`docs/progress.md`](docs/progress.md).
 
-**Status:** the first public release is **0.1.0**. It ships before the in-game playtest rounds, so reports on the
-[issue tracker](https://github.com/Richard-Sen27/pirates-n-ships/issues) are welcome. Every wooden block, from railings and oar
-benches to the helm, the capstan, the crow's nest and the cargo crates, comes in every vanilla wood and in the woods of
-eleven wood mods when installed; 1.0.0 follows the playtest rounds.
+**Status:** the first public release is **0.1.0**, out before the in-game test rounds, so reports on the
+[issue tracker](https://github.com/Richard-Sen27/pirates-n-ships/issues) are welcome. Every wooden block, from railings
+and oar benches to the helm, the capstan, the crow's nest and the cargo crates, comes in every vanilla wood and in the
+woods of eleven wood mods when installed; 1.0.0 follows the test rounds.
 
 ## Screenshots
 
@@ -39,6 +37,27 @@ them as `docs/release/screenshots/<name>.png`, 1920×1080, GUI hidden (F1) unles
 12. `almanac-open.png`: the Captain's Almanac open at a chapter with a recipe panel and a Show me button (GUI on).
 13. `chart-and-map-board.png`: the chart screen with markers, and a map board on a cabin wall.
 14. `market-screen.png`: the harbour master's market screen with goods and prices (GUI on).
+15. `first-hull.png`: a half-built hull on calm water by a shore, deck laid, no mast yet, the helm placed.
+16. `heeling-at-the-wheel.png`: a sloop heeled over in a gust, seen from abeam on the lee side, the sail full.
+
+**Store banners.** The store page's banners (`docs/release/images/`) are cut from these shots by
+`tools/store_banners.py` as soon as the file exists; until then they use renders from the repository. Each banner
+keeps the shot's full width and a band of about 56% of its height round the middle (1280×400; the hero, 1280×640,
+keeps 89%), and its title sits on one side, so frame the subject in the middle band and on the other
+side, and keep the title's side calm (sea or sky):
+
+| Banner | Shot | Title on the | Frame the subject |
+|---|---|---|---|
+| hero | 1 `hero-sloop-under-sail` | left | in the right half |
+| build | 15 `first-hull` | right | in the left 60% |
+| sail | 16 `heeling-at-the-wheel` | left | in the right 60% |
+| afloat | 3 `flooding-and-pump` (GUI hidden for the banner) | right | in the left 60% |
+| crew | 7 `crew-at-work` (a second take with GUI hidden reads better) | left | in the right 60% |
+| guns | 4 `broadside` | left | in the right 60% |
+| coast | 8 `harbour-village` | left | in the right 60% |
+| almanac | 12 `almanac-open` | right | in the left 60% |
+
+A banner that needs another framing takes a `shot_focus` (fractions of the shot) in the tool's table.
 
 ## Requirements
 

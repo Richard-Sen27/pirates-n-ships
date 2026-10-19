@@ -378,7 +378,7 @@ public final class VillageLifeGameTests {
             List<CrewMember> aboard = ShipBunks.crewOf(h.getLevel(), f.ship());
             h.assertValueEqual(aboard.size(), 1, "one crew member aboard");
             CrewMember crew = aboard.get(0);
-            h.assertValueEqual(crew.outfit(), VillageRole.DOCKHAND.id(), "in the dockhand's outfit");
+            h.assertValueEqual(crew.outfit(), VillageRole.DOCKHAND.textureName(), "in the dockhand's outfit"); // MOB6: the outfit is the sheet name
             h.assertValueEqual(crew.getCustomName().getString(), v.getCustomName().getString(), "the villager's name");
             ResidentRegistry.Entry entry = ResidentRegistry.get(h.getLevel().getServer()).get(port.id(), plan.slot()).orElseThrow();
             h.assertFalse(entry.alive(), "the slot is free");

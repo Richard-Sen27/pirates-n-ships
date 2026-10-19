@@ -69,8 +69,8 @@ import java.util.UUID;
  */
 public class Kraken extends WaterAnimal implements GeoEntity {
 
-    public static final double MAX_HEALTH = 300.0;
-    public static final double ARMOR = 8.0;
+    public static final double MAX_HEALTH = KrakenStats.KRAKEN_HEALTH;
+    public static final double ARMOR = KrakenStats.KRAKEN_ARMOUR;
     public static final double DESPAWN_RANGE = 128.0;
     public static final int DESPAWN_TICKS = 600;
 
@@ -104,6 +104,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
 
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(Kraken.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> DATA_GRABS = SynchedEntityData.defineId(Kraken.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> DATA_VARIANT = SynchedEntityData.defineId(Kraken.class, EntityDataSerializers.INT);
 
     public static final String CONTROLLER_BODY = "body";
     public static final String CONTROLLER_GRAB = "grab";
@@ -151,6 +152,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     private int grabs;
     private int mastsBroken;
     private int swipes;
+    private @Nullable KrakenStats tickStats;
 
     public Kraken(EntityType<? extends Kraken> type, Level level) {
         super(type, level);
@@ -173,11 +175,85 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         super.defineSynchedData(builder);
         builder.define(DATA_STATE, KrakenBrain.State.LURK.ordinal());
         builder.define(DATA_GRABS, 0);
+        builder.define(DATA_VARIANT, KrakenVariant.KRAKEN.ordinal());
     }
 
     @Override
     protected void registerGoals() {
         // driven by KrakenBrain in customServerAiStep
+    }
+
+    // =============================================================================================== variant (KRK2)
+
+    /** The kraken or the elder kraken (synced). */
+    public KrakenVariant variant() {
+        return KrakenVariant.byOrdinal(entityData.get(DATA_VARIANT));
+    }
+
+    /**
+     * Makes this a kraken of {@code variant} (server): its {@code MAX_HEALTH}, {@code ARMOR} and {@code SCALE} bases from
+     * {@link KrakenConfig#stats}, healed to full. The hit box, the parts and the model follow the scale.
+     */
+    public void setVariant(KrakenVariant variant) {
+        entityData.set(DATA_VARIANT, variant.ordinal());
+        applyStats(true);
+    }
+
+    /** The fight numbers of this kraken's variant from the current config. */
+    public KrakenStats stats() {
+        return KrakenConfig.stats(variant());
+    }
+
+    /** This tick's numbers (read once per server tick), or fresh ones outside the tick. */
+    private KrakenStats s() {
+        return tickStats != null ? tickStats : stats();
+    }
+
+    /** The size against the kraken's: 1 for the kraken, {@code mobs.kraken.elder.scale} for the elder. */
+    public double scale() {
+        return getScale();
+    }
+
+    /** Sets the attribute bases of the variant; {@code heal} fills the health, else it is only clamped. */
+    private void applyStats(boolean heal) {
+        KrakenStats s = stats();
+        setBase(Attributes.MAX_HEALTH, s.maxHealth());
+        setBase(Attributes.ARMOR, s.armour());
+        setBase(Attributes.SCALE, s.scale());
+        if (heal || getHealth() > getMaxHealth()) setHealth(getMaxHealth());
+        // the hit box follows SCALE on the next tick (LivingEntity#tick refreshes the dimensions when the scale changed)
+        this.xpReward = variant().elder() ? 150 : 50;
+        bossEvent.setName(getDisplayName());
+    }
+
+    private void setBase(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double value) {
+        var instance = getAttribute(attribute);
+        if (instance != null) instance.setBaseValue(value);
+    }
+
+    /** "Elder Kraken" for the elder. */
+    @Override
+    protected net.minecraft.network.chat.Component getTypeName() {
+        return variant().elder() ? net.minecraft.network.chat.Component.translatable(KrakenContent.KEY_ELDER_NAME) : super.getTypeName();
+    }
+
+    @Override
+    public @Nullable net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
+            net.minecraft.world.DifficultyInstance difficulty, net.minecraft.world.entity.MobSpawnType reason,
+            @Nullable net.minecraft.world.entity.SpawnGroupData data) {
+        net.minecraft.world.entity.SpawnGroupData out = super.finalizeSpawn(level, difficulty, reason, data);
+        applyStats(true);
+        return out;
+    }
+
+    @Override
+    protected net.minecraft.resources.ResourceKey<net.minecraft.world.level.storage.loot.LootTable> getDefaultLootTable() {
+        return variant().elder() ? KrakenContent.ELDER_LOOT : super.getDefaultLootTable();
+    }
+
+    @Override
+    public @Nullable net.minecraft.world.item.ItemStack getPickResult() {
+        return new net.minecraft.world.item.ItemStack(variant().elder() ? KrakenContent.ELDER_SPAWN_EGG.get() : KrakenContent.SPAWN_EGG.get());
     }
 
     // =============================================================================================== accessors
@@ -299,6 +375,8 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         super.customServerAiStep();
         ServerLevel level = (ServerLevel) level();
         long now = level.getGameTime();
+        tickStats = stats();
+        if (tickCount % 20 == 0) applyStats(false); // config changes reach a living kraken
         double regrowHealth = KrakenConfig.TENTACLE_HEALTH.get();
         if (tentacles.tick(now, regrowHealth) > 0) {
             for (int i = 0; i < KrakenTentacles.COUNT; i++) if (!tentacles.isCut(i) && parts[i] != null) parts[i].setCut(false);
@@ -318,14 +396,14 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         if (targetPos != null) lastTargetPos = targetPos;
 
         KrakenBrain.State before = brain.state();
-        boolean near = targetPos != null && horizontal(position(), targetPos) <= KrakenBrain.SURFACE_RANGE
+        boolean near = targetPos != null && horizontal(position(), targetPos) <= KrakenBrain.SURFACE_RANGE * scale()
                 + (ship != null ? halfWidth(ship.worldBounds()) : 0);
         if (before == KrakenBrain.State.SURFACE || attackSpot == null || needsNewSpot(ship)) {
             attackSpot = targetPos == null ? null : attackSpotFor(level, ship, targetPos);
         }
         boolean atSpot = attackSpot != null && position().distanceTo(attackSpot) <= 1.5;
         KrakenBrain.State after = brain.tick(new KrakenBrain.Input(getHealth() / getMaxHealth(), targetPos != null, near, atSpot),
-                KrakenConfig.brain());
+                KrakenConfig.brain(s()));
         if (after != before) onStateChange(before, after);
         entityData.set(DATA_STATE, after.ordinal());
 
@@ -414,7 +492,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     private boolean needsNewSpot(@Nullable ShipBody ship) {
         if (ship == null || brain.state() != KrakenBrain.State.ATTACK) return false;
         double d = KrakenShips.horizontalDistance(ship.worldBounds(), position());
-        return d > KrakenConfig.TENTACLE_REACH.get() - 3.0 || d < 0.5;
+        return d > s().reach() - 3.0 * scale() || d < 0.5;
     }
 
     /** Next to the ship (on the kraken's side), or next to a swimmer, with the body just under the surface. */
@@ -422,12 +500,12 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         Vec3 away = new Vec3(getX() - target.x, 0, getZ() - target.z);
         if (away.lengthSqr() < 1e-4) away = new Vec3(1, 0, 0);
         away = away.normalize();
-        double standoff = ship != null ? halfWidth(ship.worldBounds()) + STANDOFF : 3.0;
+        double standoff = (ship != null ? halfWidth(ship.worldBounds()) + STANDOFF * scale() : 3.0 * scale());
         double x = target.x + away.x * standoff;
         double z = target.z + away.z * standoff;
         double surface = surfaceAt(level, x, z, getY());
         double floor = floorAt(level, x, z, getY());
-        double y = Double.isNaN(surface) ? getY() : surface - ATTACK_DEPTH;
+        double y = Double.isNaN(surface) ? getY() : surface - ATTACK_DEPTH * scale();
         if (!Double.isNaN(floor)) y = Math.max(y, floor + 0.05);
         return new Vec3(x, y, z);
     }
@@ -465,7 +543,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
             case LURK -> {
                 double surface = surfaceAt(level, getX(), getZ(), getY());
                 double floor = floorAt(level, getX(), getZ(), getY());
-                double y = Double.isNaN(surface) ? getY() : surface - LURK_DEPTH;
+                double y = Double.isNaN(surface) ? getY() : surface - s().lurkDepth();
                 if (!Double.isNaN(floor)) y = Math.max(y, floor + 0.2);
                 if (targetPos != null && !KrakenConfig.PEACEFUL.get()) {
                     goalPos = new Vec3(targetPos.x, y, targetPos.z);
@@ -531,7 +609,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
             return;
         }
         Vec3 centre = bodyCentre();
-        double reach = KrakenConfig.TENTACLE_REACH.get();
+        double reach = s().reach();
         double surface = surfaceAt(level, getX(), getZ(), getY());
         if (Double.isNaN(surface)) surface = level.getSeaLevel();
         spots = KrakenShips.grabSpots(level, ship, centre, surface, reach);
@@ -542,7 +620,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     private void scanSwimmers(ServerLevel level) {
         long now = level.getGameTime();
         swimmerCooldown.values().removeIf(until -> until <= now);
-        double reach = KrakenConfig.TENTACLE_REACH.get();
+        double reach = s().reach();
         swimmers = level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(reach),
                 e -> grabbable(e) && !swimmerCooldown.containsKey(e.getUUID()) && e.position().distanceTo(bodyCentre()) <= reach);
     }
@@ -582,7 +660,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         KrakenTentacles.Demand demand = new KrakenTentacles.Demand(Math.min(waiting.size(), Math.max(0, holds)),
                 !freeMasts.isEmpty() && tentacles.count(Job.MAST_STRIKE) == 0,
                 !deck.isEmpty() && tentacles.count(Job.DECK_SWIPE) == 0,
-                Math.min(freeSpots.size(), Math.max(0, KrakenConfig.MAX_GRIPS.get() - tentacles.count(Job.GRAB_HULL))));
+                Math.min(freeSpots.size(), Math.max(0, s().maxGrips() -tentacles.count(Job.GRAB_HULL))));
         List<Job> plan = KrakenTentacles.plan(free.size(), demand);
         List<Integer> pool = new ArrayList<>(free);
         List<LivingEntity> waitingLeft = new ArrayList<>(waiting);
@@ -654,8 +732,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     }
 
     private void workTentacles(ServerLevel level, @Nullable ShipBody ship, List<KrakenShipForces.PointForce> forces, long now) {
-        double gripN = ship == null ? 0 : KrakenRules.gripNewtons(KrakenConfig.GRIP_FORCE.get(), ship.mass(),
-                HazardsConfig.MAX_SHIP_MASS_EFFECT.get());
+        double gripN = ship == null ? 0 : KrakenRules.gripNewtons(s().gripForce(), ship.mass(), s().massCap());
         Quaterniond toLocal = ship == null ? null : ship.orientation().conjugate();
         Vec3 centre = bodyCentre();
         for (int i = 0; i < KrakenTentacles.COUNT; i++) {
@@ -677,8 +754,8 @@ public class Kraken extends WaterAnimal implements GeoEntity {
                         forces.add(new KrakenShipForces.PointForce(ship.id(),
                                 new Vector3d(spot[i].getX() + 0.5, spot[i].getY() + 0.5, spot[i].getZ() + 0.5), local));
                     } else {
-                        long first = Math.max(contactAt[i] + Math.min(MAST_WINDUP, KrakenConfig.MAST_STRIKE_INTERVAL_TICKS.get()),
-                                lastMastStrike + KrakenConfig.MAST_STRIKE_INTERVAL_TICKS.get());
+                        int interval = s().mastStrikeInterval();
+                        long first = Math.max(contactAt[i] + Math.min(MAST_WINDUP, interval), lastMastStrike + interval);
                         if (now >= first) strikeMast(level, i, part);
                     }
                 }
@@ -700,7 +777,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     /** Whether the tentacle tip has reached {@code target}; records the first contact. */
     private boolean touch(int i, KrakenPart part, Vec3 target, long now) {
         if (contactAt[i] >= 0) return true;
-        if (part.centre().distanceTo(target) <= CONTACT) {
+        if (part.centre().distanceTo(target) <= CONTACT * scale()) {
             contactAt[i] = now;
             if (tentacles.job(i) == Job.GRAB_HULL || tentacles.job(i) == Job.HOLD_SWIMMER) {
                 entityData.set(DATA_GRABS, ++grabs);
@@ -730,11 +807,11 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         Vec3 tip = part.centre();
         Vec3 shipCentre = ship != null ? ship.worldBounds().getCenter() : bodyCentre();
         double knock = KrakenConfig.SWIPE_KNOCKBACK.get();
-        float damage = KrakenConfig.SWIPE_DAMAGE.get().floatValue();
+        float damage = (float) s().swipeDamage();
         level.playSound(null, tip.x, tip.y, tip.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.HOSTILE, 2.0f, 0.5f);
         level.sendParticles(ParticleTypes.SWEEP_ATTACK, tip.x, tip.y, tip.z, 3, 1.0, 0.3, 1.0, 0);
         for (LivingEntity e : deck) {
-            if (!e.isAlive() || e.position().distanceTo(tip) > SWIPE_RADIUS + e.getBbWidth()) continue;
+            if (!e.isAlive() || e.position().distanceTo(tip) > SWIPE_RADIUS * scale() + e.getBbWidth()) continue;
             Vec3 off = new Vec3(e.getX() - shipCentre.x, 0, e.getZ() - shipCentre.z);
             if (off.lengthSqr() < 1e-4) off = new Vec3(e.getX() - getX(), 0, e.getZ() - getZ());
             off = off.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : off.normalize();
@@ -812,14 +889,19 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     /** Where tentacle {@code i} leaves the mantle: a ring round the body's top half. */
     public Vec3 anchor(int i) {
         double a = Math.toRadians(getYRot()) + (i + 0.5) * (Math.PI * 2 / KrakenTentacles.COUNT);
-        return position().add(-Math.sin(a) * 1.4, getBbHeight() * 0.35, Math.cos(a) * 1.4);
+        double r = ANCHOR_RING * scale();
+        return position().add(-Math.sin(a) * r, getBbHeight() * 0.35, Math.cos(a) * r);
     }
+
+    /** Radius in blocks of the ring where the tentacles leave the mantle, at scale 1 (the rig's 22.4 px). */
+    public static final double ANCHOR_RING = 1.4;
 
     private Vec3 eye(boolean left) {
         double yaw = Math.toRadians(getYRot());
         double fx = -Math.sin(yaw), fz = Math.cos(yaw);
         double rx = left ? fz : -fz, rz = left ? -fx : fx;
-        return position().add(fx * 1.55 + rx * 0.7, getBbHeight() * 0.72, fz * 1.55 + rz * 0.7);
+        double k = scale();
+        return position().add((fx * 1.55 + rx * 0.7) * k, getBbHeight() * 0.72, (fz * 1.55 + rz * 0.7) * k);
     }
 
     /**
@@ -836,7 +918,8 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         boolean hang = tentacles.isCut(i) || s == KrakenBrain.State.LURK || s == KrakenBrain.State.RETREAT;
         double lean = Math.toRadians(hang ? REST_LEAN_DOWN + sway : REST_LEAN_UP + sway);
         double up = hang ? -Math.cos(lean) : Math.cos(lean);
-        return a.add(out.scale(Math.sin(lean) * TENTACLE_LENGTH)).add(0, up * TENTACLE_LENGTH, 0);
+        double length = TENTACLE_LENGTH * scale();
+        return a.add(out.scale(Math.sin(lean) * length)).add(0, up * length, 0);
     }
 
     private void updateParts() {
@@ -853,8 +936,9 @@ public class Kraken extends WaterAnimal implements GeoEntity {
                 parts[i] = p;
                 level.addFreshEntity(p);
             }
+            p.setScale((float) scale());
         }
-        double reach = KrakenConfig.TENTACLE_REACH.get();
+        double reach = s().reach();
         for (int i = 0; i < KrakenTentacles.COUNT; i++) {
             KrakenPart p = parts[i];
             if (p == null) continue;
@@ -865,7 +949,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
             Vec3 cur = p.centre();
             Vec3 step = target.subtract(cur);
             double len = step.length();
-            double speed = tentacles.job(i) == Job.HOLD_SWIMMER && inContact(i) ? Math.max(DRAG_SPEED * 2, 0.3) : TENTACLE_SPEED;
+            double speed = tentacles.job(i) == Job.HOLD_SWIMMER && inContact(i) ? Math.max(DRAG_SPEED * 2, 0.3) : TENTACLE_SPEED * scale();
             // keep up with the moving body: the speed limit applies on top of the body's own motion
             Vec3 next = len <= speed ? target : cur.add(step.scale(speed / len)).add(getDeltaMovement());
             p.moveCentreTo(next);
@@ -904,7 +988,7 @@ public class Kraken extends WaterAnimal implements GeoEntity {
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(KrakenConfig.TENTACLE_REACH.get() + 3.0);
+        return getBoundingBox().inflate(s().reach() + 3.0);
     }
 
     // =============================================================================================== boss bar
@@ -1031,10 +1115,15 @@ public class Kraken extends WaterAnimal implements GeoEntity {
     private static final String TAG_STATE_TICKS = "pirates_n_ships:kraken_state_ticks";
     private static final String TAG_ATTACK_TICKS = "pirates_n_ships:kraken_attack_ticks";
     private static final String TAG_TENTACLES = "pirates_n_ships:kraken_tentacles";
+    /** The variant ({@link KrakenVariant#id()}); the elder's spawn egg sets it with {@link #TAG_HEAL}. */
+    public static final String TAG_VARIANT = "pirates_n_ships:kraken_variant";
+    /** Read once on load: heal to the variant's full health (a spawn egg or a summon that sets the variant). */
+    public static final String TAG_HEAL = "pirates_n_ships:kraken_heal";
 
     @Override
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
+        tag.putString(TAG_VARIANT, variant().id());
         tag.putString(TAG_STATE, brain.state().name());
         tag.putInt(TAG_STATE_TICKS, brain.ticksInState());
         tag.putInt(TAG_ATTACK_TICKS, brain.attackTicks());
@@ -1058,6 +1147,11 @@ public class Kraken extends WaterAnimal implements GeoEntity {
         for (int i = 0; i < Math.min(list.size(), KrakenTentacles.COUNT); i++) {
             CompoundTag t = list.getCompound(i);
             tentacles.load(i, t.getDouble("pool"), t.getLong("cut_until"));
+        }
+        if (tag.contains(TAG_VARIANT)) {
+            entityData.set(DATA_VARIANT, KrakenVariant.byId(tag.getString(TAG_VARIANT)).ordinal());
+            // a saved kraken keeps its health; a summon without "Health" or an egg with the heal flag starts full
+            applyStats(tag.getBoolean(TAG_HEAL) || !tag.contains("Health"));
         }
         bossEvent.setName(getDisplayName());
     }

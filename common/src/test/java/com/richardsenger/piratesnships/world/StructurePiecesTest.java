@@ -84,7 +84,9 @@ class StructurePiecesTest {
                     "warehouse", "well",
                     // STR11: the town buildings, the fountain square and the dock forks
                     "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house",
-                    "street_square_fountain", "street_fork_dock_left", "street_fork_dock_right"),
+                    "street_square_fountain", "street_fork_dock_left", "street_fork_dock_right",
+                    // STR13: the stair streets
+                    "street_stairs_2", "street_stairs_3", "street_stairs_4"),
             withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
@@ -97,13 +99,16 @@ class StructurePiecesTest {
                     MOD + ":deco_out", List.of(MOD + ":deco_in", MOD + ":village/decorations", "rollable"),
                     MOD + ":deco_in", List.of(MOD + ":deco_out", EMPTY, "rollable"))));
     private static final Set<String> BUILDINGS = Set.of("chapel", "fish_market", "house_fisher", "house_garden",
-            "house_small", "house_tall", "inn", "lighthouse", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
+            "house_small", "house_tall", "inn", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
             "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house");
 
     /** STR11: the village's convention with the dock forks' connector (the customs house) and the pier extension's pair. */
     private static Map<String, List<String>> withDock(Map<String, List<String>> convention) {
         Map<String, List<String>> out = new HashMap<>(withExtension(convention));
         out.put(MOD + ":dock_building_out", List.of(MOD + ":building_in", MOD + ":village/dock_buildings", "rollable"));
+        // STR12a: the dock head's shore connector and the lighthouse
+        out.put(MOD + ":shore_out", List.of(MOD + ":shore_in", MOD + ":village/shore_buildings", "rollable"));
+        out.put(MOD + ":shore_in", List.of(MOD + ":shore_out", EMPTY, "rollable"));
         return Map.copyOf(out);
     }
 
@@ -116,7 +121,8 @@ class StructurePiecesTest {
                     "path", "path_bend_left", "path_bend_right", "path_clearing", "path_end", "path_end_palm",
                     "path_end_rocks", "path_fork_left", "path_fork_right", "path_junction", "path_long",
                     "powder_store", "smokehouse", "tavern_deck", "tavern_hut", "tavern_long",
-                    "tent", "tent_large", "tent_lean", "tent_small", "treasure_cairn", "treasure_spot", "treasure_wreck"),
+                    "tent", "tent_large", "tent_lean", "tent_small", "treasure_cairn", "treasure_spot", "treasure_wreck",
+                    "path_stairs_2", "path_stairs_3", "path_stairs_4"),
             withExtension(Map.of(
                     MOD + ":path_out", List.of(MOD + ":path_in", MOD + ":pirate_island/paths", "aligned"),
                     MOD + ":path_in", List.of(MOD + ":path_out", EMPTY, "aligned"),
@@ -149,7 +155,7 @@ class StructurePiecesTest {
                     "lane_fork_left", "lane_fork_right", "lane_junction", "lane_long", "officers_quarters", "parade_ground",
                     "powder_magazine", "quay", "quay_extension", "round_tower", "signal_tower", "store_house",
                     "wall", "wall_angle_east", "wall_angle_west", "wall_bastion", "wall_long", "wall_sally_port", "wall_stair",
-                    "wall_tower", "watchtower"),
+                    "wall_tower", "watchtower", "lane_stairs_2", "lane_stairs_3", "lane_stairs_4"),
             withExtension(Map.ofEntries(
                     Map.entry(MOD + ":wall_east_out", List.of(MOD + ":wall_east_in", MOD + ":navy_outpost/walls", "aligned")),
                     Map.entry(MOD + ":wall_east_in", List.of(MOD + ":wall_east_out", EMPTY, "aligned")),
@@ -424,7 +430,7 @@ class StructurePiecesTest {
 
     @Test
     void connectorsPerPiece() throws IOException {
-        assertEquals(Map.of("pier_out", 1, "streethead_out", 1), countNames(jigsaws(village("dock_head"))));
+        assertEquals(Map.of("pier_out", 1, "shore_out", 1, "streethead_out", 1), countNames(jigsaws(village("dock_head"))));
         assertEquals(Map.of("berth", 2, "pier_in", 1), countNames(jigsaws(village("pier"))));
         assertEquals(Map.of("building_out", 2, "street_in", 1, "street_out", 1), countNames(jigsaws(village("street"))));
         // STR3's street network: one street_in per piece; straights and bends lead on once, forks twice, the crossroads
@@ -470,11 +476,17 @@ class StructurePiecesTest {
             assertEquals("north", jigsaws.get(0).front(), building + " faces north");
             assertEquals(0, jigsaws.get(0).pos().getY(), building + ": the connector is on the foundation row");
         }
-        // the dock head's connectors: pier seaward (north), the streethead inland (south), both on the quay row
+        // the dock head's connectors: pier seaward (north), the streethead inland (south), the shore building beside the
+        // quay (east, STR12a), all on the quay row
         for (Jigsaw j : jigsaws(village("dock_head"))) {
-            assertEquals(j.name().endsWith("pier_out") ? "north" : "south", j.front(), j.name());
+            assertEquals(j.name().endsWith("pier_out") ? "north" : j.name().endsWith("shore_out") ? "east" : "south", j.front(), j.name());
             assertEquals(0, j.pos().getY(), j.name());
         }
+        // STR12a: the lighthouse hangs from the shore connector, its door and connector north (toward the quay)
+        List<Jigsaw> tower = jigsaws(village("lighthouse"));
+        assertEquals(Map.of("shore_in", 1), countNames(tower), "lighthouse");
+        assertEquals("north", tower.get(0).front(), "the lighthouse faces the quay");
+        assertEquals(new BlockPos(3, 0, 0), tower.get(0).pos(), "the lighthouse's connector before its door");
     }
 
     @Test
@@ -643,6 +655,64 @@ class StructurePiecesTest {
             }
         }
         assertEquals(2, sandAbove.size(), look + ": sand covers the treasure");
+    }
+
+    /**
+     * STR13: every stair piece (7 by 7, {@code rise + 5} high) has its in connector on row 0 at the north end and its out
+     * connector on row {@code rise} at the south end; its crown and kerbs are solid from row 0 up to
+     * {@link com.richardsenger.piratesnships.world.structure.HillRules#stepRow} (the planner's rows), a stairs block facing
+     * up the slope on each riser of the crown; its side walls stand one block above the steps; a lantern lights it.
+     */
+    @Test
+    void stairPiecesRiseStepByStep() throws IOException {
+        Map<Group, String> sets = Map.of(VILLAGE, "street_stairs_", ISLAND, "path_stairs_", NAVY, "lane_stairs_");
+        Map<Group, String> ins = Map.of(VILLAGE, "street_in", ISLAND, "path_in", NAVY, "lane_in");
+        Map<Group, String> outs = Map.of(VILLAGE, "street_out", ISLAND, "path_out", NAVY, "lane_out");
+        for (Map.Entry<Group, String> set : sets.entrySet()) {
+            for (int rise = 2; rise <= 4; rise++) {
+                String name = set.getValue() + rise;
+                CompoundTag stair = piece(set.getKey(), name);
+                assertArrayEquals(new int[] {7, rise + 5, 7}, size(stair), name);
+                assertEquals(Map.of(ins.get(set.getKey()), 1, outs.get(set.getKey()), 1), countNames(jigsaws(stair)), name);
+                for (Jigsaw j : jigsaws(stair)) {
+                    boolean in = j.name().endsWith(ins.get(set.getKey()));
+                    assertEquals(in ? new BlockPos(3, 0, 0) : new BlockPos(3, rise, 6), j.pos(), name + " " + j.name());
+                    assertEquals(in ? "north" : "south", j.front(), name + " " + j.name());
+                }
+                Map<BlockPos, String> cells = new HashMap<>();
+                Map<BlockPos, CompoundTag> props = new HashMap<>();
+                ListTag palette = stair.getList("palette", Tag.TAG_COMPOUND);
+                ListTag list = stair.getList("blocks", Tag.TAG_COMPOUND);
+                for (int i = 0; i < list.size(); i++) {
+                    CompoundTag b = list.getCompound(i);
+                    CompoundTag state = palette.getCompound(b.getInt("state"));
+                    if (state.getString("Name").equals("minecraft:air")) continue;
+                    ListTag p = b.getList("pos", Tag.TAG_INT);
+                    BlockPos at = new BlockPos(p.getInt(0), p.getInt(1), p.getInt(2));
+                    cells.put(at, state.getString("Name"));
+                    props.put(at, state.getCompound("Properties"));
+                }
+                for (int z = 0; z < 7; z++) {
+                    int row = com.richardsenger.piratesnships.world.structure.HillRules.stepRow(z, rise, 7);
+                    boolean riser = z > 0 && row > com.richardsenger.piratesnships.world.structure.HillRules.stepRow(z - 1, rise, 7);
+                    for (int x = 0; x < 7; x++) {
+                        int top = x == 0 || x == 6 ? row + 1 : row;
+                        for (int y = 0; y <= top; y++) {
+                            assertTrue(cells.containsKey(new BlockPos(x, y, z)), name + ": a hole at " + x + " " + y + " " + z);
+                        }
+                        if (x == 0 && z == 5) continue; // the lamp's post on the wall
+                        assertFalse(cells.containsKey(new BlockPos(x, top + 1, z)), name + ": a block over the step at " + x + " "
+                                + (top + 1) + " " + z);
+                        if (x >= 2 && x <= 4 && riser) {
+                            BlockPos at = new BlockPos(x, row, z);
+                            assertTrue(cells.get(at).endsWith("_stairs"), name + ": a stairs block on the riser at " + at + ", not " + cells.get(at));
+                            assertEquals("south", props.get(at).getString("facing"), name + ": the step faces up the slope");
+                        }
+                    }
+                }
+                assertTrue(cells.containsValue("minecraft:lantern"), name + ": a lantern");
+            }
+        }
     }
 
     /** The committed NBT is exactly what the converter makes from the committed schematics. */

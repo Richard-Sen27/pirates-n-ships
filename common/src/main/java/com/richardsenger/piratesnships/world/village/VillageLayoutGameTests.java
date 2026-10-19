@@ -127,9 +127,12 @@ public final class VillageLayoutGameTests {
     /**
      * Chosen from a scan of 40 seeds (art/README.md "A town tier (STR11)"): 202 starts with the crossroads, 3737 and 4040
      * with a dock fork and its customs house. STR10b: 3434 (STR11's dock fork seed) is a village under the keep rule
-     * (its town kept fewer pieces than its village) and gave way to 3737.
+     * (its town kept fewer pieces than its village) and gave way to 3737. STR12a: the dock head's shore connector takes
+     * draws of the jigsaw's random, so every layout changed; a scan of 101 to 6060 by 101 (art/README.md "One lighthouse
+     * by the quay (STR12a)") left 3737 and 4040 with one square or no town hall, so the seeds are 202 and 808 (dock forks
+     * with the customs house; 808 with a town hall) and 3333 (the crossroads, a town hall).
      */
-    public static final long[] TOWN_SEEDS = {202L, 3737L, 4040L};
+    public static final long[] TOWN_SEEDS = {202L, 3333L, 808L};
     public static final int MIN_TOWN_PIECES = 40;
     public static final int MIN_TOWN_KINDS = 8;
     /** STR11: the town arena (EMPTY_224_DEEP) and the dock head's site in it. */
@@ -171,6 +174,7 @@ public final class VillageLayoutGameTests {
                     + PLAN_SHORE_Z + ")");
             helper.assertValueEqual(layout.named("dock_head").size(), 1, "seed " + seed + ": one dock head");
             helper.assertTrue(layout.pieces().get(0).name().equals("dock_head"), "seed " + seed + ": the dock head is the start");
+            assertOneLighthouseAtTheQuay(helper, layout, seed, true);
             Long same = sequences.put(layout.sequence(), seed);
             helper.assertTrue(same == null, "seeds " + same + " and " + seed + " give the same piece sequence");
         }
@@ -282,11 +286,85 @@ public final class VillageLayoutGameTests {
             // a town that starts with a dock fork has its customs house beside it, near the quay
             boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
             if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
+            assertOneLighthouseAtTheQuay(helper, layout, seed, true);
         }
         // STR10b: the town hall at weight 2 (it is large and fits in about a quarter of the scanned towns: at least two of
         // the three test towns) and the fountain square at 4 (every test town has two squares)
         helper.assertTrue(townHalls >= TOWN_SEEDS.length - 1, townHalls + " of " + TOWN_SEEDS.length + " towns have a town hall");
         helper.assertTrue(twoSquares >= TOWN_SEEDS.length, twoSquares + " of " + TOWN_SEEDS.length + " towns have two squares");
+        helper.succeed();
+    }
+
+    // ------------------------------------------------------------------ STR12a: one lighthouse, by the water
+
+    /**
+     * STR12a: at most one lighthouse, and the one there is touches the dock head's box (it hangs from its shore
+     * connector, its door toward the quay); {@code required}: on the flat test beach the tower always fits.
+     */
+    static void assertOneLighthouseAtTheQuay(GameTestHelper helper, StructureLayout layout, long seed, boolean required) {
+        List<StructureLayout.Piece> towers = layout.named("lighthouse");
+        helper.assertTrue(towers.size() <= 1, "seed " + seed + ": " + towers.size() + " lighthouses, at most one");
+        if (required) helper.assertValueEqual(towers.size(), 1, "seed " + seed + ": the lighthouse beside the quay");
+        if (towers.isEmpty()) return;
+        BoundingBox dock = layout.named("dock_head").get(0).box();
+        BoundingBox tower = towers.get(0).box();
+        helper.assertTrue(tower.intersects(dock.inflatedBy(1)) && !tower.intersects(dock), "seed " + seed + ": the lighthouse "
+                + tower + " stands beside the dock head " + dock);
+        helper.assertValueEqual(tower.minY(), dock.minY(), "seed " + seed + ": the lighthouse's foundation is level with the quay");
+    }
+
+    /**
+     * STR12a, the plan rule ({@code PlanRepair.oneLighthouse}): a village planned with a second lighthouse farther from
+     * the shore anchor keeps the one at the quay and drops the other ({@link PlanReport.Reason#LIGHTHOUSE}); a plan whose
+     * only lighthouse is the far one keeps it (the rule never puts one back, and never drops the last).
+     */
+    @ModGameTest(timeoutTicks = 100)
+    public static void oneLighthouseNearestTheSea(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int seaY = helper.absolutePos(BlockPos.ZERO).getY() + SEA_Y;
+        PortStructure village = village(level);
+        long seed = VILLAGE_SEEDS[0];
+        List<StructurePiece> pieces = planVillage(helper, level, seaY, seed);
+        int at = -1;
+        for (int i = 0; i < pieces.size(); i++) {
+            if (com.richardsenger.piratesnships.world.structure.ShoreBuildings.LIGHTHOUSE.equals(
+                    com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(pieces.get(i)))) at = i;
+        }
+        helper.assertTrue(at > 0, "seed " + seed + ": a lighthouse to copy");
+        PoolElementStructurePiece quay = (PoolElementStructurePiece) pieces.get(at);
+        PoolElementStructurePiece inland = new PoolElementStructurePiece(level.getStructureManager(), quay.getElement(),
+                quay.getPosition().offset(0, 0, 40), quay.getGroundLevelDelta(), quay.getRotation(), quay.getBoundingBox().moved(0, 0, 40),
+                net.minecraft.world.level.levelgen.structure.templatesystem.LiquidSettings.APPLY_WATERLOGGING);
+        BlockPos anchor = village.anchorOf(pieces.get(0));
+        helper.assertTrue(anchor != null, "the dock head's shore anchor");
+
+        // the copy first (an earlier piece does not win by its place in the plan)
+        List<StructurePiece> plan = new ArrayList<>(List.of(pieces.get(0), inland, quay));
+        List<com.richardsenger.piratesnships.world.structure.LandFilter.Node> nodes = new ArrayList<>();
+        for (int i = 0; i < plan.size(); i++) {
+            nodes.add(new com.richardsenger.piratesnships.world.structure.LandFilter.Node(plan.get(i).getBoundingBox(), i == 0 ? -1 : 0,
+                    i > 0, i > 0));
+        }
+        boolean[] keep = {true, true, true};
+        PlanReport.Reason[] why = new PlanReport.Reason[3];
+        int dropped = com.richardsenger.piratesnships.world.structure.PlanRepair.oneLighthouse(plan, nodes, keep, why, anchor.getX(),
+                anchor.getZ());
+        helper.assertValueEqual(dropped, 1, "one lighthouse dropped");
+        helper.assertTrue(keep[2] && !keep[1], "the lighthouse at the quay stays, the inland one goes");
+        helper.assertValueEqual(why[1], PlanReport.Reason.LIGHTHOUSE, "the reason");
+
+        // only the inland one: kept (the rule keeps one, it never moves or adds one)
+        List<StructurePiece> alone = new ArrayList<>(List.of(pieces.get(0), inland));
+        boolean[] keepAlone = {true, true};
+        int none = com.richardsenger.piratesnships.world.structure.PlanRepair.oneLighthouse(alone, nodes.subList(0, 2), keepAlone,
+                new PlanReport.Reason[2], anchor.getX(), anchor.getZ());
+        helper.assertValueEqual(none, 0, "a single lighthouse is never dropped");
+        helper.assertTrue(keepAlone[1], "the single lighthouse stays");
+
+        // and the report line names the rule
+        PlanReport report = new PlanReport(PortKind.SEAFARER_VILLAGE, 0, 0);
+        report.drop(PlanReport.Reason.LIGHTHOUSE);
+        helper.assertTrue(report.dropped() == 1 && report.line().contains("lighthouse 1"), "the report counts it: " + report.line());
         helper.succeed();
     }
 
@@ -409,6 +487,7 @@ public final class VillageLayoutGameTests {
         }
         StructureStart start = new StructureStart(village, new ChunkPos(site), 0, new PiecesContainer(pieces));
         StructureLayout layout = StructureLayout.of(pieces);
+        assertOneLighthouseAtTheQuay(helper, layout, seed, true);
         clearCeiling(helper, size);
         place(level, start);
 

@@ -18,14 +18,17 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Natural appearing of the kraken (docs/design.md §12), from the level tick, on the H1 hazards' schedule and site rules
- * ({@link HazardSpawner}, {@link SpawnRules}): every {@code hazards.spawn_check_interval_ticks}, one roll per player in
- * the deep ocean ({@link HazardSpawner.Site#inDeepOcean}) at {@code hazards.kraken.chance_per_day} converted to the
- * check interval, ×{@code night_multiplier} at night and ×{@code thunder_multiplier} in a thunderstorm
- * ({@link KrakenRules}); never within {@code min_separation} blocks of another kraken. A hit tries a few spots
- * {@code hazards.spawn_min_distance}–{@code spawn_max_distance} blocks from the player and places the kraken
- * {@link Kraken#LURK_DEPTH} under the surface of the first deep-ocean column with at least {@code min_water_depth}
- * blocks of water.
+ * Natural appearing of the kraken and the elder kraken (docs/design.md §12, K1a, KRK2), from the level tick, on the H1
+ * hazards' schedule and site rules ({@link HazardSpawner}, {@link SpawnRules}): every
+ * {@code hazards.spawn_check_interval_ticks}, one check per player at sea. The elder rolls first at
+ * {@code hazards.kraken.elder_chance_per_day}, else the kraken at {@code chance_per_day}, both converted to the check
+ * interval, ×{@code night_multiplier} at night and ×{@code thunder_multiplier} in a thunderstorm ({@link KrakenRules}).
+ * In the deep ocean the chances are as given; in a regular ocean ({@code #minecraft:is_ocean}, not deep) they are
+ * ×{@code ocean_chance_factor} when {@code ocean_spawns} is on. A hit tries a few spots
+ * {@code hazards.spawn_min_distance}–{@code spawn_max_distance} blocks from the player and places the kraken under the
+ * surface of the first open, loaded ocean column (deep ocean only when the player is in the deep ocean) with at least
+ * {@code min_water_depth} blocks of water ({@code elder_min_water_depth} for the elder), kept apart from other krakens
+ * ({@link KrakenRules#separated}). An elder that finds no spot leaves the check to the kraken's roll.
  */
 public final class KrakenSpawner {
 
@@ -34,23 +37,31 @@ public final class KrakenSpawner {
     private KrakenSpawner() {
     }
 
+    /** An open water column: its centre x/z, the water surface (top of the top water block) and its depth in blocks. */
+    public record Column(double x, double surface, double z, int depth) { }
+
     /** The world as the spawner sees it (tests answer for a test area). */
     public interface Site {
-        boolean inDeepOcean(ServerLevel level, Player player);
+        /** Where the player is: a deep ocean, a regular ocean, or neither (always under the open sky). */
+        KrakenRules.Waters waters(ServerLevel level, Player player);
 
-        /** Where to place a kraken at x/z (its feet), or null when that is no deep, open, loaded water. */
-        @Nullable Vec3 deepWater(ServerLevel level, double x, double z, int minDepth);
+        /**
+         * The open, loaded ocean column at x/z (a deep-ocean biome only when {@code deepOnly}), its depth counted up to
+         * {@code maxDepth}; null when there is none.
+         */
+        @Nullable Column column(ServerLevel level, double x, double z, boolean deepOnly, int maxDepth);
     }
 
-    /** The real world: the hazards' deep-ocean test for the player, a loaded deep-ocean column of water for the spot. */
+    /** The real world: the hazards' ocean tests for the player, a loaded ocean column of water for the spot. */
     public static final Site WORLD = new Site() {
         @Override
-        public boolean inDeepOcean(ServerLevel level, Player player) {
-            return HazardSpawner.WORLD.inDeepOcean(level, player);
+        public KrakenRules.Waters waters(ServerLevel level, Player player) {
+            if (HazardSpawner.WORLD.inDeepOcean(level, player)) return KrakenRules.Waters.DEEP_OCEAN;
+            return HazardSpawner.WORLD.atSea(level, player) ? KrakenRules.Waters.OCEAN : KrakenRules.Waters.NONE;
         }
 
         @Override
-        public @Nullable Vec3 deepWater(ServerLevel level, double x, double z, int minDepth) {
+        public @Nullable Column column(ServerLevel level, double x, double z, boolean deepOnly, int maxDepth) {
             BlockPos column = BlockPos.containing(x, level.getSeaLevel(), z);
             if (!level.isPositionEntityTicking(column)) {
                 // never load chunks for a kraken; and only where entities tick, so it moves at once and other
@@ -62,16 +73,20 @@ public final class KrakenSpawner {
             int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, column.getX(), column.getZ());
             BlockPos surface = new BlockPos(column.getX(), top - 1, column.getZ());
             FluidState water = level.getFluidState(surface);
-            if (!water.is(FluidTags.WATER) || !level.canSeeSky(surface.above()) || !level.getBiome(surface).is(BiomeTags.IS_DEEP_OCEAN)) {
+            if (!water.is(FluidTags.WATER) || !level.canSeeSky(surface.above())
+                    || !level.getBiome(surface).is(deepOnly ? BiomeTags.IS_DEEP_OCEAN : BiomeTags.IS_OCEAN)) {
                 return null;
             }
-            for (int d = 1; d < minDepth; d++) {
-                if (!level.getFluidState(surface.below(d)).is(FluidTags.WATER)) return null;
-            }
-            double depth = Math.min(Kraken.LURK_DEPTH, minDepth - 4);
-            return new Vec3(column.getX() + 0.5, top - depth, column.getZ() + 0.5);
+            return new Column(column.getX() + 0.5, top, column.getZ() + 0.5, depth(level, surface, maxDepth));
         }
     };
+
+    /** Blocks of water from {@code surface} down (the surface block counts), at most {@code maxDepth}. */
+    public static int depth(ServerLevel level, BlockPos surface, int maxDepth) {
+        int d = 0;
+        while (d < maxDepth && level.getFluidState(surface.below(d)).is(FluidTags.WATER)) d++;
+        return d;
+    }
 
     /** Level tick hook. */
     public static void onLevelTick(ServerLevel level) {
@@ -87,38 +102,78 @@ public final class KrakenSpawner {
         }
     }
 
-    /** The chance per spawn check for a player in the deep ocean, from the config and the world's time and weather. */
+    /** The deep-ocean chance per spawn check of the kraken, from the config and the world's time and weather. */
     public static double chancePerCheck(ServerLevel level) {
-        double day = KrakenRules.dayChance(HazardsConfig.KRAKEN_CHANCE_PER_DAY.get(), level.isNight(), level.isThundering(),
+        return chancePerCheck(level, KrakenVariant.KRAKEN);
+    }
+
+    /** The deep-ocean chance per spawn check of {@code variant}, from the config and the world's time and weather. */
+    public static double chancePerCheck(ServerLevel level, KrakenVariant variant) {
+        double base = variant.elder() ? HazardsConfig.ELDER_KRAKEN_CHANCE_PER_DAY.get() : HazardsConfig.KRAKEN_CHANCE_PER_DAY.get();
+        double day = KrakenRules.dayChance(base, level.isNight(), level.isThundering(),
                 KrakenConfig.NIGHT_MULTIPLIER.get(), KrakenConfig.THUNDER_MULTIPLIER.get());
         return KrakenRules.perCheck(day, HazardsConfig.SPAWN_CHECK_INTERVAL_TICKS.get());
     }
 
-    /** One spawn roll for {@code player}; the new kraken, or null when none appeared. */
+    /** One spawn check for {@code player}; the new kraken (or elder), or null when none appeared. */
     public static @Nullable Kraken trySpawn(ServerLevel level, Player player, Site site, RandomSource random) {
-        double roll = random.nextDouble();
-        boolean enabled = HazardsConfig.KRAKEN_ENABLED.get();
-        double chance = chancePerCheck(level);
-        // the cheap tests first; the separation scan only after the roll hit
-        if (!enabled || roll >= chance || !site.inDeepOcean(level, player)) {
-            return null;
+        double elderRoll = random.nextDouble();
+        double krakenRoll = random.nextDouble();
+        if (!HazardsConfig.KRAKEN_ENABLED.get()) return null;
+        double elderChance = chancePerCheck(level, KrakenVariant.ELDER);
+        double krakenChance = chancePerCheck(level, KrakenVariant.KRAKEN);
+        // the cheap tests first: a roll that misses even in the deep ocean never asks the world
+        if (KrakenRules.pick(elderChance, elderRoll, krakenChance, krakenRoll) == null) return null;
+        KrakenRules.Waters waters = site.waters(level, player);
+        double factor = KrakenRules.watersFactor(waters, HazardsConfig.KRAKEN_OCEAN_SPAWNS.get(), HazardsConfig.KRAKEN_OCEAN_CHANCE_FACTOR.get());
+        if (factor <= 0) return null;
+        KrakenVariant picked = KrakenRules.pick(elderChance * factor, elderRoll, krakenChance * factor, krakenRoll);
+        if (picked == KrakenVariant.ELDER) {
+            Kraken elder = place(level, player, site, random, waters, KrakenVariant.ELDER);
+            if (elder != null) return elder;
+            picked = krakenRoll < krakenChance * factor ? KrakenVariant.KRAKEN : null;
         }
+        return picked == null ? null : place(level, player, site, random, waters, picked);
+    }
+
+    /** Tries {@link #ATTEMPTS} spots for a kraken of {@code variant}; the new kraken or null. */
+    private static @Nullable Kraken place(ServerLevel level, Player player, Site site, RandomSource random, KrakenRules.Waters waters,
+                                         KrakenVariant variant) {
         double separation = KrakenConfig.MIN_SEPARATION.get();
-        if (!KrakenRules.rollSpawn(enabled, true, nearestKraken(level, player.position(), separation), separation, chance, roll)) {
-            return null;
-        }
+        double elderSeparation = HazardsConfig.ELDER_KRAKEN_MIN_SEPARATION.get();
+        if (!separated(level, player.position(), variant, separation, elderSeparation)) return null;
+        int minDepth = variant.elder() ? HazardsConfig.ELDER_KRAKEN_MIN_WATER_DEPTH.get() : KrakenConfig.MIN_WATER_DEPTH.get();
+        double lurk = KrakenConfig.stats(variant).lurkDepth();
         for (int i = 0; i < ATTEMPTS; i++) {
             double[] off = SpawnRules.offset(random.nextDouble(), random.nextDouble(),
                     HazardsConfig.SPAWN_MIN_DISTANCE.get(), HazardsConfig.SPAWN_MAX_DISTANCE.get());
-            Vec3 at = site.deepWater(level, player.getX() + off[0], player.getZ() + off[1], KrakenConfig.MIN_WATER_DEPTH.get());
-            if (at != null && nearestKraken(level, at, separation) >= separation) {
-                return spawn(level, at, MobSpawnType.EVENT);
+            Column c = site.column(level, player.getX() + off[0], player.getZ() + off[1], waters == KrakenRules.Waters.DEEP_OCEAN, minDepth);
+            if (c == null) continue;
+            double depth = KrakenRules.placeDepth(c.depth(), minDepth, lurk);
+            if (Double.isNaN(depth)) continue;
+            Vec3 at = new Vec3(c.x(), c.surface() - depth, c.z());
+            if (separated(level, at, variant, separation, elderSeparation)) {
+                return spawn(level, at, MobSpawnType.EVENT, variant);
             }
         }
         return null;
     }
 
-    /** Distance from {@code at} to the nearest loaded kraken within {@code range}, or infinity. */
+    /** Whether a kraken of {@code variant} may appear at {@code at} ({@link KrakenRules#separated}). */
+    private static boolean separated(ServerLevel level, Vec3 at, KrakenVariant variant, double separation, double elderSeparation) {
+        double range = Math.max(separation, elderSeparation);
+        double kraken = Double.POSITIVE_INFINITY, elder = Double.POSITIVE_INFINITY;
+        if (range > 0) {
+            for (Kraken k : level.getEntitiesOfClass(Kraken.class, new AABB(at, at).inflate(range), Kraken::isAlive)) {
+                double d = k.position().distanceTo(at);
+                if (k.variant().elder()) elder = Math.min(elder, d);
+                else kraken = Math.min(kraken, d);
+            }
+        }
+        return KrakenRules.separated(variant, kraken, elder, separation, elderSeparation);
+    }
+
+    /** Distance from {@code at} to the nearest loaded kraken (either variant) within {@code range}, or infinity. */
     public static double nearestKraken(ServerLevel level, Vec3 at, double range) {
         if (range <= 0) return Double.POSITIVE_INFINITY;
         double best = Double.POSITIVE_INFINITY;
@@ -130,9 +185,15 @@ public final class KrakenSpawner {
 
     /** Places a kraken with its feet at {@code at}; null if the level refused it. */
     public static @Nullable Kraken spawn(ServerLevel level, Vec3 at, MobSpawnType reason) {
+        return spawn(level, at, reason, KrakenVariant.KRAKEN);
+    }
+
+    /** Places a kraken of {@code variant} with its feet at {@code at}; null if the level refused it. */
+    public static @Nullable Kraken spawn(ServerLevel level, Vec3 at, MobSpawnType reason, KrakenVariant variant) {
         Kraken k = KrakenContent.KRAKEN.get().create(level);
         if (k == null) return null;
         k.moveTo(at.x, at.y, at.z, level.getRandom().nextFloat() * 360f, 0f);
+        k.setVariant(variant);
         k.finalizeSpawn(level, level.getCurrentDifficultyAt(BlockPos.containing(at)), reason, null);
         return level.addFreshEntity(k) ? k : null;
     }

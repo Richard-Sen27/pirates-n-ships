@@ -252,3 +252,33 @@ def square_verge(piece, cells, salt=0):
 def corner_lanterns(piece, x0, z0, x1, z1):
     for x, z in ((x0, z0), (x1, z0), (x0, z1), (x1, z1)):
         lantern_post(piece, x, 1, z)
+
+
+# ------------------------------------------------------------------ STR13: stair streets
+
+def stairs(rise: int):
+    """STR13: a stair street (7x7) rising ``rise`` rows from ``street_in`` (north) to ``street_out`` (south): stone
+    brick steps in the cobbled crown, stone brick kerbs, retaining walls of stone bricks (some mossy or cracked) on both
+    sides one block above the steps, a lantern post on the west wall at the top (``_trail_stairs``)."""
+    from _trail_stairs import L, W, build
+
+    p = Piece(f"village_street_stairs_{rise}", f"Seafarer Street (stairs, {rise} up)", (W, rise + 5, L), PALETTE)
+
+    def wall(x, y, z):
+        r = jit(x, y, z, 351 + rise)
+        return "bricks" if r < 640 else "bricks_mossy" if r < 840 else "bricks_cracked"
+
+    build(p, rise, {
+        "wall": wall,
+        "crown": lambda x, z: crown_key(x, z, 361 + rise),
+        "kerb": lambda x, z: kerb_key(x, z, 371 + rise),
+        "fill": "cobble",
+        "step": "minecraft:stone_brick_stairs",
+        "lamp": lambda piece, x, y, z: lantern_post(piece, x, y, z),
+        "connect": lambda piece, x, y, z, name, facing, final: piece.connector(x, y, z, name, facing, final),
+        "in": "street_in", "out": "street_out",
+        "final_in": "minecraft:cobblestone", "final_out": "minecraft:cobblestone",
+    })
+    p.emit(f"a stair street rising {rise} rows between stone brick retaining walls",
+           [f"street_in at [3, 0, 0] (north, row 0), street_out at [3, {rise}, 6] (south, row {rise}).",
+            "Laid only by the planner on a hill (STR13), never drawn by the jigsaw."])

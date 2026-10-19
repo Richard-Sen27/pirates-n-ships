@@ -50,7 +50,7 @@ public final class MobConfig {
 
     // --- duelists -----------------------------------------------------------------------------------------------
     public static final ConfigValue<DuelistSkill> PIRATE_SKILL = S.enumValue("pirate_skill", DuelistSkill.PIRATE,
-            "Sword skill of pirates (the cutthroat and the pistoleer, MOB4; parry chance, reaction time); scaled by melee.npc_skill_multiplier");
+            "Sword skill of pirates (the cutthroat and the pistoleer; parry chance, reaction time); scaled by melee.npc_skill_multiplier");
     public static final ConfigValue<DuelistSkill> OFFICER_SKILL = S.enumValue("officer_skill", DuelistSkill.NAVY_OFFICER,
             "Sword skill of navy officers; scaled by melee.npc_skill_multiplier");
     public static final ConfigValue<Integer> DUELIST_ATTACK_PAUSE = S.intRange("duelist_attack_pause_ticks", 15, 0, 200,

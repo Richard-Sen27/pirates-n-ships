@@ -193,9 +193,11 @@ The {item:pirates_n_ships:captains_boots}**captain's boots** finish the suit.
 
 ## Monsters of the deep
 illustration: kraken
-The **kraken** rises beside ships in the deep ocean, most often at night and in storms. It drags hulls down and smashes masts. Strike its eyes.
+The **kraken** rises beside ships in the deep ocean, most often at night and in storms, and now and then in any deep stretch of open sea. It drags hulls down and smashes masts. Strike its eyes.
 
 It leaves a {item:pirates_n_ships:kraken_beak}**kraken beak** and {item:pirates_n_ships:kraken_ink}**kraken ink**.
+
+Rarest of all is the **elder kraken**: twice the size, black and barnacled, with glowing eyes, six arms on your hull and a far longer fight. Its {item:pirates_n_ships:elder_kraken_eye}**eye** is a trophy few captains own.
 
 {spotlight3d:entity:kraken}
 

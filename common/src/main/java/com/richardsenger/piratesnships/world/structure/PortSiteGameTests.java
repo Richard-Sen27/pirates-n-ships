@@ -265,11 +265,15 @@ public final class PortSiteGameTests {
                     if (!isTrail(pieces.get(i))) continue;
                     trails++;
                     int parent = nodes.get(i).parent();
-                    int bed = pieces.get(i).getBoundingBox().minY() - 1;
+                    // STR13: a stair piece meets its parent at its in end and its children at its out end
+                    var templates = level.getStructureManager();
+                    int rise = TrailStairs.signedRise(pieces.get(i), templates);
+                    int bed = pieces.get(i).getBoundingBox().minY() - 1 + (rise < 0 ? -rise : 0);
                     int parentRow;
                     if (parent == 0) parentRow = pieces.get(0).getBoundingBox().minY();
-                    else if (parent > 0 && isTrail(pieces.get(parent))) parentRow = pieces.get(parent).getBoundingBox().minY() - 1;
-                    else continue;
+                    else if (parent > 0 && isTrail(pieces.get(parent))) {
+                        parentRow = pieces.get(parent).getBoundingBox().minY() - 1 + Math.max(0, TrailStairs.signedRise(pieces.get(parent), templates));
+                    } else continue;
                     int step = Math.abs(bed - parentRow);
                     helper.assertTrue(step <= TrailLevels.MAX_STEP, key.location().getPath() + " seed " + seed + ": "
                             + name(pieces.get(i)) + " steps " + step + " from its parent");

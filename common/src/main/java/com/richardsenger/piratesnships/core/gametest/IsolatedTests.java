@@ -193,6 +193,7 @@ final class IsolatedTests {
         c("mob.sailor.SailorArmingGameTests", "Every test spawns AI sailors that pick targets, flee or shoot");
         c("mob.squad.SquadGameTests", "Places jigsaw navy outposts; squads patrol and walk with AI; husk attacker; queries navy across outpost box");
         c("mob.village.VillageLifeGameTests", "setDayTime level-wide; zombie with AI; registers port, ship assembly fixture; discards residents within 48 blocks");
+        c("mob.watch.VillageWatchGameTests", "setDayTime level-wide; AI watchmen walk the streets and fight zombies, pirates and raiders; global watch registry");
         c("mob.village.VillageLifeLooksGameTests", "setDayTime level-wide; walking residents with AI; cleanUp discards all VillageResidents within 64 blocks");
         m("rpg.ReputationGameTests", "Most use off-level mock players and markets under random ids; hostility tests spawn AI mobs that target players",
                 "pirateIgnoresALikedPlayerUntilAttacked", "pirateTargetsADislikedPlayer",
@@ -262,6 +263,7 @@ final class IsolatedTests {
         m("ship.decor.railing.RailingGateGameTests", "Gate block tests are fine; two tests use a villager or crew member with AI and pathing",
                 "crewPathThroughAnOpenGateOnly", "aPlankFromEitherSillOfAnOpenDoubleGateAndCrewCross");
         c("ship.decor.railing.RailingGrappleGameTests", "Every test assembles two Sable ships and hauls them with a grapple");
+        c("ship.decor.flag.FlagBannerGameTests", "Assembles a ship under a customised flag and lets AI navy soldiers target the player");
         c("ship.hull.ShipStatusGameTests", "Every test assembles a ship; status is sent to players found level-wide");
         c("ship.hull.pump.PumpPatchGameTests", "Every test assembles a Sable ship in a basin");
         c("ship.hull.runtime.CompartmentStabilityGameTests", "Assembles ships; one test holds the sea state (level-wide)");
@@ -292,6 +294,8 @@ final class IsolatedTests {
         c("ship.template.BrigTrimGameTests", "Places and assembles big brig templates, heels them and sails them");
         c("ship.template.ShipNetClimbGameTests", "Places full sloop and brig templates (big structures) on land");
         c("ship.template.ShipOrderGameTests", "Registers ports (port registry), assembles ordered ships, places templates");
+        c("ship.template.CutterGameTests", "Places and assembles cutter templates, sails them on both tacks, materialises navy patrols, orders at ports");
+        c("ship.template.MerchantCogGameTests", "Places and assembles the cog, sails her against the sloop, materialises a convoy, orders at ports");
         m("ship.template.ShipTemplateGameTests", "Palette and unknown-template checks are pure; the others place or assemble a sloop larger than the template",
                 "placeSloopFacingNorth", "placeAndAssembleSloopFacingEast", "placeAndAssembleBasicSloopFacingNorth",
                 "obstructedPlacementRefuses");
@@ -334,6 +338,7 @@ final class IsolatedTests {
         m("world.structure.OutpostLayoutGameTests", "Placed tests build 160-block outposts, register ports, spawn garrisons",
                 "navyOutpostPlaced1", "navyOutpostPlaced2", "navyOutpostPlaced3");
         c("world.structure.PileFootingsGameTests", "buildSea writes 2 blocks past the cell edge, over the barrier");
+        c("world.structure.TerraformGameTests", "Plans and places whole ports on synthetic coasts; registers ports; writes region dumps");
         m("world.structure.PortTerrainGameTests", "Bumpy-shore tests place whole ports and register them",
                 "villageOnBumpySnowyShore", "islandOnBumpySnowyShore", "outpostOnBumpySnowyShore");
         m("world.structure.StructureLayoutGameTests", "Placed tests build islands on 160 beaches and register ports",

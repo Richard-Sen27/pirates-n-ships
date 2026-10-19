@@ -334,20 +334,15 @@ public final class MapTileRaster {
 
     /**
      * The first cell of a selection of {@code size} cells along one axis, as close to {@code desired} as allowed:
-     * when the charted cells {@code knownMin..knownMax} (inclusive) span at least {@code size}, the selection stays
-     * inside them; when they span less, it covers them all.
+     * the selection may sit anywhere as long as it still overlaps at least one charted cell
+     * ({@code knownMin..knownMax}, inclusive), so the charted area can lie at either of its ends. An empty
+     * charted range (max below min) is no limit.
      */
     public static int clampAxis(int desired, int size, int knownMin, int knownMax) {
-        int lo;
-        int hi;
-        if ((long) knownMax - knownMin + 1 >= size) {
-            lo = knownMin;
-            hi = knownMax - size + 1;
-        } else {
-            lo = knownMax - size + 1;
-            hi = knownMin;
-        }
-        return Math.max(lo, Math.min(hi, desired));
+        if (knownMax < knownMin) return desired;
+        long lo = (long) knownMin - Math.max(1, size) + 1;
+        long hi = knownMax;
+        return (int) Math.max(lo, Math.min(hi, desired));
     }
 
     /** The first cell of a selection of {@code size} cells centred on block {@code block}. */

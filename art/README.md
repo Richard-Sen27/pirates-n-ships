@@ -4941,7 +4941,12 @@ The plan's log line ends with `; STR12c lighthouse <placement> [(rolled <placeme
 
 **Renders** (`renders/structures/str12c/`, `_top` and `_iso`): `LighthouseGameTests.placed*` places, per placement, the
 first village from seed 9100 whose roll is that placement and whose plan keeps it, on `VillageLayoutGameTests`' beach
-(the headland's with a bluff of 4 and 7 rows on the shore 30 to 44 blocks east of the site). To regenerate:
+(the headland's with a bluff of 4 and 7 rows on the shore 30 to 44 blocks east of the site):
+`str12c_quay_9100` (timber), `str12c_shore_9109` (stone, one path piece), `str12c_mole_9101` (timber, two path pieces
+and `mole_14`), `str12c_headland_9103` (stone, on the bluff, its footpath to the dock head). The scan
+(`everyVillageHasOneLighthouseWhereItsRollPutsIt`, 46 seeds on the flat beach) rolled quay 10, shore 15, mole 9,
+headland 12 and placed quay 20, shore 20, mole 6 (no headland on a beach one block high; a shore path that meets a
+building beside the dock head falls back to the quay), 16 stone towers. To regenerate:
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=LighthouseGameTests \

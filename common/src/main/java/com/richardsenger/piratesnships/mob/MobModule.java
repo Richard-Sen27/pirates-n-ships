@@ -5,6 +5,7 @@ import com.richardsenger.piratesnships.core.ModModule;
 import com.richardsenger.piratesnships.core.datagen.DataContributions;
 import com.richardsenger.piratesnships.law.world.LawTags;
 import com.richardsenger.piratesnships.mob.kraken.KrakenContent;
+import com.richardsenger.piratesnships.mob.kraken.ElderKrakenGameTests;
 import com.richardsenger.piratesnships.mob.kraken.KrakenGameTests;
 import com.richardsenger.piratesnships.mob.monsters.MonsterTargets;
 import com.richardsenger.piratesnships.mob.monsters.MonstersGameTests;
@@ -112,7 +113,7 @@ public final class MobModule implements ModModule {
 
     @Override
     public List<Class<?>> gameTestClasses() {
-        return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, MonstersGameTests.class,
+        return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, ElderKrakenGameTests.class, MonstersGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.SailorArmingGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class,
                 com.richardsenger.piratesnships.mob.pirate.PirateKindGameTests.class,

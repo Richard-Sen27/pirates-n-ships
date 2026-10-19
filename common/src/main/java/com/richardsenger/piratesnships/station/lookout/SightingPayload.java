@@ -34,7 +34,7 @@ public record SightingPayload(UUID ship, What what, String name, float relative,
 
     /** What the lookout saw: the kind the scan knows, a ship told apart by its flag (or as a wreck). */
     public enum What {
-        SAIL, MERCHANT, NAVY, PIRATE, WRECK, LAND, SHARK, KRAKEN;
+        SAIL, MERCHANT, NAVY, PIRATE, WRECK, LAND, SHARK, KRAKEN, ELDER_KRAKEN;
 
         public boolean ship() {
             return ordinal() <= WRECK.ordinal();

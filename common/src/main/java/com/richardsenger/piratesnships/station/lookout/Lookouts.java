@@ -275,7 +275,8 @@ public final class Lookouts {
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, box,
                 e -> e.isAlive() && (e instanceof Shark || e instanceof Kraken))) {
             Kind kind = e instanceof Kraken ? Kind.KRAKEN : Kind.SHARK;
-            SightingPayload.What what = kind == Kind.KRAKEN ? SightingPayload.What.KRAKEN : SightingPayload.What.SHARK;
+            SightingPayload.What what = kind != Kind.KRAKEN ? SightingPayload.What.SHARK
+                    : ((Kraken) e).variant().elder() ? SightingPayload.What.ELDER_KRAKEN : SightingPayload.What.KRAKEN;
             Sighting s = sighting(kind, "entity:" + e.getUUID(), what, at, e.position(), heading, range);
             if (s != null) out.add(s);
         }

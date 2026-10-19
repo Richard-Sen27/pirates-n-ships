@@ -2985,6 +2985,51 @@ lurking; nothing is keyed for that).
   | `surface` (2 s, once) | `mantle` rises 3 px with a 0.8 px overshoot at 1.2 s, scale from folded `[0.84, 0.9, 0.86]` to spread `[1.08, 1.04, 1.04]` at 1 s and back to 1; eyes open at 0.8–1.1 s; arms unfurl from curl 45° (`_2`) / 70° (`_3`) |
   | `grab` (1 s, once) | every `_2` curls 38°, `_3` 62° by 0.35 s (`easeOutQuad`), held to 0.55 s, relaxed by 1 s |
   | `submerge` (2 s, hold) | `mantle` sinks 3 px and contracts to `[0.82, 0.86, 0.88]` (fins folded), eyes close by 0.6 s, arms draw in (curl 20° / 32°) |
+### The elder kraken (KRK2)
+
+The elder kraken is the kraken's rig drawn at the variant's scale (`mobs.kraken.elder.scale`, 2.2: the entity's
+`SCALE` attribute, which `GeoEntityRenderer` applies through `LivingEntity#getScale`) with its own sheet and extra
+bones that only the elder shows. Sources: `kraken_model.js` (`KRK.elderParts`, `KRK.colourElder`, `KRK.renderElder`),
+rebuilt with the K1b recipe above (now 689 cubes, 39 bones); render `renders/kraken_elder.png` (front three-quarter
+beside the kraken at the attack rest, and the elder from behind and above), drawn offscreen with a lit material on the
+painted sheets.
+
+- **Bones** (`KrakenModel.elderBones`, hidden with `GeoBone#setHidden` for the kraken; `KrakenRigTest` checks names,
+  parents and pivots): `v_crown` (mantle, [0, 86, 0]): two rings of spines on the mantle's crest, 9 at y 80 on radius 8
+  tilted 32° out and 5 at y 87.6 on radius 4 tilted 18°, each a lower and an upper box turned about the spine's foot
+  (cube rotation `[tilt, phi, 0]`); `v_barnacles` (mantle, [0, 40, 0]): 21 barnacles (a base box 0.5 px sunk into the
+  flat side of a round layer and a smaller rim box) on the back and both sides of the head and the lower mantle, clear
+  of the eyes; `v_fin_torn` (mantle, file [-24, 74, 0]): six ragged shreds hanging off the right fin's outer edge,
+  drooping 8° to 28° (rotation about z); `v_barnacles_<i>` (child of `tentacle_<i>_1`, its pivot): five barnacles on
+  the outer (non-sucker) face of each arm's first segment, so they follow the aim and the stretch. No bone has a rest
+  rotation and no animation keys a `v_` bone; the contract bones are unchanged.
+- **UV.** The elder cubes are packed with the rest (fine scale, 1 texel per px); barnacles of one face and size and all
+  spines of a ring share one set of rectangles, arms 1-7 share arm 0's, the faces towards the body are left out. The
+  body density went from 0.66 to 0.62 to make room, so `kraken.png` was repainted (same look, a little coarser body).
+- **Sheets.** `kraken.png` paints the `v_` cubes too (never shown). `kraken_elder.png` is painted from the same mesh by
+  `KRK.colourElder`: the kraken's colours mapped by brightness onto a blue-black ramp (its mottle and crown pattern
+  stay), grey-green barnacle crust in patches on the upper body and the arms' outer sides, five pale scars where planes
+  cut the head and mantle (a dark seam beside each), the fins' outer 2.4 px torn by transparent notches (the model
+  renders cut out, so they are real holes; both fins share their texels), ivory spines darkening to the tip, pale
+  barnacles with dark rims, the crown spots and the irises sea-green. `kraken_elder_glowmask.png` holds the glowing
+  texels (irises, crown spots) in the elder's colours, everything else transparent; GeckoLib's `AutoGlowingGeoLayer`
+  draws it at full brightness, for the elder only (`KrakenRenderer`). The skin is painted in Blockbench like the
+  kraken's since K1b, not by `tools/gen_kraken.py` (that script only writes the loot sprites).
+- **Scale in code.** The server scales the anchor ring (`Kraken.ANCHOR_RING` 1.4 blocks), the eyes, the rest arm length
+  (`TENTACLE_LENGTH` 3.75), the standoff and the attack depth, the contact and swipe radii and the hit boxes
+  (`KrakenPart`'s synced scale) by the variant's scale; `KrakenModel` divides a part's world offset by
+  `LivingEntity#getScale` before `KrakenAim.reach` (the renderer scales the whole model). The elder's reach is 20
+  blocks against an arm of 8.25 blocks at rest, so its arms stretch at most about 2.4 times (the kraken's 2.7).
+  `KrakenWorldPoseTest#theEldersArmsEndOnTheirTargetsAtItsScale` composes the scaled pose (scale, the `180 - bodyYaw`
+  turn, the baked model) and puts every elder arm's end on its target within a scaled 1/16 block for five yaws, its
+  roots on the server's ring times the scale.
+- **Rebuild.** As K1b, then `KRK.renderElder()` for the render. `KRK.render()` (the kraken's pictures) hides the `v_`
+  bones.
+- **Item: the elder kraken's eye.** No Blockbench source: `ElderKrakenEyeModel` (datagen) writes a small 3D model of
+  unrotated boxes on the item palettes (`palette` bone, black and red; `palette_5` flag_red_dark lid, map_sea iris with
+  a map_sea_dark rim, flag_white glint): a pale ball of three crossed boxes with red veins, the lid ring, the iris and a
+  slit pupil on the front.
+
 ## The Captain's Almanac (ART14)
 
 The tome, its item and the book screen replace the ALM1/ALM3 placeholders (design.md §3.4: "a thick leather-bound tome

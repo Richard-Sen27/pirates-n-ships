@@ -11,12 +11,15 @@ The hull language, bottom up (all rows relative to the hull's own ``keel``, ``fl
 * the deck, spruce planks inside a dark oak plank sheer strake;
 * the bulwark, our own dark oak bulwark with its cap rail on every edge cell of the deck, stanchions where a run ends or
   turns (``RailingRules.posts``, as starter_sloop.py computes them), a gap where a gangway or a gun port is asked for;
-* the bow: a stem post (stripped dark oak, upright) rising one block over the cap rail as the stem head, and a spruce
-  bowsprit forward of it; the stern: a transom with the wale across it and our name boards on its face, and a rudder post.
+* the bow: a stem post (stripped dark oak, upright) from the floor up through the bulwark row as the stem head, and a
+  spruce bowsprit forward of it; the stern: a transom with the wale across it, our name boards on its face and a rudder
+  post under them.
 
 Parts on top: ``mast`` (spruce, with its yards one block forward by the yard rule), ``hatch`` (trapdoors with a slab
-coaming), ``bulkhead`` (a plank wall across the hold, closing a compartment), ``frames`` (ribs inside the hold),
-``cargo`` and the fittings a scene asks for. Plans are bow north (-z), x grows east, so the port side is west: the side
+coaming), ``gun_port`` (a bulwark gun port in the bulwark), ``stern_windows`` (in the transom, a cabin behind them),
+``bulkhead`` (a plank wall across the hold, closing a compartment), ``frames`` (ribs inside the hold), ``below_deck``
+and ``hold_set`` (the holds of the pump scenes), ``coil`` and ``lantern_on_mast``; ``sea_round`` fills the sea round
+the hull and leaves the hold dry, ``sea_floor`` (``_sea.py``) lays the seabed with its rocks and seagrass. Plans are bow north (-z), x grows east, so the port side is west: the side
 the default Ponder camera (from the north-west) looks at.
 """
 from __future__ import annotations
@@ -188,6 +191,19 @@ class Ship:
         for cell, posts in railing_posts(rails).items():
             self.p.put(*cell, railing_state(BULWARK, rails[cell], posts))
         return self
+
+    def gun_port(self, x: int, z: int):
+        """A bulwark gun port, lid shut, in place of the bulwark at the deck edge cell ``(x, z)`` (call after
+        ``bulwark``); it faces outboard, so a cannon behind it fires through it."""
+        out = self.outboard(x, z)
+        facing = "west" if "west" in out else "east" if "east" in out else out[0]
+        self.p.put(x, self.rail, z, f"{MOD}:dark_oak_bulwark_port[facing={facing},open=false,propped=false,"
+                                    f"waterlogged=false]")
+
+    def stern_windows(self, y: int, xs=None):
+        """Stern windows in the transom on row ``y`` (a cabin lies behind them), shutters open."""
+        for x in xs or (self.cx - 1, self.cx + 1):
+            self.p.put(x, y, self.stern, f"{MOD}:stern_window[facing=south,shutters=false]")
 
     # ------------------------------------------------------------ parts on and under the deck
 

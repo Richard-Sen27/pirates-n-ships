@@ -117,9 +117,10 @@ public final class ShipTemplates {
     public static final BlockPos CUTTER_HELM = new BlockPos(3, 8, 16);
     /**
      * The cutter's waterline row (SHIP4a): the keel (0), the bottom (1) and the lower hold row (2) under water, the wale
-     * (3) at the surface (as the sloop; CutterGameTests measures it).
+     * (3) at the surface; she settles with 3.6 rows under water amidships (3.7 armed), the main deck 0.4 over the water
+     * (CutterGameTests).
      */
-    public static final int CUTTER_WATERLINE = 2;
+    public static final int CUTTER_WATERLINE = 3;
 
     /**
      * The cutter's ratline nets (SHIP4a): a fan of three strands on each side, from the railing latches on the

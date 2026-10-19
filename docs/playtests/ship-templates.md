@@ -209,10 +209,10 @@ Headless: `CutterLayoutTest` (layout, nets, sails, price), `CutterGameTests` (pl
 a beam reach on both tacks, paths, a patrol on her, the shipwright's list), `ShipNetClimbGameTests` (all three cutters).
 
 Prepare: creative, a flat stretch of open sea, `/pirates wind set 90 8` (from the east).
-1. **Place:** `/pirates ship templates` lists `cutter (Cutter): 7×22×21, helm 3 8 16, waterline row 2, price 250` and
+1. **Place:** `/pirates ship templates` lists `cutter (Cutter): 7×22×21, helm 3 8 16, waterline row 3, price 250` and
    the two armed ones (price 0). `/pirates ship place cutter assemble`.
-   - **Expected:** the cutter floats level with about three rows of hull under water (the wale at the surface), no
-     list. The mainsail stands abaft the mast from the head cleat high on the mast to the tack cleat on the post at the
+   - **Expected:** the cutter floats level with three and a half rows of hull under water (the wale at the surface,
+     the main deck about half a block over it), no list. The mainsail stands abaft the mast from the head cleat high on the mast to the tack cleat on the post at the
      taffrail, the boom on the mast over the quarterdeck; the jib from the mast to the bowsprit. No "stay … was not
      rigged" or "net … was not strung" warning in `latest.log`.
 2. **Set sail:** use the sail winch abaft the mast (full).

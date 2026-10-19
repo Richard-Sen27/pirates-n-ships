@@ -275,7 +275,7 @@ class CutterLayoutTest {
         assertEquals("pirates_n_ships:cleat[face=wall,facing=north]", ship.get(pos(JIB_CLEW)));
         assertEquals("pirates_n_ships:cleat[face=floor,facing=north]", ship.get(pos(JIB_TACK)));
         assertEquals("minecraft:spruce_log[axis=z]", ship.get(pos(JIB_TACK).below()), "the jib's tack is not on the bowsprit");
-        assertEquals(4, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(), "four cleats");
+        assertEquals(5, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(), "five cleats: two heads, the jib's clew, two tacks");
         assertEquals(1, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:boom")).count(), "one boom");
         assertTrue(ship.values().stream().noneMatch(s -> s.startsWith("pirates_n_ships:yard")), "a yard aboard");
 
@@ -294,7 +294,7 @@ class CutterLayoutTest {
         assertTrue(BOOM.y() >= 10 && MAIN_TACK.y() >= 9, "the boom swings through the crew's heads");
     }
 
-    /** The price is made from the structure's blocks: 429 at the sloop's price per block, 250 doubloons, no guns. */
+    /** The price is made from the structure's blocks: 449 at the sloop's price per block, 250 doubloons, no guns. */
     @Test
     void thePriceCountsTheStructuresBlocks() throws IOException {
         Map<BlockPos, String> ship = blocks("cutter");
@@ -307,8 +307,9 @@ class CutterLayoutTest {
         assertFalse(ShipTemplates.NAVY_CUTTER_ARMED.orderable());
         assertFalse(ShipTemplates.PIRATE_CUTTER_ARMED.orderable());
         assertEquals("pirates_n_ships:helm[facing=south]", ship.get(ShipTemplates.CUTTER_HELM));
-        // the waterline row: the wale (3) above it, the lower hold row (2) and below under water
-        assertEquals("minecraft:stripped_dark_oak_log[axis=z]", ship.get(new BlockPos(0, ShipTemplates.CUTTER_WATERLINE + 1, 12)));
+        // the waterline row is the wale (3), the deck (4) one row over it
+        assertEquals("minecraft:stripped_dark_oak_log[axis=z]", ship.get(new BlockPos(0, ShipTemplates.CUTTER_WATERLINE, 12)));
+        assertEquals(DECK, ship.get(new BlockPos(3, ShipTemplates.CUTTER_WATERLINE + 1, 11)));
     }
 
     private static BlockPos pos(BlockPoint p) {

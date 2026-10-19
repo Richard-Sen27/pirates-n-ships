@@ -29,8 +29,10 @@ STERN = OFF + L - 1          # 19, the transom
 # half-width of the hull at the waterline and above, by hull z (0 = stem): a beamy little hull with a square transom
 HW = [0, 1, 2, 2] + [3] * 12 + [2]
 assert len(HW) == L
-# lower layers: half-width reduction and hull z range (rocker)
-LOWER = {1: (2, 2, 14), 2: (1, 1, 15)}
+# lower layers: half-width reduction and hull z range (rocker). SHIP4a's first try (the sloop's {1: (2, ...), 2: (1, ...)})
+# floated her with four rows under water and the main deck at the surface: the bottom is now one block fuller each side
+# (the bilge as wide as the sides from the hold up), for displacement low down and a stiffer hull
+LOWER = {1: (1, 2, 14), 2: (0, 2, 15)}
 
 DECK = 4                     # main deck
 CABIN = 14                   # first z of the cabin / quarterdeck
@@ -103,7 +105,7 @@ def side_block(y):
 
 
 # keel
-for zs in range(OFF + 2, OFF + 15):
+for zs in range(OFF + 4, OFF + 14):
     put(CX, 0, zs, "keel")
 
 # hull layers 1..4: shell, hollow hold (y 2..3), deck at 4
@@ -117,11 +119,14 @@ for y in range(1, DECK + 1):
             elif y == DECK:
                 put(x, y, zs, "deck")
 
-# close the bottom under every hollow hold cell of layer 2 (SH1b)
-for zs in range(OFF, STERN + 1):
-    for x in range(W):
-        if inside(x, 2, zs) and (x, 2, zs) not in blocks and (x, 1, zs) not in blocks:
-            put(x, 1, zs, side_block(1))
+# close the bottom under every hollow hold cell (SH1b), from the top hold row down (the fuller bottom ends a row short
+# of the stem, so the foremost cell of the upper hold row needs a plank under it)
+for y in (3, 2):
+    for zs in range(OFF, STERN + 1):
+        for x in range(W):
+            if inside(x, y, zs) and (x, y, zs) not in blocks and (x, y - 1, zs) not in blocks and (
+                    y == 2 or not inside(x, y - 1, zs)):
+                put(x, y - 1, zs, side_block(y - 1))
 
 # y 5: the bulwark all round (a cutter is flush-decked forward)
 for zs in range(OFF, STERN + 1):
@@ -156,13 +161,10 @@ for x in (0, W - 1):
 for x in (2, 3, 4):
     put(x, 6, STERN, "stern_window")
 
-# stairs up to the quarterdeck on both sides
+# stairs up to the quarterdeck on both sides: three open treads (no risers under them, a ship's ladder of stairs)
 for x in (1, W - 2):
     put(x, 5, CABIN - 3, "stair")
-    put(x, 5, CABIN - 2, "top")
     put(x, 6, CABIN - 2, "stair")
-    put(x, 5, CABIN - 1, "top")
-    put(x, 6, CABIN - 1, "top")
     put(x, 7, CABIN - 1, "stair")
     blocks.pop((x, QD_FLOOR + 1, CABIN), None)   # the gap in the front rail over the landing
 
@@ -228,12 +230,10 @@ fit(CX, 5, 18, "chest")
 fit(4, 5, 18, "pantry")
 fit(1, 6, 15, "lantern_e")
 fit(W - 2, 6, 15, "lantern_w")
-# the hold: cargo, a water barrel, a ship's lantern on each side under the deck (above head height)
+# the hold: cargo and a water barrel (no lanterns: the block budget of 250 doubloons, ShipOrderMath.CUTTER_BLOCKS)
 for x, zs, b in ((2, 14, "crate"), (4, 14, "crate"), (2, 15, "barrel"), (4, 15, "barrel"), (2, 16, "water"),
                  (4, 16, "barrel")):
     fit(x, 2, zs, b)
-fit(1, 3, 12, "lantern_e")
-fit(W - 2, 3, 12, "lantern_w")
 # name boards on the transom
 for x, key in ((2, "plate_l"), (3, "plate_m"), (4, "plate_r")):
     fit(x, DECK, STERN + 1, key)

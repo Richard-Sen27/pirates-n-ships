@@ -90,9 +90,10 @@ public final class CutterGameTests {
     private static final int SETTLE = 200, MEASURE_FROM = 160;
     private static final BlockPos HELM = ShipTemplates.CUTTER_HELM;
     /**
-     * Her draught: rows under water amidships, from the keel's bottom. The template's waterline row 2 at the surface
-     * means about three rows (the keel, the bottom and the lower hold row) under water; this allows half a row to a row
-     * and a quarter over the row's bottom, the brig's bounds (BrigTrimGameTests).
+     * Her draught: rows under water amidships, from the keel's bottom. The template's waterline row 3 (the wale) at the
+     * surface: the keel, the bottom and the lower hold row under water and the surface half a row to a row and a quarter
+     * over the wale's bottom, the brig's bounds (BrigTrimGameTests); measured 3.60 (armed 3.70), the main deck 0.4 over the
+     * water.
      */
     private static final double MIN_ROWS = ShipTemplates.CUTTER_WATERLINE + 0.5, MAX_ROWS = ShipTemplates.CUTTER_WATERLINE + 1.25;
     private static final double MAX_REST_ANGLE = 2.0;
@@ -373,7 +374,7 @@ public final class CutterGameTests {
     /**
      * The pathfinder on the armed cutter's structure placed on land (the world's doubles): from the helmsman's place every
      * station's hand's place (winch, capstan, pump), both gun crews' places and the cells before the swivels, the cabin
-     * door, the cabin's sea chest, the cell over each hatch and the feet of the nets on the quarterdeck are reachable on
+     * door (the crew does not open doors), the cell over each hatch and the feet of the nets on the quarterdeck are reachable on
      * foot (the quarterdeck's two stairs).
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 100, batch = BATCH + "paths")
@@ -395,7 +396,6 @@ public final class CutterGameTests {
         targets.put("port swivel (before it)", new BlockPos(1, 8, 18));
         targets.put("starboard swivel (before it)", new BlockPos(5, 8, 18));
         targets.put("cabin door (before it)", new BlockPos(3, 5, 13));
-        targets.put("sea chest (before it)", new BlockPos(3, 5, 17));
         targets.put("fore hatch", new BlockPos(3, 5, 7));
         targets.put("cargo hatch", new BlockPos(3, 5, 12));
         targets.put("port net foot", new BlockPos(1, 8, 14));

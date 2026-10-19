@@ -42,9 +42,9 @@ public final class ShipOrderMath {
     public static final int BRIG_BLOCKS = 1240, BRIG_GUNS = 8;
     /**
      * The cutter's blocks (SHIP4a, art/schematics/cutter.py; {@code CutterLayoutTest} checks them against the committed
-     * structure). She is sold without guns: 429 blocks at the sloop's price per block, 250 doubloons.
+     * structure). She is sold without guns: 449 blocks at the sloop's price per block, 250 doubloons.
      */
-    public static final int CUTTER_BLOCKS = 429;
+    public static final int CUTTER_BLOCKS = 449;
 
     private ShipOrderMath() {
     }

@@ -47,7 +47,7 @@ class VillagePlanTest {
         List<ResidentPlan> plans = VillagePlan.plan(pieces);
         assertEquals(3, plans.size(), "the fishwife, the fisherman (LIFE4) and the fish market's vendor: " + plans);
         ResidentPlan fishwife = only(plans, VillageRole.FISHWIFE);
-        assertEquals(new Post(new BlockPos(29, 65, 4), Direction.EAST), fishwife.station(0), "the drying rack");
+        assertEquals(new Post(new BlockPos(29, 65, 4), Direction.EAST, WorkKind.RACK), fishwife.station(0), "the drying rack");
         assertEquals(new Post(new BlockPos(42, 65, 3), Direction.NORTH), fishwife.station(1), "the fish market's counter");
         assertEquals(new BlockPos(21, 65, 4), fishwife.bed().orElseThrow().foot(), "her own bed");
         assertEquals(Direction.SOUTH, fishwife.bed().orElseThrow().facing());
@@ -145,7 +145,7 @@ class VillagePlanTest {
     void theNewRolesFindTheirPlaces() {
         List<ResidentPlan> plans = VillagePlan.plan(village());
         ResidentPlan chaplain = only(plans, VillageRole.CHAPLAIN);
-        assertEquals(new Post(new BlockPos(5, 65, 8), Direction.NORTH), chaplain.station(0), "beside the lectern, facing the pews");
+        assertEquals(new Post(new BlockPos(5, 65, 8), Direction.NORTH, WorkKind.READ), chaplain.station(0), "beside the lectern, facing the pews");
         assertEquals(new Post(new BlockPos(47, 65, 31), Direction.NORTH), chaplain.station(1), "the well square to stroll");
         assertTrue(chaplain.seats().stream().allMatch(s -> s.pos().getX() < 9 && s.pos().getZ() < 11 && s.facing() == Direction.SOUTH),
                 "the pews, facing the altar: " + chaplain.seats());
@@ -158,10 +158,10 @@ class VillagePlanTest {
         assertEquals(new BlockPos(28, 65, 3), only(plans, VillageRole.COOPER).home().pos(), "the barrels");
         ResidentPlan wash = only(plans, VillageRole.WASHERWOMAN);
         assertEquals(new BlockPos(47, 65, 30), wash.station(0).pos(), "at the well");
-        assertEquals(new Post(new BlockPos(43, 65, 42), Direction.NORTH), wash.station(1), "at the laundry line");
+        assertEquals(new Post(new BlockPos(43, 65, 42), Direction.NORTH, WorkKind.RACK), wash.station(1), "at the laundry line");
         ResidentPlan fisher = only(plans, VillageRole.FISHERMAN);
-        assertEquals(new Post(new BlockPos(48, 65, 6), Direction.SOUTH), fisher.station(0), "the net in the yard");
-        assertEquals(new Post(new BlockPos(62, 70, 0), Direction.NORTH), fisher.station(1), "the pier's end, facing the sea");
+        assertEquals(new Post(new BlockPos(48, 65, 6), Direction.SOUTH, WorkKind.RACK), fisher.station(0), "the net in the yard");
+        assertEquals(new Post(new BlockPos(62, 70, 0), Direction.NORTH, WorkKind.FISH), fisher.station(1), "the pier's end, facing the sea");
     }
 
     @Test

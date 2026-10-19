@@ -246,12 +246,18 @@ public final class VillageLifeGameTests {
             switch (stage[0]) {
                 case 0 -> {
                     if (v.isWorking() && horizontal(v, plan.station(0).pos()) <= 1.5) {
+                        // LIFE7: hanging fish at the rack
+                        h.assertValueEqual(v.shownKind(), WorkKind.RACK, "the rack's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_RACK, "the rack clip");
                         stage[0] = 1;
                         setTime(h, 6000);
                     }
                 }
                 case 1 -> {
                     if (v.isWorking() && horizontal(v, plan.station(1).pos()) <= 1.5) {
+                        // LIFE7: at the counter
+                        h.assertValueEqual(v.shownKind(), WorkKind.BENCH, "the counter's work kind");
+                        h.assertValueEqual(v.pose(false), CrewPose.WORK_BENCH, "the bench clip");
                         stage[0] = 2;
                         setTime(h, 14000);
                     }
@@ -488,6 +494,29 @@ public final class VillageLifeGameTests {
                     .is(net.minecraft.tags.BlockTags.ANVIL), "facing the anvil");
             h.assertTrue(v.getMainHandItem().is(BuiltInRegistries.ITEM.get(Constants.id("carpenters_hammer"))),
                     "a hammer in hand: " + v.getMainHandItem());
+            // LIFE7: the hammer clip at the anvil
+            h.assertValueEqual(v.shownKind(), WorkKind.HAMMER, "the anvil's work kind");
+            h.assertValueEqual(v.pose(false), CrewPose.WORK_HAMMER, "the hammer clip");
+            v.discard();
+            cleanUp(h, port);
+        });
+    }
+
+    /** LIFE7: with {@code station_animations} off the smith at the anvil shows the generic work clip. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 600, batch = CONFIG_BATCH + "station_animations")
+    public static void withStationAnimationsOffTheGenericWorkPlays(GameTestHelper h) {
+        ConfigOverrides.during(h, VillagerConfig.STATION_ANIMATIONS, false);
+        floor(h, 24);
+        PlacedPiece smithy = template(h, "smithy", new BlockPos(2, 0, 2));
+        ResidentPlan plan = VillagePlan.plan(List.of(smithy)).stream().filter(p -> p.role() == VillageRole.SMITH).findFirst()
+                .orElseThrow(() -> new AssertionError("the smithy has a smith"));
+        ResourceLocation port = fakePort("smith_generic");
+        setTime(h, 2000);
+        VillageResident v = spawn(h, port, plan);
+        h.succeedWhen(() -> {
+            h.assertTrue(v.isWorking(), "working");
+            h.assertTrue(v.shownKind() == null, "no work kind synced: " + v.shownKind());
+            h.assertValueEqual(v.pose(false), CrewPose.WORK, "the generic work clip");
             v.discard();
             cleanUp(h, port);
         });
@@ -509,6 +538,8 @@ public final class VillageLifeGameTests {
             h.assertTrue(v.getVehicle() instanceof BenchSeat, "seated");
             h.assertTrue(desk.pos().closerToCenterThan(v.position(), 1.2), "at the desk");
             h.assertTrue(v.getMainHandItem().is(Items.WRITABLE_BOOK), "his ledger: " + v.getMainHandItem());
+            // LIFE7: reading the ledger seated
+            h.assertValueEqual(v.pose(false), CrewPose.SIT_READ, "the seated reading clip");
             v.discard();
             cleanUp(h, port);
         });

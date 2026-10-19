@@ -6874,6 +6874,8 @@
   "pirates_n_ships.configuration.mobs.villagers.roles.tooltip": "Each villager has the role of the building it lives in (fishwife, net mender, dockhand, shipwright, innkeeper, lamplighter, vendor) with its outfit, workstations and stall; off = every new villager is a plain villager",
   "pirates_n_ships.configuration.mobs.villagers.routines": "Routines",
   "pirates_n_ships.configuration.mobs.villagers.routines.tooltip": "Villagers keep a daily routine: work at their stations by day, sit in the tavern or on a bench at dusk, sleep in a bed at night; off = they stroll about like sailors",
+  "pirates_n_ships.configuration.mobs.villagers.station_animations": "Station Animations",
+  "pirates_n_ships.configuration.mobs.villagers.station_animations.tooltip": "Villagers play a work animation that fits their station (planing at a bench, lifting crates, mending nets, fishing, pouring, reading, scrubbing, hammering, the bellows, the lamps, the drying rack); off = the crew's generic work animation everywhere",
   "pirates_n_ships.configuration.mobs.villagers.stuck_ticks": "Stuck Ticks",
   "pirates_n_ships.configuration.mobs.villagers.stuck_ticks.tooltip": "Ticks a villager tries to walk to a station, seat or bed it cannot reach (a ladder, a crowd) before it steps there directly; 0 = never",
   "pirates_n_ships.configuration.mobs.villagers.vendor_buyback": "Vendor Buyback",

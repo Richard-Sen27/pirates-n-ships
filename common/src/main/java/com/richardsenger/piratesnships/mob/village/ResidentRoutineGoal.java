@@ -25,7 +25,8 @@ import java.util.List;
 /**
  * A villager's day (LIFE1): every tick it asks {@link VillageRoutine#step} what its role does now and goes there. The
  * crew's station work is the pattern: walk to the post, then turn to the work and show the {@code work} pose until the
- * schedule moves on.
+ * schedule moves on (LIFE7: the clip of the post's {@link WorkKind}, the lamp round's {@link WorkKind#LAMP}, the clerk's
+ * ledger seated {@code sit_read}).
  *
  * <ul>
  *   <li>{@link Activity#WORK}: to its station of the step's index, facing it, {@code work} pose;</li>
@@ -223,7 +224,7 @@ public class ResidentRoutineGoal extends Goal {
         arrived = true;
         mob.getNavigation().stop();
         mob.holdYaw(post.facing().toYRot());
-        if (work) mob.showPose(VillageResident.POSE_WORK);
+        if (work) mob.showPose(VillageResident.POSE_WORK, post.kind());
         if (step != null) give(ResidentTools.at(mob.role(), step));
     }
 
@@ -249,7 +250,10 @@ public class ResidentRoutineGoal extends Goal {
         }
         arrived = true;
         mob.holdYaw(seat.facing().toYRot());
-        give(ResidentTools.at(mob.role(), step));
+        ResidentTools.Tool tool = ResidentTools.at(mob.role(), step);
+        give(tool);
+        // LIFE7: the clerk at his desk reads his ledger seated (sit_read)
+        if (tool == ResidentTools.Tool.LEDGER) mob.showPose(VillageResident.POSE_NONE, WorkKind.READ);
     }
 
     private void sleep(ResidentPlan plan) {
@@ -307,7 +311,7 @@ public class ResidentRoutineGoal extends Goal {
         if (!walk(lamp, ARRIVE_LAMP)) return;
         mob.getNavigation().stop();
         lampPause = LAMP_PAUSE;
-        mob.showPose(VillageResident.POSE_WORK);
+        mob.showPose(VillageResident.POSE_WORK, WorkKind.LAMP);
         double dx = lamp.getX() + 0.5 - mob.getX(), dz = lamp.getZ() + 0.5 - mob.getZ();
         mob.holdYaw((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90f);
     }

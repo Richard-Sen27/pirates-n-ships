@@ -1233,7 +1233,9 @@ SF.LIFE5_BONES = {
   old_salt: [['pipe', 'beard_long', 'stoop'], ['pipe', 'beard_long', 'stoop'], ['pipe']],
   serving_maid: [['skirt', 'bonnet'], ['skirt', 'bonnet'], ['skirt', 'bonnet']],
   fisherman: [[], [], ['stoop', 'beard_long']],
-  child: [['cap_small', 'smock'], ['cap_small', 'smock'], ['cap_small', 'smock']]
+  child: [['cap_small', 'smock'], ['cap_small', 'smock'], ['cap_small', 'smock']],
+  smith: [[], [], []],
+  clerk: [[], [], []]
 };
 SF.LIFE5_SAILOR_BONES = [[], [], [], ['headscarf']];
 
@@ -1319,6 +1321,7 @@ SF.sailorLook = function (n) {
 SF.LIFE5_SHEETS = [];
 for (const role in SF.LIFE5_BONES) SF.LIFE5_BONES[role].forEach((b, look) => { if (b.length) SF.LIFE5_SHEETS.push(SF.villagerTexture(role, look)); });
 SF.LIFE5_SHEETS.push('sailor_3');
+
 // --- STR11: the town's smith and customs clerk ------------------------------------------------------------------
 // Two roles of the town buildings (mob.village.VillageRole SMITH, CLERK), painted the LIFE4 way: SF.VILLAGER_EXTRA[role]
 // paints look 0, SF.VILLAGER_LOOKS[role] the looks 1 and 2. Write them with

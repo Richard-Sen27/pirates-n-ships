@@ -196,6 +196,7 @@ public final class VillageLifeLooksGameTests {
             h.assertTrue(v.isWorking(), "at work");
             h.assertTrue(horizontal(v, lectern.pos()) <= 1.5, "at the lectern");
             h.assertTrue(Math.abs(Mth.wrapDegrees(v.getYRot() - Direction.NORTH.toYRot())) < 1, "facing north: " + v.getYRot());
+            h.assertValueEqual(v.shownKind(), WorkKind.READ, "reading at the lectern");
             cleanUp(h, port);
         });
     }
@@ -220,6 +221,9 @@ public final class VillageLifeLooksGameTests {
             h.assertTrue(horizontal(v, end.pos()) <= 1.5, "at the pier's end");
             h.assertTrue(v.getMainHandItem().is(Items.FISHING_ROD), "a rod in hand: " + v.getMainHandItem());
             h.assertValueEqual(Direction.fromYRot(v.getYRot()), Direction.NORTH, "facing the sea");
+            // LIFE7: the fishing clip, the rod out over the water
+            h.assertValueEqual(v.shownKind(), WorkKind.FISH, "the pier end's work kind");
+            h.assertValueEqual(v.pose(false), com.richardsenger.piratesnships.crew.npc.CrewPose.WORK_FISH, "the fishing clip");
             cleanUp(h, port);
         });
     }

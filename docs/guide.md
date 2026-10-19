@@ -943,6 +943,7 @@ serving maid wear long skirts that swing as they walk, with a bonnet or a kerchi
 shawl, the washerwoman an apron's bib, the vendor a basket on her arm); the old people walk with rounded shoulders, the
 old salt and the old net mender wear long beards and the old salt a clay pipe; the children wear a small knitted cap
 and a smock. A woman sailor ties her kerchief over her hair but keeps her trousers aboard.
+
 A town has its own people as well (STR11): a smith in a scorched leather apron hammers at the smithy's anvil with a
 hammer in hand, then tends the forge; a customs clerk in a claret frock coat sits at the customs house's desk with his
 ledger and fetches papers from the shelves; a vendor keeps the chandlery's counter (the chandler's wares), another the
@@ -952,9 +953,14 @@ them); the large warehouse has a dockhand and a cooper, each of the row houses a
 hall's council chairs are seats for the evening. The smith and the clerk are extra roles (`extra_roles` off: neither
 comes).
 
+Each of them works the way the station asks: planing at a bench or wiping a counter, bending to lift crates, pulling
+the net's lines, holding a rod out over the water, pouring at the bar, reading at the lectern or over the ledger
+(the clerk seated at his desk), scrubbing over the tub, striking the anvil and working the bellows, reaching up to a
+lantern, hanging fish or washing on a rack. With `station_animations` off they all use the crew's one work motion.
+
 Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`,
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
-`market_visits`, `market_visit_ticks`, `market_visit_crowd`).
+`market_visits`, `market_visit_ticks`, `market_visit_crowd`, `station_animations`).
 
 ### Navy outposts
 Navy outposts are stone forts on beaches, rarer than villages. A sea gate leads to a quay with two berths. The

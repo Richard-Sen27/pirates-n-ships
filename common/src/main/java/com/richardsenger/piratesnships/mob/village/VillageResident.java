@@ -43,7 +43,8 @@ import java.util.UUID;
  * {@code mobs.villagers.respawn_days} after it died or was hired away.
  *
  * <p>The client's pose: {@code sleep} in bed and {@code work} at a station (the synced {@link #shownPose}), {@code sit}
- * on its bench seat (a vehicle), else walk or idle, through the crew's {@link CrewPose#choose}.
+ * on its bench seat (a vehicle), else walk or idle, through the crew's {@link CrewPose#choose}; LIFE7 plays the clip of
+ * the station's {@link WorkKind} instead of {@code work} ({@link WorkKind#apply}).
  */
 public class VillageResident extends Sailor {
 
@@ -56,8 +57,14 @@ public class VillageResident extends Sailor {
     /** LIFE4: a child is drawn and sized at this scale. */
     public static final float CHILD_SCALE = 0.5f;
 
-    /** Synced pose shown by the client: 0 none, 1 {@code work}, 2 {@code sleep}. */
+    /**
+     * Synced pose shown by the client: 0 none, 1 {@code work}, 2 {@code sleep}. LIFE7: the same byte carries the work
+     * kind in its upper bits ({@link #POSE_BITS}; {@link WorkKind#code}, 0 = the generic {@code work}).
+     */
     public static final byte POSE_NONE = 0, POSE_WORK = 1, POSE_SLEEP = 2;
+    /** LIFE7: the low bits of the synced pose byte hold the pose, the bits above the work kind's code. */
+    static final int POSE_BITS = 2;
+    private static final int POSE_MASK = (1 << POSE_BITS) - 1;
 
     private static final EntityDataAccessor<Byte> DATA_ROLE = SynchedEntityData.defineId(VillageResident.class, EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DATA_POSE = SynchedEntityData.defineId(VillageResident.class, EntityDataSerializers.BYTE);
@@ -244,12 +251,27 @@ public class VillageResident extends Sailor {
 
     /** The synced pose ({@link #POSE_NONE}, {@link #POSE_WORK}, {@link #POSE_SLEEP}). */
     public byte shownPose() {
-        return entityData.get(DATA_POSE);
+        return (byte) (entityData.get(DATA_POSE) & POSE_MASK);
     }
 
-    /** Server: sets the pose the client shows. */
+    /** LIFE7: the synced work kind (null: none, the generic {@code work} while working). */
+    public @Nullable WorkKind shownKind() {
+        return WorkKind.byCode((entityData.get(DATA_POSE) & 0xff) >> POSE_BITS);
+    }
+
+    /** Server: sets the pose the client shows (without a work kind). */
     public void showPose(byte pose) {
-        entityData.set(DATA_POSE, pose);
+        showPose(pose, null);
+    }
+
+    /**
+     * Server, LIFE7: sets the pose and the work kind the client shows ({@code work_<kind>} while working, {@code sit_read}
+     * seated with {@link WorkKind#READ}); with {@code mobs.villagers.station_animations} off the kind is dropped and the
+     * generic {@code work} plays.
+     */
+    public void showPose(byte pose, @Nullable WorkKind kind) {
+        int code = VillagerConfig.STATION_ANIMATIONS.get() ? WorkKind.code(kind) : 0;
+        entityData.set(DATA_POSE, (byte) ((pose & POSE_MASK) | (code << POSE_BITS)));
     }
 
     /** Whether it lies in bed (synced). */
@@ -287,9 +309,12 @@ public class VillageResident extends Sailor {
         if (!level().isClientSide && !Float.isNaN(heldYaw)) applyHeldYaw(false);
     }
 
-    /** The body animation from the synced state and the leg movement the renderer measured. */
+    /**
+     * The body animation from the synced state and the leg movement the renderer measured: at work the clip of its work
+     * kind (LIFE7) or the generic {@code work}; seated with {@link WorkKind#READ} (the clerk at his desk) {@code sit_read}.
+     */
     public CrewPose pose(boolean legsMoving) {
-        return CrewPose.choose(legsMoving, isWorking(), getVehicle() != null, isAsleep());
+        return WorkKind.apply(CrewPose.choose(legsMoving, isWorking(), getVehicle() != null, isAsleep()), shownKind());
     }
 
     @Override

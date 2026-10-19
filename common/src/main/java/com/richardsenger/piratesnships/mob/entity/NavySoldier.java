@@ -124,12 +124,14 @@ public class NavySoldier extends SeafarerMob implements Musketeer {
     }
 
     /** Musket in hand, loaded (reload done), a shot left, firearms enabled. */
+    @Override
     public boolean musketReady() {
         return reloadLeft == 0 && getMainHandItem().is(CombatContent.MUSKET.get()) && FirearmsConfig.ENABLED.get()
                 && (MobConfig.NAVY_INFINITE_AMMO.get() || shotsUsed < MobConfig.MUSKET_SHOTS.get());
     }
 
     /** Pulls the trigger (the caller aimed). A misfire leaves the musket loaded; a shot starts the reload. */
+    @Override
     public void fireMusket() {
         if (!(level() instanceof ServerLevel level) || !musketReady()) return;
         ItemStack gun = getMainHandItem();
@@ -143,12 +145,14 @@ public class NavySoldier extends SeafarerMob implements Musketeer {
     }
 
     /** The musketeer goal keeps the musket on a target this tick (or stopped doing so). */
+    @Override
     public void setMusketAiming(boolean aiming) {
         musketAiming = aiming;
         setAiming(aiming);
     }
 
     /** The musketeer goal just shoved with the musket butt: the shove shows for {@link MusketAction#SHOVE_TICKS}. */
+    @Override
     public void musketShoved() {
         shoveLeft = MusketAction.SHOVE_TICKS + 1; // counted down once in this tick's customServerAiStep
     }

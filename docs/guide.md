@@ -1302,6 +1302,17 @@ difficulty: on peaceful they ignore players, and vanilla zeroes all mob damage t
 `/difficulty normal` to fight); natural spawning comes with the world structures. Everything is in the `mobs` server
 config.
 
+Pirates come in five kinds, each with its own look. **Deckhands** (green headscarf, blue jacket) are the weakest
+fencers and have the least health. **Cutthroats** (bandana and eyepatch) are the cutlass pirates described above.
+**Pistoleers** (a woman in a tricorne and a wine-red coat) fire a pistol shot when you are 3 to 10 blocks away, then come
+at you with the cutlass; they reload once, so expect a second shot if you back off. **Musketeers** (blue bandana,
+beard, leather coat) fight like navy soldiers: they keep their distance, aim and fire, and shove you back when you get
+close. **Bosuns** (tricorne with a gold edge, grey beard, an iron hook for a left hand) wield a saber, fence better than a
+cutthroat and take more hits to bring down. A musketeer may drop its musket, a pistoleer its pistol and a bosun its
+saber. The kind is chosen when the pirate spawns, on islands, aboard pirate ships and from eggs. Operators pick one with
+`/pirates mob spawn pirate <deckhand|cutthroat|pistoleer|musketeer|bosun> [count]`. The weights, health, skills, pistol
+range and drop chances are under `mobs.pirate.kinds`, and `enabled = false` makes every pirate a cutthroat.
+
 ### The kraken
 The kraken lurks in the deep ocean and rises beside ships within 32 blocks, more often at night and in storms. Its
 tentacles grip the hull near the waterline and drag the ship down, beat masts to splinters and sweep the deck;

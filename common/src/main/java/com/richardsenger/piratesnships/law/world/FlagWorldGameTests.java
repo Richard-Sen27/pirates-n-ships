@@ -186,7 +186,7 @@ public final class FlagWorldGameTests {
 
     /** A navy soldier or pirate on the land, about 12 blocks east of the deck, keeping to its post. */
     static <T extends SeafarerMob> T onLand(GameTestHelper h, EntityType<T> type) {
-        T mob = h.spawn(type, new BlockPos(19, 9, 11));
+        T mob = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(type, new BlockPos(19, 9, 11)));
         mob.setYRot(90f);
         mob.setYHeadRot(90f);
         mob.yBodyRot = 90f;

@@ -202,8 +202,8 @@ public final class CaptainGameTests {
         floor(h, 24);
         ResourceLocation island = island();
         PirateCaptain c = spawnCaptain(h, island, 4, 4);
-        Pirate crew = h.spawn(MobContent.PIRATE.get(), new BlockPos(10, 1, 4));
-        Pirate far = h.spawn(MobContent.PIRATE.get(), new BlockPos(22, 1, 22)); // ~25 blocks away: outside the truce
+        Pirate crew = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(MobContent.PIRATE.get(), new BlockPos(10, 1, 4)));
+        Pirate far = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(MobContent.PIRATE.get(), new BlockPos(22, 1, 22))); // ~25 blocks away: outside the truce
         NavySoldier navy = h.spawn(MobContent.NAVY_SOLDIER.get(), new BlockPos(4, 1, 10));
         Player player = MobTestSupport.playerInLevel(h, new Vec3(6.5, 1, 6.5), 0f);
         h.assertTrue(crew.attacksOnSight(player), "before: the crew attack the player");
@@ -249,7 +249,7 @@ public final class CaptainGameTests {
         floor(h, 9);
         ResourceLocation island = island();
         PirateCaptain c = spawnCaptain(h, island, 2, 2);
-        Pirate crew = h.spawn(MobContent.PIRATE.get(), new BlockPos(6, 1, 2));
+        Pirate crew = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(MobContent.PIRATE.get(), new BlockPos(6, 1, 2)));
         Player player = MobTestSupport.playerInLevel(h, new Vec3(4.5, 1, 4.5), 0f);
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(CombatContent.RAPIER.get()));
         player.setShiftKeyDown(true);

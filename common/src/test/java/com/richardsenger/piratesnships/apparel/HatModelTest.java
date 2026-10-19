@@ -127,14 +127,20 @@ class HatModelTest {
     private static float[] mobBox(String mob, int hatLayerRows) throws IOException {
         JsonObject json = JsonParser.parseString(Files.readString(GEO.resolve(mob + ".geo.json"))).getAsJsonObject();
         JsonObject hat = null;
+        List<JsonElement> cubes = new ArrayList<>();
         for (JsonElement b : json.getAsJsonArray("minecraft:geometry").get(0).getAsJsonObject().getAsJsonArray("bones")) {
-            if (b.getAsJsonObject().get("name").getAsString().equals("hat")) {
+            String name = b.getAsJsonObject().get("name").getAsString();
+            if (name.equals("hat")) {
                 hat = b.getAsJsonObject();
+                hat.getAsJsonArray("cubes").forEach(cubes::add);
+            } else if (name.equals("v_bandana")) {
+                // MOB4: the pirate's bandana knot and tails are the optional bone v_bandana under hat (same pivot, no rotation)
+                b.getAsJsonObject().getAsJsonArray("cubes").forEach(cubes::add);
             }
         }
         assertNotNull(hat, mob + ": no hat bone");
         List<Vector3f> points = new ArrayList<>();
-        for (JsonElement c : hat.getAsJsonArray("cubes")) {
+        for (JsonElement c : cubes) {
             JsonObject cube = c.getAsJsonObject();
             float inflate = cube.has("inflate") ? cube.get("inflate").getAsFloat() : 0f;
             Vector3f origin = vec(cube.getAsJsonArray("origin"));

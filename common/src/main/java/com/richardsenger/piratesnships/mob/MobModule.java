@@ -108,6 +108,7 @@ public final class MobModule implements ModModule {
     public List<Class<?>> gameTestClasses() {
         return List.of(MobGameTests.class, SharkGameTests.class, KrakenGameTests.class, MonstersGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.SailorArmingGameTests.class,
-                com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class);
+                com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class,
+                com.richardsenger.piratesnships.mob.pirate.PirateKindGameTests.class);
     }
 }

@@ -41,4 +41,25 @@ public final class MusketRules {
         if (!loaded) return new Decision(Move.HOLD, false, false, false);
         return new Decision(Move.HOLD, true, aimedTicks >= p.aimTicks(), false);
     }
+
+    /**
+     * MOB4: a pirate pistoleer's shot. Between {@code minRange} and {@code range} it stands and aims; the shot leaves
+     * after {@code aimTicks} of steady aim.
+     */
+    public record PistolParams(double range, double minRange, int aimTicks) {
+    }
+
+    /** What the pistoleer does with the pistol this tick: {@code aim} (and stand), {@code fire}, or leave it to the cutlass. */
+    public record PistolDecision(boolean aim, boolean fire) {
+        public static final PistolDecision CUTLASS = new PistolDecision(false, false);
+    }
+
+    /**
+     * MOB4, pure: a loaded pistol, the target in sight between {@code minRange} and {@code range}: aim, and fire once
+     * aimed for {@code aimTicks}. Otherwise (unloaded, out of range, too close, no sight) the cutlass fights.
+     */
+    public static PistolDecision decidePistol(double distance, boolean lineOfSight, boolean loaded, int aimedTicks, PistolParams p) {
+        if (!loaded || !lineOfSight || distance < p.minRange() || distance > p.range()) return PistolDecision.CUTLASS;
+        return new PistolDecision(true, aimedTicks >= p.aimTicks());
+    }
 }

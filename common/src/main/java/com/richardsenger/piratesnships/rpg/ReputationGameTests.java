@@ -139,7 +139,7 @@ public final class ReputationGameTests {
     }
 
     private static <T extends SeafarerMob> T spawn(GameTestHelper h, EntityType<T> type, int x, int z) {
-        T mob = h.spawn(type, new BlockPos(x, 1, z));
+        T mob = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawn(type, new BlockPos(x, 1, z)));
         mob.setYRot(-90);
         mob.setYHeadRot(-90);
         mob.yBodyRot = -90;
@@ -189,7 +189,7 @@ public final class ReputationGameTests {
         h.assertValueEqual(Reputation.get(p, Faction.VILLAGERS), delta(Deed.KILL_NAVY, Faction.VILLAGERS), "villagers after kill_navy");
 
         // A real kill of a pirate: the killing blow is attack_pirate, the death kill_pirate
-        Pirate pirate = h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 4);
+        Pirate pirate = com.richardsenger.piratesnships.mob.MobTestSupport.cutthroat(h.spawnWithNoFreeWill(MobContent.PIRATE.get(), 4, 1, 4));
         pirate.hurt(p.damageSources().playerAttack(p), 1000f);
         h.assertTrue(pirate.isDeadOrDying(), "the pirate survived");
         for (Faction f : Faction.values()) {

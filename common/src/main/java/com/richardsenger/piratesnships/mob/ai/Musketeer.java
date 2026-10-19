@@ -1,8 +1,9 @@
 package com.richardsenger.piratesnships.mob.ai;
 
 /**
- * A mob that fights with {@link MusketeerGoal}: the navy soldier and, since MOB5, a sailor with a musket. It keeps the
- * musket's state (loaded, reloading, shots left) and fires it through {@code FirearmService}; the goal decides when.
+ * A mob that fights with {@link MusketeerGoal}: the navy soldier, the pirate musketeer (MOB4) and a sailor with a musket
+ * (MOB5). It keeps the musket's state (loaded, reloading, shots left) and fires it through {@code FirearmService}; the
+ * goal aims, fires, shoves and moves. {@link Duelist#keepsTarget} says whether it keeps fighting its target.
  */
 public interface Musketeer extends Duelist {
 

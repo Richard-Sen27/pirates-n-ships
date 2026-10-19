@@ -2,16 +2,17 @@ package com.richardsenger.piratesnships.mob.ai;
 
 import com.richardsenger.piratesnships.mob.MobConfig;
 import com.richardsenger.piratesnships.mob.MusketRules;
-import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.EnumSet;
 
 /**
- * A musketeer's fight (the navy soldier, an armed sailor) ({@link MusketRules}): keep distance, aim, fire through {@code FirearmService}, reload
+ * A musketeer's fight (the navy soldier; the pirate musketeer since MOB4; an armed sailor since MOB5) ({@link MusketRules}):
+ * keep distance, aim, fire through {@code FirearmService}, reload
  * ({@code mobs.musket_reload_ticks}, counted by the soldier), and shove a target that closes in with the musket butt
  * (damage and knockback from config). Simple on purpose: no cover, no volleys.
  */
@@ -27,7 +28,7 @@ public class MusketeerGoal extends Goal {
     private int shoveCooldown;
     private int repath;
 
-    /** The navy soldier's, and since MOB5 an armed sailor's ({@link Musketeer}). */
+    /** The navy soldier's, the pirate musketeer's (MOB4) and an armed sailor's (MOB5) ({@link Musketeer}). */
     public <T extends PathfinderMob & Musketeer> MusketeerGoal(T mob, double speed) {
         this.mob = mob;
         this.musketeer = mob;

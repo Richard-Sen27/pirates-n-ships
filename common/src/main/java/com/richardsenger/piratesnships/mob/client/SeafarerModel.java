@@ -53,9 +53,15 @@ public class SeafarerModel<T extends SeafarerMob> extends HumanoidGeoModel<T> {
             return;
         }
         // MEL3: shared with the crew; a soldier's shove swings the arm through its own clip, so no punch for him
-        // MOB5: a sailor with a musket shoves through the same clip
-        boolean musket = animatable instanceof NavySoldier
-                || animatable.getMainHandItem().is(com.richardsenger.piratesnships.combat.content.CombatContent.MUSKET.get());
-        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), !musket);
+        MeleeTelegraph.apply(getAnimationProcessor(), animatable, animationState.getPartialTick(), punches(animatable));
+    }
+
+    /**
+     * Whether a bare-handed vanilla swing shows as a punch: not for musket carriers (the soldier, and since MOB5 a sailor
+     * with a musket in hand), whose shove has its own clip; the pirate model overrides it for its kinds (MOB4).
+     */
+    protected boolean punches(T animatable) {
+        return !(animatable instanceof NavySoldier)
+                && !animatable.getMainHandItem().is(com.richardsenger.piratesnships.combat.content.CombatContent.MUSKET.get());
     }
 }

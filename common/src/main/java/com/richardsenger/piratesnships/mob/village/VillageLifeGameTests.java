@@ -370,6 +370,8 @@ public final class VillageLifeGameTests {
                     List.of(new ResidentPosts.Post(h.absolutePos(new BlockPos(12, 5, 21)), Direction.NORTH)), Optional.empty(), List.of(),
                     Optional.empty());
             VillageResident v = spawn(h, port.id(), plan);
+            // MOB6: the crew outfit is the sheet name; LIFE4 picks the look from the home position, which the test grid moves
+            String sheet = v.textureName();
             h.assertValueEqual(ResidentInteractions.hire(p, v), ResidentInteractions.Talk.HIRE_OFFER, "the fee is named first");
             h.assertValueEqual(Wallet.count(p), 100L, "nothing paid yet");
             h.assertValueEqual(ResidentInteractions.hire(p, v), ResidentInteractions.Talk.HIRED, "hired on the second");
@@ -378,7 +380,8 @@ public final class VillageLifeGameTests {
             List<CrewMember> aboard = ShipBunks.crewOf(h.getLevel(), f.ship());
             h.assertValueEqual(aboard.size(), 1, "one crew member aboard");
             CrewMember crew = aboard.get(0);
-            h.assertValueEqual(crew.outfit(), VillageRole.DOCKHAND.textureName(), "in the dockhand's outfit"); // MOB6: the outfit is the sheet name
+            h.assertValueEqual(crew.outfit(), sheet, "in the dockhand's outfit");
+            h.assertTrue(sheet.startsWith(VillageRole.DOCKHAND.textureName()), "a dockhand's sheet: " + sheet);
             h.assertValueEqual(crew.getCustomName().getString(), v.getCustomName().getString(), "the villager's name");
             ResidentRegistry.Entry entry = ResidentRegistry.get(h.getLevel().getServer()).get(port.id(), plan.slot()).orElseThrow();
             h.assertFalse(entry.alive(), "the slot is free");

@@ -21,8 +21,9 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Sea lanes between registered ports (WS2, design.md §10.4). Lanes are found by {@link LanePathfinder} on the port
- * dimension's {@link BiomeSeaGrid} and cached in {@link LaneData}; a failed search is cached for
+ * Sea lanes between registered ports (WS2, design.md §10.4). Lanes are found by a {@link LaneSearch} on the port
+ * dimension's {@link LaneGrids} (LANE2: the terrain's height cells with a coarse connectivity pass, or the biome map
+ * with {@code voyages.lane_height_cells} off) and cached in {@link LaneData}; a failed search is cached for
  * {@code lanes.retry_failed_ticks}.
  *
  * <p>Off the hot path: {@link #between} only reads the cache and, on a miss, queues the pair; the voyage scheduler
@@ -39,15 +40,30 @@ public final class Lanes {
 
     /**
      * The version of the search rules, stored with the cache: a cache made under other rules is dropped. 1: WS2;
-     * 2: LANE1 (beach cells passable as shore, the budget scales with the distance).
+     * 2: LANE1 (beach cells passable as shore, the budget scales with the distance); 3: LANE2 (height cells, the coarse
+     * pass, string pulling with clearance). With height cells off the biome map's rules (2) apply.
      */
-    public static final int RULES = 2;
+    public static final int RULES = 3;
+    /** The rules of the biome map alone. */
+    static final int BIOME_RULES = 2;
+    /** Coarse cells the fine search's corridor reaches beyond the coarse path. */
+    public static final int CORRIDOR_RADIUS = 2;
 
     /**
-     * A searched pair: the lane (if found), the pathfinder's result, the time it took, the biome samples it took and the
-     * straight distance between the two endpoints in blocks.
+     * A searched pair: the lane (if found), the final search's result, the time it took, the terrain samples (height
+     * cells) or biome samples it took, the straight distance between the two endpoints in blocks, and the coarse pass's
+     * result (null without one).
      */
-    public record Computed(Optional<Lane> lane, LanePathfinder.Result result, long nanos, long biomeSamples, double straight) {
+    public record Computed(Optional<Lane> lane, LanePathfinder.Result result, long nanos, long samples, double straight,
+                           LanePathfinder.Result coarse) {
+        public Computed(Optional<Lane> lane, LanePathfinder.Result result, long nanos, long samples, double straight) {
+            this(lane, result, nanos, samples, straight, null);
+        }
+
+        /** Whether the coarse pass searched the start's whole sea without reaching the end. */
+        public boolean coarseApart() {
+            return coarse != null && coarse.status() == LanePathfinder.Status.NO_PATH;
+        }
     }
 
     public enum Status { READY, QUEUED, FAILED, UNKNOWN_PORT }
@@ -56,9 +72,9 @@ public final class Lanes {
     }
 
     private static final Map<String, Pair> QUEUE = new LinkedHashMap<>();
-    private static final Map<ResourceKey<Level>, BiomeSeaGrid> GRIDS = new HashMap<>();
-    /** A grid holding more cached cells than this is dropped and rebuilt (memory bound). */
-    private static final long MAX_GRID_SAMPLES = 2_000_000;
+    private static final Map<ResourceKey<Level>, LaneGrids> GRIDS = new HashMap<>();
+    /** Grids that took more samples than this are dropped and rebuilt (their caches are bounded too). */
+    private static final long MAX_GRID_SAMPLES = 4_000_000;
 
     private Lanes() {
     }
@@ -106,7 +122,7 @@ public final class Lanes {
         r.nanos += System.nanoTime() - t0;
         if (result.isEmpty()) return false;
         running = null;
-        store(server, r.from, r.to, result.get(), r.nanos, r.grid.samples() - r.samplesBefore);
+        store(server, r.from, r.to, result.get(), r.nanos, r.grids.samples() - r.samplesBefore, r.search.coarseResult());
         return true;
     }
 
@@ -118,15 +134,15 @@ public final class Lanes {
     /** A background search in progress. */
     private static final class Running {
         final Port from, to;
-        final BiomeSeaGrid grid;
-        final LanePathfinder.Search search;
+        final LaneGrids grids;
+        final LaneSearch search;
         final long samplesBefore;
         long nanos;
 
-        Running(Port from, Port to, BiomeSeaGrid grid, LanePathfinder.Search search, long samplesBefore) {
+        Running(Port from, Port to, LaneGrids grids, LaneSearch search, long samplesBefore) {
             this.from = from;
             this.to = to;
-            this.grid = grid;
+            this.grids = grids;
             this.search = search;
             this.samplesBefore = samplesBefore;
         }
@@ -143,17 +159,27 @@ public final class Lanes {
             data(server).putFailure(p.a, p.b, server.overworld().getGameTime());
             return null;
         }
-        BiomeSeaGrid grid = grid(level);
-        long before = grid.samples();
+        LaneGrids grids = grids(level);
+        long before = grids.samples();
         long t0 = System.nanoTime();
-        BlockPos s = endpoint(pa.get()), e = endpoint(pb.get());
-        Running r = new Running(pa.get(), pb.get(), grid,
-                new LanePathfinder.Search(grid, s.getX(), s.getZ(), e.getX(), e.getZ(), VoyageConfig.laneParams()), before);
+        Running r = new Running(pa.get(), pb.get(), grids, search(grids, pa.get(), pb.get()), before);
         r.nanos = System.nanoTime() - t0;
         return r;
     }
 
-    /** Searches the lane now on the ports' dimension grid and caches the outcome (lane or failure). */
+    /** A search between two ports' endpoints on {@code grids} with the configured tuning. */
+    public static LaneSearch search(LaneGrids grids, Port from, Port to) {
+        BlockPos s = endpoint(from), e = endpoint(to);
+        return search(grids, s.getX(), s.getZ(), e.getX(), e.getZ());
+    }
+
+    /** A search between two blocks on {@code grids} with the configured tuning (commands, tests). */
+    public static LaneSearch search(LaneGrids grids, int fromX, int fromZ, int toX, int toZ) {
+        return new LaneSearch(grids.fine(), grids.coarse(), fromX, fromZ, toX, toZ, VoyageConfig.laneParams(grids.heightCells()),
+                VoyageConfig.LANE_SEARCH_BUDGET.get(), CORRIDOR_RADIUS);
+    }
+
+    /** Searches the lane now on the ports' dimension grids and caches the outcome (lane or failure). */
     public static Computed compute(MinecraftServer server, ResourceLocation a, ResourceLocation b) {
         Optional<Port> pa = PortRegistry.get(server).index().byId(a);
         Optional<Port> pb = PortRegistry.get(server).index().byId(b);
@@ -164,7 +190,14 @@ public final class Lanes {
         if (level == null) {
             return new Computed(Optional.empty(), new LanePathfinder.Result(LanePathfinder.Status.NO_PATH, List.of(), 0, 0), 0, 0, 0);
         }
-        return compute(server, pa.get(), pb.get(), grid(level));
+        LaneGrids grids = grids(level);
+        long samplesBefore = grids.samples();
+        long t0 = System.nanoTime();
+        LaneSearch search = search(grids, pa.get(), pb.get());
+        LanePathfinder.Result r = search.run();
+        long nanos = System.nanoTime() - t0;
+        forgetRunning(pa.get(), pb.get());
+        return store(server, pa.get(), pb.get(), r, nanos, grids.samples() - samplesBefore, search.coarseResult());
     }
 
     /** The straight distance in blocks between the lane endpoints of two ports. */
@@ -173,35 +206,45 @@ public final class Lanes {
         return Math.hypot(s.getX() - e.getX(), s.getZ() - e.getZ());
     }
 
-    /** Searches the lane between two ports on {@code grid} now and caches the outcome (tests pass their own grid). */
+    /**
+     * Searches the lane between two ports on {@code grid} alone now (no coarse pass; string pulling as configured) and
+     * caches the outcome (tests pass their own grid).
+     */
     public static Computed compute(MinecraftServer server, Port from, Port to, SeaGrid grid) {
         long samplesBefore = grid instanceof BiomeSeaGrid b ? b.samples() : 0;
         long t0 = System.nanoTime();
         BlockPos s = endpoint(from), e = endpoint(to);
-        LanePathfinder.Result r = LanePathfinder.find(grid, s.getX(), s.getZ(), e.getX(), e.getZ(), VoyageConfig.laneParams());
+        LanePathfinder.Result r = LanePathfinder.find(grid, s.getX(), s.getZ(), e.getX(), e.getZ(),
+                VoyageConfig.laneParams(VoyageConfig.LANE_HEIGHT_CELLS.get()));
         long nanos = System.nanoTime() - t0;
         long samples = grid instanceof BiomeSeaGrid b ? b.samples() - samplesBefore : 0;
+        forgetRunning(from, to);
+        return store(server, from, to, r, nanos, samples, null);
+    }
+
+    private static void forgetRunning(Port from, Port to) {
         if (running != null && LaneData.key(running.from.id(), running.to.id()).equals(LaneData.key(from.id(), to.id()))) running = null;
-        return store(server, from, to, r, nanos, samples);
     }
 
     /** Caches the outcome of a search (lane or failure) and logs it. */
-    private static Computed store(MinecraftServer server, Port from, Port to, LanePathfinder.Result r, long nanos, long samples) {
+    private static Computed store(MinecraftServer server, Port from, Port to, LanePathfinder.Result r, long nanos, long samples,
+                                  LanePathfinder.Result coarse) {
         LaneData data = data(server);
         long now = server.overworld().getGameTime();
         QUEUE.remove(LaneData.key(from.id(), to.id()));
         double straight = straight(from, to);
         if (!r.found()) {
             data.putFailure(from.id(), to.id(), now);
-            Constants.LOG.debug("No lane {} -> {}: {} after {} of {} cells (start cell {}, end cell {}, straight {} blocks, {} ms)",
-                    from.id(), to.id(), r.status(), r.expanded(), r.budget(), r.start(), r.end(), Math.round(straight), nanos / 1_000_000);
-            return new Computed(Optional.empty(), r, nanos, samples, straight);
+            Constants.LOG.debug("No lane {} -> {}: {} after {} of {} cells (start cell {}, end cell {}, straight {} blocks, coarse {}, {} ms)",
+                    from.id(), to.id(), r.status(), r.expanded(), r.budget(), r.start(), r.end(), Math.round(straight),
+                    coarse == null ? "-" : coarse.status(), nanos / 1_000_000);
+            return new Computed(Optional.empty(), r, nanos, samples, straight, coarse);
         }
         Lane lane = Lane.of(from.id(), to.id(), r.waypoints(), now);
         data.putLane(lane);
         Constants.LOG.debug("Lane {} -> {}: {} blocks, {} waypoints, {} of {} cells, {} samples, {} ms", from.id(), to.id(),
                 Math.round(lane.length()), lane.waypoints().size(), r.expanded(), r.budget(), samples, nanos / 1_000_000);
-        return new Computed(Optional.of(lane), r, nanos, samples, straight);
+        return new Computed(Optional.of(lane), r, nanos, samples, straight, coarse);
     }
 
     /** Where a lane starts or ends at {@code port}: its first berth, else its centre. */
@@ -257,7 +300,7 @@ public final class Lanes {
 
     private static LaneData data(MinecraftServer server) {
         LaneData data = LaneData.get(server);
-        data.checkVersion(VoyageConfig.VERSION.get());
+        data.checkVersion(VoyageConfig.VERSION.get(), VoyageConfig.LANE_HEIGHT_CELLS.get() ? RULES : BIOME_RULES);
         return data;
     }
 
@@ -266,15 +309,16 @@ public final class Lanes {
     }
 
     /**
-     * The dimension's lane grid ({@code lanes.cross_shores}: beach cells are shore), rebuilt when the cell size or the
-     * shore setting changed or it grew too large.
+     * The dimension's lane grids: height cells ({@code voyages.lane_height_cells}, {@code voyages.lane_min_depth}) or the
+     * biome map ({@code lanes.cell_blocks}, {@code lanes.cross_shores}: beach cells are shore); rebuilt when the seed or
+     * a setting changed or they took too many samples.
      */
-    public static BiomeSeaGrid grid(ServerLevel level) {
-        int cell = VoyageConfig.CELL_BLOCKS.get();
-        boolean shores = VoyageConfig.CROSS_SHORES.get();
-        BiomeSeaGrid g = GRIDS.get(level.dimension());
-        if (g == null || g.cellBlocks() != cell || g.shores() != shores || g.samples() > MAX_GRID_SAMPLES) {
-            g = BiomeSeaGrid.of(level, cell, shores);
+    public static LaneGrids grids(ServerLevel level) {
+        LaneGrids.Settings settings = new LaneGrids.Settings(level.getSeed(), VoyageConfig.LANE_HEIGHT_CELLS.get(),
+                VoyageConfig.LANE_MIN_DEPTH.get(), VoyageConfig.CELL_BLOCKS.get(), VoyageConfig.CROSS_SHORES.get());
+        LaneGrids g = GRIDS.get(level.dimension());
+        if (g == null || !g.settings().equals(settings) || g.samples() > MAX_GRID_SAMPLES) {
+            g = settings.heightCells() ? LaneGrids.terrain(level, settings) : LaneGrids.biomes(level, settings);
             GRIDS.put(level.dimension(), g);
         }
         return g;

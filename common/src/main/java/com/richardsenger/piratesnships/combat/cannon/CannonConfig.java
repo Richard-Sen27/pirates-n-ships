@@ -35,7 +35,7 @@ public final class CannonConfig {
             "Blocks one cannonball destroys: the hit block and the next ones along its path "
                     + "(times combat.damage_multipliers.cannon_block; combat.cannon_block_damage turns it off)");
     public static final ConfigValue<Double> RECOIL_IMPULSE = S.doubleRange("recoil_impulse", 8.0, 0.0, 1000.0,
-            "Impulse a shot gives the firing ship against the barrel, in kpg*m/s (0 = no recoil)");
+            "Impulse a shot gives the firing ship against the barrel at the gun, in kpg*m/s (0 = no recoil)");
     public static final ConfigValue<Double> IMPACT_IMPULSE = S.doubleRange("impact_impulse", 8.0, 0.0, 1000.0,
             "Impulse a cannonball gives the ship it hits, along its flight, in kpg*m/s (0 = none)");
     public static final ConfigValue<Integer> BALL_LIFETIME_TICKS = S.intRange("ball_lifetime_ticks", 200, 1, 2400,
@@ -48,6 +48,31 @@ public final class CannonConfig {
     public static final ConfigValue<Boolean> WALLS_BLOCK_BARREL = S.bool("walls_block_barrel", true,
             "A carriage cannon whose barrel runs into a bulwark (#pirates_n_ships:barrel_blocking) fires into it: the ball "
                     + "hits the wall at once. Off = the ball leaves the muzzle beyond the wall as before");
+
+    // ---- guns on wheels (CAN4a) ------------------------------------------------------------------------------------
+
+    public static final ConfigValue<Double> RECOIL_BLOCKS = S.doubleRange("recoil_blocks", 0.6, 0.0, 1.5,
+            "How far a carriage gun jumps back on its wheels when it fires or its port is closed, in blocks (drawn only)");
+    public static final ConfigValue<Integer> RUNOUT_TICKS = S.intRange("runout_ticks", 80, 0, 6000,
+            "Ticks a gun takes to run out to its port again after a shot or after its port opens; it cannot fire before");
+    public static final ConfigValue<Integer> CREW_RUNOUT_TICKS = S.intRange("crew_runout_ticks", 30, 0, 6000,
+            "The same while a gunner mans the gun");
+    public static final ConfigValue<Boolean> LOOSE_GUNS = S.bool("loose_guns", true,
+            "A gun that is not lashed (no rope on it and no bulwark, gun port or railing in front of its muzzle) rolls "
+                    + "on its wheels aboard a ship: downhill when the deck tilts along its barrel, backwards after it fires. "
+                    + "It hurts whoever stands in its way and goes overboard at an open deck edge. Off = guns never roll");
+    public static final ConfigValue<Double> LOOSE_ANGLE = S.doubleRange("loose_angle", 6.0, 0.0, 90.0,
+            "A loose gun rolls when the deck tilts more than this many degrees along its barrel");
+    public static final ConfigValue<Integer> ROLL_INTERVAL = S.intRange("roll_interval", 10, 1, 1200,
+            "Ticks between two rolls of a loose gun (one block each)");
+    public static final ConfigValue<Integer> RECOIL_ROLL_TICKS = S.intRange("recoil_roll_ticks", 20, 0, 1200,
+            "A loose gun keeps rolling backwards for this many ticks after it fires");
+    public static final ConfigValue<Double> LOOSE_DAMAGE = S.doubleRange("loose_damage", 4.0, 0.0, 1000.0,
+            "Damage a rolling gun deals to everyone in its way (they are also pushed aside)");
+    public static final ConfigValue<Boolean> LOOSE_DROPS_ITEM = S.bool("loose_drops_item", true,
+            "A gun that rolls overboard drops as an item into the sea. Off = it is lost");
+    public static final ConfigValue<Boolean> PORTS_CLOSE_IN_STORM = S.bool("ports_close_in_storm", true,
+            "The crew closes the gun ports when a storm sets in; they open again on order or when the guns engage");
 
     // ---- world rules, drops and glancing hits (Q2) -----------------------------------------------------------------
 

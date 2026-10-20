@@ -39,6 +39,7 @@ public final class CannonModule implements ModModule {
     @Override
     public void registerEvents() {
         com.richardsenger.piratesnships.combat.cannon.npc.Gunnery.register();
+        GunPorts.register(); // CAN4a: the crew shuts the gun ports when a storm sets in
     }
 
     @Override
@@ -61,6 +62,6 @@ public final class CannonModule implements ModModule {
     public List<Class<?>> gameTestClasses() {
         return List.of(CannonGameTests.class, CannonOrderGameTests.class, SwivelGunGameTests.class, CannonFollowUpGameTests.class,
                 CannonCrewGameTests.class, com.richardsenger.piratesnships.combat.cannon.npc.GunneryGameTests.class,
-                CannonShotGameTests.class);
+                CannonShotGameTests.class, CannonCarriageGameTests.class);
     }
 }

@@ -43,7 +43,6 @@ message.pirates_n_ships.brig.pressgang.not_a_prisoner
 message.pirates_n_ships.brig.pressgang.not_a_sailor
 message.pirates_n_ships.brig.pressgang.not_on_ship
 message.pirates_n_ships.brig.pressgang.not_your_ship
-message.pirates_n_ships.bulwark_port.held_open
 message.pirates_n_ships.bunk.not_here
 message.pirates_n_ships.cannon.aimed
 message.pirates_n_ships.cannon.already_loaded
@@ -56,6 +55,12 @@ message.pirates_n_ships.cannon.not_loaded
 message.pirates_n_ships.cannon.powder_in
 message.pirates_n_ships.cannon.reloading
 message.pirates_n_ships.cannon.shot_disabled
+message.pirates_n_ships.cannon.not_run_out
+message.pirates_n_ships.cannon.port_closed
+message.pirates_n_ships.cannon.lashed
+message.pirates_n_ships.cannon.already_lashed
+message.pirates_n_ships.cannon.unlashed
+message.pirates_n_ships.cannon.not_lashed
 message.pirates_n_ships.captain.duel.busy
 message.pirates_n_ships.captain.duel.disabled
 message.pirates_n_ships.captain.duel.exempt
@@ -242,6 +247,9 @@ message.pirates_n_ships.water_barrel.info
 message.pirates_n_ships.whistle.no_selection
 message.pirates_n_ships.whistle.not_on_ship
 message.pirates_n_ships.whistle.order
+message.pirates_n_ships.whistle.ports_closed
+message.pirates_n_ships.whistle.ports_opened
+message.pirates_n_ships.whistle.no_ports
 message.pirates_n_ships.whistle.released_all
 message.pirates_n_ships.whistle.selected
 message.pirates_n_ships.yard.no_sail

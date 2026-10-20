@@ -94,9 +94,31 @@ public final class CannonStation implements StationKind<CannonStation.CannonOrde
         if (gun == null) return -1;
         return switch (order) {
             case LOAD -> CrewLoading.loadTicks(level, station, gun);
-            case FIRE -> CrewLoading.fireTicks(station, gun);
+            case FIRE -> {
+                int fuse = CrewLoading.fireTicks(station, gun);
+                yield fuse > 0 ? fuse + runOutWait(level, gun.pos()) : fuse;
+            }
             case FIRE_AT_WILL -> GunneryConfig.ENABLED.get() ? FIRE_AT_WILL_TICKS : -1;
         };
+    }
+
+    /**
+     * CAN4a: the ticks the crew waits for its gun at {@code master} to run out before the fuse: the rest of the run-out,
+     * or the whole run-out behind a shut port (the crew opens it as the order begins, {@link #begin}).
+     */
+    static int runOutWait(ServerLevel level, net.minecraft.core.BlockPos master) {
+        if (!(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return 0;
+        net.minecraft.core.Direction facing = level.getBlockState(master).getValue(CannonBlock.FACING);
+        if (GunPorts.closedAhead(level, master, facing)) return GunPorts.runOutTicks(level, master);
+        return CannonCarriage.ticksLeft(false, level.getGameTime() - be.runOutFrom(), be.runOutTicks());
+    }
+
+    /** CAN4a: a crew given "Fire!" behind a shut port opens it first, in any weather (the captain's will). */
+    @Override
+    public void begin(ServerLevel level, StationRef station, CannonOrder order) {
+        if (order != CannonOrder.FIRE) return;
+        CrewLoading.Gun gun = CrewLoading.cannon(level, station);
+        if (gun != null) GunPorts.openAhead(level, gun.pos());
     }
 
     @Override

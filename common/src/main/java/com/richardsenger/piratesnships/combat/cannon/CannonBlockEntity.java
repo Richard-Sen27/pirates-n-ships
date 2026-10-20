@@ -16,14 +16,35 @@ import org.jetbrains.annotations.Nullable;
  * ends. Saved with the block, so both move with the ship and survive a reload. The elevation step is synced to clients
  * (CAN2: the update tag on chunk load, a block entity data packet on every change), where
  * {@code client/CannonBarrelRenderer} draws the barrel at it; the reload cooldown stays on the server.
+ *
+ * <p>CAN4a, the gun on wheels: whether a rope lashes the gun ({@link #roped()}; a gun that comes without the tag, from
+ * a structure, an older world or a {@code setblock}, counts as lashed, and only a gun placed by hand starts loose), the
+ * run-out that began at {@link #runOutFrom()} and takes {@link #runOutTicks()} (after a shot, or after its port
+ * opened), the game time of its last shot (a loose gun rolls back after it) and the clock of its rolls. The run-out,
+ * its length, the drawn recoil distance and the rope are synced so the renderer can slide the carriage.
  */
 public class CannonBlockEntity extends BlockEntity {
 
     static final String TAG_ELEVATION = "elevation";
+    static final String TAG_ROPED = "roped";
+    static final String TAG_RUN_OUT_FROM = "run_out_from";
+    static final String TAG_RUN_OUT_TICKS = "run_out_ticks";
+    static final String TAG_RECOIL = "recoil_blocks";
+    static final String TAG_FIRED_AT = "fired_at";
+
+    /** A game time long before any shot. */
+    static final long NEVER = Long.MIN_VALUE / 4;
 
     /** Elevation step; -1 = not set yet, which means the level step of the current config. */
     private int elevation = -1;
     private long reloadUntil;
+    private boolean roped = true;
+    private long runOutFrom = NEVER;
+    private int runOutTicks;
+    private float recoilBlocks;
+    private long firedAt = NEVER;
+    /** Ticks since the last roll check (server only, not saved). */
+    int rollClock;
     /** Client only: the drawn barrel angle eased between steps. */
     private final CannonBarrelTilt tilt = new CannonBarrelTilt();
 
@@ -43,9 +64,7 @@ public class CannonBlockEntity extends BlockEntity {
         boolean changed = step != elevation;
         elevation = step;
         setChanged();
-        if (changed && level != null && !level.isClientSide) {
-            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
-        }
+        if (changed) sync();
     }
 
     public long reloadUntil() {
@@ -57,9 +76,66 @@ public class CannonBlockEntity extends BlockEntity {
         setChanged();
     }
 
+    /** CAN4a: whether a rope lashes the gun (the breeching ahead is {@link CannonWheels#breeching}). */
+    public boolean roped() {
+        return roped;
+    }
+
+    /** CAN4a: puts a rope on the gun or takes it off; saved and synced. */
+    public void setRoped(boolean roped) {
+        boolean changed = roped != this.roped;
+        this.roped = roped;
+        setChanged();
+        if (changed) sync();
+    }
+
+    /** CAN4a: the game time the current run-out began. */
+    public long runOutFrom() {
+        return runOutFrom;
+    }
+
+    /** CAN4a: the ticks the current run-out takes. */
+    public int runOutTicks() {
+        return runOutTicks;
+    }
+
+    /** CAN4a: the distance the carriage jumped back for the current run-out, in blocks (drawn only). */
+    public float recoilBlocks() {
+        return recoilBlocks;
+    }
+
+    /** CAN4a: the game time of the gun's last shot. */
+    public long firedAt() {
+        return firedAt;
+    }
+
+    /**
+     * CAN4a: the gun is run in now (a shot or an opened port) and runs out over {@code ticks}; {@code fired} also notes
+     * the shot. Saved and synced.
+     */
+    public void startRunOut(long now, int ticks, boolean fired) {
+        runOutFrom = now;
+        runOutTicks = Math.max(0, ticks);
+        recoilBlocks = (float) (double) CannonConfig.RECOIL_BLOCKS.get();
+        if (fired) firedAt = now;
+        setChanged();
+        sync();
+    }
+
+    /** CAN4a: how far the gun has run out at game time {@code now} (fractional on the client), with its port shut or not. */
+    public double runOut(double now, boolean portClosed) {
+        return CannonCarriage.runOut(portClosed, now - runOutFrom, runOutTicks);
+    }
+
     /** The client's eased barrel angle (CAN2), read by the renderer. */
     public CannonBarrelTilt tilt() {
         return tilt;
+    }
+
+    private void sync() {
+        if (level != null && !level.isClientSide) {
+            level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override
@@ -67,6 +143,11 @@ public class CannonBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt(TAG_ELEVATION, elevation);
         tag.putLong("reload_until", reloadUntil);
+        tag.putBoolean(TAG_ROPED, roped);
+        tag.putLong(TAG_RUN_OUT_FROM, runOutFrom);
+        tag.putInt(TAG_RUN_OUT_TICKS, runOutTicks);
+        tag.putFloat(TAG_RECOIL, recoilBlocks);
+        tag.putLong(TAG_FIRED_AT, firedAt);
     }
 
     @Override
@@ -74,13 +155,23 @@ public class CannonBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         elevation = tag.contains(TAG_ELEVATION) ? tag.getInt(TAG_ELEVATION) : -1;
         reloadUntil = tag.getLong("reload_until");
+        // a gun saved before CAN4a, or placed by a structure, came lashed
+        roped = !tag.contains(TAG_ROPED) || tag.getBoolean(TAG_ROPED);
+        runOutFrom = tag.contains(TAG_RUN_OUT_FROM) ? tag.getLong(TAG_RUN_OUT_FROM) : NEVER;
+        runOutTicks = tag.getInt(TAG_RUN_OUT_TICKS);
+        recoilBlocks = tag.getFloat(TAG_RECOIL);
+        firedAt = tag.contains(TAG_FIRED_AT) ? tag.getLong(TAG_FIRED_AT) : NEVER;
     }
 
-    /** What a client needs to draw the gun: the elevation step only (CAN2). */
+    /** What a client needs to draw the gun: the elevation step (CAN2), the rope and the run-out (CAN4a). */
     @Override
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
         CompoundTag tag = new CompoundTag();
         tag.putInt(TAG_ELEVATION, elevation);
+        tag.putBoolean(TAG_ROPED, roped);
+        tag.putLong(TAG_RUN_OUT_FROM, runOutFrom);
+        tag.putInt(TAG_RUN_OUT_TICKS, runOutTicks);
+        tag.putFloat(TAG_RECOIL, recoilBlocks);
         return tag;
     }
 

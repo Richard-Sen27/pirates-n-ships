@@ -27,6 +27,14 @@ import java.util.PriorityQueue;
  *       has searched the whole sea around the start: the two ports lie on separate seas.</li>
  *   <li>Result: the exact start and end blocks when their own cells are sea (else the endpoint cells' centres) with the
  *       centres of the cells where the path turns in between (collinear runs merged).</li>
+ *   <li>String pulling (LANE2, {@link Params#clearance} ≥ 0): from each waypoint the lane runs straight to the farthest
+ *       later cell of the path it can see, where seeing means every cell the straight leg touches is sea with
+ *       {@code clearance} cells of sea round it (a leg through a grid corner touches all four cells there, so it never
+ *       slips diagonally between two land cells); the leg's own two ends are exempt, so near a coast the lane keeps to
+ *       the path's own cells. {@link Params#clearance} &lt; 0: the turn centres as above.</li>
+ *   <li>Corridor ({@link Search#Search(SeaGrid, int, int, int, int, Params, SeaGrid.CellPredicate)}): cells outside it
+ *       are never expanded (the endpoint cells always may be), while the land margin and the clearance still read the
+ *       whole grid.</li>
  * </ul>
  */
 public final class LanePathfinder {
@@ -40,12 +48,28 @@ public final class LanePathfinder {
      * {@code cellsPerCell} × the straight distance in cells, clamped to {@code minCells}..{@code maxCells}
      * ({@code cellsPerCell} 0: always {@code maxCells}).
      */
-    public record Params(double landMarginCost, int maxCells, int endpointRadius, double shoreCost, int minCells, int cellsPerCell) {
+    public record Params(double landMarginCost, int maxCells, int endpointRadius, double shoreCost, int minCells, int cellsPerCell,
+                         int clearance) {
         public static final Params DEFAULT = new Params(4.0, 200_000, 8, 6.0, 20_000, 400);
+
+        /** No string pulling (the turn centres of the path). */
+        public Params(double landMarginCost, int maxCells, int endpointRadius, double shoreCost, int minCells, int cellsPerCell) {
+            this(landMarginCost, maxCells, endpointRadius, shoreCost, minCells, cellsPerCell, -1);
+        }
 
         /** A fixed budget of {@code maxCells}; shore cells cost as much as the land margin. */
         public Params(double landMarginCost, int maxCells, int endpointRadius) {
             this(landMarginCost, maxCells, endpointRadius, landMarginCost, maxCells, 0);
+        }
+
+        /** The same tuning with a fixed budget of {@code cells}. */
+        public Params withBudget(int cells) {
+            return new Params(landMarginCost, cells, endpointRadius, shoreCost, cells, 0, clearance);
+        }
+
+        /** The same tuning with string pulling at {@code cells} of clearance (&lt; 0: off). */
+        public Params withClearance(int cells) {
+            return new Params(landMarginCost, maxCells, endpointRadius, shoreCost, minCells, cellsPerCell, cells);
         }
 
         /** The budget for endpoint cells {@code straightCells} apart (octile distance). */
@@ -102,6 +126,7 @@ public final class LanePathfinder {
      */
     public static final class Search {
         private final SeaGrid grid;
+        private final SeaGrid.CellPredicate allowed;
         private final Params p;
         private final int fromX, fromZ, toX, toZ;
         private final Long2DoubleOpenHashMap g = new Long2DoubleOpenHashMap();
@@ -114,9 +139,16 @@ public final class LanePathfinder {
         private int bMinX = Integer.MAX_VALUE, bMinZ = Integer.MAX_VALUE, bMaxX = Integer.MIN_VALUE, bMaxZ = Integer.MIN_VALUE;
         private int expanded;
         private Result result;
+        private List<Cell> path = List.of();
 
         public Search(SeaGrid grid, int fromX, int fromZ, int toX, int toZ, Params p) {
+            this(grid, fromX, fromZ, toX, toZ, p, null);
+        }
+
+        /** A search that expands only cells {@code allowed} accepts (null: every cell), and the endpoint cells. */
+        public Search(SeaGrid grid, int fromX, int fromZ, int toX, int toZ, Params p, SeaGrid.CellPredicate allowed) {
             this.grid = grid;
+            this.allowed = allowed;
             this.p = p;
             this.fromX = fromX;
             this.fromZ = fromZ;
@@ -163,6 +195,11 @@ public final class LanePathfinder {
             return expanded;
         }
 
+        /** The cells of the path from the start cell to the end cell once FOUND (empty otherwise). */
+        public List<Cell> path() {
+            return path;
+        }
+
         /** Runs to the end. */
         public Result run() {
             while (result == null) expandOne();
@@ -200,7 +237,13 @@ public final class LanePathfinder {
                     cells.add(new long[]{unpackX(c), unpackZ(c)});
                 }
                 Collections.reverse(cells);
-                result = done(Status.FOUND, waypoints(grid, cells, fromX, fromZ, toX, toZ), n.g);
+                List<Cell> pathCells = new ArrayList<>(cells.size());
+                for (long[] c2 : cells) pathCells.add(new Cell((int) c2[0], (int) c2[1]));
+                path = List.copyOf(pathCells);
+                List<Lane.Point> points = p.clearance() >= 0
+                        ? pulledWaypoints(grid, cells, p.clearance(), fromX, fromZ, toX, toZ)
+                        : waypoints(grid, cells, fromX, fromZ, toX, toZ);
+                result = done(Status.FOUND, points, n.g);
                 return;
             }
             if (expanded >= budget) {
@@ -216,6 +259,7 @@ public final class LanePathfinder {
                 int nx = n.x + DX[d], nz = n.z + DZ[d];
                 long nk = key(nx, nz);
                 if (closed.contains(nk) || !grid.isSea(nx, nz)) continue;
+                if (allowed != null && nk != endKey && !allowed.test(nx, nz)) continue;
                 boolean diagonal = d >= 4;
                 if (diagonal && (!grid.isSea(n.x + DX[d], n.z) || !grid.isSea(n.x, n.z + DZ[d]))) continue;
                 double step = (diagonal ? SQRT2 : 1.0) * enterCost(grid, nx, nz, p);
@@ -288,6 +332,84 @@ public final class LanePathfinder {
         Lane.Point end = exactEnd ? new Lane.Point(toX, toZ) : centre(grid, last);
         if (!end.equals(out.get(out.size() - 1)) || out.size() == 1) out.add(end);
         return out;
+    }
+
+    /**
+     * String pulling: from each kept cell, a straight leg to the farthest later path cell in sight ({@link #clearLeg}),
+     * stopping at the first later cell out of sight; then the exact endpoints as in {@link #waypoints}.
+     */
+    static List<Lane.Point> pulledWaypoints(SeaGrid grid, List<long[]> cells, int clearance, int fromX, int fromZ, int toX, int toZ) {
+        List<long[]> kept = pull(grid, cells, clearance);
+        List<Lane.Point> out = new ArrayList<>();
+        long[] first = kept.get(0);
+        boolean exactStart = first[0] == grid.cellOf(fromX) && first[1] == grid.cellOf(fromZ);
+        out.add(exactStart ? new Lane.Point(fromX, fromZ) : centre(grid, first));
+        for (int i = 1; i < kept.size() - 1; i++) out.add(centre(grid, kept.get(i)));
+        long[] last = kept.get(kept.size() - 1);
+        boolean exactEnd = last[0] == grid.cellOf(toX) && last[1] == grid.cellOf(toZ);
+        Lane.Point end = exactEnd ? new Lane.Point(toX, toZ) : centre(grid, last);
+        if (!end.equals(out.get(out.size() - 1)) || out.size() == 1) out.add(end);
+        return out;
+    }
+
+    /** The path cells string pulling keeps (the first and the last always). */
+    static List<long[]> pull(SeaGrid grid, List<long[]> cells, int clearance) {
+        List<long[]> kept = new ArrayList<>();
+        int i = 0;
+        kept.add(cells.get(0));
+        while (i < cells.size() - 1) {
+            int best = i + 1;
+            for (int k = i + 2; k < cells.size(); k++) {
+                if (!clearLeg(grid, cells.get(i), cells.get(k), clearance)) break;
+                best = k;
+            }
+            kept.add(cells.get(best));
+            i = best;
+        }
+        return kept;
+    }
+
+    /**
+     * Whether a straight leg from the centre of cell {@code a} to the centre of cell {@code b} keeps to the sea: every
+     * cell it touches (a supercover walk: through a grid corner it touches all four cells there) is sea, and every
+     * touched cell but the two ends has {@code clearance} cells of sea round it.
+     */
+    static boolean clearLeg(SeaGrid grid, long[] a, long[] b, int clearance) {
+        int x = (int) a[0], z = (int) a[1];
+        int bx = (int) b[0], bz = (int) b[1];
+        int dx = Math.abs(bx - x), dz = Math.abs(bz - z);
+        int sx = Integer.signum(bx - x), sz = Integer.signum(bz - z);
+        int ix = 0, iz = 0;
+        while (ix < dx || iz < dz) {
+            long dec = (long) (1 + 2 * ix) * dz - (long) (1 + 2 * iz) * dx;
+            if (dec == 0) {
+                if (!touch(grid, x + sx, z, clearance) || !touch(grid, x, z + sz, clearance)) return false;
+                x += sx;
+                z += sz;
+                ix++;
+                iz++;
+            } else if (dec < 0) {
+                x += sx;
+                ix++;
+            } else {
+                z += sz;
+                iz++;
+            }
+            boolean end = x == bx && z == bz;
+            if (end ? !grid.isSea(x, z) : !touch(grid, x, z, clearance)) return false;
+        }
+        return true;
+    }
+
+    /** A touched cell: sea, with sea within {@code clearance} cells (Chebyshev) round it. */
+    private static boolean touch(SeaGrid grid, int cx, int cz, int clearance) {
+        if (!grid.isSea(cx, cz)) return false;
+        for (int dx = -clearance; dx <= clearance; dx++) {
+            for (int dz = -clearance; dz <= clearance; dz++) {
+                if ((dx != 0 || dz != 0) && !grid.isSea(cx + dx, cz + dz)) return false;
+            }
+        }
+        return true;
     }
 
     private static Lane.Point centre(SeaGrid grid, long[] cell) {

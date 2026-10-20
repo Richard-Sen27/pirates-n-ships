@@ -36,6 +36,11 @@ public enum WhistleOrder {
     /** WS4a: the gun crews aim and fire at hostile ships by themselves until released. */
     FIRE_AT_WILL(CannonOrder.FIRE_AT_WILL, Icon.item(ResourceLocation.withDefaultNamespace("fire_charge"))),
     /**
+     * CAN4a: the gun ports. No station order: the server shuts every gun port of the ship while one with a gun behind
+     * it stands open, else opens those, in any weather ({@code combat.cannon.GunPorts#toggle}).
+     */
+    PORTS(null, Icon.item(Constants.id("oak_bulwark_port"))),
+    /**
      * WHS1: one toggle for the anchor (CRW3's "Drop anchor" and "Weigh anchor" before): the crew at the capstans let it go
      * or heave it in, whichever the anchor's state at that moment needs ({@link AnchorOrder#toggle}); the server resolves
      * the direction, the client only names it. ART19: its icon is a script-drawn anchor sprite, the mod having no

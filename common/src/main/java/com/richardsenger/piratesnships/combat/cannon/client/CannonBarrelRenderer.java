@@ -6,6 +6,8 @@ import com.mojang.math.Axis;
 import com.richardsenger.piratesnships.combat.cannon.CannonBarrelPose;
 import com.richardsenger.piratesnships.combat.cannon.CannonBlock;
 import com.richardsenger.piratesnships.combat.cannon.CannonBlockEntity;
+import com.richardsenger.piratesnships.combat.cannon.CannonCarriage;
+import com.richardsenger.piratesnships.combat.cannon.GunPorts;
 import com.richardsenger.piratesnships.combat.cannon.CannonConfig;
 import com.richardsenger.piratesnships.combat.cannon.CannonLoad;
 import com.richardsenger.piratesnships.platform.event.ClientEvents;
@@ -57,6 +59,18 @@ public class CannonBarrelRenderer implements BlockEntityRenderer<CannonBlockEnti
         ModelBlockRenderer models = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
 
         pose.pushPose();
+        // CAN4a: the whole gun jumps back on its wheels after a shot (or stands run in behind a shut port) and runs out
+        if (be.getLevel() != null) {
+            boolean shut = GunPorts.closedAhead(be.getLevel(), be.getBlockPos(), facing);
+            double now = be.getLevel().getGameTime() + partialTick;
+            // the distance comes with the block entity (a server value); a gun never fired nor shut by a crew has none yet
+            double recoil = be.recoilBlocks() > 0 || !shut ? be.recoilBlocks() : CannonCarriage.DEFAULT_RECOIL_BLOCKS;
+            float back = (float) CannonCarriage.drawnRecoil(be.runOut(now, shut), recoil);
+            pose.translate(-facing.getStepX() * back, 0f, -facing.getStepZ() * back);
+        }
+        // the carriage (the block state's model, turned by the state): the chunk draws nothing for the master
+        models.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), state,
+                Minecraft.getInstance().getBlockRenderer().getBlockModel(state), 1f, 1f, 1f, light, overlay);
         // the block state's y rotation: north is the model as built, each quarter turn clockwise seen from above
         pose.translate(0.5f, 0f, 0.5f);
         pose.mulPose(Axis.YP.rotationDegrees(180f - facing.toYRot()));

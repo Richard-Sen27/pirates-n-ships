@@ -379,7 +379,7 @@ public final class VoyageGameTests {
         MultiNoiseBiomeSource source = MultiNoiseBiomeSource.createFromPreset(registries
                 .lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD));
         RandomState random = RandomState.create(registries.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, 2718281828L);
-        LanePathfinder.Params params = VoyageConfig.laneParams();
+        LanePathfinder.Params params = VoyageConfig.laneParams(false); // the biome map as LANE1 left it
         BiomeSeaGrid oceansOnly = new BiomeSeaGrid(32, source, random.sampler(), 63, false);
         LanePathfinder.Result before = LanePathfinder.find(oceansOnly, 1189, 1546, 5904, 8624, params);
         h.assertValueEqual(before.status(), LanePathfinder.Status.NO_PATH, "beaches as land: the village's pocket");

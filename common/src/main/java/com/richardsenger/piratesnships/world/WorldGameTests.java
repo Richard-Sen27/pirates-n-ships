@@ -141,8 +141,10 @@ public final class WorldGameTests {
                 || VillageData.TERMINATORS.containsKey(n)
                 // STR12a, STR12c: the lighthouse on the shore connector, and the shore path or mole it may stand on
                 || com.richardsenger.piratesnships.world.structure.ShoreBuildings.isLighthouse(n) || n.startsWith("shore_path")
-                || n.startsWith(com.richardsenger.piratesnships.world.structure.ShoreBuildings.MOLE_PREFIX)),
-                "only the dock head, the pier, the street and its ends, the lighthouse and its way: " + names);
+                || n.startsWith(com.richardsenger.piratesnships.world.structure.ShoreBuildings.MOLE_PREFIX)
+                // STR15: a village's harbour front, a quay run a side and perhaps a small jetty
+                || com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(n) || n.equals("jetty_small")),
+                "only the dock head, the pier, the street and its ends, the lighthouse and its way, the quays: " + names);
         helper.assertTrue(names.stream().filter(com.richardsenger.piratesnships.world.structure.ShoreBuildings::isLighthouse).count() <= 1L,
                 "at most one lighthouse: " + names);
         List<StructurePiece> inside = planned.stream().filter(p -> insideXZ(area, p.getBoundingBox())).toList();
@@ -169,12 +171,21 @@ public final class WorldGameTests {
         com.richardsenger.piratesnships.world.port.PortNameGameTests.assertNamed(helper, port); // NAME3
         // STR7: two berths on the pier, two more on each extension section where its end stands in shallow water
         List<StructurePiece> sections = pieces.stream().filter(com.richardsenger.piratesnships.world.structure.PierExtensions::isExtension).toList();
-        helper.assertValueEqual(port.berths().size(), 2 + 2 * sections.size(), "two berths and two per section");
+        // STR15: and two on every pier of the harbour front
+        long harbour = pieces.stream().filter(p -> java.util.Set.of("pier_stone", "jetty_small").contains(
+                com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(p))
+                || p != pieces.get(0) && "pier".equals(com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(p))).count() - 1;
+        helper.assertValueEqual(port.berths().size(), 2 + 2 * sections.size() + 2 * (int) Math.max(0, harbour),
+                "two berths and two per section (and two per harbour front pier)");
         for (Berth berth : port.berths()) {
             helper.assertValueEqual(berth.bow(), sea, "bow points out to sea");
             helper.assertValueEqual(berth.pos().getY(), seaY, "berth at the sea surface");
+            // STR15: or beside a harbour front pier
             helper.assertTrue(pier.getBoundingBox().isInside(berth.pos())
-                    || sections.stream().anyMatch(s -> s.getBoundingBox().isInside(berth.pos())), "berth beside the pier");
+                    || sections.stream().anyMatch(s -> s.getBoundingBox().isInside(berth.pos()))
+                    || pieces.stream().anyMatch(s -> com.richardsenger.piratesnships.world.structure.HarbourPlanner.PIERS.contains(
+                            com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(s)) && s.getBoundingBox().isInside(berth.pos())),
+                    "berth beside the pier");
             helper.assertTrue(level.getBlockState(berth.pos()).is(Blocks.WATER), "berth " + berth.pos().toShortString() + " is water");
             helper.assertTrue(!level.getBlockState(berth.pos().above()).isFaceSturdy(level, berth.pos().above(), Direction.UP),
                     "berth " + berth.pos().toShortString() + " is open above");
@@ -187,7 +198,8 @@ public final class WorldGameTests {
         helper.assertTrue(desk != null, "the dock head has a harbor desk");
         helper.assertValueEqual(HarborDeskService.boundPort(level, desk), Optional.of(port.id()), "generated desk bound to the port");
         // PRT1a: the harbor master stands behind it
-        com.richardsenger.piratesnships.mob.harbor.HarborMasterGameTests.assertPlacedAtDesk(helper, level, start.getBoundingBox(), desk, port.id());
+        // STR15: round the dock head (the harbour front widens the start's box into the neighbouring test's village)
+        com.richardsenger.piratesnships.mob.harbor.HarborMasterGameTests.assertPlacedAtDesk(helper, level, dock.inflatedBy(4), desk, port.id());
 
         // A desk placed later inside the port's box binds through the locator (installed on server start; reinstalled
         // here because another module's GameTest swaps the locator)

@@ -18,6 +18,8 @@ public final class ShipIdentityConfig {
             "How often a name board checks the name of the ship it is on and its place in its row, in ticks (20 ticks = 1 second)");
     public static final ConfigValue<Integer> NAME_BOARD_DISTANCE = SECTION.intRange("name_board_distance", 64, 16, 256,
             "How far away, in blocks, the name on a name board is still drawn");
+    public static final ConfigValue<Boolean> NAME_BOARD_DYEABLE = SECTION.bool("name_board_dyeable", true,
+            "Dye, glow ink, an ink sac or honeycomb used on a name board paints the ship's name, as on a sign");
 
     private ShipIdentityConfig() {
     }

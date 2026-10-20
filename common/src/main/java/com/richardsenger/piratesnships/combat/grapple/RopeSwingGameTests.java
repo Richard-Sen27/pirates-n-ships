@@ -445,6 +445,11 @@ public final class RopeSwingGameTests {
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 200)
     public static void aPlayerHangingOverAShipsSideIsCarriedUnderWay(GameTestHelper h) {
+        // SH3: the hull is pushed sideways, so the keel's lateral drag took 40 % of the 4 m/s back within every tick (the
+        // centre of mass made 2.4 to 2.8 m/s, 5.3 blocks in 40 ticks) and the hook only passed while the hull rolled over
+        // (the yard end 4 blocks up swung 11.4 blocks); with the turn's heel and the trim now held in check it did not.
+        // Without the sailing forces and with the attitude held, the ship really is held at 4 m/s.
+        ConfigOverrides.during(h, com.richardsenger.piratesnships.sailing.SailingConfig.FORCES_ENABLED, false);
         DryHullGameTests.basin(h, 0, 39, true);
         SailingGameTestsShips.openSky(h, 40);
         BlockPos helmRel = DryHullGameTests.hull(h, 9, false);
@@ -468,7 +473,8 @@ public final class RopeSwingGameTests {
             int t = tick[0]++;
             if (t >= 15 && t <= start + span) {
                 ship.velocities(lin, ang);
-                ship.addVelocity(new Vector3d(linear.x - lin.x, 0, linear.z - lin.z), new Vector3d(0, -ang.y, 0));
+                // held level as well (SH3): the hook measures the ship's way, not her attitude
+                ship.addVelocity(new Vector3d(linear.x - lin.x, 0, linear.z - lin.z), new Vector3d(-ang.x, -ang.y, -ang.z));
             }
             if (t == 20) {
                 // the thrower hangs in the air 3 blocks (hand to hook) under the yard's end, moving with the ship, and the

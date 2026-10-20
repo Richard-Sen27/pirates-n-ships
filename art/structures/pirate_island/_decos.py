@@ -109,7 +109,7 @@ def rum_cask():
 
 
 def stair_stool():
-    return "minecraft:spruce_stairs[facing=north,half=bottom,shape=straight]"
+    return "minecraft:spruce_slab[type=bottom]"        # STR18: a slab seat, a stair needs a back
 
 
 def skull_post_():

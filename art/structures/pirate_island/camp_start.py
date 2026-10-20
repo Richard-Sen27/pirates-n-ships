@@ -88,7 +88,7 @@ for z in (SZ0, SZ1):
 # a sill beam along the foot of the back and side walls
 p.fill(SX0 + 1, 1, SZ0, SX1 - 1, 1, SZ0, "dark_beam_x")
 p.fill(SX1, 1, SZ0 + 1, SX1, 1, SZ1 - 1, "dark_beam_z")
-rafter_ends(p, [(SX0 - 1, SZ0), (SX0 - 1, 2), (SX0 - 1, SZ1)], 3, "east")
+rafter_ends(p, [(SX0 - 1, SZ0), (SX0 - 1, SZ1)], 3, "east")      # (STR18: none over the counter gap, no wall to rest on)
 # windows: a barred one toward the sea, a barred one in the back wall, a shuttered one on the south side
 p.put(10, 2, SZ0, "fence")
 p.put(SX1, 3, 2, "fence")

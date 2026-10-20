@@ -4706,10 +4706,25 @@ tools/.venv/bin/python tools/render_generated_structure.py art/schematics/region
     --out /tmp/out --textured --scale 8 --iso-scale 16
 ```
 
-`render_generated_structure.py --textured` draws its top and iso views this way. The example
-`art/renders/structures/seafarer_village_7_textured_iso.png` and `_top.png` come from the second command (renamed, the iso view halved to 1875 by 1180 so the file stays near 2 MB);
-the other structure renders under `art/renders/structures/` are still the flat-coloured ones and can be redone the
-same way. `art/schematics/regions/` keeps the region dumps the store banners and that example read
+`render_generated_structure.py --textured` draws its top and iso views this way. REL9 redid the committed renders with it:
+
+- **Ponder sets:** `tools/.venv/bin/python tools/render_ponder.py --all` (or `--only <scene>`) draws every
+  `art/schematics/structures/ponder/<scene>.schem` into `art/renders/structures/ponder/`: `<scene>_nw.png` from
+  Ponder's default view (`PonderScene.SceneTransform` starts at x -35 and y 145 degrees; composed with the GUI flip that
+  puts the watcher 35 degrees up on the north-west, so azimuth 215 and elevation 35 in `mc_render.Camera`) and
+  `<scene>.png` from the opposite side (azimuth 35), 16 pixels per vertical block edge, water translucent over the
+  seabed. The run prints per scene any block drawn as a magenta cube on stderr (none today) and is deterministic.
+- **Pieces:** `render_ponder.py --pieces [GROUP ...] [--only PIECE ...]` redraws `art/renders/structures/<group>/<piece>.png`
+  from each piece's schematic, from the south-east at the lab's angle, for every piece that already has a render.
+- **Generated structures:** only two region dumps are in the repository, so only `pirate_island_11_{top,iso}.png` and
+  `seafarer_village_7_{top,iso}.png` were redone (the second command above, `--scale 8 --iso-scale 16`, the iso views
+  halved with Pillow to stay near 2 MB; the old `seafarer_village_7_textured_*` example became these). The other renders
+  of `art/renders/structures/` (the other seeds, bumpy, smoke, `str10` to `str16`) have no dump and stay flat-coloured
+  until a `StructureLayoutGameTests` run writes one.
+- `tools/build_structures.py --textured` redraws the renders of the pieces it just built through `render_ponder.py`
+  (the lab's flat ones are written first), so new packages produce textured renders; it needs the venv.
+
+`art/schematics/regions/` keeps the region dumps the store banners and these renders read
 (`pirate_island_11.schem`, `seafarer_village_7.schem`, copied from a `StructureLayoutGameTests` run).
 
 ### Port sites and terraforming (STR10)
@@ -5285,6 +5300,56 @@ free-standing stairs), listed in `tools/support_baseline.txt` for the STR packag
 a finding not listed fails the build, and a listed one that is gone is named so its line can go
 (`python3 tools/check_structures.py --support-report` lists them all).
 
+**STR18: the baseline is empty.** The 69 findings in the world's pieces were fixed in the generators and
+`tools/support_baseline.txt` is empty, so any new finding fails the build (fix the piece, do not list it). The fixes, by
+kind: a hanging lantern hangs on a chain from the ridge or ceiling (`barracks_mess`, `officers_quarters`, `armoury`,
+`tavern_deck`), from a tie beam (`warehouse`, `net_loft`) or from an iron bracket on the wall (`frame_hall`'s door
+lanterns); a lantern stands on whole stone (the armoury pilasters), on a fence post (the captain's cabin stern) or beside
+the chest, not on it (`tavern`); a ladder leans on a plank or stone strip (`store_house`, `slipway`; the arrow slits
+behind the ladders of `signal_tower` and `watchtower` are gone); a chest opens to an open cell (`shipwright`,
+`town_hall`, `cargo_field`, `mast_stump`; in `brig` the barrel moved a cell off); a stair stool is a slab seat
+(`fish_market`, `tavern` bar, the pirate huts and cabins, `deco_rum_cask`); a bench gets a spruce slab backrest
+(`_style.bench(back=True)`: the street ends, bends and well square); a window sill stair that faced into a room faces out
+(`_style.window(sill_out=True)`: `tavern`, `shipwright`, `town_hall`); brig and `brig_large` lintel stairs have their
+high side against the keystone; corner steps, bollard caps (`quay`, `quay_extension`) are slabs; the sally ports lose the
+bracket over the passage's mouth. The 33 changed pieces are the only ones whose bytes moved.
+
 **Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
 far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
 faces of a set can be judged.
+REL9: both renders are now textured (real block models, textures and translucent water, `tools/render_ponder.py`): see
+"Textured renders (REL8)". `python3 tools/build_structures.py ponder/<scene> --textured` rebuilds a scene and redraws
+both pictures through it.
+
+## Ponder sets (PND6b)
+
+The other fifteen scenes on the set library of PND6a, every one whole from every side, its directional and attached
+blocks passing the support rule (`tools/check_structures.py`: no finding in the Ponder group), the storyboards' steps
+and timings kept and only their coordinates moved (the two cutaways add their fades, 15 ticks each).
+
+- **On the standard vessel** (hull x 3..9, z 1..11, deck y 5, sea to y 4): `cannon_loading` (the gun run out to port
+  through an open bulwark gun port, a twin to starboard, firing west), `swivel_gun` (on a fence post on the foredeck,
+  sweeping over the bow), `crows_nest` (mast to y 11 with a furled yard forward, ratlines from the port bulwark's cap),
+  `ships_bell` (a deckhouse aft with a door, the wall bell on its forward wall, the post bell on the foredeck),
+  `ratline_nets` (latches on the port bulwark's cap rail, a hoop and the nest on a mast to y 11), `triangular_sails`
+  (SAIL5's rig unchanged relative to the mast: head, clew and tack one block forward of a mast at z 8), `on_deck` (a
+  dark oak railing along the port side between the bulwarked bow and stern, a longboat lying on the water alongside).
+- **Below deck behind a cutaway**: `galley_and_provisions` and `hammocks_and_rest` play in a compartment between two
+  bulkheads (z 4 and z 9 or 10). `SceneKit.cutaway` opens the port side with the sea beside it, the forward bulkhead,
+  the fore hold and the deck over all of them (the default camera looks mostly from the north, so the cut reaches
+  forward to z 2), and `SceneKit.restore` closes it at the end.
+- **Two boats lying on the water** (as in the steering scene, beam 2): `boarding` (15 wide: gangway gaps facing at
+  z 6, the plank from our deck edge to hers, the pirate boat her cells exactly, `BoardingScene.THEIRS`) and
+  `flags_and_allegiance` (15 wide, our pole in a pedestal on the afterdeck, the navy patrol shown later as her cells
+  and her pole head).
+- **At a quay in the village palette** (stone bricks weathered at the waterline, a lantern on a spruce post, barrels,
+  a mooring ring, the harbor master's desk): `crew_orders` (the quay to port, a gangway gap in her bulwark facing the
+  desk; no mast, the order wheel floats where it would stand) and `ship_identity` (the quay to starboard across a strip
+  of water, the far side from the camera). `railings` keeps its stone pier (a vessel 13 long so the port gunwale holds
+  the whole railing family, the bow bulwark with a bow chaser behind its gun port).
+- **Oars on a cutter**: the boat of the steering scene with a dark oak railing to port amidships, a row of two oar
+  benches to starboard and an open stretch of side where a standing rower works his oar.
+
+Name boards: the vessel's transom carries its three name boards; `ship_identity` leaves the transom bare and puts the
+three boards it places on the port quarter, because a transom faces away from the default camera whichever way a ship
+lies once her bow faces it for the figurehead. Renders: `<scene>.png` and `<scene>_nw.png` for all fifteen.

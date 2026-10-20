@@ -104,7 +104,7 @@ def build(piece_id, name, size, extras=None):
     p.put(1, FLOOR + 2, 4, "lantern")
     p.put(5, FLOOR + 1, 6, "minecraft:cartography_table")
     p.put(5, FLOOR + 2, 6, "pirates_n_ships:map_tile[face=floor,facing=north]")
-    stool(p, 5, FLOOR + 1, 5, "north")
+    stool(p, 5, FLOOR + 1, 5, "north", slab=True)
     p.put(7, FLOOR + 1, 6, "pirates_n_ships:sea_chest[facing=west]")
     p.loot_chest(7, FLOOR + 1, 5, "west", "pirate_island/captain")   # STR6: the captain's loot (the sea chest stays empty)
     p.put(7, FLOOR + 1, 4, "pirates_n_ships:cargo_crate")

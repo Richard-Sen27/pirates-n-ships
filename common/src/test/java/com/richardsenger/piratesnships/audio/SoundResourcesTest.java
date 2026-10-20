@@ -26,8 +26,30 @@ class SoundResourcesTest {
     private static final String NS = "pirates_n_ships";
     private static final Path SOUNDS_JSON = Path.of("src/generated/resources/assets/" + NS + "/sounds.json");
     private static final Path SOUNDS = Path.of("src/main/resources/assets/" + NS + "/sounds");
-    private static final Path MANIFEST = Path.of("../tools/sounds/manifest.json");
+    /** AUD2: the manifest is every {@code tools/sounds/*.json} (manifest.json, village.json, ...). */
+    private static final Path MANIFESTS = Path.of("../tools/sounds");
     private static final Path ASSET_CACHE = Path.of(System.getProperty("user.home"), ".gradle/caches/neoformruntime/assets");
+
+    /**
+     * Every manifest row of every {@code tools/sounds/*.json}, without the pending rows (AUD2: a sound the human has
+     * not downloaded yet) whose file does not exist yet.
+     */
+    static List<JsonObject> manifestRows() throws IOException {
+        List<JsonObject> rows = new ArrayList<>();
+        List<Path> files;
+        try (var list = Files.list(MANIFESTS)) {
+            files = list.filter(f -> f.toString().endsWith(".json")).sorted().toList();
+        }
+        for (Path f : files) {
+            for (JsonElement e : JsonParser.parseString(Files.readString(f)).getAsJsonObject().getAsJsonArray("sounds")) {
+                JsonObject row = e.getAsJsonObject();
+                boolean pending = row.has("pending") && row.get("pending").getAsBoolean();
+                if (pending && !Files.exists(SOUNDS.resolve(row.get("target").getAsString()))) continue;
+                rows.add(row);
+            }
+        }
+        return rows;
+    }
 
     private static JsonObject soundsJson() throws IOException {
         return JsonParser.parseString(Files.readString(SOUNDS_JSON)).getAsJsonObject();
@@ -89,13 +111,21 @@ class SoundResourcesTest {
         assertTrue(files.equals(expected), "combat.melee.miss should play " + expected + ", plays " + files);
     }
 
+    /**
+     * A manifest entry marked {@code pending} whose file the human has not downloaded yet (WAV8): its event is registered
+     * and silent, so it has no file and no sounds.json entry until the file is converted.
+     */
+    private static boolean pendingDownload(JsonObject entry) {
+        return entry.has("pending") && entry.get("pending").getAsBoolean()
+                && !Files.exists(SOUNDS.resolve(entry.get("target").getAsString()));
+    }
+
     @Test
     void everyManifestTargetExists() throws IOException {
-        JsonObject manifest = JsonParser.parseString(Files.readString(MANIFEST)).getAsJsonObject();
         List<String> missing = new ArrayList<>();
         int n = 0;
-        for (JsonElement e : manifest.getAsJsonArray("sounds")) {
-            String target = e.getAsJsonObject().get("target").getAsString();
+        for (JsonObject row : manifestRows()) {
+            String target = row.get("target").getAsString();
             n++;
             if (!Files.exists(SOUNDS.resolve(target))) missing.add(target);
         }
@@ -107,12 +137,11 @@ class SoundResourcesTest {
     @Test
     void everyManifestFileBelongsToItsEvent() throws IOException {
         JsonObject root = soundsJson();
-        JsonObject manifest = JsonParser.parseString(Files.readString(MANIFEST)).getAsJsonObject();
         List<String> problems = new ArrayList<>();
-        for (JsonElement e : manifest.getAsJsonArray("sounds")) {
-            JsonObject m = e.getAsJsonObject();
+        for (JsonObject m : manifestRows()) {
             String event = m.get("event").getAsString();
             String target = m.get("target").getAsString();
+            if (pendingDownload(m)) continue;
             String name = NS + ":" + target.substring(0, target.length() - ".ogg".length());
             if (!root.has(event)) {
                 problems.add(target + ": event " + event + " is not in sounds.json");

@@ -1,34 +1,32 @@
-"""Generates the Ponder scene "boarding" (PND2, docs/almanac.md "Scenes") and prints the BuildSpec as JSON.
+"""Generates the Ponder scene "boarding" (PND2, PND6b; docs/almanac.md "Scenes") and prints the BuildSpec as JSON.
 
-A 13x5x13 patch of open sea: the base plate (y 0, which Ponder fades in first) is sea water, and two ships float on
-it with their bows north: ours on the west (x 1..4, z 3..9) and a pirate ship at the east edge (x 9..12, z 3..9). Each
-is a spruce bottom on y 1, a deck on y 2 and a gunwale of planks round the deck's edge on y 3; the pirate ship flies
-the Jolly Roger from a flagpole at [11, 3, 8]. The scene (almanac/ponder/BoardingScene) hauls the pirate ship three
-blocks west (an element transform), so her gunwale stands at x 6 and the gap at x 5 is one block wide; she starts at
-the edge, and the sea is only the base plate, so the water she leaves shows no hole. The boarding plank is then laid
-from the top of our gunwale at [4, 3, 6]: two cells on y 4, [5, 4, 6] and [6, 4, 6], the tip resting on her gunwale
-(rail top to rail top)."""
-import sys
-from pathlib import Path
+A 15x8x13 patch of shallow sea (sand, rocks and seagrass on y 0..1, sea water on y 1..2) with two small boats from the
+ship set (art/structures/ponder/_ship.py, as in "steering at the helm") lying on the water side by side, bows north:
+ours on the west (x 1..5, cx 3) and a pirate boat on the east (x 10..14, cx 12), both z 2..10 (bowsprit z 1, name
+boards and rudder post z 11), floor y 3 (on the sea, not in it), wale y 4, deck y 5, our dark oak bulwark on y 6.
+Each has a gangway gap in the bulwark of the side facing the other at z 6: ours at [5, 6, 6], hers at [10, 6, 6]. Our
+helm stands aft at [3, 6, 8]; she flies the Jolly Roger from a flagpole on her afterdeck at [12, 6, 9]. The scene
+(almanac/ponder/BoardingScene) hauls her three blocks west (her cells exactly, ``SetShip``), so her deck edge at the
+gap stands at x 7 and the gap between the hulls (x 6) is one block wide; the boats lie on the water, so the sea she
+leaves shows no hole. The boarding plank is then laid from the top of our deck edge at the gap, [5, 5, 6]: two cells
+on y 6, [6, 6, 6] and [7, 6, 6], the tip resting on her deck edge (deck to deck)."""
+from _ship import MOD, Piece, coil, sea, sea_floor, vessel
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from buildspec import MOD, Piece  # noqa: E402
-
-W, H, D = 13, 5, 13
-PLANK = "minecraft:spruce_planks"
-WATER = "minecraft:water[level=0]"
-OURS = (1, 3, 4, 9)
-THEIRS = (9, 3, 12, 9)
-POLE = (11, 3, 8)
+W, H, D = 15, 8, 13
+POLE = (12, 6, 9)
 
 p = Piece("ponder_boarding", "Ponder: Boarding", (W, H, D), {})
-p.fill(0, 0, 0, W - 1, 0, D - 1, WATER)
-for (x0, z0, x1, z1) in (OURS, THEIRS):
-    p.fill(x0, 1, z0, x1, 2, z1, PLANK)
-    p.ring(x0, z0, x1, z1, 3, 3, PLANK)
+ours = vessel(p, cx=3, bow=2, length=9, beam=2, keel=None, floor=3, deck=5).build().bulwark(gaps=[(5, 6)])
+theirs = vessel(p, cx=12, bow=2, length=9, beam=2, keel=None, floor=3, deck=5).build().bulwark(gaps=[(10, 6)])
+p.put(3, 6, 8, f"{MOD}:helm[facing=south]")
+coil(p, 2, 6, 4, "east")
 p.put(*POLE, f"{MOD}:flagpole[facing=north,flag=jolly_roger,part=single,waterlogged=false]")
+coil(p, 13, 6, 4, "west")
+sea_floor(p, 61, top=2, rocks=4, grass=16, kelp=0)
+sea(p, 2)
 
-p.emit("ponder scene: two ships with gunwales lying apart on open sea, the eastern one under the Jolly Roger",
-       ["Sea water y 0 (the base plate). Bows north. Ours x 1..4, z 3..9; theirs x 9..12, z 3..9: y 1..2, gunwale y 3.",
-        f"Jolly Roger pole {list(POLE)}. The plank (set by the scene) runs east on y 4 from x 5."])
+p.emit("ponder scene: two small boats lying apart on shallow sea, gangway gaps facing, the eastern one under the "
+       "Jolly Roger",
+       ["Bows north. Ours x 1..5, theirs x 10..14, both z 2..10: floor y 3, wale y 4, deck y 5, bulwark y 6; sea y 1..2.",
+        f"Gangway gaps [5, 6, 6] and [10, 6, 6]; Jolly Roger pole {list(POLE)}. The plank (set by the scene) runs east on "
+        f"y 6 from x 6."])

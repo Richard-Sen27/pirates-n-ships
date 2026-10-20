@@ -11,10 +11,14 @@ import net.minecraft.client.renderer.BiomeColors;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -33,6 +37,10 @@ import org.jetbrains.annotations.Nullable;
  *   <li>a chunk that unloads (or is replaced by a reloaded one) is dropped at once, so no sea is drawn where the world
  *       has no chunk.</li>
  * </ul>
+ * WAV8: a chunk is read with a margin of its neighbours' columns ({@link Shape#margin}) into a {@link ColumnGrid}, so
+ * its obstacle columns ({@link ObstacleRule}, coded as negative depths) and run-up columns (distance from the
+ * waterline, ground rise) see the sea round them. A column next to a chunk that is not loaded yet counts as land until
+ * the chunk is read again (the stale refresh above).
  */
 final class SeaSurfaceCells implements SurfaceMesher.Cells {
 
@@ -57,6 +65,9 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
         final byte[] depth = new byte[256];
         final int[] color = new int[256];
         final int[] light = new int[256];
+        /** WAV8: distance of a run-up column from the waterline (0: none) and its ground's rise above the still level. */
+        final byte[] run = new byte[256];
+        final float[] rise = new float[256];
         /** Bit {@code ((z & 15) >> 2) * 4 + ((x & 15) >> 2)}: the 4×4 block holds a sea cell. */
         int any4;
         boolean any16;
@@ -94,12 +105,33 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
         return chunks.size();
     }
 
+    /**
+     * The neighbourhood rules the cache is read with (WAV8): {@code obstacle_ring}, {@code shore_runup_blocks} and
+     * {@code runup_rise}. A change re-reads every chunk.
+     */
+    record Shape(int obstacleRing, int runupBlocks, double runupRise) {
+
+        Shape {
+            obstacleRing = SurfaceRules.clampObstacleRing(obstacleRing);
+            runupBlocks = SurfaceRules.clampRunupBlocks(runupBlocks);
+        }
+
+        /** Columns read round a chunk so its obstacles and run-up columns see their neighbours. */
+        int margin() {
+            return Math.max(SurfaceRules.obstacleSpan(obstacleRing), runupBlocks) + 1;
+        }
+    }
+
+    private Shape shape = new Shape(0, 0, 0.0);
+    private final ObstacleRule obstacles = new ObstacleRule();
+
     /** Brings the cache up to date for this frame's mesh area (client thread). */
-    void update(ClientLevel level, int seaLevel, SurfaceLod.Layout layout, double camX, double camZ, long tick) {
-        if (level != this.level || seaLevel != this.seaLevel) {
+    void update(ClientLevel level, int seaLevel, SurfaceLod.Layout layout, double camX, double camZ, long tick, Shape shape) {
+        if (level != this.level || seaLevel != this.seaLevel || !shape.equals(this.shape)) {
             clear();
             this.level = level;
             this.seaLevel = seaLevel;
+            this.shape = shape;
         }
         lastChunk = null;
         lastKey = Long.MIN_VALUE;
@@ -185,19 +217,49 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
             return out;
         }
         int minY = lv.getMinBuildHeight();
+        // WAV8: the chunk's columns and a margin round it, so obstacles and run-up columns see their neighbours
+        int m = shape.margin();
+        int cx0 = c.getPos().x, cz0 = c.getPos().z;
+        LevelChunk[] near = new LevelChunk[9]; // the margin is under 16 blocks: the chunk and its eight neighbours
+        for (int dz = -1; dz <= 1; dz++) {
+            for (int dx = -1; dx <= 1; dx++) {
+                near[(dz + 1) * 3 + dx + 1] = dx == 0 && dz == 0 ? c : lv.getChunkSource().getChunk(cx0 + dx, cz0 + dz, false);
+            }
+        }
+        ColumnGrid grid = new ColumnGrid(baseX - m, baseZ - m, 16 + 2 * m, (x, z) -> {
+            LevelChunk ch = near[((z >> 4) - cz0 + 1) * 3 + (x >> 4) - cx0 + 1];
+            int depth = 1;
+            while (depth < SurfaceRules.MAX_DEPTH && y - depth >= minY && ch.getFluidState(x, y - depth, z).is(FluidTags.WATER)) {
+                depth++;
+            }
+            return depth;
+        });
+        for (int z = baseZ - m; z < baseZ + 16 + m; z++) {
+            for (int x = baseX - m; x < baseX + 16 + m; x++) {
+                LevelChunk ch = near[((z >> 4) - cz0 + 1) * 3 + (x >> 4) - cx0 + 1];
+                if (ch == null) {
+                    continue; // unknown
+                }
+                boolean still = ch.getFluidState(x, y, z).getType() == Fluids.WATER;
+                boolean air = ch.getBlockState(pos.set(x, y + 1, z)).isAir();
+                if (SurfaceRules.isSeaCell(y, seaLevel, still, air)) {
+                    grid.setSea(x, z);
+                } else {
+                    grid.set(x, z, 0);
+                }
+            }
+        }
+        int[] group = new int[256]; // obstacle rule per column: 0 not decided, -1 land, > 0 an obstacle's sea depth
         int bestRep = -1;
         for (int lz = 0; lz < 16; lz++) {
             for (int lx = 0; lx < 16; lx++) {
                 int x = baseX + lx, z = baseZ + lz, i = lz * 16 + lx;
-                boolean still = c.getFluidState(x, y, z).getType() == Fluids.WATER;
-                boolean air = c.getBlockState(pos.set(x, y + 1, z)).isAir();
-                int depth = 0;
-                if (SurfaceRules.isSeaCell(y, seaLevel, still, air)) {
-                    depth = 1;
-                    while (depth < SurfaceRules.MAX_DEPTH && y - depth >= minY
-                            && c.getFluidState(x, y - depth, z).is(FluidTags.WATER)) {
-                        depth++;
-                    }
+                int depth = grid.depth(x, z);
+                if (depth == 0) {
+                    readLand(out, grid, group, c, x, y, z, i);
+                    continue;
+                }
+                if (depth > 0) {
                     out.color[i] = BiomeColors.getAverageWaterColor(lv, pos.set(x, y, z));
                     out.light[i] = waterLight(lv, pos.set(x, y, z));
                     int centre = Math.abs(lx - 8) + Math.abs(lz - 8);
@@ -207,7 +269,7 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
                         out.repLight = out.light[i];
                     }
                 }
-                out.depth[i] = (byte) depth;
+                out.depth[i] = (byte) Math.max(0, depth);
             }
         }
         if (bestRep < 0) {
@@ -219,7 +281,7 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
             boolean any = false;
             for (int dz = 0; dz < 4; dz++) {
                 for (int dx = 0; dx < 4; dx++) {
-                    any |= out.depth[(bz + dz) * 16 + bx + dx] > 0;
+                    any |= out.depth[(bz + dz) * 16 + bx + dx] != 0; // obstacles too: the surface runs over them
                 }
             }
             if (any) {
@@ -228,12 +290,97 @@ final class SeaSurfaceCells implements SurfaceMesher.Cells {
         }
         out.any16 = out.any4 != 0;
         for (int i = 0; i < 256; i++) {
-            if (out.depth[i] == 0) {
+            if (out.depth[i] == 0 && out.run[i] == 0) {
                 out.color[i] = out.repColor;
                 out.light[i] = out.repLight;
             }
         }
         return out;
+    }
+
+    /**
+     * A column of the chunk that is not a sea cell (WAV8): an obstacle column (coded as the negative depth of the sea
+     * round it) or a run-up column (its distance from the waterline and its ground's rise), else plain land.
+     */
+    private void readLand(Chunk out, ColumnGrid grid, int[] group, LevelChunk c, int x, int y, int z, int i) {
+        ClientLevel lv = level;
+        int baseX = c.getPos().getMinBlockX(), baseZ = c.getPos().getMinBlockZ();
+        if (shape.obstacleRing() > 0 && group[i] == 0) {
+            int sea = obstacles.find(grid, x, z, shape.obstacleRing());
+            int mark = sea > 0 ? sea : -1;
+            for (int k = 0; k < obstacles.count(); k++) {
+                int gx = obstacles.x(k) - baseX, gz = obstacles.z(k) - baseZ;
+                if (gx >= 0 && gz >= 0 && gx < 16 && gz < 16) {
+                    group[gz * 16 + gx] = mark;
+                }
+            }
+            group[i] = mark;
+        }
+        if (group[i] > 0) {
+            out.depth[i] = (byte) -Math.min(SurfaceRules.MAX_DEPTH, group[i]);
+            out.color[i] = BiomeColors.getAverageWaterColor(lv, pos.set(x, y, z));
+            out.light[i] = waterLight(lv, pos.set(x, y, z));
+            return;
+        }
+        int r = shape.runupBlocks() > 0 ? SurfaceRules.runupDistance(grid, x, z, shape.runupBlocks()) : 0;
+        if (r == 0) {
+            return;
+        }
+        double top = groundTop(c, x, y, z);
+        double rise = Double.isNaN(top) ? Double.NaN : SurfaceRules.groundRise(top, seaLevel);
+        if (!SurfaceRules.isRunupGround(rise, shape.runupRise())) {
+            return;
+        }
+        out.run[i] = (byte) r;
+        out.rise[i] = (float) rise;
+        out.color[i] = BiomeColors.getAverageWaterColor(lv, pos.set(x, y, z));
+        int lightY = Mth.floor(top + 1.0e-3);
+        out.light[i] = LevelRenderer.getLightColor(lv, pos.set(x, lightY, z));
+    }
+
+    /**
+     * World y of the ground top of a land column at the shore: the collision top of the block at sea level − 1 or, when
+     * the block above it stands too, of that one; NaN when two blocks stand above the water (a wall) or water lies on
+     * top. Flowing water counts as water at the still level.
+     */
+    private double groundTop(LevelChunk c, int x, int y, int z) {
+        BlockState at = c.getBlockState(pos.set(x, y, z));
+        if (!at.getFluidState().isEmpty()) {
+            return y + SurfaceRules.STILL_HEIGHT;
+        }
+        double hAt = collisionTop(c, at);
+        BlockState up = c.getBlockState(pos.set(x, y + 1, z));
+        if (!up.getFluidState().isEmpty()) {
+            return Double.NaN;
+        }
+        double hUp = collisionTop(c, up);
+        if (hUp <= 0.0) {
+            return y + hAt;
+        }
+        BlockState up2 = c.getBlockState(pos.set(x, y + 2, z));
+        if (collisionTop(c, up2) > 0.0) {
+            return Double.NaN;
+        }
+        return y + 1 + hUp;
+    }
+
+    /** Top of the block's collision shape at {@link #pos} inside its block (0 when it has none). */
+    private double collisionTop(LevelChunk c, BlockState state) {
+        VoxelShape box = state.getCollisionShape(c, pos);
+        return box.isEmpty() ? 0.0 : box.max(Direction.Axis.Y);
+    }
+
+    @Override
+    public int runupDistance(int x, int z) {
+        Chunk c = chunk(x, z);
+        return c == null ? 0 : c.run[(z & 15) * 16 + (x & 15)];
+    }
+
+    @Override
+    public float groundRise(int x, int z) {
+        Chunk c = chunk(x, z);
+        int i = (z & 15) * 16 + (x & 15);
+        return c == null || c.run[i] == 0 ? Float.NaN : c.rise[i];
     }
 
     /** Vanilla's light of a water face: the brighter of the block and the one above, per channel. */

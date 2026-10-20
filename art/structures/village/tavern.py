@@ -67,7 +67,7 @@ window(p, X0, 2, 3, "west", height=2)
 window(p, X0, 2, 7, "west", height=2)
 window(p, X1, 2, 7, "east", height=2)
 for z in (3, 7):
-    window(p, X0, 7, z, "west", lintel=False)
+    window(p, X0, 7, z, "west", lintel=False, sill_out=True)
 window(p, X1, 7, 7, "east", lintel=False)
 
 # the chimney on the east gable, the hearth at its foot
@@ -84,7 +84,7 @@ p.put(9, 2, 8, "pirates_n_ships:cargo_barrel")
 p.put(5, 2, 8, "pirates_n_ships:cargo_barrel")
 p.put(7, 2, 8, "lantern")
 for x in (5, 8):
-    p.put(x, 1, 5, "minecraft:spruce_stairs[facing=north,half=bottom]")
+    p.put(x, 1, 5, "minecraft:spruce_slab[type=bottom]")             # bar stools (STR18: a slab, a stair needs a back)
 p.put(3, 2, 6, "minecraft:flower_pot")
 
 # tables with stools in the front room, a hanging lantern from a tie beam, a barrel by the door
@@ -111,7 +111,7 @@ bed(p, 9, FLOOR2 + 1, 7, "south")
 table(p, 6, FLOOR2 + 1, 5)
 p.put(5, FLOOR2 + 1, 5, "minecraft:spruce_stairs[facing=west,half=bottom]")
 p.loot_chest(9, FLOOR2 + 1, 5, "west", "village/tavern")
-p.put(9, FLOOR2 + 2, 5, "lantern")
+p.put(9, FLOOR2 + 1, 4, "lantern")                                # beside the chest (STR18: not on it)
 p.put(4, FLOOR2 + 1, 2, "minecraft:barrel[facing=up]")
 p.put(6, FLOOR2 + 1, 8, "minecraft:red_carpet")
 p.put(7, FLOOR2 + 1, 8, "minecraft:red_carpet")

@@ -13,8 +13,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "The ship's bell" (PND2, docs/almanac.md "Scenes"; ship/decor {@code ShipsBellBlock} and BELL1's swing, the raid
  * alarm of worldsim/raid, design.md §4.8), on the schematic {@code assets/pirates_n_ships/ponder/ships_bell.nbt}
- * ({@code art/structures/ponder/ships_bell.py}: a bell on its wall bracket at [3, 2, 3] on the bulkhead along the south
- * edge, the far side from the default camera (PND3), and one on a post at [1, 2, 1]).
+ * ({@code art/structures/ponder/ships_bell.py}, PND6b: a small vessel of the ship set afloat, bow north, deck on y 5;
+ * a bell on its wall bracket at [7, 7, 7] on the forward wall of her deckhouse aft, facing the default camera (PND3),
+ * and one on a post on the foredeck at [6, 7, 3]).
  *
  * <p>Each ring is what {@code ShipsBellBlock#ring} syncs: the ring's start and the strike direction (from the striker
  * toward the bell) in the bell's block entity, from which the game's bell renderer swings the bell and its clapper.
@@ -23,8 +24,10 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class ShipsBellScene {
 
-    static final BlockPos WALL_BELL = new BlockPos(3, 2, 3);
-    static final BlockPos POST_BELL = new BlockPos(1, 2, 1);
+    static final BlockPos WALL_BELL = new BlockPos(7, 7, 7);
+    static final BlockPos POST_BELL = new BlockPos(6, 7, 3);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
     /** Default {@code ship_decor.bell_ring_ticks}: the swing's length. */
     static final int RING_TICKS = 20;
 
@@ -33,14 +36,15 @@ final class ShipsBellScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.SHIPS_BELL, Bell.TITLE);
-        scene.configureBasePlate(0, 0, 5);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         scene.idle(15);
 
         scene.overlay().showOutline(PonderPalette.WHITE, "wall", util.select().position(WALL_BELL), 60);
-        scene.overlay().showOutline(PonderPalette.WHITE, "post", util.select().fromTo(1, 1, 1, 1, 2, 1), 60);
+        scene.overlay().showOutline(PonderPalette.WHITE, "post", util.select().fromTo(POST_BELL.below(), POST_BELL), 60);
         say(scene.overlay().showText(60), Bell.MOUNT)
                 .pointAt(util.vector().centerOf(POST_BELL))
                 .placeNearTarget()

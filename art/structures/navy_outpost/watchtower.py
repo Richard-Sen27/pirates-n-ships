@@ -47,8 +47,7 @@ for y in range(1, DECK + 1):
     p.put(LX, y, LZ, "ladder_n")
 
 # arrow slits: front and back in the shaft, sides in the inner skin behind the recesses
-for y in (4, 7):
-    p.put(2, y, D - 1, bars("x"))
+# (STR18: no slits in the back wall behind the ladder; a ladder leans on stone, not on bars)
 arrow_slit(p, 1, 6, 2, "z", grille=True)
 arrow_slit(p, W - 2, 3, 3, "z", grille=True)
 p.put(2, 8, Z0, bars("x"))

@@ -26,9 +26,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "Triangular sails and the boom" (SAIL5, docs/almanac.md "Scenes"; sailing/sail {@code StayLinker}, the cleat, the
  * boom and {@code BoomRules}), on the schematic {@code assets/pirates_n_ships/ponder/triangular_sails.nbt}
- * ({@code art/structures/ponder/triangular_sails.py}: bow north, an oak mast at x 4, z 6; by the yard rule the head
- * cleat [4, 7, 5] and the clew cleat [4, 2, 5] on its north face one block forward of it, the tack cleat [4, 1, 1] on
- * the deck forward). The stay's rope ends are written into both cleats' block entities and the head's cloth comes from
+ * ({@code art/structures/ponder/triangular_sails.py}, PND6b: a small vessel of the ship set afloat, bow north, deck on
+ * y 5, her spruce mast at x 6, z 8; by the yard rule the head cleat [6, 12, 7] and the clew cleat [6, 7, 7] on its north
+ * face one block forward of it, the tack cleat [6, 6, 3] on the deck forward). The stay's rope ends are written into both cleats' block entities and the head's cloth comes from
  * the real rule ({@link TriangularSails#sailHeadedAt}), so {@code StayClothRenderer} draws the stay and the cloth as in
  * the game. Then the clew cleat becomes a boom facing north (a forward boom along the stay's foot): its arm reaches the
  * tack's 4 blocks, and its {@link BoomBlock#SHEET} steps through what the crew does by {@link BoomRules} for each wind
@@ -39,27 +39,39 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class TriangularSailsScene {
 
-    /** The rig's column: one block forward (north) of the mast at z 6, the yard rule (PND3). */
-    static final int RIG_Z = 5;
+    /** The mast's column ({@code triangular_sails.py}). */
+    static final int MAST_X = 6;
+    static final int MAST_Z = 8;
+    /** The rig's column: one block forward (north) of the mast, the yard rule (PND3). */
+    static final int RIG_Z = MAST_Z - 1;
+    /** The deck's top (the deck is on y 5): the rig's heights are measured from it. */
+    static final int DECK = 6;
 
     private TriangularSailsScene() {
     }
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.TRIANGULAR_SAILS, Triangular.TITLE);
-        scene.configureBasePlate(0, 0, 9);
+        scene.configureBasePlate(0, 0, 13);
+        // the mast stands eight blocks over the deck: a smaller, lower view keeps the rig and its texts on the screen
+        scene.scaleSceneView(0.55f);
+        scene.setSceneOffsetY(-3f);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos head = util.grid().at(4, 7, RIG_Z);
-        BlockPos clew = util.grid().at(4, 2, RIG_Z);
-        BlockPos tack = util.grid().at(4, 1, 1);
-        Selection mast = util.select().fromTo(4, 1, 6, 4, 8, 6);
+        BlockPos head = util.grid().at(MAST_X, DECK + 6, RIG_Z);
+        BlockPos clew = util.grid().at(MAST_X, DECK + 1, RIG_Z);
+        BlockPos tack = util.grid().at(MAST_X, DECK, 3);
+        Selection mast = util.select().fromTo(MAST_X, DECK, MAST_Z, MAST_X, DECK + 7, MAST_Z);
+        Selection rig = mast.copy().add(util.select().position(head)).add(util.select().position(clew))
+                .add(util.select().position(tack));
 
+        scene.world().showSection(util.select().layersFrom(1).substract(rig), Direction.DOWN);
+        scene.idle(15);
         scene.world().showSection(mast, Direction.DOWN);
         scene.idle(10);
         say(scene.overlay().showText(40), Triangular.RIG)
-                .pointAt(util.vector().centerOf(4, 5, 6))
+                .pointAt(util.vector().centerOf(MAST_X, DECK + 4, MAST_Z))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(45);
@@ -90,16 +102,16 @@ final class TriangularSailsScene {
             be.setCloth(cloth(be.getLevel(), head, false));
         });
         say(scene.overlay().showText(40), Triangular.ROPE)
-                .pointAt(util.vector().of(4.5, 4.5, 3.5))
+                .pointAt(util.vector().of(6.5, DECK + 3.5, 5.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(45);
 
         scene.world().modifyBlock(head, s -> s.setValue(CleatBlock.TRIM, SailTrim.FULL), false);
         scene.idle(10);
-        SceneKit.focus(scene, util.vector().of(4.5, 3.5, 4.0));
+        SceneKit.focus(scene, util.vector().of(6.5, DECK + 2.5, 6.0));
         say(scene.overlay().showText(40), Triangular.CLOTH)
-                .pointAt(util.vector().of(4.5, 3.5, 4.0))
+                .pointAt(util.vector().of(6.5, DECK + 2.5, 6.0))
                 .placeNearTarget();
         scene.idle(45);
 
@@ -112,7 +124,7 @@ final class TriangularSailsScene {
         // a reach: the wind from the west, on the port beam
         wind(scene, util, 1, 0, 60);
         say(scene.overlay().showText(45), Triangular.REACH)
-                .pointAt(util.vector().of(1.5, 5.5, 3.5))
+                .pointAt(util.vector().of(3.5, DECK + 4.5, 5.5))
                 .placeNearTarget();
         scene.idle(50);
 
@@ -136,7 +148,7 @@ final class TriangularSailsScene {
             scene.idle(6);
         }
         say(scene.overlay().showText(40), Triangular.SHEET)
-                .pointAt(util.vector().of(6.0, 2.5, 2.5))
+                .pointAt(util.vector().of(8.0, DECK + 1.5, 4.5))
                 .placeNearTarget();
         scene.idle(45);
 
@@ -144,9 +156,9 @@ final class TriangularSailsScene {
         wind(scene, util, -1, 0, 60);
         scene.idle(5);
         sheet(scene, clew, BoomRules.CENTRE - 3);
-        SceneKit.focus(scene, util.vector().of(2.0, 2.5, 2.5));
+        SceneKit.focus(scene, util.vector().of(4.0, DECK + 1.5, 4.5));
         say(scene.overlay().showText(40), Triangular.OTHER_TACK)
-                .pointAt(util.vector().of(2.0, 2.5, 2.5))
+                .pointAt(util.vector().of(4.0, DECK + 1.5, 4.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(45);
@@ -156,7 +168,7 @@ final class TriangularSailsScene {
         scene.idle(5);
         sheet(scene, clew, 0);
         say(scene.overlay().showText(40), Triangular.RUN)
-                .pointAt(util.vector().of(1.0, 2.5, 3.0))
+                .pointAt(util.vector().of(3.0, DECK + 1.5, 5.0))
                 .placeNearTarget();
         scene.idle(45);
 
@@ -164,10 +176,10 @@ final class TriangularSailsScene {
         wind(scene, util, 0.7, -0.7, 60);
         scene.idle(8);
         sheet(scene, clew, BoomRules.STEPS - 1);
-        SceneKit.focus(scene, util.vector().of(7.0, 2.5, 3.0));
+        SceneKit.focus(scene, util.vector().of(9.0, DECK + 1.5, 5.0));
         say(scene.overlay().showText(45), Triangular.GYBE)
                 .colored(PonderPalette.RED)
-                .pointAt(util.vector().of(7.0, 2.5, 3.0))
+                .pointAt(util.vector().of(9.0, DECK + 1.5, 5.0))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(50);
@@ -187,7 +199,7 @@ final class TriangularSailsScene {
         scene.idle(40);
 
         say(scene.overlay().showText(40), Triangular.RANGE)
-                .pointAt(util.vector().of(4.5, 4.5, 3.5))
+                .pointAt(util.vector().of(6.5, DECK + 3.5, 5.5))
                 .placeNearTarget();
         scene.idle(45);
         scene.markAsFinished();
@@ -216,9 +228,9 @@ final class TriangularSailsScene {
         double ux = dx / len, uz = dz / len;
         double px = -uz, pz = ux;
         for (int k = -1; k <= 1; k++) {
-            double cx = 4.5 + px * 2.5 * k - ux * 1.5, cz = 4.5 + pz * 2.5 * k - uz * 1.5;
-            Vec3 from = util.vector().of(cx - ux * 1.2, 6.5 - 0.4 * k, cz - uz * 1.2);
-            Vec3 to = util.vector().of(cx + ux * 1.2, 6.5 - 0.4 * k, cz + uz * 1.2);
+            double cx = 6.5 + px * 2.5 * k - ux * 1.5, cz = 6.5 + pz * 2.5 * k - uz * 1.5;
+            Vec3 from = util.vector().of(cx - ux * 1.2, DECK + 5.5 - 0.4 * k, cz - uz * 1.2);
+            Vec3 to = util.vector().of(cx + ux * 1.2, DECK + 5.5 - 0.4 * k, cz + uz * 1.2);
             SceneKit.arrow(scene, PonderPalette.WHITE, from, to, ticks);
         }
     }

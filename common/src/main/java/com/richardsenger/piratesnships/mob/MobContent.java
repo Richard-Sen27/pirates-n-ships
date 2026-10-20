@@ -56,6 +56,11 @@ public final class MobContent {
             () -> EntityType.Builder.of(Shark::new, MobCategory.WATER_CREATURE).sized(0.9f, 0.6f).eyeHeight(0.35f)
                     .clientTrackingRange(10));
 
+    /** MOB8: the seagull, 0.5 × 0.4 (a 0.6-block bird); {@code MISC}, spawned by its own spawner at ports, ships and wrecks. */
+    public static final RegistryEntry<EntityType<?>, EntityType<com.richardsenger.piratesnships.mob.seagull.Seagull>> SEAGULL =
+            ModRegistry.entity("seagull", () -> EntityType.Builder.of(com.richardsenger.piratesnships.mob.seagull.Seagull::new, MobCategory.MISC)
+                    .sized(0.5f, 0.4f).eyeHeight(0.32f).clientTrackingRange(8).updateInterval(2));
+
     public static final RegistryEntry<Item, SpawnEggItem> PIRATE_SPAWN_EGG = egg("pirate", PIRATE, 0x3E2E26, 0x962228);
     public static final RegistryEntry<Item, SpawnEggItem> SAILOR_SPAWN_EGG = egg("sailor", SAILOR, 0xECE8DC, 0xB0342C);
     public static final RegistryEntry<Item, SpawnEggItem> NAVY_SOLDIER_SPAWN_EGG = egg("navy_soldier", NAVY_SOLDIER, 0x223468, 0xF0EEE6);
@@ -71,6 +76,7 @@ public final class MobContent {
     }
 
     public static final RegistryEntry<Item, SpawnEggItem> SHARK_SPAWN_EGG = egg("shark", SHARK, 0x5E6E7E, 0xE8ECEE);
+    public static final RegistryEntry<Item, SpawnEggItem> SEAGULL_SPAWN_EGG = egg("seagull", SEAGULL, 0xF0F0EC, 0x9EAAB6);
 
     private static RegistryEntry<Item, SpawnEggItem> egg(String name, Supplier<? extends EntityType<? extends Mob>> type,
                                                          int base, int spots) {
@@ -108,6 +114,8 @@ public final class MobContent {
         Services.REGISTRY.registerEntityAttributes(HARBOR_MASTER, HarborMaster::createAttributes);
         Services.REGISTRY.registerEntityAttributes(VILLAGER, VillageResident::createAttributes);
         Services.REGISTRY.registerEntityAttributes(SHARK, Shark::createAttributes);
+        Services.REGISTRY.registerEntityAttributes(SEAGULL, com.richardsenger.piratesnships.mob.seagull.Seagull::createAttributes);
+        com.richardsenger.piratesnships.mob.seagull.SeagullSounds.init();
         KrakenContent.init();
         Services.REGISTRY.registerSpawnPlacement(SHARK, SpawnPlacementTypes.IN_WATER, Heightmap.Types.OCEAN_FLOOR, Shark::checkSpawnRules);
         Services.REGISTRY.registerNaturalSpawn(new NaturalSpawn(SHARK, MobCategory.WATER_CREATURE,

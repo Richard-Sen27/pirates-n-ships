@@ -57,6 +57,7 @@ public final class MobModule implements ModModule {
         // MOB7: the village watch (its goal on joining, respawns, /pirates village watch)
         CommonEvents.ENTITY_JOIN_LEVEL.register(com.richardsenger.piratesnships.mob.watch.Watchman::onJoin);
         CommonEvents.SERVER_TICK_END.register(com.richardsenger.piratesnships.mob.watch.Watch::onServerTick);
+        CommonEvents.SERVER_TICK_END.register(com.richardsenger.piratesnships.mob.seagull.SeagullSpawner::onServerTick); // MOB8
         CommonEvents.REGISTER_COMMANDS.register((dispatcher, context, selection) ->
                 com.richardsenger.piratesnships.mob.watch.WatchCommands.register(dispatcher));
     }
@@ -77,6 +78,8 @@ public final class MobModule implements ModModule {
         data.models(m -> MobContent.eggs().values().forEach(egg ->
                 SPAWN_EGG.create(ModelLocationUtils.getModelLocation(egg.get()), new TextureMapping(), m.models())));
         data.models(m -> SPAWN_EGG.create(ModelLocationUtils.getModelLocation(MobContent.SHARK_SPAWN_EGG.get()), new TextureMapping(), m.models()));
+        data.models(m -> SPAWN_EGG.create(ModelLocationUtils.getModelLocation(MobContent.SEAGULL_SPAWN_EGG.get()), new TextureMapping(), m.models()));
+        com.richardsenger.piratesnships.mob.seagull.SeagullSounds.gatherData(data); // MOB8
         lootTable(data, MobKind.PIRATE, MobLoot.pirate());
         lootTable(data, MobKind.NAVY_SOLDIER, MobLoot.navy());
         lootTable(data, MobKind.NAVY_OFFICER, MobLoot.navy());
@@ -96,8 +99,10 @@ public final class MobModule implements ModModule {
                     .item(MobContent.NAVY_OFFICER_SPAWN_EGG, "Navy Officer Spawn Egg")
                     .add(MobContent.SHARK.get().getDescriptionId(), "Shark")
                     .item(MobContent.SHARK_SPAWN_EGG, "Shark Spawn Egg")
+                    .add(MobContent.SEAGULL.get().getDescriptionId(), "Seagull")
+                    .item(MobContent.SEAGULL_SPAWN_EGG, "Seagull Spawn Egg")
                     .add(MobCommands.KEY_SPAWNED, "Spawned %s × %s")
-                    .add(MobCommands.KEY_UNKNOWN, "Unknown mob: %s (pirate, sailor, navy_soldier, navy_officer, pirate_captain, shark or kraken)")
+                    .add(MobCommands.KEY_UNKNOWN, "Unknown mob: %s (pirate, sailor, navy_soldier, navy_officer, pirate_captain, shark, seagull or kraken)")
                     .add(MobCommands.KEY_DISABLED, "%s is disabled in the server config (mobs)")
                     // MOB5: hiring a sailor in a port by sneak-using it twice (chat, like the villagers')
                     .add(com.richardsenger.piratesnships.mob.sailor.SailorHiring.HIRE_OFFER,
@@ -117,6 +122,7 @@ public final class MobModule implements ModModule {
                 com.richardsenger.piratesnships.mob.sailor.SailorArmingGameTests.class,
                 com.richardsenger.piratesnships.mob.sailor.ArmedHiringGameTests.class,
                 com.richardsenger.piratesnships.mob.pirate.PirateKindGameTests.class,
-                com.richardsenger.piratesnships.mob.watch.VillageWatchGameTests.class);
+                com.richardsenger.piratesnships.mob.watch.VillageWatchGameTests.class,
+                com.richardsenger.piratesnships.mob.seagull.SeagullGameTests.class);
     }
 }

@@ -213,6 +213,7 @@ final class IsolatedTests {
                 "hiredArmedSailorKeepsWeaponAndLook", "anIslandPirateRecruitKeepsItsKindAndDismissalGivesItBack",
                 "aHiredVillagerKeepsItsLook");
         c("mob.sailor.SailorArmingGameTests", "Every test spawns AI sailors that pick targets, flee or shoot");
+        c("mob.seagull.SeagullGameTests", "AI seagulls fly beyond their cell; setDayTime and the weather level-wide; registers ports, assembles and moves a ship");
         c("mob.squad.SquadGameTests", "Places jigsaw navy outposts; squads patrol and walk with AI; husk attacker; queries navy across outpost box");
         c("mob.village.VillageLifeGameTests", "setDayTime level-wide; zombie with AI; registers port, ship assembly fixture; discards residents within 48 blocks");
         c("mob.watch.VillageWatchGameTests", "setDayTime level-wide; AI watchmen walk the streets and fight zombies, pirates and raiders; global watch registry");

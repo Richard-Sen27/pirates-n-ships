@@ -142,3 +142,35 @@ Set `/difficulty normal`. Screenshots of every kind front and back, and of each 
 7. **The mix.** Visit a pirate island or let a pirate ship materialise: the pirates are a mix of kinds (about 4 deckhands,
    4 cutthroats, 2 pistoleers, 2 musketeers, 1 bosun in 13). Set `mobs.pirate.kinds.enabled = false` in the server
    config and spawn new pirates: all cutthroats. Pirates that already had a kind keep it after a reload of the world.
+
+## MOB8: real seagulls
+
+Daytime, clear weather (`/time set 1000`, `/weather clear`), near a port by the sea. Screenshots of each step; a short
+video of the flock and of a landing helps. Set the game's "Ambient/Environment" slider to 100 % and keep the subtitles
+on (Options, Accessibility).
+
+1. **Gulls over the harbor.** Stand on the quay of a port and wait up to two minutes (`mobs.seagulls.spawn_chance_per_minute`
+   0.5): a flock of 3 to 8 gulls arrives and circles over the port's water, 8 to 20 blocks up, gliding with occasional
+   flaps; about one in five is brown speckled (a juvenile). Compare `art/renders/seagull.png`. They stay over the water
+   near the port and never fly into a house.
+2. **Perching.** Within a minute or so gulls land on pier piles, bollards, lamp posts, roofs or the beach (on top of the
+   block, feet on it, wings folded along the back with the black tips crossed over the tail), peck now and then and
+   take off again after 10 to 60 seconds. Walk up to one: within 3 blocks it flies off. Shoot an arrow past one: it
+   flies off.
+3. **Cries from where they are.** Turn around under the flock: each cry ("Seagull cries" subtitle) comes from a gull
+   (the subtitle's arrow points at it, the gull throws its head up and opens its bill as it cries). With 3 or more gulls
+   within about 24 blocks a soft murmur ("Seagulls call") plays from the flock; with fewer it stops. Walk inland 60
+   blocks: silence. Stand on a quay with no gulls (kill them or `/kill @e[type=pirates_n_ships:seagull]`): no gull
+   sound at all, the old ever-present gull loop is gone, and the shore's lap is clearly audible.
+4. **Following your ship.** Sail out of the port: some gulls trail your ship, circling behind the stern. Stop the ship
+   (slower than 2 blocks a second): gulls land on the mast tops, the yards or the crow's nest and ride along. Sail on:
+   they take off. After about 400 blocks they turn back and are gone.
+5. **Fish.** Throw a raw cod or salmon into the water near the flock: a gull dives for it and eats it (the item is gone).
+6. **Dusk and night.** `/time set 12000`: the gulls fly to perches and fall silent; at night they sit still and no new
+   flock comes. `/time set 0`: they take off and call again.
+7. **Storm.** `/weather thunder`: flying gulls either land and sit it out or fly away; no cries, no new flocks.
+8. **On the water and sharks.** Gulls now and then settle on the water and float for a while; a shark nearby may take a
+   floating gull but never a flying or perched one.
+9. **Spawn egg and command.** The Seagull Spawn Egg and `/pirates mob spawn seagull 5` work; those gulls circle where
+   they were let go. Set `mobs.seagulls.enabled = false` (server config): the gulls disappear and none spawn or cry.
+10. **Drops.** Kill a few gulls: about every third drops a feather (`mobs.seagulls.feather_chance`).

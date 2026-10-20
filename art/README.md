@@ -3030,6 +3030,57 @@ painted sheets.
   a map_sea_dark rim, flag_white glint): a pale ball of three crossed boxes with red veins, the lid ring, the iris and a
   slit pupil on the front.
 
+### Seagulls (MOB8)
+
+The seagull (design.md "Real seagulls") is a GeckoLib bird on its own rig: about 0.6 blocks from bill to tail
+(11 px body, 23 px wingspan spread), 0.54 blocks tall standing; the hitbox is 0.5 × 0.4. Sources:
+`art/models/entity/seagull.bbmodel` (23 cubes), `seagull_model.js` (part list, UV packer, both skins' painter,
+export; built after `shark_model.js`) and `seagull_animations.js` (keyframe table). Renders: `renders/seagull.png`
+(adult spread and perched, juvenile perched from two sides) and `renders/anim_seagull_<name>.png` (front
+three-quarter frames; `fly` also from the side).
+
+- **Rebuild.** New GeckoLib project (`setupProject(Formats.geckolib_model)`, name/geometry/identifier `seagull`,
+  texture 64×32), then in `risky_eval`: `window.GU = {REPO: '<repo>'}`, eval `seagull_model.js`, `GU.build()`,
+  `GU.paint()`, eval `seagull_animations.js`, `GUA.build()`, `GU.export()` (writes the geo, the animation file, both
+  PNGs and the project). `GU.paint(true)` shows the juvenile skin in the project (the texture loads asynchronously:
+  render in the next call).
+- **Files:** `geo/seagull.geo.json` (1.12.0, `geometry.seagull`, 64×32), `animations/seagull.animation.json`,
+  `textures/entity/seagull.png` (adult: white body and head, grey mantle on the back and wings, black wingtips with
+  white spots, yellow bill with the red spot on the lower bill, pink legs) and `textures/entity/seagull_juvenile.png`
+  (the same layout, brown speckled with pale-edged wing coverts, dark tips and tail band, dark bill), 20 % of gulls.
+- **Rest pose:** wings spread level (the glide); the perch animation folds them.
+
+| Bone | Parent | Pivot (file) | Cubes |
+|---|---|---|---|
+| `root` | | 0, 0, 0 | none; code pitches it with the flight |
+| `body` | `root` | 0, 4, 0 | body, breast, mantle strip on the back, rump |
+| `head` | `body` | 0, 6, −2.5 | neck, head, crown, two eyes (black 2×2 patch at u 62, v 30) |
+| `bill` | `head` | 0, 6.6, −5 | upper bill and its hooked tip |
+| `jaw` | `head` | 0, 6.2, −5 | lower bill with the red spot (opens for the call) |
+| `wing_left` / `wing_right` | `body` | ±1.5, 6.4, −1 | inner wing, 4.5 × 4 px |
+| `wing_left_tip` / `wing_right_tip` | the wing | ±6, 6.4, −1 | outer wing and its pointed end (black) |
+| `tail` | `body` | 0, 5.5, 3 | tail, 3 × 3.2 px |
+| `leg_left` / `leg_right` | `body` | ±1, 3, 0.5 | shank and webbed foot |
+
+File +x is the gull's left (as for every rig here). **Code drives** `root`'s x rotation (flight pitch,
+`SeagullPose.rootRotX`: Minecraft's pitch negated once, clamped to 50°; level when perched) and, perched, `head`'s y
+rotation (`EntityModelData`'s yaw, already in bone space, within 60°). Animations never key either (the head's x is
+theirs: the peck and the call).
+
+**Animations** (file values; the signs are proven in the world by `SeagullRigTest`, see the header of
+`seagull_animations.js`):
+
+| Name | Loop | When | Content |
+|---|---|---|---|
+| `fly` | loop, 0.6 s | flapping: climbing, slow, landing, fleeing, and now and then in a glide | wings z from 22° down to 38° up (left negative z is up, the right mirrored), tips trailing, body bobbing 0.3 px, legs tucked back (x 75°) |
+| `glide` | loop, 2 s | flying level | wings held out with the tips 6–9° up, the body rolling ±3°, the tail steering ±6°, legs tucked |
+| `perch` | loop, 3 s | perched, and floating on the water | wings folded back along the body (y −86° / +86°, tips crossed 6° over the tail), breathing, a small nod |
+| `peck` | once, 0.6 s | triggered (perched, and after eating a fish) | head down 45° twice, the bill opening a little |
+| `call` | once, 1 s | triggered with each cry | head thrown up 40°, the bill opening three times |
+
+One controller (`body`, 6-tick blend) plays the pose the server syncs (flap, glide, perch, swim); a second one
+(`action`) plays the triggered peck and call on top, from two synced counters.
+
 ## The Captain's Almanac (ART14)
 
 The tome, its item and the book screen replace the ALM1/ALM3 placeholders (design.md §3.4: "a thick leather-bound tome

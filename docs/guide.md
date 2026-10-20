@@ -1498,6 +1498,18 @@ bite for a while, it gives up. Sharks fight back when hurt. Drops: sometimes a c
 config `mobs.shark.*`, including `enabled`, `peaceful` and the spawn weight, which takes effect at the next server
 start. Operators: `/pirates mob spawn shark` or the spawn egg.
 
+### Seagulls
+By day flocks of 3 to 8 gulls gather over the water of a port, around a ship at sea and over a wreck, circling 8 to
+20 blocks up, gliding with a flap now and then; about one in five is a brown-speckled young bird. They land on pier
+piles, bollards, lamp posts, roofs and the beach for 10 to 60 seconds, follow a ship out to sea for a while
+(`follow_ship_blocks`, 400) and sit on its mastheads, yards and crow's nest while it lies still (not under sail), dive
+for fish thrown into the water and now and then float on the sea, where a shark may take them. Come within 3 blocks
+or shoot at them and they fly off. At dusk they fly to a perch and fall silent; in a storm they sit it out or leave.
+Each cry comes from a gull, and with three or more of them around you a soft murmur of the flock plays; with no gulls
+near, there is no gull sound. A killed gull sometimes drops a feather. Server config `mobs.seagulls.*` (`enabled`,
+`spawn_chance_per_minute`, `max_per_anchor`, `max_near_player`, `follow_ship_blocks`, `feather_chance`,
+`call_interval_seconds`). Operators: `/pirates mob spawn seagull` or the spawn egg.
+
 ## 5. Flags
 
 The **flagpole** flies a flag that shows a ship's allegiance.

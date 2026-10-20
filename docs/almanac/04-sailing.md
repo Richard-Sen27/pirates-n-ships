@@ -159,6 +159,8 @@ Whoever stands in the nest keeps the lookout, you or a hand you post with the wh
 
 Each call rings a small bell and lights a diamond on your compass: white for land, red for a pirate, blue for the navy.
 
+Gulls are a sign too: by day they circle over harbours and wrecks and trail a ship out to sea, and when you heave to they settle on the mastheads and the crow's nest. Where you hear them crying, people or wreckage are near.
+
 ## The ship's panels
 While you are aboard, two panels watch over her:
 

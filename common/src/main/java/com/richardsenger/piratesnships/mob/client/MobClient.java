@@ -26,6 +26,8 @@ public final class MobClient {
         ClientEvents.registerEntityRenderer(MobContent.HARBOR_MASTER, ctx -> new HumanoidGeoRenderer<>(ctx,
                 new SeafarerModel<>(MobKind.HARBOR_MASTER.geoId(), MobKind.HARBOR_MASTER.artId())));
         ClientEvents.registerEntityRenderer(MobContent.SHARK, SharkRenderer::new);
+        ClientEvents.registerEntityRenderer(MobContent.SEAGULL, com.richardsenger.piratesnships.mob.seagull.client.SeagullRenderer::new); // MOB8
+        com.richardsenger.piratesnships.mob.seagull.client.SeagullVoices.init();
         ClientEvents.registerEntityRenderer(KrakenContent.KRAKEN, KrakenRenderer::new);
         ClientEvents.registerEntityRenderer(KrakenContent.PART, NoopRenderer::new);
         // KRK2: vanilla tints one egg per entity type (the plain kraken's); the elder's egg gets its tint here

@@ -160,7 +160,7 @@ BANNERS = [
                      ship_x=0.64, smoke=((0.62, 0.55, 40), (0.66, 0.50, 50), (0.70, 0.57, 35)), seed=6),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "coast", "title": "The Coast", "size": (1280, 400), "shot": "harbour-village",
-     "picture": island("pirate_island_11.schem", view=0, scale=12, land=4, centre=(0.64, 0.62), height=0.8,
+     "picture": island("pirate_island_smoke.schem", view=0, scale=12, land=4, centre=(0.64, 0.62), height=0.8,
                        seed=8),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "almanac", "title": "The Captain's Almanac", "size": (1280, 400), "shot": "almanac-open",
@@ -408,7 +408,23 @@ def build_picture(spec, size):
 
 TERRAIN = {"minecraft:sand", "minecraft:sandstone", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
            "minecraft:bedrock", "minecraft:barrier", "minecraft:water", "minecraft:air", "minecraft:snow",
-           "minecraft:cave_air", "minecraft:red_sand", "minecraft:gravel_beach"}
+           "minecraft:cave_air", "minecraft:red_sand", "minecraft:gravel_beach", "minecraft:gravel",
+           "minecraft:coarse_dirt", "minecraft:podzol", "minecraft:rooted_dirt", "minecraft:clay", "minecraft:mud",
+           "minecraft:diorite", "minecraft:andesite", "minecraft:granite", "minecraft:deepslate", "minecraft:tuff",
+           "minecraft:netherrack", "minecraft:mycelium", "minecraft:moss_block", "minecraft:dripstone_block",
+           "minecraft:calcite", "minecraft:smooth_basalt", "minecraft:blackstone"}
+NATURAL_PARTS = ("_leaves", "vine", "bamboo", "grass", "fern", "kelp", "_ore", "flower", "mushroom", "sapling",
+                 "lily", "bush", "sugar_cane", "melon", "cocoa", "azalea", "dripleaf", "tulip", "orchid", "peony",
+                 "lilac", "rose", "poppy", "dandelion", "cornflower", "allium", "bluet", "daisy")
+
+
+def natural(name):
+    """A block of the wild island (trees, plants, ores) rather than of the camp: it follows the terrain it grows on."""
+    if name in TERRAIN:
+        return True
+    if name.endswith("_log") and not name.startswith("minecraft:stripped"):
+        return True
+    return any(part in name for part in NATURAL_PARTS)
 
 
 def shape_island(states, size, spec):
@@ -424,7 +440,7 @@ def shape_island(states, size, spec):
         n = name(st)
         if n in ("minecraft:air", "minecraft:cave_air", "minecraft:water", "minecraft:barrier"):
             continue
-        if n not in TERRAIN and y >= surface:
+        if not natural(n) and y >= surface:
             core.add((x, z))
         if n in TERRAIN and y > top.get((x, z), -1):
             top[(x, z)] = y
@@ -454,7 +470,7 @@ def shape_island(states, size, spec):
         n = name(st)
         if n in ("minecraft:water", "minecraft:air", "minecraft:cave_air"):
             continue
-        if (x, z) not in land and n in TERRAIN:
+        if (x, z) not in land and natural(n):
             continue  # rebuilt below
         out[(x, y, z)] = st
     for (x, z), d in to_land.items():
@@ -473,7 +489,7 @@ def build_island(spec, aspect):
     view = spec["view"]
 
     def built(state):
-        return state.split("[", 1)[0] not in TERRAIN
+        return not natural(state.split("[", 1)[0])
 
     def keep(pos, state):
         x, y, z = pos

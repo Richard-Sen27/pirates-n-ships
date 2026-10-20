@@ -4691,6 +4691,8 @@ Grapple and anchor poses (GR4):
 
 ### Textured renders (REL8)
 
+REL10: the `*_smoke_{top,iso}.png` renders under `art/renders/structures/` are textured renders of three real-terrain region dumps of the smoke seed (`art/schematics/regions/*_smoke.schem`; how they are cut: docs/releasing.md "Store banners"), and the store page's coast banner uses the island dump. The older `pirate_island_smoke` note under "Natural layout (STR2)" describes a different, earlier island.
+
 `tools/mc_render.py` draws a schematic or region dump through the game's own blockstates, block models and textures:
 vanilla's read at render time from the Minecraft 1.21.1 client jar in the Gradle cache (never copied into the
 repository), ours from `common/src/generated/resources/assets` and `common/src/main/resources/assets`. It needs numpy

@@ -241,3 +241,31 @@ stretch of deck, gunpowder, balls, rope, a whistle, a crew member.
    ports open and the guns fire, in the storm. `cannons.ports_close_in_storm = false`: the storm leaves them alone.
 9. **Toggles:** `cannons.loose_guns = false`: no gun ever rolls. `cannons.runout_ticks = 0`: the gun fires again as soon
    as it is loaded (and is drawn run out at once).
+
+## CAN4b: training the gun, and shots that clear the gun port
+
+Setup: a creative world, `/pirates ship place navy_brig_armed assemble` and `/pirates ship place navy_sloop_armed assemble`
+at sea, gunpowder and cannonballs, a rope, a crew whistle.
+
+1. **Traverse by the rear.** Stand behind a gun on the brig's gun deck. Use the rear half with an empty hand on its
+   right side: the gun (carriage and barrel) turns 5° right, smoothly, and the action bar says "Trained 5° to the
+   right". The left side turns it left. Hold sprint and use it: three steps at once. Expected: the gun stops at 15°
+   either way behind a port ("The gun cannot turn further"); the barrel never pokes into the hull beside the port.
+2. **Centre.** Sneak and use the rear of a trained gun: "Trained straight out", the gun turns back. On a gun that is
+   straight out with a rope on it, the same sneak-use casts the rope off (CAN4a).
+3. **Elevation steps.** Sneak-use the gun's upper half eight times from level: it rises in 5° steps to +20°, and
+   lowers to −20°. Expected: on every armed template (brig, sloop, cutter) every step is allowed; then build a plank
+   over a one-block gun port on land in front of a gun: raising stops early with "The shot would hit the hull".
+4. **Through the port.** On the brig and the sloop, load a gun, aim it +20° and fire, then −20° and fire, then train it
+   15° and fire: every ball leaves through the port without breaking the ship's own hull (watch the planks around the
+   port). The brig's ports are two blocks high; their lid opens as two leaves (upper up, lower down) and both close
+   when you use either block of the port with a gun behind it.
+5. **Next to a mast.** On land, put a log one block ahead and one to the right of a gun's muzzle: the gun trains right
+   only to 15° (the barrel would hit the log at 20°), left to 30°.
+6. **NPC gunners lead a crossing target.** Give a crewed, supplied gun "Fire at will" with a Jolly Roger ship passing
+   off its line (`/pirates crew order fire_at_will`): the gun turns a step every second toward the target, fires when it
+   bears, and turns straight out again once the target is gone.
+7. **Lashed by their ports.** On a freshly placed armed sloop, sneak-use a gun's rear: "No rope on this gun" (the port
+   holds it). Break the port in front of it and heel the ship: the gun now rolls.
+8. **Look.** Check the trained gun's carriage against the deck and the port jambs at 15°, and the two-high port's open
+   and shut leaves on the brig from outside.

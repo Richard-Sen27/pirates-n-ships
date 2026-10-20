@@ -401,12 +401,16 @@ fit(CX + 1, DECK + 2, OFF, "ring_e")
 for x in (2, 6):
     fit(x, DECK + 1, STERN + 1, "ring_s")
 
-# the guns (SHIP2: the ordered brig carries them too): a carriage cannon behind every gun port, its lid held open
+# the guns (SHIP2: the ordered brig carries them too): a carriage cannon behind every gun port, its lid held open.
+# CAN4b: the port is two blocks high, through the hull side's row above it as well (the plank there was the lintel a
+# raised barrel's shot struck), so the gun's shot clears the port at every elevation from -20 to 20 degrees.
 for zs in GUN_ZS:
     for x, side in ((0, "w"), (8, "e")):
         step = 1 if x == 0 else -1
         assert blocks.get((x, GUN_Y, zs)) == "band", (x, zs, blocks.get((x, GUN_Y, zs)))
+        assert blocks.get((x, GUN_Y + 1, zs)) in ("top", "lower"), (x, zs, blocks.get((x, GUN_Y + 1, zs)))
         put(x, GUN_Y, zs, "port_%s_open" % side)
+        put(x, GUN_Y + 1, zs, "port_%s_upper" % side)
         fit(x + step, GUN_Y, zs, "gun_" + side)
         fit(x + 2 * step, GUN_Y, zs, "gun_rear_" + side)
 for cell in LOCKERS:
@@ -551,8 +555,10 @@ palette = {
     "gun_rear_w": "pirates_n_ships:cannon[facing=west,load=empty,part=rear]",
     "gun_e": "pirates_n_ships:cannon[facing=east,load=empty,part=front]",
     "gun_rear_e": "pirates_n_ships:cannon[facing=east,load=empty,part=rear]",
-    "port_w_open": "pirates_n_ships:dark_oak_bulwark_port[facing=west,open=true,propped=false,waterlogged=false]",
-    "port_e_open": "pirates_n_ships:dark_oak_bulwark_port[facing=east,open=true,propped=false,waterlogged=false]",
+    "port_w_open": "pirates_n_ships:dark_oak_bulwark_port[facing=west,height=lower,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_e_open": "pirates_n_ships:dark_oak_bulwark_port[facing=east,height=lower,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_w_upper": "pirates_n_ships:dark_oak_bulwark_port[facing=west,height=upper,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_e_upper": "pirates_n_ships:dark_oak_bulwark_port[facing=east,height=upper,open=true,propped=false,shut=false,waterlogged=false]",
     "locker": "minecraft:barrel[facing=up,open=false]",
     **{key: state for state, key in RAIL_KEYS.items()},
 }

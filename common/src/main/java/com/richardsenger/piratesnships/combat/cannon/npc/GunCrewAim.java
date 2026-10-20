@@ -78,8 +78,11 @@ public final class GunCrewAim {
      * @param inRange    the aim point lies within the range
      * @param offDegrees horizontal angle between the barrel and the led aim point
      * @param distance   horizontal distance from the best step's muzzle to the aim point
+     * @param bearingDegrees CAN4b: the same angle signed, positive when the led aim point lies clockwise (seen from
+     *                   above) of the barrel, so the gun trains that way to lead it
      */
-    public record Solution(int bestStep, double miss, boolean hits, boolean inArc, boolean inRange, double offDegrees, double distance) {
+    public record Solution(int bestStep, double miss, boolean hits, boolean inArc, boolean inRange, double offDegrees, double distance,
+                           double bearingDegrees) {
 
         /** The target can be engaged at all: in the arc and in range. */
         public boolean engageable() {
@@ -207,12 +210,23 @@ public final class GunCrewAim {
      * straight flight time, lies in the arc of the step's barrel and within range.
      */
     public static Solution solve(List<Shot> steps, Target target, Ballistics b, Rules rules) {
+        return solve(steps, i -> true, target, b, rules);
+    }
+
+    /**
+     * CAN4b: {@link #solve(List, Target, Ballistics, Rules)} choosing only among the steps {@code allowed} (the steps
+     * whose shot clears the gun's own hull); with none allowed every step counts, and such a solution never hits.
+     */
+    public static Solution solve(List<Shot> steps, java.util.function.IntPredicate allowed, Target target, Ballistics b, Rules rules) {
         if (steps.isEmpty()) throw new IllegalArgumentException("a gun has at least one elevation step");
         Vec3 aim = aimPoint(target.bounds(), rules.aimHeight());
         int best = 0;
         double bestMiss = Double.MAX_VALUE;
         boolean bestHits = false;
+        boolean any = false;
+        for (int i = 0; i < steps.size(); i++) any |= allowed.test(i);
         for (int i = 0; i < steps.size(); i++) {
+            if (any && !allowed.test(i)) continue;
             Shot s = steps.get(i);
             List<Vec3> path = relativePath(s, target.velocityPerTick(), b, flightTicks(horizontal(s.muzzle(), aim), b));
             double miss = closest(path, aim);
@@ -229,7 +243,10 @@ public final class GunCrewAim {
         double ticks = distance / Math.max(0.05, s.direction().normalize().scale(b.muzzleSpeed()).add(s.carrierPerTick()).horizontalDistance());
         Vec3 led = aim.add(target.velocityPerTick().scale(ticks));
         double off = horizontalAngleDegrees(s.direction(), s.muzzle(), led);
-        return new Solution(best, bestMiss, bestHits, off <= rules.arcDegrees(), distance <= rules.rangeBlocks(), off, distance);
+        double bearing = com.richardsenger.piratesnships.combat.cannon.CannonTraverse.signedDegrees(s.direction().x, s.direction().z,
+                led.x - s.muzzle().x, led.z - s.muzzle().z);
+        return new Solution(best, bestMiss, any && bestHits, off <= rules.arcDegrees(), distance <= rules.rangeBlocks(), off, distance,
+                bearing);
     }
 
     private static double horizontal(Vec3 a, Vec3 b) {

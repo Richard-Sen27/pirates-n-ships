@@ -22,6 +22,12 @@ import org.jetbrains.annotations.Nullable;
  * run-out that began at {@link #runOutFrom()} and takes {@link #runOutTicks()} (after a shot, or after its port
  * opened), the game time of its last shot (a loose gun rolls back after it) and the clock of its rolls. The run-out,
  * its length, the drawn recoil distance and the rope are synced so the renderer can slide the carriage.
+ *
+ * <p>CAN4b: the traverse step ({@link #traverseStep()}, signed, positive clockwise from above, {@link CannonTraverse}),
+ * synced so the renderer turns the gun. The rope of a gun that comes without any data (a structure, a {@code setblock})
+ * is settled on its first tick ({@link #settleRope}): a gun lashed by the bulwark, port or railing in front of its
+ * muzzle gets no rope, any other keeps the old default and stands roped. A gun saved before CAN4a, without the tag,
+ * loads roped.
  */
 public class CannonBlockEntity extends BlockEntity {
 
@@ -31,6 +37,9 @@ public class CannonBlockEntity extends BlockEntity {
     static final String TAG_RUN_OUT_TICKS = "run_out_ticks";
     static final String TAG_RECOIL = "recoil_blocks";
     static final String TAG_FIRED_AT = "fired_at";
+    static final String TAG_TRAVERSE = "traverse";
+    /** CAN4b: the rope is not settled yet (a gun from a structure that has not ticked). */
+    static final String TAG_ROPE_PENDING = "rope_pending";
 
     /** A game time long before any shot. */
     static final long NEVER = Long.MIN_VALUE / 4;
@@ -39,6 +48,9 @@ public class CannonBlockEntity extends BlockEntity {
     private int elevation = -1;
     private long reloadUntil;
     private boolean roped = true;
+    /** CAN4b: no rope decision yet (a gun that came without data); settled on its first server tick. */
+    private boolean ropePending = true;
+    private int traverse;
     private long runOutFrom = NEVER;
     private int runOutTicks;
     private float recoilBlocks;
@@ -47,6 +59,8 @@ public class CannonBlockEntity extends BlockEntity {
     int rollClock;
     /** Client only: the drawn barrel angle eased between steps. */
     private final CannonBarrelTilt tilt = new CannonBarrelTilt();
+    /** Client only (CAN4b): the drawn traverse angle eased between steps. */
+    private final CannonBarrelTilt turn = new CannonBarrelTilt();
 
     public CannonBlockEntity(BlockPos pos, BlockState state) {
         super(CannonContent.CANNON_ENTITY.get(), pos, state);
@@ -67,6 +81,38 @@ public class CannonBlockEntity extends BlockEntity {
         if (changed) sync();
     }
 
+    /** CAN4b: the traverse step, kept within the configured reach. */
+    public int traverseStep() {
+        return CannonTraverse.clamp(traverse, CannonConfig.traverseMaxStep());
+    }
+
+    /** CAN4b: sets the traverse step; on the server a change is saved and sent to clients, which turn the drawn gun. */
+    public void setTraverseStep(int step) {
+        boolean changed = step != traverse;
+        traverse = step;
+        setChanged();
+        if (changed) sync();
+    }
+
+    /** CAN4b: the client's eased traverse angle, read by the renderer. */
+    public CannonBarrelTilt turn() {
+        return turn;
+    }
+
+    /** CAN4b: whether the rope of this gun is still to be settled ({@link #settleRope}). */
+    public boolean ropePending() {
+        return ropePending;
+    }
+
+    /**
+     * CAN4b: settles the rope of a gun that came without data: none when {@code lashedAhead} (the bulwark, gun port or
+     * railing in front of the muzzle holds the breeching), else the old default, roped.
+     */
+    public void settleRope(boolean lashedAhead) {
+        if (!ropePending) return;
+        setRoped(!lashedAhead);
+    }
+
     public long reloadUntil() {
         return reloadUntil;
     }
@@ -85,6 +131,7 @@ public class CannonBlockEntity extends BlockEntity {
     public void setRoped(boolean roped) {
         boolean changed = roped != this.roped;
         this.roped = roped;
+        ropePending = false;
         setChanged();
         if (changed) sync();
     }
@@ -143,11 +190,16 @@ public class CannonBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         tag.putInt(TAG_ELEVATION, elevation);
         tag.putLong("reload_until", reloadUntil);
-        tag.putBoolean(TAG_ROPED, roped);
+        if (ropePending) {
+            tag.putBoolean(TAG_ROPE_PENDING, true);
+        } else {
+            tag.putBoolean(TAG_ROPED, roped);
+        }
         tag.putLong(TAG_RUN_OUT_FROM, runOutFrom);
         tag.putInt(TAG_RUN_OUT_TICKS, runOutTicks);
         tag.putFloat(TAG_RECOIL, recoilBlocks);
         tag.putLong(TAG_FIRED_AT, firedAt);
+        tag.putInt(TAG_TRAVERSE, traverse);
     }
 
     @Override
@@ -155,12 +207,14 @@ public class CannonBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         elevation = tag.contains(TAG_ELEVATION) ? tag.getInt(TAG_ELEVATION) : -1;
         reloadUntil = tag.getLong("reload_until");
-        // a gun saved before CAN4a, or placed by a structure, came lashed
+        // CAN4b: a gun saved before CAN4a (no tag at all) came lashed; one not settled yet settles on its next tick
+        ropePending = !tag.contains(TAG_ROPED) && tag.getBoolean(TAG_ROPE_PENDING);
         roped = !tag.contains(TAG_ROPED) || tag.getBoolean(TAG_ROPED);
         runOutFrom = tag.contains(TAG_RUN_OUT_FROM) ? tag.getLong(TAG_RUN_OUT_FROM) : NEVER;
         runOutTicks = tag.getInt(TAG_RUN_OUT_TICKS);
         recoilBlocks = tag.getFloat(TAG_RECOIL);
         firedAt = tag.contains(TAG_FIRED_AT) ? tag.getLong(TAG_FIRED_AT) : NEVER;
+        traverse = tag.getInt(TAG_TRAVERSE);
     }
 
     /** What a client needs to draw the gun: the elevation step (CAN2), the rope and the run-out (CAN4a). */
@@ -172,6 +226,7 @@ public class CannonBlockEntity extends BlockEntity {
         tag.putLong(TAG_RUN_OUT_FROM, runOutFrom);
         tag.putInt(TAG_RUN_OUT_TICKS, runOutTicks);
         tag.putFloat(TAG_RECOIL, recoilBlocks);
+        tag.putInt(TAG_TRAVERSE, traverse);
         return tag;
     }
 

@@ -54,8 +54,6 @@ for x, y in ((1, 2), (5, 2), (2, 3), (4, 3)):
 p.put(1, 1, 0, "fence")
 p.put(5, 1, 0, "fence")
 p.put(3, RIDGE - 1, 0, "lantern_hanging")
-# a red pennant on the ridge pole's back end
-p.put(3, RIDGE + 1, Z1, "minecraft:red_banner[rotation=4]")
 
 # a guy stake at one front corner, a crate at the other
 palisade_post(p, 0, 1, 0, height=1, wood="drift", tip=False)

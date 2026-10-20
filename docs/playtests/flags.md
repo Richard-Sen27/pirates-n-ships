@@ -272,3 +272,16 @@ Renders: `art/renders/flag_pedestal.png`, `art/renders/crows_nest_pole.png`.
 6. **Wreck and config.** Split a dyed ship's stern off: the wreck's board reads "Wreck of ..." in the same colour. With
    `ship_identity.name_board_dyeable` off, dyes do nothing on boards.
 7. **Old world.** Open a world saved before this change. Expected: its boards show the plain paint.
+
+## FLG5: tall flagpoles in structures
+
+1. **Village.** Find a seafarer village from the sea. Expected: a merchant flag on a tall pole on a pedestal at the dock
+   head's sea edge and another over the town hall's porch, readable from a boat 60 blocks off; no plain banner is used as a flag.
+2. **Pirate island.** Sail up to an island. Expected: a Jolly Roger on a tall pole in the middle of the camp, one on top of
+   the lookout's mast, one on the beached captain's cabin's quarterdeck; the tents carry no red banner on their ridge.
+3. **Navy outpost.** Approach an outpost. Expected: the navy ensign on a tall pole in the gate court, on the wall tower's
+   roof, beside the signal fire on the signal tower, on the gun battery and on the parade ground; each pole stands on a
+   carved pedestal.
+4. **Flags move.** Stand near one on a windy day. Expected: the cloth ripples and streams with the wind as on a ship's pole.
+5. **Wreck.** Dive to a wreck. Expected: no flag (wrecks fly none).
+6. **Pedestal.** Break one pedestal. Expected: the whole pole above it comes down and drops its flag.

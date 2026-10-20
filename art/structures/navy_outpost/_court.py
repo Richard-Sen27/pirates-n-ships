@@ -239,10 +239,10 @@ def junction():
 
 def parade_ground():
     """The parade ground (13x13): a square of cobbles and andesite setts inside a polished andesite border, the navy
-    ensign on a five-block pole on a stepped pedestal in the middle, a well under a little spruce roof in one corner,
+    ensign on an eight-block pole on a flag pedestal on stepped brickwork in the middle, a well under a little spruce roof in one corner,
     lantern posts and benches; the lane runs on south, buildings on the east and west."""
     S = 13
-    size = (S, 9, S)
+    size = (S, 12, S)
     p = _piece("parade_ground", "Navy Outpost Parade Ground", size)
     for x in range(1, S - 1):
         for z in range(1, S - 1):
@@ -256,8 +256,7 @@ def parade_ground():
     p.fill(5, 1, 5, 7, 1, 7, "bricks")
     for (x, z), facing in {(6, 4): "south", (6, 8): "north", (4, 6): "east", (8, 6): "west"}.items():
         p.put(x, 1, z, stair_shape("stone_brick", facing))
-    p.put(6, 2, 6, "chiseled")
-    flagpole(p, 6, 3, 6, height=5, flies="east")
+    flagpole(p, 6, 3, 6, height=8, flies="east")   # FLG5: on the pedestal at (6, 2, 6)
     # the well (south-east corner): a curb round the water, posts and a slab roof, a chain over it
     wx, wz = 9, 9
     p.put(wx, 0, wz, "minecraft:water[level=0]")

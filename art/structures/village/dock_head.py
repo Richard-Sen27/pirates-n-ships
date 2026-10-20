@@ -10,7 +10,8 @@ STR12a: ``shore_out`` on the east edge (row z 3, between the sea edge and the hu
 ``village/shore_buildings``: the lighthouse, flush with the quay's sea edge, its door facing the quay. Not on the south
 edge beside the inland street: the streetheads (the forks and the crossroads, 11 wide) cover x -5 to 9 behind the
 quay, so a tower there would take the inland street's room."""
-from _style import DARK, PALETTE, corner_post, door_frame, lantern_post, plinth, rafter_ends, trim_band, window
+from _style import (DARK, PALETTE, corner_post, door_frame, flagpole, lantern_post, plinth, rafter_ends, trim_band,
+                    window)
 from buildspec import Piece
 
 S = 11
@@ -18,7 +19,7 @@ HX0, HX1, HZ0, HZ1 = 5, 10, 4, 9      # the hut's walls
 TOP = 3                               # last wall row
 SHORE_Z = 3                           # STR12a: the shore connector's row on the east edge (the lighthouse's door)
 
-p = Piece("village_dock_head", "Seafarer Dock Head", (S, 8, S), PALETTE)
+p = Piece("village_dock_head", "Seafarer Dock Head", (S, 11, S), PALETTE)
 
 # the quay: stone bricks with weathered patches (mossy towards the sea, cracked inland), a chiseled course along the
 # sea edge
@@ -59,6 +60,9 @@ p.put(9, 1, 5, "minecraft:lectern[facing=west,has_book=false,powered=false]")
 
 # the notice board on the quay beside the hut door, facing the quay and the pier
 p.put(9, 1, 2, "pirates_n_ships:notice_board[facing=north]")
+
+# FLG5: the village's flag on a tall pole on a pedestal at the quay's sea edge, seen from the water
+flagpole(p, 1, 2, 1, 8, "east")
 
 # the pier landing between two lantern posts, mooring rings along the sea edge
 lantern_post(p, 3, 1, 0)

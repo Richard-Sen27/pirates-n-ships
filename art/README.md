@@ -1918,6 +1918,28 @@ Flag bundle devices on the back face (ART18, after ART17's finding that the off 
   (the player model from the outside three-quarter of that hand). In the off hand the skull, cross and band now face
   out; the main hand is unchanged.
 
+Flagpoles in structures (FLG5):
+- **One rule:** a flag in a structure piece is a flagpole of 7 to 10 rows on a `flag_pedestal` (`pole=true`), flying the
+  faction's flag from the top block (block state `flag=<kind>` and the block entity `flagpole.kind` / `flagpole.item`,
+  so no fix-up at placement); the lower blocks fly nothing. Each group's `_style.flagpole(piece, x, y, z, height, facing)`
+  puts the pedestal at `y - 1` (the caller needs a solid block under it, which `check_structures.py` checks) and the
+  pole from `y`. No standing banner is a flag anywhere; wall banners stay as trim (gate faces, doors, the hearth and
+  the chapel altar, interior hangings). `StructurePiecesTest.everyFlagIsATallPoleOnAPedestal` pins all of it.
+- **Seafarer village (merchant flag):** `dock_head` (8-row pole on the quay's seaward west corner, at [1, 2, 1]) and
+  `town_hall` (9-row pole at the porch's east end, [11, 2, 0], over the eaves). Renders `renders/structures/village/dock_head.png`,
+  `town_hall.png`.
+- **Pirate island (Jolly Roger):** the camp's centre (`camp_start`, 8 rows at [3, 2, 2]), the lookout (`captains_lookout`,
+  8 rows on top of the mast at [11, 14, 4], replacing the black banner), the beached stern's quarterdeck (`captains_cabin`,
+  8 rows at [7, 8, 8], replacing the black banner) and the `deco_jolly_roger` decoration (8 rows). The red pennants on
+  the tents' ridge poles are gone (a tent is too low for a tall pole). Renders `renders/structures/pirate_island/camp_start.png`,
+  `captains_lookout.png`, `captains_cabin.png`, `deco_jolly_roger.png`, `tent.png`, `tent_large.png`.
+- **Navy outpost (navy ensign):** the fort gate's court (8 rows at [10, 2, 9]), the wall tower's roof (7 rows), the
+  signal tower's gallery (7 rows beside the signal fire), the gun battery (7 rows, replacing a bare fence staff) and the
+  parade ground (8 rows on its stepped brickwork). Renders `renders/structures/navy_outpost/fort_gate.png`, `wall_tower.png`,
+  `signal_tower.png`, `gun_battery.png`, `parade_ground.png`.
+- **Wrecks:** none flies a flag (there is no tattered-flag kind), so none was added.
+- The textured renders show the poles but not the cloth (the cloth is a block entity renderer).
+
 ## Entities
 
 Animated mobs and NPCs (crew member, pirate, sailor, navy soldier and officer; design.md §9) are GeckoLib models

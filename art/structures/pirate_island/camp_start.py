@@ -25,7 +25,7 @@ SX0, SX1, SZ0, SZ1 = 8, 12, 0, 4       # the fence's shack (front, open, at x 8;
 TRAIL_Z = 9                            # the east-west trail between the two path_out connectors
 GATE_X = 6                             # the inland trail (trailhead_out south)
 
-p = Piece("pirate_island_camp_start", "Pirate Beach Camp", (S, 8, S), PALETTE)
+p = Piece("pirate_island_camp_start", "Pirate Beach Camp", (S, 12, S), PALETTE)
 
 # the beach, with coarse patches and a few stones
 p.fill(0, 0, 0, S - 1, 0, S - 1, "sand")
@@ -48,7 +48,7 @@ p.put(FIRE_X + 2, 1, FIRE_Z + 2, "minecraft:barrel[facing=east,open=false]")
 
 # the Jolly Roger on a mossy footing, flying east over open sand
 p.put(3, 0, 2, "mossy")
-flagpole(p, 3, 1, 2, 5, "east")
+flagpole(p, 3, 2, 2, 8, "east")   # FLG5: on a pedestal at (3, 1, 2)
 sand_skirt(p, 3, 2, 3, 2, reach=1, salt=91, density=0.7)
 
 # the loot heap: barrels, a cargo crate, a chest, under a sailcloth lean-to (high at the back, x 0)

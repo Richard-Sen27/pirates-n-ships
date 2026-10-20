@@ -7,7 +7,7 @@ Conventions as every outpost building: y 0 the foundation row (the magazine's su
 ``building_in`` on the north side, row z 0 the doorstep; the fort's palette (stone bricks and polished andesite,
 spruce structure and dark oak trim, the navy's blue). Garrison posts (``GarrisonPosts.POSTS``) are free cells on a
 sturdy floor; the notes of each piece name them."""
-from _style import (PALETTE, age, banner, bars, bed, brig_door, buttress, cannon, chain, chimney, connector, door, dry,
+from _style import (PALETTE, age, banner, bars, bed, brig_door, buttress, cannon, chain, chimney, connector, door, dry, flagpole,
                     fence_run, fort_face, lantern_post, merlons, pane, rafter_ends, stair_shape, stool, table, window)
 from buildspec import Piece
 
@@ -264,7 +264,7 @@ def signal_tower():
     brazier: a signal fire (a campfire on a hay bale) whose smoke column is seen from the sea. Post: soldier
     [1, 11, 1] on the gallery."""
     S, DECK = 7, 10
-    p = _piece("signal_tower", "Signal Tower", (S, 14, S))
+    p = _piece("signal_tower", "Signal Tower", (S, 20, S))
     p.fill(1, 0, 1, 5, 0, 5, "bricks")
     p.fill(2, 0, 2, 4, 0, 4, "spruce")
     p.ring(1, 1, 5, 5, 1, DECK - 1, "bricks")
@@ -299,6 +299,8 @@ def signal_tower():
     for x, z in corners:
         p.fill(x, DECK + 1, z, x, DECK + 2, z, "log")
         p.put(x, DECK + 3, z, "lantern")
+    # FLG5: the navy ensign on a pole on a pedestal in the gallery's south-east, seen from the sea over the smoke
+    flagpole(p, 4, DECK + 2, 4, height=7, flies="east")
     # the brazier: a hay bale under a signal fire inside an iron cage
     p.put(3, DECK + 1, 2, "minecraft:hay_block[axis=y]")
     p.put(3, DECK + 2, 2, "minecraft:campfire[facing=north,lit=true,signal_fire=true,waterlogged=false]")
@@ -527,10 +529,10 @@ def armoury():
 def gun_battery():
     """A gun battery (11x9): a raised stone platform (deck y 2) reached by a ramp of stairs from the lane, two cannons
     in embrasures of its far parapet (facing away from the lane), gabions (barrels with soil), heaps of shot, powder
-    kegs, a flag staff of fences with a blue banner. Post: soldier [5, 3, 4]."""
+    kegs, the navy ensign on a pole. Post: soldier [5, 3, 4]."""
     X0, X1, Z0, Z1 = 1, 9, 2, 8
     DECK = 2
-    p = _piece("gun_battery", "Gun Battery", (11, 6, 9))
+    p = _piece("gun_battery", "Gun Battery", (11, 12, 9))
     p.fill(X0, 0, Z0, X1, DECK - 1, Z1, "bricks")
     p.fill(X0, DECK, Z0, X1, DECK, Z1, "andesite")
     fort_face(p, [(x, Z1) for x in range(X0, X1 + 1)], "north", pilasters={(X0, Z1), (5, Z1), (X1, Z1)}, corbel=DECK)
@@ -562,7 +564,7 @@ def gun_battery():
     p.fill(3, 0, 0, 7, 0, 0, "cobble")
     p.put(3, 1, 1, "bricks")
     p.put(7, 1, 1, "bricks")
-    p.fill(9, DECK + 1, 3, 9, DECK + 3, 3, "fence")
+    flagpole(p, 9, DECK + 2, 3, height=7, flies="east")   # FLG5: the ensign on a pedestal pole
     p.put(1, DECK + 1, 3, "minecraft:lantern[hanging=false]")
     finish(p, 5, "a gun battery: a raised stone platform with two cannons in embrasures, gabions and shot",
            ["Door side and building_in [5, 0, 0] (the ramp); deck y 2; cannons face south; post soldier [5, 3, 4]."])

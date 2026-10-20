@@ -48,6 +48,12 @@ public final class CoastBuilder {
         BlockState at(int x, int y, int z);
     }
 
+    /**
+     * Rows a terrain shape whose top varies by column may need from the arena's floor ({@code fill}'s {@code sizeY}
+     * for such shapes: the shape answers null above each column's top, and the rows above the level are skipped).
+     */
+    public static final int TALL = 96;
+
     private CoastBuilder() {
     }
 

@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -214,23 +215,20 @@ public final class HillGameTests {
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                int top = surface(seaY, ax - dx, az - dz);
-                boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
-                boolean rim = x == 0 || x == SIZE - 1 || z == 0;
-                for (int y = origin.getY() + 1; y <= Math.max(seaY, top); y++) {
-                    BlockState state;
-                    if (sea) state = y <= seaY - 5 || rim && y <= seaY ? stone : water;
-                    else if (y < top - 3) state = stone;
-                    else if (y < top) state = dirt;
-                    else state = grass;
-                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = origin.above();
+        CoastBuilder.fill(level, from, SIZE, CoastBuilder.TALL, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            int y = from.getY() + ry;
+            int top = surface(seaY, ax - dx, az - dz);
+            if (y > Math.max(seaY, top)) return null;
+            boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
+            boolean rim = x == 0 || x == SIZE - 1 || z == 0;
+            if (sea) return y <= seaY - 5 || rim && y <= seaY ? stone : water;
+            if (y < top - 3) return stone;
+            return y < top ? dirt : grass;
+        });
     }
 
     // --- the checks ---------------------------------------------------------------------------------------------

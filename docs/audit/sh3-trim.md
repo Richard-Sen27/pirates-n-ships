@@ -44,10 +44,14 @@ The two-master of the pier screenshot is a brig: 8 to 10° bow down before, abou
 
 ## Cargo, heel, turns, waves after SH3
 
-- A chest of iron in the 5×5 cargo hull (`CargoWeightGameTests`): trim 0.94 blocks toward the chest (SH1 measured
-  1.70 with no pitch righting, 1.09 at factor 0.1), sink 0.50 blocks; the thresholds (0.8, 0.4) are unchanged.
-- Heel on a beam reach (`SailingGameTestsHeel`, sloop): 2.6° at 6 blocks/s and 7.0° at 12 at full sail, unchanged
-  within the run-to-run spread (2.3 and 6.4 before); every run's steady trim between −0.3 and 1.1°.
-- Heel in a hard turn before a wind of 12 (`SailingGameTestsTurning`): sloop 0.26° before, about 1.4° after; brig 1.9°
-  before, 1.5° after; the steady circle unchanged (sloop 3.30 L, brig 3.42 → 3.34 L).
+- A chest of iron in the 5×5 cargo hull (`CargoWeightGameTests`): trim 0.92 blocks toward the chest (SH1 measured
+  1.70 with no pitch righting, 1.09 at factor 0.1), sink 0.49 blocks; the thresholds (0.8, 0.4) are unchanged.
+- Heel on a beam reach at full sail (`SailingGameTestsHeel`, sloop): 3.4° at 6 blocks/s and 6.6° at 12 (2.3 and 6.4
+  before), 8.0° steady in the strongest wind (8.2 before); every heel run's steady trim between −1 and 3°. The armed
+  brig on a reach at 6 (`BrigTrimGameTests`): 10.0° as before.
+- Heel in a hard turn before a wind of 12 (`SailingGameTestsTurning`, against the heel just before the turn): sloop
+  0.26° before, 1.3° after; brig 1.9° before, 1.0° after. The sloop leans more because the sails' and the keel's roll
+  no longer cancel each other inside one scaled sum; both stay far inside `max_turn_heel_degrees` (8). Steady circle
+  unchanged: sloop 3.30 → 3.34 L, brig 3.42 → 3.36 L. The brig's rate rose 1.62 → 1.72 deg/s with her speed (1.55 →
+  1.63 blocks/s, the bow no longer pressed down), so the test compares the circle, not the rate.
 - Waves (`WaveGameTests`): green.

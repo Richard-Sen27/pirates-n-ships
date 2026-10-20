@@ -561,8 +561,10 @@ public final class SailingRuntime {
             // The drive is applied at the COM, and Sable's own water drag on the submerged blocks (which balances it at a
             // steady speed) acts below it: an unscaled bow-down couple (sable-notes §9.0f, 35-46 degrees on a 5x5 hull).
             // So the drive is moved down to the keel centre for the pitch, as the hull carries the sails' thrust, and only
-            // sail_pitch_factor of that couple is left (1 = physical).
-            double driveCouple = keelCenter.cross(forces.force(), tmp2).x * DRIVE_DEPTH_SHARE;
+            // sail_pitch_factor of that couple is left (1 = physical). Only the sails' force is the drive: the keel's and
+            // the rudder's are drag themselves (with them, a ship pushed or towed through the water without sails, as the
+            // rope-swing hull held at 4 m/s, got the keel drag's couple almost in full and lost way to its trim).
+            double driveCouple = keelCenter.cross(forces.forceOf("sail"), tmp2).x * DRIVE_DEPTH_SHARE;
             tx = RightingModel.limitPitch(forces.torque().x() * moments.pitch(), RightingModel.pitch(state), mass, stability)
                     + (1.0 - moments.pitch()) * driveCouple;
             ty = forces.torque().y();

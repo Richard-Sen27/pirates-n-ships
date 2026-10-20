@@ -269,7 +269,7 @@ faster.
   5% (`sailing_runtime.sail_pitch_factor`, 1 = the full physical moment), capped at `stability.max_pitch_torque_per_mass`
   (0.6) and eased off toward `stability.max_pitch_degrees` (3°), and the hull's righting moment along its length is on
   (`stability.pitch_righting_factor` 0.3, capped at `stability.max_pitch_metacentric_height` 6; it grows with the
-  length, so a long ship trims least; 0 = off). Before the strongest wind every shipped ship trims 0.5 to 1.2° bow down
+  length, so a long ship trims least; 0 = off). Before the strongest wind every shipped ship trims within a degree of level
   (the cutter used to dive 16 to 24°, the brig 8°). A hard turn heels
   a ship through `sailing_runtime.turn_heel_factor` (0.1) up to `stability.max_turn_heel_degrees` (8°), on top of the
   sails' own heel; the rate of turn does not change with these. Waves, cargo, flood water and a gybe still trim and

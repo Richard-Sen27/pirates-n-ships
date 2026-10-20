@@ -51,6 +51,17 @@ public final class MobTestSupport {
         return mob;
     }
 
+    /** Runs {@code cleanup} when the test ends, passed, failed or rerun (MOB8: the seagull tests put the clock back). */
+    public static void atEnd(GameTestHelper helper, Runnable cleanup) {
+        testInfo(helper).addListener(new net.minecraft.gametest.framework.GameTestListener() {
+            @Override public void testStructureLoaded(GameTestInfo testInfo) { }
+            @Override public void testPassed(GameTestInfo test, net.minecraft.gametest.framework.GameTestRunner runner) { cleanup.run(); }
+            @Override public void testFailed(GameTestInfo test, net.minecraft.gametest.framework.GameTestRunner runner) { cleanup.run(); }
+            @Override public void testAddedForRerun(GameTestInfo oldTest, GameTestInfo newTest,
+                                                   net.minecraft.gametest.framework.GameTestRunner runner) { cleanup.run(); }
+        });
+    }
+
     /** {@code GameTestHelper#testInfo} is private and has no getter in 1.21.1 (same accessor as {@code ConfigOverrides}). */
     private static GameTestInfo testInfo(GameTestHelper helper) {
         try {

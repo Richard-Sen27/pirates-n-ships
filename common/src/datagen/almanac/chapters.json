@@ -1371,6 +1371,10 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.sailing.p20.text2"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.sailing.p20.text3"
        }
       ]
      },
@@ -4327,6 +4331,7 @@
   "pirates_n_ships.almanac.sailing.p20.list1_2": "**Land,** the nearest coast.",
   "pirates_n_ships.almanac.sailing.p20.list1_3": "Sharks, and the kraken.",
   "pirates_n_ships.almanac.sailing.p20.text2": "Each call rings a small bell and lights a diamond on your compass: white for land, red for a pirate, blue for the navy.",
+  "pirates_n_ships.almanac.sailing.p20.text3": "Gulls are a sign too: by day they circle over harbours and wrecks and trail a ship out to sea, and when you heave to they settle on the mastheads and the crow's nest. Where you hear them crying, people or wreckage are near.",
   "pirates_n_ships.almanac.sailing.p21.heading": "The ship's panels",
   "pirates_n_ships.almanac.sailing.p21.text1": "While you are aboard, two panels watch over her:",
   "pirates_n_ships.almanac.sailing.p21.list1_1": "**The compass,** bottom left: heading, wind, speed in knots and rudder angle.",

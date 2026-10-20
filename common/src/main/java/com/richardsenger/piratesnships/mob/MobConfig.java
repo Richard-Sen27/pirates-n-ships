@@ -123,6 +123,9 @@ public final class MobConfig {
     /** The {@code mobs.village_watch} section (MOB7), filled by {@code mob.watch.WatchConfig}. */
     public static final ConfigSection VILLAGE_WATCH = S.section("village_watch",
             "The village watch: armed watchmen who guard every seafarer village by day and walk its streets at night");
+    /** The {@code mobs.seagulls} section (MOB8), filled by {@code mob.seagull.SeagullConfig}. */
+    public static final ConfigSection SEAGULLS = S.section("seagulls",
+            "Seagulls: flocks over harbors, ships at sea and wrecks by day, perching on masts, piles and roofs");
     private static final Map<MobKind, ConfigSection> SECTIONS = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> ENABLED = new EnumMap<>(MobKind.class);
     private static final Map<MobKind, ConfigValue<Boolean>> PEACEFUL = new EnumMap<>(MobKind.class);
@@ -198,6 +201,7 @@ public final class MobConfig {
         com.richardsenger.piratesnships.mob.sailor.SailorConfig.init(); // MOB5
         com.richardsenger.piratesnships.mob.pirate.PirateKindConfig.init(); // MOB4
         com.richardsenger.piratesnships.mob.watch.WatchConfig.init(); // MOB7
+        com.richardsenger.piratesnships.mob.seagull.SeagullConfig.init(); // MOB8
     }
 
     /** The section {@code mobs.<kind>} of a type (MOB4: {@code mobs.pirate.kinds} lives under the pirate's). */

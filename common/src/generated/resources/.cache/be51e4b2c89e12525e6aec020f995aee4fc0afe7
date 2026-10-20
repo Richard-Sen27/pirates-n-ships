@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-20T15:36:11.949664	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-20T19:24:07.274339	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -2966,7 +2966,7 @@ de832da0947b48be3196fc8adbc8af5ede548a77 data/pirates_n_ships/advancement/world/
 d561026a19ed6ec3074c7530ab1097a9a954493e data/pirates_n_ships/advancement/world/treasure.json
 4d07694fa4b6aba718213105c98226868d6a98ed data/pirates_n_ships/advancement/world/wreck.json
 8c9e7b09ab54649f0bd28cf5de40349481d7f315 data/pirates_n_ships/almanac/chapters/charts.json
-62475fc451960e2d95b118a0c5b03128c03cac61 data/pirates_n_ships/almanac/chapters/combat.json
+3506d761b8de0b8dd8dc0ed608f8a0682654167c data/pirates_n_ships/almanac/chapters/combat.json
 eafd15de8d6b14ddedeb7790e0d8e3802d16ea19 data/pirates_n_ships/almanac/chapters/crew.json
 e687c9288eb6192d8f1a0cf388d833e246f31fb1 data/pirates_n_ships/almanac/chapters/first_ship.json
 e45e7f89e720a9e95cc5ef81d086aa0017f8c2cc data/pirates_n_ships/almanac/chapters/flags.json
@@ -2975,7 +2975,7 @@ ebe99c5150c28a52141cea0bdaba860536489107 data/pirates_n_ships/almanac/chapters/l
 74c402753cf9a118add456cd259e8e7d7dd0c696 data/pirates_n_ships/almanac/chapters/ledger.json
 4177e70dbd491b9aec384ee27f5751e59b80c113 data/pirates_n_ships/almanac/chapters/not_yet.json
 0f67372046bdf64db07a6593ac34d994b02f100b data/pirates_n_ships/almanac/chapters/provisions.json
-ef00a39c213e019ddde71d4f251b394e4a18d0a5 data/pirates_n_ships/almanac/chapters/sailing.json
+7a8b90047c1b3aff111db7005dadf454ed488b69 data/pirates_n_ships/almanac/chapters/sailing.json
 f385f4fe22463130a318a5a8b186ad132399d866 data/pirates_n_ships/almanac/chapters/ships.json
 544b42fabe64b591b92b4e36b437bd858b7c5a34 data/pirates_n_ships/almanac/chapters/trade.json
 26f9648e23041950dd6ee603b55d604f56b307e3 data/pirates_n_ships/almanac/chapters/welcome.json
@@ -8919,9 +8919,6 @@ e9b7c446114b44b645f85557a4b87113abf05b12 data/pirates_n_ships/worldgen/template_
 826358b0eaded707c02c66ba0a174d6b958f1898 data/pirates_n_ships/worldgen/template_pool/village/moles.json
 596af8a230c5fa8d7bb4203bfed4f960ac8138da data/pirates_n_ships/worldgen/template_pool/village/pier.json
 3d93fefdd42b14f20552ca311e2f9ad3eed0423e data/pirates_n_ships/worldgen/template_pool/village/pier_extension.json
-e7f78110c4b6770abccc42b346687b6c3ea5c2e6 data/pirates_n_ships/worldgen/template_pool/village/quay_buildings.json
-025d09194f0b2ca4da15f1f52dc7a5b0f98a3599 data/pirates_n_ships/worldgen/template_pool/village/quay_piers.json
-03df72c79fa378c6c09fa5c7c85a596a5c36be78 data/pirates_n_ships/worldgen/template_pool/village/quay_runs.json
 cddc4092bf2d855609cb89c108d9d003d473526a data/pirates_n_ships/worldgen/template_pool/village/shore_buildings.json
 bbe133aaea0379dff3ed530e2d96f653280ccf14 data/pirates_n_ships/worldgen/template_pool/village/shore_paths.json
 2dacc0e10ff1a534919b3a1f5654da57b61755fe data/pirates_n_ships/worldgen/template_pool/village/start.json

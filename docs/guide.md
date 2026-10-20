@@ -1299,7 +1299,7 @@ calm and moderate seas a thin line of foam laps up the waterline and back; in ro
 break with foam and spray and throw water up quay walls and cliffs (`shore_break`, `shore_break_min_height`,
 `shore_break_density`). You hear the shore from up to 48 blocks: lapping waves in calm and moderate seas, surf and now
 and then a breaking wave in rough and stormy ones, from the nearest stretches of waterline and silent with your head
-under water (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
+under water, the lapping always clearly louder than the gulls at the waterline (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
 still to come, so a rough shore is quiet for now).
 
 ### Sea hazards
@@ -1526,6 +1526,18 @@ pirate or soldier who goes overboard is prey as well (`mobs.sharks_attack_npcs`)
 bite for a while, it gives up. Sharks fight back when hurt. Drops: sometimes a cod, rarely a prismarine shard. Server
 config `mobs.shark.*`, including `enabled`, `peaceful` and the spawn weight, which takes effect at the next server
 start. Operators: `/pirates mob spawn shark` or the spawn egg.
+
+### Seagulls
+By day flocks of 3 to 8 gulls gather over the water of a port, around a ship at sea and over a wreck, circling 8 to
+20 blocks up, gliding with a flap now and then; about one in five is a brown-speckled young bird. They land on pier
+piles, bollards, lamp posts, roofs and the beach for 10 to 60 seconds, follow a ship out to sea for a while
+(`follow_ship_blocks`, 400) and sit on its mastheads, yards and crow's nest while it lies still (not under sail), dive
+for fish thrown into the water and now and then float on the sea, where a shark may take them. Come within 3 blocks
+or shoot at them and they fly off. At dusk they fly to a perch and fall silent; in a storm they sit it out or leave.
+Each cry comes from a gull, and with three or more of them around you a soft murmur of the flock plays; with no gulls
+near, there is no gull sound. A killed gull sometimes drops a feather. Server config `mobs.seagulls.*` (`enabled`,
+`spawn_chance_per_minute`, `max_per_anchor`, `max_near_player`, `follow_ship_blocks`, `feather_chance`,
+`call_interval_seconds`). Operators: `/pirates mob spawn seagull` or the spawn egg.
 
 ## 5. Flags
 
@@ -2312,7 +2324,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 
 | Section | What it controls |
 |---|---|
-| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast: `seagulls`, `seagull_volume`, `seagull_range`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
+| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (`seagull_volume` (0.35), how loud the seagulls' cries and a flock around you are, quiet by default so the shore carries over them; whether gulls exist at all is the server's `mobs.seagulls.enabled`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
 | `ship_hud` | The ship HUD on/off, corners of the compass and the hull strip, margin, scale, speed unit. |
 | `helm_view` | The rudder angle line at the wheel. |
 | `dry_hull_view` | The flood water surface, hiding water plants inside dry hulls. |

@@ -153,9 +153,10 @@ public final class TerraformGameTests {
         Aprons a = aprons(helper, pieces);
         Constants.LOG.info("STR17 beach: {}", a);
         helper.assertTrue(a.columns() >= 40, "aprons surveyed: " + a);
-        helper.assertTrue(a.sand() * 10 >= a.columns() * 8, "at least 80% of the aprons sand: " + a);
-        // a column without natural ground within 8 blocks takes the biome's: the test level's plains give grass there
-        helper.assertTrue(a.grass() * 10 <= a.columns() && a.snow() == 0, "hardly any grass and no snow on a beach: " + a);
+        // a column without untouched natural ground within 8 blocks (between close houses) takes the biome's ground, and
+        // the test level's biome is plains: grass there (on a real beach, sand)
+        helper.assertTrue(a.sand() * 10 >= a.columns() * 7, "at least 70% of the aprons sand: " + a);
+        helper.assertTrue(a.grass() * 20 <= a.columns() * 3 && a.snow() == 0, "at most 15% grass and no snow on a beach: " + a);
         helper.succeed();
     }
 
@@ -177,21 +178,21 @@ public final class TerraformGameTests {
         helper.succeed();
     }
 
-    /** Every block of the arena's coast through {@code map} (the sea and the stone stay what they are). */
+    /**
+     * Every block of the arena's coast through {@code map} (the sea and the stone stay what they are): STR17's grass coast
+     * and beach from the snowy bumpy shore, written through {@link CoastBuilder} like the shore itself.
+     */
     private static void reshape(GameTestHelper helper, int seaY, java.util.function.UnaryOperator<BlockState> map) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos from = new BlockPos(origin.getX(), seaY - 4, origin.getZ());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                for (int y = seaY - 4; y <= seaY + 24; y++) {
-                    BlockState s = level.getBlockState(at.set(origin.getX() + x, y, origin.getZ() + z));
-                    if (s.isAir()) continue;
-                    BlockState to = map.apply(s);
-                    if (to != s) level.setBlock(at, to, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        CoastBuilder.fill(level, from, SIZE, 29, SIZE, (x, y, z) -> {
+            BlockState s = level.getBlockState(at.set(from.getX() + x, from.getY() + y, from.getZ() + z));
+            if (s.isAir()) return null;
+            BlockState to = map.apply(s);
+            return to == s ? null : to;
+        });
     }
 
     /**
@@ -213,7 +214,10 @@ public final class TerraformGameTests {
             for (int x = box.minX() - outer; x <= box.maxX() + outer; x++) {
                 for (int z = box.minZ() - outer; z <= box.maxZ() + outer; z++) {
                     int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
-                    if (ring == 0 || x < origin.getX() + 2 || z < origin.getZ() + 2 || x > origin.getX() + SIZE - 3 || z > origin.getZ() + SIZE - 3) continue;
+                    // the ground sample reaches 8 blocks: a column near the arena's edge may see the next test's coast
+                    int edge = GroundPalette.SAMPLE_REACH + 2;
+                    if (ring == 0 || x < origin.getX() + edge || z < origin.getZ() + edge || x > origin.getX() + SIZE - 1 - edge
+                            || z > origin.getZ() + SIZE - 1 - edge) continue;
                     boolean other = false;
                     for (StructurePiece o : pieces) {
                         BoundingBox b = o.getBoundingBox();

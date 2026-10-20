@@ -5181,8 +5181,8 @@ shaped before the surface rules run, so it keeps the biome's natural top and the
 **Natural water** (`world/structure/NaturalWater`, pure). A column of the natural sea (the noise heightmap the plan reads,
 before any carve) *holds* when its surface row is water and its floor lies at most `max_basin_cut` (5) rows above the
 floor the berths need (`BerthBasins.depth()`, 7 under the surface for the brig): at least three rows of water by default.
-A side's dock head faces *open water* when the run from the shore's last land column `pier_sea_run` (52: the pier's 20 and
-a ship's 32) blocks out is water at every sample and holds over its outer half (the pier's head with its berths and the
+A side's dock head faces *open water* when the run from the shore's last land column `pier_sea_run` (40: the pier's 20 and
+20 beyond it; 52, a ship's length beyond, cost too many sites) blocks out is water at every sample and holds over its outer half (the pier's head with its berths and the
 ship spot); the inner half only needs water, since a natural beach always shelves and the pier's root stands on piles in
 the shallows. Samples are every second block on `SiteScore`'s 2-block lattice, never on or behind the land column.
 

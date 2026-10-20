@@ -785,7 +785,7 @@ pier, its floor rising back to the natural sea floor a block at a time round it,
 down into it; the new floor gets the sand or gravel of the sea floor round it and its seagrass and kelp back. Server
 config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_search`, `pier_extension`, `carve_berths`,
 `basin_slope`, `basin_step`, `basin_floor_finish`). Since STR17 a new port is only built where its pier, its berths
-and the water in front of them already lie over the sea: the dock head must face `pier_sea_run` (52) blocks of open
+and the water in front of them already lie over the sea: the dock head must face `pier_sea_run` (40) blocks of open
 water, the outer half of it no more than `max_basin_cut` rows too shallow, and dry land is never dug out for a harbour;
 a site without such water moves to the next spot round it or gets no port (`natural_water_only`, `pier_sea_run`).
 

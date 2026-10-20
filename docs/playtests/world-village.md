@@ -327,7 +327,9 @@ log line of each village (`STR10 site score ...` or `STR17: ... rejected`) helps
    - **Expected:** a spot is found in front of the pier or at a berth; the ship appears there afloat, not aground.
 6. **Fewer villages on shelves.** Fly along a coast with a wide shallow shelf (light blue water far out).
    - **Expected:** no village there, or one that has moved along the coast to deeper water; the server log says
-     `STR17: ... rejected: no side faces open natural water` for such sites.
+     `STR17: ... rejected: no side faces open natural water` for such sites. The dock head needs `pier_sea_run` (40)
+     blocks of open water in front of it; on the smoke seed's first 12 sites per kind the search keeps 7 villages,
+     4 outposts and 6 islands (11 / 8 / 7 without the rule). Report how sparse villages feel along ordinary coasts.
 7. **Config.** Set `world.ports.natural_water_only` to false, `world.ports.apron_width` to 3 and
    `world.structures.biome_ground` to false, restart, find a new village in fresh chunks.
    - **Expected:** the old behaviour for comparison (sand-filled pads, wider aprons, harbours dug into shelves); set them

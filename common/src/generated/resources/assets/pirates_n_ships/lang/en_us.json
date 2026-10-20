@@ -7723,7 +7723,7 @@
   "pirates_n_ships.configuration.world.ports.pier_extension": "Pier Extension",
   "pirates_n_ships.configuration.world.ports.pier_extension.tooltip": "New ports lengthen their pier, jetty or quay by up to two sections where the water at its end is shallower than berth_depth (off = the pier keeps its length; ships still find deep water farther out)",
   "pirates_n_ships.configuration.world.ports.pier_sea_run": "Pier Sea Run",
-  "pirates_n_ships.configuration.world.ports.pier_sea_run.tooltip": "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: the pier's length and a ship's (0 = only the berths' water counts)",
+  "pirates_n_ships.configuration.world.ports.pier_sea_run.tooltip": "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: the pier's length and room for a ship beyond it (0 = only the berths' water counts)",
   "pirates_n_ships.configuration.world.ports.ship_clearance": "Ship Clearance",
   "pirates_n_ships.configuration.world.ports.ship_clearance.tooltip": "Blocks round a ship's footprint that must hold no sand, soil, stone or ice when a ship is delivered or appears at a port (ordered, granted, or an NPC ship leaving or reaching it)",
   "pirates_n_ships.configuration.world.ports.ship_spot_search": "Ship Spot Search",

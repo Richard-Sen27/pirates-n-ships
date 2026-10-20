@@ -32,7 +32,8 @@ import java.util.Map;
  * whose natural ground stands two rows or more above a worked neighbour's floor: its ground from that floor up, at most
  * {@code max_cut} rows, becomes the set's wall (the village and the outpost stone bricks, the island cobblestone; mossy on
  * a mild shore, cracked on a cold one); on a mild shore vines hang on the wall's face in the worked column, where it is
- * air. A door's cleared approach is air, so no wall grows into it.
+ * air. A door's cleared approach is air, so no wall grows into it. A pad ring column under water is not worked (STR13
+ * fix): a face under the sea beside the berths' carve is the basins' to shape (STR16), not a land cut.
  */
 public final class RetainingWalls {
 
@@ -138,6 +139,10 @@ public final class RetainingWalls {
                     if (ring == 0 || insideAny(boxes, x, z)) continue;
                     int top = top(level, at, x, z, foundation + rules.maxCut() + 2, foundation - rules.maxFill() - 2);
                     if (top == Integer.MIN_VALUE || top - foundation > rules.maxCut()) continue;
+                    // a ring column under water is sea floor, not a cut: a pad never digs under the sea, and the floor
+                    // there is the berths' carve (BerthBasins), placed per chunk, so reading it would make the faces
+                    // depend on which chunk was placed first; the basins' own banks are STR16's (natural bowls)
+                    if (NaturalGround.isFluid(level.getBlockState(at.set(x, top + 1, z)))) continue;
                     int target = terraceCut >= 0 && HillRules.terraced(top, foundation, terraceCut, rules.maxCut())
                             ? foundation : TerraformRules.cutTarget(ring, foundation);
                     out.merge(TrailStairs.column(x, z), Math.min(top, target), Math::min);

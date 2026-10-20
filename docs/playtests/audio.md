@@ -46,7 +46,7 @@ Addendum (A1): board a ship and let it roll: occasional quiet wooden creaks from
 Addendum (AUD2), the coast, the tavern and the villagers' voices. Turn subtitles on (Options, Accessibility).
 1. **Gulls at a village by day.** Stand on the quay of a seafarer village at noon in fair weather.
    - **Expected:** within a few seconds a gull flock fades in, drifting slowly around you up in the air (the sound moves
-     from side to side), with single cries now and then (every 8 to 25 s); subtitles "Seagulls call" and "Seagull cries".
+     from side to side), with single cries now and then (every 20 to 60 s since the rebalance below); subtitles "Seagulls call" and "Seagull cries".
      Walk inland: quieter, and gone about 48 blocks from the sea. The loop never clicks or jumps at its seam (30 s).
 2. **At sea near a wreck.** Sail out of sight of land, then near a wreck (`/locate structure pirates_n_ships:wreck`).
    - **Expected:** on a ship over open water the gulls play; with no port or wreck near and on foot on a lonely beach
@@ -66,3 +66,14 @@ Addendum (AUD2), the coast, the tavern and the villagers' voices. Turn subtitles
      slosh at the tub, a flint at the lamps every few seconds, the clerk reading quietly.
 6. **`mobs.villagers.voices = false`.**
    - **Expected:** the vanilla villager sounds are back and the work sounds stop.
+
+Addendum (AUD3), a quieter coast. Default settings, fair weather, daytime.
+1. **A village beach by day.** Stand at the waterline of a calm sea.
+   - **Expected:** the lapping of the shore is the dominant sound; the gulls are a quiet background accent, with a single
+     cry about every half minute (never two within 10 s).
+2. **Walk inland.** Go away from the water.
+   - **Expected:** the gulls fade clearly sooner than before (gone by roughly 70 percent of `seagull_range`); the lap does
+     not get drowned by anything and fades with its own distance. If the gulls are still too present, lower
+     `seagull_volume`; if they are gone, raise it.
+3. **Rough sea.** `/weather thunder` is silent for gulls; on a stormy shore the surf and breaking waves play as before.
+4. **The tavern.** Inside a tavern the chatter is as loud as before AUD3.

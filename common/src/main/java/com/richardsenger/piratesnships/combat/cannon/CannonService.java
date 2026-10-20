@@ -45,7 +45,13 @@ public final class CannonService {
     /** What a use of the cannon did. */
     public enum Outcome {
         POWDER_IN, BALL_IN, NEEDS_POWDER_FIRST, ALREADY_POWDERED, ALREADY_LOADED, RELOADING,
-        AIMED, FIRED, NOT_LOADED, DISABLED, NOT_A_CANNON, SHOT_DISABLED;
+        AIMED, FIRED, NOT_LOADED, DISABLED, NOT_A_CANNON, SHOT_DISABLED,
+        /** CAN4a: the gun has not run out to its port again since its last shot (or since its port opened). */
+        NOT_RUN_OUT,
+        /** CAN4a: the gun port in front of the gun is shut. */
+        PORT_CLOSED,
+        /** CAN4a: a rope lashed the gun, it already had one, the rope was cast off, there was none to cast off. */
+        LASHED, ALREADY_LASHED, UNLASHED, NOT_LASHED;
 
         public String key() {
             return KEY_PREFIX + name().toLowerCase(Locale.ROOT);
@@ -227,6 +233,9 @@ public final class CannonService {
         if (!CannonRules.canFire(state.getValue(CannonBlock.LOAD))) {
             return status(level, pos, be);
         }
+        // CAN4a: only a shut lid or a gun still running out holds a loaded gun back, in any weather
+        if (GunPorts.closedAhead(level, pos, state.getValue(CannonBlock.FACING))) return Use.of(Outcome.PORT_CLOSED);
+        if (!CannonCarriage.ready(be.runOut(level.getGameTime(), false))) return Use.of(Outcome.NOT_RUN_OUT);
         Barrel local = barrel(pos, state.getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()));
         ShipBody ship = SableShips.containing(level, pos);
         Vec3 muzzle = local.muzzle();
@@ -256,6 +265,8 @@ public final class CannonService {
         level.setBlock(pos, state.setValue(CannonBlock.LOAD, CannonLoad.EMPTY).setValue(CannonBlock.SHOT, ShotKind.BALL),
                 Block.UPDATE_ALL);
         be.setReloadUntil(level.getGameTime() + CannonConfig.RELOAD_TICKS.get());
+        // CAN4a: the carriage jumps back on its wheels and runs out again
+        be.startRunOut(level.getGameTime(), GunPorts.runOutTicks(level, pos), true);
 
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, CombatSounds.CANNON_SHOT.get(), SoundSource.BLOCKS,
                 4.0f, 0.9f + level.getRandom().nextFloat() * 0.2f);

@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-13T10:29:48.480702	Tags for minecraft:block mod id vanilla
+// 1.21.1	2026-10-20T14:32:41.346576	Tags for minecraft:block mod id vanilla
 2c8eb52bdd56b61e29cd0f2efc460d97112cd559 data/c/tags/block/chests.json
 6855f60c6e803939aafda3340d36fb30b062d510 data/minecraft/tags/block/climbable.json
 027425cd193e9e04ea5aed99085f092fa520d95e data/minecraft/tags/block/doors.json
@@ -8,6 +8,7 @@ d203a86a191efea5b043ecfbd6050cc6e1731b62 data/pirates_n_ships/tags/block/barrel_
 289c6bbb0194237bae7e5c6db340244091bcf83b data/pirates_n_ships/tags/block/bilge_pumps.json
 09612c9b483419b65039c633b7220a9d540d7a67 data/pirates_n_ships/tags/block/booms.json
 7c8f3b73e381bcb389abd6d86897bdccd2c083a1 data/pirates_n_ships/tags/block/cannon_breakable.json
+2f126aa122c56307cb35badb6ef587363e499a44 data/pirates_n_ships/tags/block/cannon_lashings.json
 90b985302b5c05cc96c39f6cb2985a785fde74b2 data/pirates_n_ships/tags/block/cannon_proof.json
 f0c0fd5b294bae55c56fb302527fa2460ce9caab data/pirates_n_ships/tags/block/cannons.json
 5f7f1f7db22f1888b7c887be41ab7584d401e2ef data/pirates_n_ships/tags/block/cargo_barrels.json

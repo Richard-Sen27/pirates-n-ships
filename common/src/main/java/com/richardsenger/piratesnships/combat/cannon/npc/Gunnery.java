@@ -133,7 +133,10 @@ public final class Gunnery {
             clear(ship.id());
             return;
         }
+        boolean fresh = !SHIPS.containsKey(ship.id());
         Engagement e = SHIPS.computeIfAbsent(ship.id(), id -> new Engagement(level.dimension(), state));
+        // CAN4a: the guns engage, so the crew clears for action and opens the gun ports, in any weather
+        if (fresh || !state.equals(e.state)) com.richardsenger.piratesnships.combat.cannon.GunPorts.openShip(level, ship);
         if (!state.equals(e.state)) {
             e.state = state;
             e.guns.clear(); // a new order: every crew looks again at once

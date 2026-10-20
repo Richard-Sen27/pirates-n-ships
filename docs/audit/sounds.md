@@ -451,6 +451,33 @@ Full instructions: [`tools/sounds/README.md`](../../tools/sounds/README.md); the
 
 The whistle wheel is ST1/ST2, the market screen W2, the chart W10, the lookout's HUD cue ST21.
 
+## Ambience loudness (AUD3)
+
+Measured with ffmpeg `ebur128=peak=true` on the shipped `.ogg` files (integrated loudness, true peak). The human, 2026-10-20:
+the gulls were far too loud and the shore could not be heard.
+
+| File | Before (LUFS / dBTP) | After (LUFS / dBTP) | Row's converter fields |
+|---|---|---|---|
+| `ambience/seagulls.ogg` (loop) | -16.1 / -1.1 | -22.1 / -4.9 | `lufs -22`, `limit -1.5` |
+| `ambience/seagull_cry_1..4.ogg` | -19.4, -19.8, -19.6, -19.4 / -5.7 to -9.6 | -25.0, -25.4, -25.2, -25.0 / -8.9 to -15.2 | `lufs -21.6` (single-pass loudnorm lands 3.4 dB under its target on these 1 s cuts) |
+| `ambience/tavern.ogg` | -16.1 / -0.8 | unchanged | |
+| `ambient/shore_lap.ogg` (loop) | -20.3 / -2.2 | -16.2 / -0.9 | `lufs -16`, `limit -1.5`, `compress` |
+
+Why the lap sat 4 dB low: the source is a quiet beach recording (-30 LUFS) with a crest factor of 24 dB, and a stereo
+source downmixed to mono after loudnorm lost another 3 dB. The converter now measures the mono mix, compresses the
+peaks gently, lifts it with a plain gain and takes what is left with a limiter.
+
+**The mix** (`AmbienceMix`, Minecraft volume is a linear gain; level = file LUFS + 20 log10(volume x layer gain)):
+
+| Layer | Config value | Layer gain | Level at its loudest |
+|---|---|---|---|
+| shore lap (at the waterline) | `shore_sound_volume` 0.8 | 1.0 | -17.9 |
+| gull loop (at the water) | `seagull_volume` 0.35 | 1.0 | -31.1 |
+| gull cries (loudest) | `seagull_volume` 0.35 | 1.0 | -34.1 |
+
+So at the waterline the lap reads 13.2 dB over the gull loop (the brief asked for 6 dB; before AUD3 the loop was at -16.1
+with volume 1.0 against a lap at -22.2: the gulls were 6 dB over the lap). Surf and break recordings are not measured here.
+
 ## Music (design §16, "Pools")
 
 The music manager is `audio/music/SeaMusic`: it answers the client `SELECT_MUSIC` event with the pool

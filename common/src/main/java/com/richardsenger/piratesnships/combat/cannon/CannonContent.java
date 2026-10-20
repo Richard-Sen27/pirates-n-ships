@@ -80,6 +80,11 @@ public final class CannonContent {
      * pivot to the muzzle, runs through the collision of such a block fires into it ({@link CannonService#fire}).
      */
     public static final TagKey<Block> BARREL_BLOCKING = TagKey.create(Registries.BLOCK, Constants.id("barrel_blocking"));
+    /**
+     * CAN4a: what a carriage gun's breeching is made fast to: a bulwark, a gun port or a railing in the block in front of
+     * its muzzle lashes the gun ({@link CannonWheels#breeching}). Filled by the railing module.
+     */
+    public static final TagKey<Block> LASHINGS = TagKey.create(Registries.BLOCK, Constants.id("cannon_lashings"));
 
     private CannonContent() {
     }

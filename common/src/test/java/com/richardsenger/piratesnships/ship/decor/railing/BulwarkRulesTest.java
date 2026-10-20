@@ -103,10 +103,14 @@ class BulwarkRulesTest {
 
     @Test
     void theLidOpensForACannonFacingItOrAPlayer() {
-        assertFalse(BulwarkRules.lidOpen(false, false));
-        assertTrue(BulwarkRules.lidOpen(true, false), "a cannon inboard opens it");
-        assertTrue(BulwarkRules.lidOpen(false, true), "propped open");
-        assertTrue(BulwarkRules.lidOpen(true, true));
+        assertFalse(BulwarkRules.lidOpen(false, false, false));
+        assertTrue(BulwarkRules.lidOpen(true, false, false), "a cannon inboard opens it");
+        assertTrue(BulwarkRules.lidOpen(false, true, false), "propped open");
+        assertTrue(BulwarkRules.lidOpen(true, true, false));
+        // CAN4a: the lid shuts over the gun, in any weather it opens again
+        assertFalse(BulwarkRules.lidOpen(true, false, true), "shut over the gun");
+        assertFalse(BulwarkRules.lidOpen(true, true, true), "shut over the gun, propped or not");
+        assertTrue(BulwarkRules.lidOpen(false, true, true), "without a gun the shut flag is ignored");
         assertTrue(BulwarkRules.cannonFacesPort(EAST, EAST));
         assertFalse(BulwarkRules.cannonFacesPort(EAST, WEST), "a cannon pointing away");
         assertFalse(BulwarkRules.cannonFacesPort(EAST, NORTH), "a cannon pointing along the wall");

@@ -3,9 +3,10 @@ package com.richardsenger.piratesnships.ship.decor.railing;
 import com.richardsenger.piratesnships.ship.decor.wood.WoodBlock;
 import com.richardsenger.piratesnships.ship.decor.wood.ShipWood;
 import com.mojang.serialization.MapCodec;
-import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.combat.boarding.BoardingContent;
 import com.richardsenger.piratesnships.combat.cannon.CannonBlock;
+import com.richardsenger.piratesnships.combat.cannon.GunPorts;
+import net.minecraft.server.level.ServerLevel;
 import com.richardsenger.piratesnships.core.block.Waterlogging;
 import com.richardsenger.piratesnships.ship.decor.DecorConfig;
 import net.minecraft.core.BlockPos;
@@ -50,10 +51,12 @@ import java.util.concurrent.ConcurrentHashMap;
  * and a lid hinged at the notch's top that swings up and out. A bulwark beside it on the same edge runs on into it (no
  * stanchion against it).
  *
- * <p><b>The lid</b> ({@link BulwarkRules#lidOpen}): {@link #OPEN} while a carriage cannon stands in the block inboard of
- * the port with its muzzle toward it (worked out whenever that block changes), otherwise as a player left it: a use
- * with an empty hand props it open or shuts it ({@link #PROPPED}); while a cannon holds it open, shutting it is refused
- * with an action-bar note. A carriage cannon fires through the open port at every elevation; the port is not in
+ * <p><b>The lid</b> ({@link BulwarkRules#lidOpen}): a carriage cannon that comes to stand in the block inboard of the
+ * port with its muzzle toward it opens it; with the gun there, a use with an empty hand shuts it over the gun and opens
+ * it again ({@link #SHUT}, CAN4a: shut, the gun is run in and cannot fire; opened, it runs out again, see
+ * {@code combat.cannon.GunPorts}). Without a gun the lid stays as a player left it: a use with an empty hand props it
+ * open or shuts it ({@link #PROPPED}). The crew shuts the ports in a storm and opens them for action through
+ * {@link #setLid}. A carriage cannon fires through the open port at every elevation; the port is not in
  * {@code barrel_blocking}.
  *
  * <p><b>Gangway.</b> In {@code #pirates_n_ships:gangway_openings}: a boarding plank used on the sill's top facing
@@ -78,11 +81,10 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
     public static final MapCodec<BulwarkPortBlock> CODEC = simpleCodec(p -> new BulwarkPortBlock(ShipWood.OAK, p));
     public static final DirectionProperty FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty OPEN = BlockStateProperties.OPEN;
-    /** The lid as a player left it, open or shut; a cannon inboard opens it whatever this says. */
+    /** The lid as a player left it, open or shut, while no cannon stands inboard. */
     public static final BooleanProperty PROPPED = BooleanProperty.create("propped");
-
-    /** Action bar text when a player tries to shut a lid a cannon holds open. */
-    public static final String KEY_HELD_OPEN = "message." + Constants.MOD_ID + ".bulwark_port.held_open";
+    /** CAN4a: the lid shut over the cannon inboard (false whenever no cannon stands there). */
+    public static final BooleanProperty SHUT = BooleanProperty.create("shut");
 
     private final Map<BlockState, VoxelShape> outlines = new ConcurrentHashMap<>();
     private final Map<BlockState, VoxelShape> supports = new ConcurrentHashMap<>();
@@ -93,7 +95,7 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
         super(properties);
         this.wood = wood;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, false)
-                .setValue(PROPPED, false).setValue(Waterlogging.WATERLOGGED, false));
+                .setValue(PROPPED, false).setValue(SHUT, false).setValue(Waterlogging.WATERLOGGED, false));
     }
 
     @Override
@@ -103,7 +105,7 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN, PROPPED, Waterlogging.WATERLOGGED);
+        builder.add(FACING, OPEN, PROPPED, SHUT, Waterlogging.WATERLOGGED);
     }
 
     // ------------------------------------------------------------------ placement and the lid
@@ -133,9 +135,33 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
                 && BulwarkRules.cannonFacesPort(facing, inboard.getValue(CannonBlock.FACING));
     }
 
-    /** {@code state} with its lid worked out from the block inboard and {@link #PROPPED}. */
+    /**
+     * {@code state} with its lid worked out from the block inboard, {@link #SHUT} and {@link #PROPPED}; {@link #SHUT}
+     * goes back to false when no cannon stands inboard.
+     */
     public static BlockState withLid(BlockState state, BlockGetter level, BlockPos pos) {
-        return state.setValue(OPEN, BulwarkRules.lidOpen(cannonInboard(state, level, pos), state.getValue(PROPPED)));
+        boolean gun = cannonInboard(state, level, pos);
+        BlockState s = gun ? state : state.setValue(SHUT, false);
+        return s.setValue(OPEN, BulwarkRules.lidOpen(gun, s.getValue(PROPPED), s.getValue(SHUT)));
+    }
+
+    /**
+     * CAN4a: opens or shuts the lid of the gun port at {@code pos} as the crew does (a storm, an order): over a cannon
+     * through {@link #SHUT} (the gun runs in or out, {@code GunPorts.lidMoved}), otherwise through {@link #PROPPED}.
+     * False when {@code pos} is no gun port or the lid already stands so.
+     */
+    public static boolean setLid(Level level, BlockPos pos, boolean open) {
+        BlockState state = level.getBlockState(pos);
+        if (!(state.getBlock() instanceof BulwarkPortBlock)) return false;
+        boolean gun = cannonInboard(state, level, pos);
+        BlockState next = withLid(gun ? state.setValue(SHUT, !open) : state.setValue(PROPPED, open), level, pos);
+        if (next == state) return false;
+        level.setBlock(pos, next, Block.UPDATE_ALL);
+        if (next.getValue(OPEN) != state.getValue(OPEN)) {
+            lidSound(level, null, pos, next.getValue(OPEN));
+            if (gun && level instanceof ServerLevel server) GunPorts.lidMoved(server, pos, next.getValue(OPEN));
+        }
+        return true;
     }
 
     @Override
@@ -162,17 +188,18 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
         return super.useItemOn(stack, state, level, pos, player, hand, hit);
     }
 
-    /** Props the lid open or shuts it; while a cannon inboard holds it open, nothing changes but a note. */
+    /**
+     * Props the lid open or shuts it; over a cannon inboard (CAN4a) it shuts over the gun, which runs in, or opens, and
+     * the gun runs out again. Any weather: the captain's hand always opens a port.
+     */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (cannonInboard(state, level, pos)) {
-            if (!level.isClientSide) player.displayClientMessage(Component.translatable(KEY_HELD_OPEN), true);
-            return InteractionResult.sidedSuccess(level.isClientSide);
-        }
-        BlockState next = withLid(state.cycle(PROPPED), level, pos);
+        boolean gun = cannonInboard(state, level, pos);
+        BlockState next = withLid(gun ? state.cycle(SHUT) : state.cycle(PROPPED), level, pos);
         level.setBlock(pos, next, Block.UPDATE_ALL);
         if (next.getValue(OPEN) != state.getValue(OPEN)) {
             lidSound(level, player, pos, next.getValue(OPEN));
+            if (gun && level instanceof ServerLevel server) GunPorts.lidMoved(server, pos, next.getValue(OPEN));
         }
         return InteractionResult.sidedSuccess(level.isClientSide);
     }

@@ -34,7 +34,7 @@ public final class AudioConfig {
     public static final ConfigValue<Boolean> SEAGULLS = AMBIENCE.bool("seagulls", true,
             "By day gulls call over the water near ports, around a ship at sea and near wrecks (quiet in rain, silent in "
                     + "storms and at night)");
-    public static final ConfigValue<Double> SEAGULL_VOLUME = AMBIENCE.doubleRange("seagull_volume", 1.0, 0.0, 1.0,
+    public static final ConfigValue<Double> SEAGULL_VOLUME = AMBIENCE.doubleRange("seagull_volume", 0.35, 0.0, 1.0,
             "Volume of the gulls (0 to 1), on top of the ambience volume and the game's ambient slider");
     public static final ConfigValue<Integer> SEAGULL_RANGE = AMBIENCE.intRange("seagull_range", 48, 8,
             com.richardsenger.piratesnships.audio.ambience.SeagullRules.MAX_RANGE,

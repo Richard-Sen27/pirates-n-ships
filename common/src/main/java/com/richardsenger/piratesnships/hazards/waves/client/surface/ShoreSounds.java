@@ -1,5 +1,6 @@
 package com.richardsenger.piratesnships.hazards.waves.client.surface;
 
+import com.richardsenger.piratesnships.audio.AmbienceMix;
 import com.richardsenger.piratesnships.hazard.HazardConfig;
 import com.richardsenger.piratesnships.hazards.waves.ClientWaves;
 import com.richardsenger.piratesnships.hazards.waves.SeaState;
@@ -38,8 +39,8 @@ final class ShoreSounds {
     /** Ticks between two loops of a layer starting, so they don't play in step. */
     static final int START_GAP = 7;
 
-    private static final Layer LAP = new Layer(WaveSounds.SHORE_LAP, ShoreRules::lapWeight);
-    private static final Layer SURF = new Layer(WaveSounds.SHORE_SURF, ShoreRules::surfWeight);
+    private static final Layer LAP = new Layer(WaveSounds.SHORE_LAP, ShoreRules::lapWeight, AmbienceMix.Layer.LAP);
+    private static final Layer SURF = new Layer(WaveSounds.SHORE_SURF, ShoreRules::surfWeight, AmbienceMix.Layer.SURF);
 
     private ShoreSounds() {
     }
@@ -61,7 +62,7 @@ final class ShoreSounds {
         if (!ShoreEffects.hasSounds(mc, WaveSounds.SHORE_BREAK.id()) || mc.player == null || mc.player.isEyeInFluid(FluidTags.WATER)) {
             return;
         }
-        double v = HazardConfig.SHORE_SOUND_VOLUME.get() * ShoreRules.distanceGain(distance);
+        double v = AmbienceMix.apply(AmbienceMix.Layer.BREAK, HazardConfig.SHORE_SOUND_VOLUME.get()) * ShoreRules.distanceGain(distance);
         if (v <= 0.01) {
             return;
         }
@@ -78,17 +79,19 @@ final class ShoreSounds {
     private static final class Layer {
         private final RegistryEntry<SoundEvent, SoundEvent> event;
         private final ToDoubleFunction<SeaState> weight;
+        private final AmbienceMix.Layer mix;
         private final Loop[] loops = new Loop[MAX_POINTS];
         private long lastStart = Long.MIN_VALUE;
 
-        Layer(RegistryEntry<SoundEvent, SoundEvent> event, ToDoubleFunction<SeaState> weight) {
+        Layer(RegistryEntry<SoundEvent, SoundEvent> event, ToDoubleFunction<SeaState> weight, AmbienceMix.Layer mix) {
+            this.mix = mix;
             this.event = event;
             this.weight = weight;
         }
 
         void tick(Minecraft mc, LocalPlayer player, List<ShoreLine.Point> picked, double y, double volume, SeaState state) {
             boolean has = ShoreEffects.hasSounds(mc, event.id());
-            double share = weight.applyAsDouble(state);
+            double share = weight.applyAsDouble(state) * AmbienceMix.gain(mix);
             long t = player.level().getGameTime();
             for (int i = 0; i < MAX_POINTS; i++) {
                 ShoreLine.Point p = i < picked.size() ? picked.get(i) : null;

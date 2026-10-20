@@ -83,7 +83,20 @@ final class WallChecks {
         List<String> far = new ArrayList<>();
         for (Map.Entry<Long, Integer> e : lowest.entrySet()) {
             int x = (int) (e.getKey() >> 32), z = (int) (long) e.getKey();
-            if (!nearACut(level, pieces, worked, x, z, e.getValue())) far.add(x + " " + e.getValue() + " " + z);
+            // a single cobble or brick with open air over it is a path (the headland's footpath), not a wall
+            BlockState over = level.getBlockState(new BlockPos(x, e.getValue() + 1, z));
+            if (over.isAir() || over.canBeReplaced()) continue;
+            if (!nearACut(level, pieces, worked, x, z, e.getValue())) {
+                StringBuilder col = new StringBuilder();
+                for (int y = e.getValue() - 1; y <= e.getValue() + 3; y++) {
+                    col.append(' ').append(level.getBlockState(new BlockPos(x, y, z)).getBlock().getDescriptionId().replace("block.minecraft.", ""));
+                }
+                int near = 99;
+                for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) {
+                    if (worked.containsKey(TrailStairs.column(x + dx, z + dz))) near = Math.min(near, Math.abs(dx) + Math.abs(dz));
+                }
+                far.add(x + " " + e.getValue() + " " + z + " [" + col + " ] cut at " + near);
+            }
         }
         masses.sort(null);
         far.sort(null);
@@ -91,26 +104,27 @@ final class WallChecks {
     }
 
     /**
-     * Whether a wall column stands against a cut: beside a worked column, or (a terrace's upper wall) beside a natural
-     * column whose ground lies a row under the wall's lowest block, which itself stands against a wall or a cut.
+     * Whether a wall column stands against a cut: beside a worked column, or a terrace's upper wall: its nearest worked
+     * column straight along a side (through columns outside the boxes) lies {@code 1 + n * terrace_depth} blocks away,
+     * within the tiers ({@link RetainingWallRules}), and the column in front of it holds no wall at its lowest row (the
+     * planted terrace lies there, not more wall).
      */
     private static boolean nearACut(BlockGetter level, List<StructurePiece> pieces, Map<Long, Integer> worked, int x, int z, int low) {
         for (Direction side : SIDES) {
-            int nx = x + side.getStepX(), nz = z + side.getStepZ();
-            if (worked.containsKey(TrailStairs.column(nx, nz))) return true;
+            if (worked.containsKey(TrailStairs.column(x + side.getStepX(), z + side.getStepZ()))) return true;
         }
+        RetainingWallRules.Rules rules = RetainingWalls.rules();
         for (Direction side : SIDES) {
-            int nx = x + side.getStepX(), nz = z + side.getStepZ();
-            if (boxed(pieces, nx, nz) || !RetainingWalls.solidGround(level.getBlockState(new BlockPos(nx, low - 1, nz)))
-                    || !level.getBlockState(new BlockPos(nx, low, nz)).getCollisionShape(level, new BlockPos(nx, low, nz)).isEmpty()) {
-                continue;
-            }
-            // the terrace's far side: a wall (or a worked column) a row or more lower somewhere along this line
-            for (int k = 1; k <= RetainingWallRules.MAX_TIERS * 8; k++) {
+            for (int k = 2; k <= rules.reach(); k++) {
                 int cx = x + side.getStepX() * k, cz = z + side.getStepZ() * k;
-                if (worked.containsKey(TrailStairs.column(cx, cz))) return true;
+                if (worked.containsKey(TrailStairs.column(cx, cz))) {
+                    if ((k - 1) % rules.terraceDepth() == 0
+                            && !wallBlock(level.getBlockState(new BlockPos(x + side.getStepX(), low, z + side.getStepZ())))) {
+                        return true;
+                    }
+                    break;
+                }
                 if (boxed(pieces, cx, cz)) break;
-                if (wallBlock(level.getBlockState(new BlockPos(cx, low - 1, cz)))) return true;
             }
         }
         return false;

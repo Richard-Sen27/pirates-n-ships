@@ -86,6 +86,11 @@ public final class RetainingWalls {
                 RetainingWallRules.Work work = RetainingWallRules.work(natural, source, rules, cutFloor,
                         row -> groundAt(level, plan, bx, row, bz));
                 if (!work.walls() && !work.cuts()) continue;
+                // ground hanging over a hollow (a pad's ring cut under it to the piece's top row) is no face to hold
+                if (work.walls()) {
+                    BlockState under = level.getBlockState(at.set(x, work.wallFrom() - 1, z));
+                    if (under.isAir() || under.canBeReplaced() || NaturalGround.isFluid(under)) continue;
+                }
                 BlockState wasTop = level.getBlockState(at.set(x, natural, z));
                 boolean sandy = wasTop.is(BlockTags.SAND);
                 if (work.cuts()) placed += cut(level, at, x, z, work.cutTo(), natural);

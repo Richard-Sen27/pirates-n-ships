@@ -833,6 +833,10 @@ public final class RatlineNetGameTests {
      * latch on a railing (its net end in the block over the rail) instead of a chainplate on the deck.
      */
     static void underWayClimb(GameTestHelper h, Vec3 linear, double yawRate, boolean fromDeck, boolean latch, String what) {
+        // SH3: the hull is held at its speed by hand, against the keel's drag; the drag's heel and trim then depended on
+        // how SH3 splits and limits them (the ring case went from untracked to tracked by Sable for 41 to 56 of 91 ticks
+        // when the hull's attitude changed). Without the sailing forces and with the attitude held, the hull only moves.
+        ConfigOverrides.during(h, com.richardsenger.piratesnships.sailing.SailingConfig.FORCES_ENABLED, false);
         int plateX = 10, hoopY = 13;
         BlockPos helmRel = shipRig(h, plateX, hoopY, 40, latch);
         Fixture f = DryHullGameTests.assemble(h, helmRel);
@@ -880,7 +884,8 @@ public final class RatlineNetGameTests {
             int t = tick[0]++;
             if (t >= SETTLE - DRIVE_LEAD && t < SETTLE + forTicks) {
                 ship.velocities(lin, ang);
-                ship.addVelocity(new Vector3d(linear.x - lin.x, 0, linear.z - lin.z), new Vector3d(0, yawRate - ang.y, 0));
+                // held level as well (SH3): the climb measures the net on a ship under way, not her attitude
+                ship.addVelocity(new Vector3d(linear.x - lin.x, 0, linear.z - lin.z), new Vector3d(-ang.x, yawRate - ang.y, -ang.z));
             }
             if (t == SETTLE) {
                 // facing the plot's +x (towards the mast), however far the ship has turned

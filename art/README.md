@@ -4843,6 +4843,48 @@ python3 tools/render_generated_structure.py /tmp/str13/str13_*.schem --out art/r
 Known: the hill test coast is regular (one ridge); on real terrain a crossroads or fork that meets a hill keeps its
 ramp (only straights and ends become stairs); a stair has no side connectors, so a hill street has fewer houses.
 
+### Retaining walls, not stone masses (STR21)
+The human, 2026-10-20 (a solid block of stone bricks several blocks thick beside a house on a hill): "what is that??".
+design.md §10.1 "Retaining walls, not stone masses"; rule in `world/structure/RetainingWallRules`, placed by
+`RetainingWalls`.
+
+**Why the masses.** STR13 walled every column outside the boxes beside a worked column, worked columns included: where
+two pads at different levels overlapped, or a pad's apron stood over its street, every apron column was a "face" of
+its lower neighbour and the whole apron turned to stone.
+
+**The rule.** Only a natural column (outside every box, not worked) is ever walled or cut. Its source is the nearest
+worked column straight along a side (north, south, east, west; the nearest, then the lowest floor), with only natural
+columns between, at most `1 + 2 · terrace_depth` away; a stair street is no source (its own walls hold its sides).
+- distance 1: the wall, rows `floor + 1` up to the ground's top, at most `wall_max_rows` (3); nothing when the face is
+  under two rows. Where the ground goes on above the wall, the column is cut level with the wall's top;
+- distance 2 to `terrace_depth`: the terrace, cut level with the wall's top and planted with the land's surface
+  (`PadGround`, STR17: grass, sand, snow);
+- distance `1 + terrace_depth`: the second wall, from the terrace up, and so on: three tiers at most, the hill stands
+  on above the third wall;
+- the wall's top row is the surface where the ground behind reaches it (it meets the terrace or the hill), a slab of its
+  stone where it does not (a ridge), so no wall top stands above the ground beside it.
+- a pad's ring column too high for the pad is never cut to its `max_cut` or below (the pad would read it as worked in
+  the next chunk); a column with a log, leaves or another structure's block over its ground is walled, never cut; ground
+  hanging over a hollow is not walled.
+
+Material as STR13 (stone bricks, 25 % mossy and vines on a mild shore, cracked on a cold one; the island cobblestone),
+and cobblestone where the column's top was sand.
+
+**Measured** (`WallChecks`, in `HillGameTests` and `TerraformGameTests`): no 3×3×3 volume of wall stone outside the
+pieces, every wall column beside a worked column or at a terrace's distance with no wall in front of it. Wall blocks
+outside the pieces on the hill fixtures, before and after: village 7 about 460 → 312, village 1234 about 422 → 252, village 5150 about 577 → 350,
+island 11 about 809 → 396, outpost 2024 about 352 → 337 (before: the after count plus the blocks the dumps lost).
+
+**Renders** (`renders/structures/str21/`, textured): `before_*` from STR13's walls, `after_*` from STR21's, through the
+hill fixtures' dumps (village 7, 1234, island 11; renamed `before_`/`after_` and scaled to 1200 and 700 pixels wide,
+256 colours, to keep them small):
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HillGameTests -Ppirates_n_ships.layout.dir=/tmp/str21
+tools/.venv/bin/python tools/render_generated_structure.py /tmp/str21/str13_seafarer_village_{7,1234}.schem \
+    /tmp/str21/str13_pirate_island_11.schem --textured --out art/renders/structures/str21
+```
+
 ### A town tier (STR11)
 The human, 2026-10-19: "actually living cities/villages, meaning it could be also beneficiary to get more structures".
 design.md §10.1 "Port sites by pattern and terraforming". Village pieces in the ST4a palette under the standing look rule

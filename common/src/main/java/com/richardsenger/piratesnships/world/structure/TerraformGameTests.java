@@ -355,6 +355,8 @@ public final class TerraformGameTests {
         Port port = PortRegistry.get(level.getServer()).index()
                 .byId(PortService.portId(kind, PortService.centreOf(new PiecesContainer(pieces)))).orElse(null);
         int[] front = frontDepth(level, pieces, templates, arena, seaY);
+        WallChecks.Measure walls = WallChecks.measure(level, pieces, templates, PortTerrainGameTests.MARGIN);
+        Constants.LOG.info("STR21 {} seed {} pads {} on the coast: {}", key.location(), seed, pads, walls.line());
         Constants.LOG.info("STR10 {} seed {} pads {}: {} pieces, {} padded ({} over the lagoon), {} cells unsupported, {} terrain cells "
                         + "inside, {} blocked doors, front columns {} of {} ship-deep", key.location(), seed, pads, pieces.size(), padded,
                 reclaimed, unsupported.size(), inside.size(), blocked.size(), front[1], front[0]);
@@ -369,6 +371,11 @@ public final class TerraformGameTests {
                     + inside.subList(0, Math.min(12, inside.size())));
             helper.assertTrue(front[0] == 0 || front[1] * 10 >= front[0] * 9, key.location() + ": only " + front[1] + " of " + front[0]
                     + " water columns in front of the pier are ship-deep");
+            // STR21: walls one block thick against the cuts, never a mass of stone
+            helper.assertTrue(walls.masses().isEmpty(), key.location() + " seed " + seed + ": " + walls.masses().size()
+                    + " solid stone volumes outside the pieces: " + WallChecks.first(walls.masses()));
+            helper.assertTrue(walls.far().isEmpty(), key.location() + " seed " + seed + ": " + walls.far().size()
+                    + " wall columns away from every cut: " + WallChecks.first(walls.far()));
         }
         return pieces;
     }

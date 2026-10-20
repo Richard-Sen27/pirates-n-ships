@@ -358,3 +358,14 @@ new ones). The smoke seed 2718281828 is the one measured (`docs/audit/port-densi
    - **Expected:** convoys run between more pairs of ports than on the old defaults (`/pirates world ports` lists them).
 6. **Config.** Set the three spacings back to 20, 28 and 36 (separations 7, 10, 14), restart, explore new chunks.
    - **Expected:** the sparser grid for chunks generated afterwards; set them back after.
+
+## STR19: the pirate jetty five planks wide
+
+1. **The jetty.** Find a pirate island (or its bay) and walk onto the jetty from the camp's sand.
+   - **Expected:** the deck is five planks wide (like the village pier), with patched boards across the whole width, rope rails and bollards on the edges, the crane and barrels at the landward end, a lantern and a ladder at the seaward end.
+2. **Berths.** Look at the water on both sides of the deck.
+   - **Expected:** open, deep water beside each long side, one block out from the deck edge; no posts or planks in the way.
+3. **Ships delivered.** Hire or deliver a ship to the island's port (a convoy or an order).
+   - **Expected:** it lies alongside the jetty in deep water, bow to the sea, without touching the deck.
+4. **The extension.** In a bay where the water at the jetty's end is shallow, walk to the end.
+   - **Expected:** a second five-wide section carries the deck on seaward in line with the first, deck level, with its own berths.

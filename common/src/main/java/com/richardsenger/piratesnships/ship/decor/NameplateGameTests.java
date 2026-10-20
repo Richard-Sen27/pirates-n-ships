@@ -378,6 +378,7 @@ public final class NameplateGameTests {
                     assertRowPaint(helper, DyeColor.GREEN, false, true);
                     // creative keeps the item
                     Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
                     ItemStack kept = new ItemStack(Items.WHITE_DYE);
                     helper.assertTrue(!use(helper, creative, new BlockPos(3, 2, 2), kept).consumesAction(), "a waxed row took creative dye");
                 })
@@ -388,6 +389,7 @@ public final class NameplateGameTests {
     public static void creativeKeepsTheDye(GameTestHelper helper) {
         wallRow(helper);
         Player creative = helper.makeMockPlayer(GameType.CREATIVE);
+        creative.getAbilities().instabuild = true;
         helper.startSequence()
                 .thenWaitUntil(() -> assertRow(helper, WALL_ROW))
                 .thenExecute(() -> {

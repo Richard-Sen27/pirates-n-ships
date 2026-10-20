@@ -507,3 +507,33 @@ Check the file after the start: the village section reads `spacing = 20`, `separ
 
 Report: the `/locate` distances of steps 1 and 2, the `/pirates world ports` list, the convoy lines of step 4 and
 `latest.log`.
+
+## LANE2: lanes on the real depth of the water
+
+Seed 2718281828 (the dedicated-server smoke test's), a new world, the default config (`world_simulation.voyages.lane_height_cells = true`).
+
+1. **The pair the biome map separated.** Find `village_5017_2200` and `village_6728_3933` (`/pirates world ports`; the
+   ids may differ after WG7's denser spacing, then any village on the big western sea and one in the lakes east of it),
+   then `/pirates world voyages lane village_5017_2200 village_6728_3933`.
+   - **Expected:** "No lane … (no_path after about 330 000 cells): the sea around … is closed … separate seas", after
+     some seconds (a first search floods that whole sea; later searches on it are fast). Fly from the second village
+     to the sea: it lies in a lake that reaches the sea only through rivers a few blocks wide or under 2 blocks deep, so
+     no ship could sail it. If you find a channel a boat could sail (at least 2 blocks deep and about 10 wide), report
+     its coordinates: that is a bug.
+2. **A lane the biome map refused.** Two ports on one sea where the old search said "separate seas" or found nothing,
+   e.g. the village at about (1980, 1996) and the outpost at about (3612, 964).
+   - **Expected:** a lane (a few thousand blocks). Teleport along its waypoints (`/tp @s <x> 70 <z>`): every one is on
+     water at least 2 blocks deep, none on a beach, a sandbar or land; long straight stretches keep 8 blocks or more
+     from any shore.
+3. **A convoy sails it without sticking.** `/pirates world voyages spawn convoy <A> <B>` for the pair of step 2, sail
+   or fly along the lane to meet it (`/pirates world voyages` gives its position).
+   - **Expected:** the convoy materialises as a ship on water and keeps making way; it never stops on a sandbar between
+     two waypoints. Note any spot where it touches ground (coordinates and a screenshot).
+4. **Past an island.** Find a lane that bends around an island or a headland (the waypoint list turns there).
+   - **Expected:** where the lane passes the corner, at least a boat's width (8 blocks) of water lies between the lane
+     and the land; a ship following it does not scrape the corner.
+5. **Switch back.** Set `lane_height_cells = false`, restart, repeat step 1.
+   - **Expected:** the old answer (separate seas after about 19 000 cells, the biome map), and the lanes cached under
+     the height rules are gone (the first `lane` command recomputes).
+
+Report: the `lane` replies with their times, screenshots of any grounded convoy, and `latest.log`.

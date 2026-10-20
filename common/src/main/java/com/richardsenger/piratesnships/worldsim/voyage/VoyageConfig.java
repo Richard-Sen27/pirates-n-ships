@@ -76,15 +76,34 @@ public final class VoyageConfig {
             "Ship templates pirate raiders and pirate captains sail (one is picked at random, weighted by "
                     + "world_simulation.raids.sloop_weight, brig_weight and cutter_weight)");
 
+    // LANE2: height-aware lanes
+    public static final ConfigValue<Boolean> LANE_HEIGHT_CELLS = VOYAGES.bool("lane_height_cells", true,
+            "Lanes follow the real depth of the water (cells of 8 blocks, read from the terrain), so they never cross a "
+                    + "sandbar and find straits the biome map draws as land; off = the biome map on world_simulation.lanes.cell_blocks "
+                    + "cells, as before");
+    public static final ConfigValue<Integer> LANE_MIN_DEPTH = VOYAGES.intRange("lane_min_depth", 2, 1, 32,
+            "Blocks of water a lane needs over the sea floor at every point of a cell (with lane_height_cells)");
+    public static final ConfigValue<Integer> LANE_CLEARANCE_CELLS = VOYAGES.intRange("lane_clearance_cells", 1, 0, 4,
+            "Cells of open water (8 blocks each) a straight stretch of lane keeps from land when it cuts a corner; "
+                    + "0 = it only never crosses land (with lane_height_cells)");
+    public static final ConfigValue<Integer> LANE_SEARCH_BUDGET = VOYAGES.intRange("lane_search_budget", 400_000, 1_000, 5_000_000,
+            "Cells a lane search may look at once a quick survey of the sea found the two ports on one sea (with lane_height_cells)");
+
     private VoyageConfig() {
     }
 
     public static void init() {
     }
 
+    /** The lane search's tuning for the configured grid. */
     public static LanePathfinder.Params laneParams() {
+        return laneParams(LANE_HEIGHT_CELLS.get());
+    }
+
+    /** The lane search's tuning; with {@code heightCells} legs are string-pulled with {@code lane_clearance_cells}. */
+    public static LanePathfinder.Params laneParams(boolean heightCells) {
         return new LanePathfinder.Params(LAND_MARGIN_COST.get(), MAX_CELLS.get(), ENDPOINT_RADIUS_CELLS.get(), SHORE_COST.get(),
-                MIN_CELLS.get(), CELLS_PER_CELL.get());
+                MIN_CELLS.get(), CELLS_PER_CELL.get(), heightCells ? LANE_CLEARANCE_CELLS.get() : -1);
     }
 
     public static VoyageRules.Speed speed() {

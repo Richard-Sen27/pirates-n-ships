@@ -396,5 +396,12 @@ final class IsolatedTests {
         c("worldsim.navy.NavyGameTests", "Navy patrols hunt and fire at ships; world-sim state");
         c("worldsim.raid.RaidGameTests", "Raids land raiders; changes global faction tension and raid data");
         c("worldsim.voyage.VoyageGameTests", "Registers ports, runs world-sim voyages and lanes, iterates Voyages.active level-wide");
+        // LANE2: lanes on the smoke seed's terrain, read from its noise in one tick
+        c("worldsim.lane.TerrainLaneGameTests", "Searches smoke-seed lanes on height cells read from the overworld noise: "
+                + "a minute or more of one tick's CPU");
+        slow("worldsim.lane.TerrainLaneGameTests", "Floods a 333,000-cell closed sea on the seed's terrain (about 200,000 columns "
+                + "sampled from the noise)", "villagesTheBiomeMapSeparatedAreApartForBoats");
+        slow("worldsim.lane.TerrainLaneGameTests", "An 8,000-block lane and a separate-seas verdict on the seed's terrain",
+                "laneOnePairsOnHeightCells");
     }
 }

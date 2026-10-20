@@ -45,6 +45,8 @@ public final class VoyageModule implements ModModule {
 
     @Override
     public List<Class<?>> gameTestClasses() {
-        return List.of(VoyageGameTests.class);
+        return List.of(VoyageGameTests.class, com.richardsenger.piratesnships.worldsim.lane.TerrainLaneGameTests.class,
+                com.richardsenger.piratesnships.worldsim.lane.LaneAuditGameTests.class,
+                com.richardsenger.piratesnships.worldsim.lane.LaneMapAuditGameTests.class);
     }
 }

@@ -25,6 +25,9 @@ number (lines `WG7 ...` in the log); rerun it with
 - **Port pairs** are straight-line distances between every two ports found (all three kinds), not the lane search's
   sea route: the lane search needs a built world, and its false "separate seas" verdicts are LANE2's. A straight line
   overstates what a convoy can sail, so read the pairs as an upper bound; the change between the columns is the point.
+  Real lanes (LANE2, `docs/audit/lanes.md`): on 34 earlier port sites within 4,000 blocks of spawn, 522 pairs within
+  6,000 blocks gave 13 lanes on the terrain's height cells against 7 on the biome map; most sites there lie on
+  different lakes and seas. The same audit on this grid's ports needs their positions (`LaneAuditGameTests#SITES`).
 - The earlier numbers (STR17: 7 of 11 villages, 4 of 8 outposts, 6 of 7 islands; WG6: nearest village 2446 blocks)
   came from a fixed list of sites that `/locate` printed on an older grid. The grids moved, so those sites are not
   candidates any more and the two methods do not compare; the WG6 column below is the same method as WG7's.

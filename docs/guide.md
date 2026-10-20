@@ -1318,7 +1318,9 @@ server tells every client its style, so a change shows the next time the chart i
 version has no built marks yet and stays in ink until you sail past it again. Map tiles and boards always draw in ink.
 `chart.colour_columns` (4) sets how many columns per cell side are read for the colour (fewer is cheaper on a busy
 server). While you read the chart you hold it unrolled in both hands; it unrolls and rolls up smoothly over half a
-second, and other players see it too (`chart.held_open`).
+second, and other players see it too (`chart.held_open`). Names on the chart and on map tiles are written in dark ink
+with a cream outline over light ground and in cream ink with a dark outline over dark ground, so they read without
+hovering; `chart_visuals.label_halo` (true) turns the outline off.
 
 ## 4. Crew
 
@@ -2262,7 +2264,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `cannon_visuals` | The barrel's tilt animation. |
 | `boarding_view` | The boarding plank's placement preview (`preview`: the run outlined green, the cell in the way red). |
 | `sea_chest_visuals` | The floating chest's bob. |
-| `chart_visuals` | Doodles on the chart. |
+| `chart_visuals` | Doodles on the chart; `label_halo`: the outline round names on the chart and map tiles. |
 | `melee_input` | Hold-to-thrust and parry-tap thresholds. |
 | `melee_hud` | Stamina bar on/off, position, scale, offsets, opacity, fading. |
 | `melee_animations` | Sword animations on/off, first-person mode, crouch, fade, layer priority. |

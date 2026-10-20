@@ -1,36 +1,40 @@
-"""Generates the Ponder scene "crows_nest" (PND2, docs/almanac.md "Scenes") and prints the BuildSpec as JSON.
+"""Generates the Ponder scene "crows_nest" (PND2, PND6b; docs/almanac.md "Scenes") and prints the BuildSpec as JSON.
 
-A 7x9x7 patch of a ship's deck: spruce planks on y 0 (Ponder's base plate), bow north, an oak mast at x 3, z 3 from
-y 1 to y 6 with the crow's nest on its top at [3, 7, 3] and a flagpole standing in the nest at [3, 8, 3] (FLG3).
-Ratlines lead up to it from the deck on the port side (west) of the mast, the side the default Ponder camera (from the
-north-west) looks at (PND3): three sloped links rising east ([0, 1, 3], [1, 2, 3], [2, 3, 3]), then nets hung on the
-mast's west face ([2, 4, 3] to [2, 6, 3]) and one hung on the nest's side ([2, 7, 3]), so the climb runs from the deck
-to the nest's rim. The scene (almanac/ponder/CrowsNestScene) posts a lookout in the nest."""
-import sys
-from pathlib import Path
+A 13x14x13 patch of shallow sea (sand, rocks and seagrass on y 0..1, sea water up to y 4) with a small vessel from the
+ship set afloat in it, bow north (art/structures/ponder/_ship.py: hull x 3..9, z 1..11, keel y 1, floor y 2, hold
+y 3..4, deck y 5, our dark oak bulwark on y 6). Her spruce mast is stepped on the floor at x 6, z 6 and stands to
+y 11, its furled yard one block forward of it (z 5, the yard rule) on y 10, the crow's nest on its top at [6, 12, 6]
+and a flagpole standing in the nest at [6, 13, 6] (FLG3). Ratlines lead up to it from the port (west) bulwark, the side
+the default Ponder camera (from the north-west) looks at (PND3): three sloped links rising east from the bulwark's cap
+([3, 7, 6], [4, 8, 6], [5, 9, 6]), then nets hung on the mast's west face ([5, 10, 6], [5, 11, 6]) and one hung on the
+nest's side ([5, 12, 6]), so the climb runs from the rail to the nest's rim. The helm stands aft, a hatch forward. The
+scene (almanac/ponder/CrowsNestScene) posts a lookout in the nest."""
+from _ship import MOD, Piece, coil, sea_floor, sea_round, vessel
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from buildspec import MOD, Piece  # noqa: E402
-
-W, H, D = 7, 9, 7
-MAST_X, MAST_Z = 3, 3
-NEST = (3, 7, 3)
-POLE = (3, 8, 3)
+W, H, D = 13, 14, 13
+MAST_X, MAST_Z, MAST_TOP = 6, 6, 11
+NEST = (6, 12, 6)
+POLE = (6, 13, 6)
 
 p = Piece("ponder_crows_nest", "Ponder: The Crow's Nest", (W, H, D), {})
-p.fill(0, 0, 0, W - 1, 0, D - 1, "minecraft:spruce_planks")
-for y in range(1, 7):
-    p.put(MAST_X, y, MAST_Z, "minecraft:oak_log[axis=y]")
+ship = vessel(p, cx=MAST_X, bow=1, length=11).build().bulwark()
+ship.mast(MAST_Z, MAST_TOP, yards=(10,))
 p.put(*NEST, f"{MOD}:crows_nest[pole=false,waterlogged=false]")
 # FLG3: a one-block flagpole on the nest (on a footing it shows the top part); the scene shows it last and sets the
 # nest's pole state then
 p.put(*POLE, f"{MOD}:flagpole[facing=north,flag=none,part=top,waterlogged=false]")
-for (x, y, z) in ((0, 1, 3), (1, 2, 3), (2, 3, 3)):
+for (x, y, z) in ((3, 7, 6), (4, 8, 6), (5, 9, 6)):
     p.put(x, y, z, f"{MOD}:ratlines[facing=east,kind=slope,waterlogged=false]")
-for y in range(4, 8):
-    p.put(2, y, 3, f"{MOD}:ratlines[facing=west,kind=wall,waterlogged=false]")
+for y in range(10, 13):
+    p.put(5, y, 6, f"{MOD}:ratlines[facing=west,kind=wall,waterlogged=false]")
+ship.hatch(6, 4, 6, 4)
+p.put(6, 6, 9, f"{MOD}:helm[facing=south]")
+coil(p, 8, 6, 8, "west")
+sea_floor(p, 73, top=4, keep=[(2, 0, 10, 12)])
+sea_round(p, ship, 4)
 
-p.emit("ponder scene: a deck with a mast, the crow's nest on its top and ratlines up to it",
-       [f"Bow (north) at z 0. Mast x {MAST_X}, z {MAST_Z}, y 1..6; nest {list(NEST)}; pole on the nest {list(POLE)}.",
-        "Ratlines: sloped [0, 1, 3], [1, 2, 3], [2, 3, 3] rising east; hung on the west face x 2, z 3, y 4..7."])
+p.emit("ponder scene: a small vessel afloat with her mast, the crow's nest on its top and ratlines up to it",
+       [f"Bow (north) at z 1. Hull x 3..9, z 1..11, deck y 5, bulwark y 6. Mast x {MAST_X}, z {MAST_Z}, y 3..{MAST_TOP} "
+        f"(yard y 10, z 5); nest {list(NEST)}; pole on the nest {list(POLE)}.",
+        "Ratlines: sloped [3, 7, 6], [4, 8, 6], [5, 9, 6] rising east from the bulwark; hung on the west face x 5, "
+        "z 6, y 10..12."])

@@ -25,9 +25,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * "On deck" (PND4, docs/almanac.md "Scenes"; crew/lean and the boarding nets of ship/rigging, RAIL5, design.md §4.8), on
- * the schematic {@code assets/pirates_n_ships/ponder/on_deck.nbt} ({@code art/structures/ponder/on_deck.py}: our ship,
- * bow north, a railing all along her port gunwale at x 3, y 4, z 1..9, two floor chainplates on it at [3, 5, 3] and
- * [3, 5, 6], and a pirate longboat alongside to the west at x 0..1, z 3..6).
+ * the schematic {@code assets/pirates_n_ships/ponder/on_deck.nbt} ({@code art/structures/ponder/on_deck.py}, PND6b: our
+ * vessel of the ship set afloat, bow north, deck on y 5, a dark oak railing all along her port gunwale at x 3, y 6,
+ * z 4..10, two floor chainplates on it at [3, 7, 6] and [3, 7, 8], and a pirate longboat alongside to the west at
+ * x 0..1, z 6..9).
  *
  * <p>The leaners stand where {@link RailSpots#leanPoint} puts them (the railing's own cell, {@link LeanRules#LEAN_OFFSET}
  * outboard of its centre, facing out) and play the {@code lean} pose through the synced flag
@@ -40,19 +41,21 @@ import net.minecraft.world.phys.Vec3;
 final class OnDeckScene {
 
     static final int X = 3;
-    static final BlockPos NET_A = new BlockPos(X, 5, 3);
-    static final BlockPos NET_B = new BlockPos(X, 5, 6);
+    static final BlockPos NET_A = new BlockPos(X, 7, 6);
+    static final BlockPos NET_B = new BlockPos(X, 7, 8);
     /** The railing cells the two hands lean in, and the default hold of a boarding net [ticks]. */
-    static final List<BlockPos> LEAN_CELLS = List.of(new BlockPos(X, 4, 1), new BlockPos(X, 4, 8));
+    static final List<BlockPos> LEAN_CELLS = List.of(new BlockPos(X, 6, 5), new BlockPos(X, 6, 10));
     static final int HOLD_TICKS = 20;
     /** The boarder's way: on the longboat, held at the net over the rail, then over onto the deck. */
-    static final Vec3 BOAT = new Vec3(1.5, 3.0, 4.5);
-    static final Vec3 AT_NET = new Vec3(2.9, 4.6, 4.5);
-    static final Vec3 ABOARD = new Vec3(4.6, 4.0, 4.5);
+    static final Vec3 BOAT = new Vec3(1.5, 5.0, 7.5);
+    static final Vec3 AT_NET = new Vec3(2.9, 6.6, 7.5);
+    static final Vec3 ABOARD = new Vec3(4.6, 6.0, 7.5);
     /** The hand who passes the net: from the deck, over the rail, down into the longboat. */
-    static final Vec3 DECK = new Vec3(5.5, 4.0, 5.5);
-    static final Vec3 OVER = new Vec3(3.3, 5.1, 5.5);
-    static final Vec3 DOWN = new Vec3(1.5, 3.0, 5.5);
+    static final Vec3 DECK = new Vec3(5.5, 6.0, 8.5);
+    static final Vec3 OVER = new Vec3(3.3, 7.1, 8.5);
+    static final Vec3 DOWN = new Vec3(1.5, 5.0, 8.5);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
 
     private OnDeckScene() {
     }
@@ -64,8 +67,8 @@ final class OnDeckScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.ON_DECK, OnDeck.TITLE);
-        scene.configureBasePlate(0, 0, 11);
-        scene.scaleSceneView(0.9f);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         Selection plates = util.select().position(NET_A).add(util.select().position(NET_B));
@@ -95,11 +98,11 @@ final class OnDeckScene {
         scene.idle(55);
 
         // any order calls him off
-        Vec3 whistle = util.vector().of(6.5, 6.0, 2.5);
+        Vec3 whistle = util.vector().of(6.5, 8.0, 5.5);
         scene.overlay().showControls(whistle, Pointing.DOWN, 20).rightClick().withItem(SceneKit.item("captains_whistle"));
         scene.idle(10);
         Vec3 bowAt = leanPoint(LEAN_CELLS.get(0));
-        Vec3 bowOff = util.vector().of(5.5, 4.0, 2.5);
+        Vec3 bowOff = util.vector().of(5.5, 6.0, 5.5);
         SceneKit.once(scene, s -> {
             if (bow.get() != null) {
                 bow.get().setLeaning(false);
@@ -113,8 +116,8 @@ final class OnDeckScene {
         scene.idle(52);
 
         // a boarding net along the rail
-        Vec3 a = util.vector().of(X + 0.5, 5.3, 3.5);
-        Vec3 b = util.vector().of(X + 0.5, 5.3, 6.5);
+        Vec3 a = util.vector().of(X + 0.5, NET_A.getY() + 0.3, NET_A.getZ() + 0.5);
+        Vec3 b = util.vector().of(X + 0.5, NET_B.getY() + 0.3, NET_B.getZ() + 0.5);
         scene.world().showSection(plates, Direction.DOWN);
         scene.idle(8);
         scene.overlay().showControls(a.add(0, 0.3, 0), Pointing.DOWN, 15).rightClick().withItem(SceneKit.item("ratline_net"));
@@ -146,7 +149,7 @@ final class OnDeckScene {
                 SceneKit.place(p, AT_NET, SceneKit.yaw(1, 0));
             }
         });
-        scene.overlay().showOutline(PonderPalette.RED, "net", util.select().fromTo(X, 5, 4, X, 5, 5), 55);
+        scene.overlay().showOutline(PonderPalette.RED, "net", util.select().fromTo(NET_A.south(), NET_B.north()), 55);
         say(scene.overlay().showText(55), OnDeck.HELD)
                 .colored(PonderPalette.RED)
                 .pointAt(AT_NET.add(0, 1.9, 0))
@@ -208,7 +211,7 @@ final class OnDeckScene {
 
     /** The whistle in the air, then its Board! / Back aboard entry (the cutlass icon of {@code WhistleOrder.BOARD}). */
     private static void boardOrder(SceneBuilder scene, SceneBuildingUtil util) {
-        Vec3 whistle = util.vector().of(6.5, 6.0, 6.5);
+        Vec3 whistle = util.vector().of(6.5, 7.3, 9.5);
         scene.overlay().showControls(whistle, Pointing.DOWN, 15).rightClick().withItem(SceneKit.item("captains_whistle"));
         scene.idle(8);
         scene.overlay().showControls(whistle, Pointing.DOWN, 12).withItem(SceneKit.item("cutlass"));

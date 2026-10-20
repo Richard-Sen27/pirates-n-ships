@@ -8369,6 +8369,7 @@
   "pirates_n_ships.ponder.shared.ship_assembly.terrain": "Air, water and terrain such as sand, dirt and stone are never taken along",
   "pirates_n_ships.ponder.shared.ship_assembly.use": "Use the helm: every block connected to it, up to 2048, becomes one ship",
   "pirates_n_ships.ponder.shared.ship_identity.board": "A name board fixed on her side shows her name",
+  "pirates_n_ships.ponder.shared.ship_identity.dye": "Use a dye on a board to paint the name; glow ink makes it glow",
   "pirates_n_ships.ponder.shared.ship_identity.figurehead": "A figurehead hangs on the bow block you click and looks toward you",
   "pirates_n_ships.ponder.shared.ship_identity.name": "Name her at the helm: use a named name tag on it once she is launched",
   "pirates_n_ships.ponder.shared.ship_identity.rank": "A captain with a rank puts his title in front when he names her",

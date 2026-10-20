@@ -309,8 +309,8 @@ class SeagullRigTest {
             BakedGeoModel rest = posed(null, 0), fly = posed(Seagull.ANIM_FLY, 0.0);
             for (String side : List.of("left", "right")) {
                 Vector3f hip = pivot(fly, yaw, "leg_" + side);
-                Vector3f foot = vertex(fly, yaw, "leg_" + side, v -> -v.y());
-                Vector3f restFoot = vertex(rest, yaw, "leg_" + side, v -> -v.y());
+                Vector3f foot = vertex(fly, yaw, "leg_" + side, v -> -v.y() + v.z()); // the heel
+                Vector3f restFoot = vertex(rest, yaw, "leg_" + side, v -> -v.y() + v.z());
                 assertTrue(foot.dot(forward(yaw)) < hip.dot(forward(yaw)) - 0.1f, "yaw " + yaw + ": the " + side + " foot is not tucked back");
                 assertTrue(foot.y > restFoot.y + 0.1f, "yaw " + yaw + ": the " + side + " foot did not come up");
             }

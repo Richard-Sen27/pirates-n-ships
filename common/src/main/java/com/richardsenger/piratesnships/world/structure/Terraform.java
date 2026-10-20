@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemp
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Pads under a port's buildings (STR10, design.md §10.1 "Port sites by pattern and terraforming"; the rules in
@@ -46,10 +47,21 @@ public final class Terraform {
     private Terraform() {
     }
 
-    /** The configured rules ({@code world.structures.terraform.*}). */
+    /**
+     * The configured rules ({@code world.structures.terraform.*}); STR17: the steps capped so the apron and its steps are
+     * at most {@code world.ports.apron_width} blocks wide ({@link #apronSteps}).
+     */
     public static TerraformRules.Rules rules() {
-        return new TerraformRules.Rules(WorldConfig.TERRAFORM_APRON.get(), WorldConfig.TERRAFORM_MAX_FILL.get(),
-                WorldConfig.TERRAFORM_MAX_CUT.get(), WorldConfig.TERRAFORM_MAX_FILL_DEPTH.get());
+        return new TerraformRules.Rules(apronSteps(WorldConfig.TERRAFORM_APRON.get(), WorldConfig.PORTS_APRON_WIDTH.get()),
+                WorldConfig.TERRAFORM_MAX_FILL.get(), WorldConfig.TERRAFORM_MAX_CUT.get(), WorldConfig.TERRAFORM_MAX_FILL_DEPTH.get());
+    }
+
+    /**
+     * STR17: the step rings round a pad's one-block apron for {@code apron} configured steps and an {@code apronWidth}
+     * (the apron and its steps together, at least the apron itself): {@code min(apron, apronWidth - 1)}.
+     */
+    public static int apronSteps(int apron, int apronWidth) {
+        return Math.max(0, Math.min(apron, apronWidth - 1));
     }
 
     /**
@@ -78,11 +90,13 @@ public final class Terraform {
     public static int apply(WorldGenLevel level, BoundingBox chunkBox, List<StructurePiece> pieces, StructureTemplateManager templates,
                             TerraformRules.Rules rules) {
         int changed = 0;
+        // STR17: the ground of the land round the port (the biome and the nearest untouched column), one reader per chunk
+        PadGround ground = PadGround.enabled() ? new PadGround(level, chunkBox, pieces, rules.outerRing()) : null;
         for (int i = 0; i < pieces.size(); i++) {
             if (!padded(pieces, i)) continue;
             // STR12a: a shore building stands beside the harbour like the start: it reclaims no water (the berths' room)
             changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules,
-                    i > 0 && !ShoreBuildings.isShoreBuilding(pieces.get(i)));
+                    i > 0 && !ShoreBuildings.isShoreBuilding(pieces.get(i)), ground);
         }
         return changed;
     }
@@ -95,6 +109,14 @@ public final class Terraform {
      */
     public static int pad(WorldGenLevel level, BoundingBox chunkBox, PoolElementStructurePiece piece, List<StructurePiece> pieces,
                           StructureTemplateManager templates, TerraformRules.Rules rules, boolean reclaim) {
+        return pad(level, chunkBox, piece, pieces, templates, rules, reclaim,
+                PadGround.enabled() ? new PadGround(level, chunkBox, pieces, rules.outerRing()) : null);
+    }
+
+    /** As {@link #pad(WorldGenLevel, BoundingBox, PoolElementStructurePiece, List, StructureTemplateManager, TerraformRules.Rules, boolean)}
+     *  with the chunk's ground reader ({@code null}: {@code biome_ground} off). */
+    static int pad(WorldGenLevel level, BoundingBox chunkBox, PoolElementStructurePiece piece, List<StructurePiece> pieces,
+                   StructureTemplateManager templates, TerraformRules.Rules rules, boolean reclaim, @Nullable PadGround ground) {
         int reach = rules.outerRing();
         BoundingBox box = piece.getBoundingBox();
         if (!box.inflatedBy(reach).intersects(chunkBox)) return 0;
@@ -120,7 +142,7 @@ public final class Terraform {
             for (int z = z0; z <= z1; z++) {
                 int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
                 if (ring > 0 && insideAny(others, x, z)) continue;
-                changed += column(level, x, z, ring, piece, pieces, own, foreignBlock, reclaim, rules);
+                changed += column(level, x, z, ring, piece, pieces, own, foreignBlock, reclaim, rules, ground);
             }
         }
         return changed;
@@ -135,7 +157,8 @@ public final class Terraform {
 
     /** One column of a pad; the blocks changed. */
     static int column(WorldGenLevel level, int x, int z, int ring, PoolElementStructurePiece piece, List<StructurePiece> pieces,
-                      Predicate<BlockPos> own, Predicate<BlockPos> foreignBlock, boolean reclaim, TerraformRules.Rules rules) {
+                      Predicate<BlockPos> own, Predicate<BlockPos> foreignBlock, boolean reclaim, TerraformRules.Rules rules,
+                      @Nullable PadGround ground) {
         BoundingBox box = piece.getBoundingBox();
         // a cell of another piece (a trail's bed lies a row under its box) is never cut nor filled
         Predicate<BlockPos> foreign = pos -> DoorClearing.owner(pos, piece, pieces) != null;
@@ -178,7 +201,19 @@ public final class Terraform {
             for (int y = rows[0]; y <= rows[1]; y++) {
                 if (!foreign.test(at.set(x, y, z))) changed += cut(level, at);
             }
-            if (rows[0] <= rows[1] && topState.is(Blocks.GRASS_BLOCK)) {
+            if (rows[0] <= rows[1] && ground != null) {
+                // STR17: the cut's new top takes the land's ground (a cut meadow stays green, a snowy one white)
+                int newTop = rows[0] - 1;
+                BlockState now = level.getBlockState(at.set(x, newTop, z));
+                if (NaturalGround.is(now) && !now.canBeReplaced() && !foreign.test(at)) {
+                    PadGround.Dress dress = ground.dress(x, z, newTop, false);
+                    // bare rock stays rock unless the land beside it is rock too
+                    if ((!now.is(BlockTags.BASE_STONE_OVERWORLD) || dress.top().is(BlockTags.BASE_STONE_OVERWORLD)) && !now.equals(dress.top())) {
+                        level.setBlock(at, dress.top(), Block.UPDATE_CLIENTS);
+                    }
+                    snow(level, at.set(x, newTop + 1, z), dress, foreign);
+                }
+            } else if (rows[0] <= rows[1] && topState.is(Blocks.GRASS_BLOCK)) {
                 BlockState now = level.getBlockState(at.set(x, rows[0] - 1, z));
                 if (now.is(Blocks.DIRT)) level.setBlock(at, Blocks.GRASS_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS);
             }
@@ -187,11 +222,23 @@ public final class Terraform {
         if (water > 0 && !(reclaim && TerraformRules.reclaimable(water, rules))) return changed;
         int[] rows = TerraformRules.fillRows(ring, foundation, top, rules);
         if (rows[0] > rows[1]) return changed;
-        BlockState surface = natural ? TrailBedProcessor.surface(topState) : Blocks.DIRT.defaultBlockState();
-        if (water > 0 && !surface.is(BlockTags.SAND) && !surface.is(Blocks.GRAVEL)) surface = Blocks.SAND.defaultBlockState();
-        BlockState filler = TrailBedProcessor.under(surface);
-        BlockState deep = surface.is(BlockTags.SAND) ? Blocks.SANDSTONE.defaultBlockState() : Blocks.STONE.defaultBlockState();
         int fillTop = TerraformRules.fillTarget(ring, foundation);
+        BlockState surface;
+        BlockState filler;
+        BlockState deep;
+        PadGround.Dress dress = null;
+        if (ground != null) {
+            // STR17: the land's ground whatever the column had (sand over filled water only where the land is sand)
+            dress = ground.dress(x, z, fillTop, water > 0);
+            surface = dress.top();
+            filler = dress.filler();
+            deep = dress.deep();
+        } else {
+            surface = natural ? TrailBedProcessor.surface(topState) : Blocks.DIRT.defaultBlockState();
+            if (water > 0 && !surface.is(BlockTags.SAND) && !surface.is(Blocks.GRAVEL)) surface = Blocks.SAND.defaultBlockState();
+            filler = TrailBedProcessor.under(surface);
+            deep = surface.is(BlockTags.SAND) ? Blocks.SANDSTONE.defaultBlockState() : Blocks.STONE.defaultBlockState();
+        }
         for (int y = rows[1]; y >= rows[0]; y--) {
             BlockState here = level.getBlockState(at.set(x, y, z));
             boolean open = here.isAir() || NaturalGround.isFluid(here) || here.canBeReplaced();
@@ -205,7 +252,27 @@ public final class Terraform {
         if (topState.is(Blocks.GRASS_BLOCK) && rows[0] == top + 1) {
             level.setBlock(at.set(x, top, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
+        // STR17: the snow of a snowy shore on the apron and its steps (never under a building)
+        if (dress != null && ring > 0 && level.getBlockState(at.set(x, fillTop, z)).equals(dress.top())) {
+            snow(level, at.set(x, fillTop + 1, z), dress, foreign);
+        }
         return changed;
+    }
+
+    /**
+     * STR17: a snow layer at {@code at} when the dressing has one, the cell is air outside every other piece (streets and
+     * the buildings' doorways stay clear) and snow can lie there.
+     */
+    private static void snow(WorldGenLevel level, BlockPos.MutableBlockPos at, PadGround.Dress dress, Predicate<BlockPos> foreign) {
+        if (!dress.snow() || foreign.test(at) || !level.getBlockState(at).isAir()) return;
+        BlockState layer = Blocks.SNOW.defaultBlockState();
+        if (!layer.canSurvive(level, at)) return;
+        level.setBlock(at, layer, Block.UPDATE_CLIENTS);
+        BlockPos below = at.below();
+        BlockState under = level.getBlockState(below);
+        if (under.hasProperty(net.minecraft.world.level.block.SnowyDirtBlock.SNOWY)) {
+            level.setBlock(below, under.setValue(net.minecraft.world.level.block.SnowyDirtBlock.SNOWY, true), Block.UPDATE_CLIENTS);
+        }
     }
 
     /**

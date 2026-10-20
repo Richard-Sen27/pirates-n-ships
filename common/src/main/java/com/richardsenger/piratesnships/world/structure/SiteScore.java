@@ -34,9 +34,19 @@ public final class SiteScore {
     /** The lateral offset of the two outer sea lines. */
     public static final int SEA_LINE_OFFSET = 4;
 
-    /** The site rules of one port kind (from its config and its structure's size). */
+    /**
+     * The site rules of one port kind (from its config and its structure's size). STR17: {@code openRun} the
+     * {@code pier_sea_run} a side must face in natural water ({@link NaturalWater#openRun}; -1: no such rule), with the
+     * berths' {@code depth} ({@link BerthBasins#depth()}) and {@code maxCut} ({@code max_basin_cut}).
+     */
     public record Params(int maxDistanceFromWater, int maxShoreHeight, int seaRun, int berthDepth, int halfWidth, int landDepth,
-                         int maxFillDepth) {
+                         int maxFillDepth, int openRun, int depth, int maxCut) {
+
+        /** Without the natural-water rule (STR10's rules). */
+        public Params(int maxDistanceFromWater, int maxShoreHeight, int seaRun, int berthDepth, int halfWidth, int landDepth,
+                      int maxFillDepth) {
+            this(maxDistanceFromWater, maxShoreHeight, seaRun, berthDepth, halfWidth, landDepth, maxFillDepth, -1, 0, 0);
+        }
     }
 
     /** The scored parts of one side (for the candidate's record). */
@@ -74,6 +84,10 @@ public final class SiteScore {
         int ez = z + sz * (first - 1);
         int h = terrain.firstFree(ex, ez) - 1 - seaSurface;
         if (h > p.maxShoreHeight()) return new Side(d, 0.0, 0, 0, 0, 0);
+        // STR17: a side whose dock head would not face open natural water scores nothing (no harbour dug into a shelf)
+        if (p.openRun() >= 0 && !NaturalWater.openRun(terrain, seaSurface, ex, ez, d, p.openRun(), p.depth(), p.maxCut())) {
+            return new Side(d, 0.0, 0, 0, 0, 0);
+        }
         // lateral axis
         int lx = -sz;
         int lz = sx;

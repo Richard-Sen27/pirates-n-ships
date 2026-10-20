@@ -18,6 +18,18 @@ import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.List;
 import com.richardsenger.piratesnships.combat.content.CombatSounds;
+import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.mob.MobContent;
+import com.richardsenger.piratesnships.mob.village.ResidentInteractions;
+import com.richardsenger.piratesnships.mob.village.ResidentVoice;
+import com.richardsenger.piratesnships.mob.village.VillageResident;
+import com.richardsenger.piratesnships.mob.village.VillageRole;
+import com.richardsenger.piratesnships.mob.village.VillagerConfig;
+import java.util.UUID;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.phys.Vec3;
 import com.richardsenger.piratesnships.platform.registry.RegistryEntry;
 import com.richardsenger.piratesnships.sailing.anchor.AnchorContent;
 import net.minecraft.sounds.SoundEvent;
@@ -93,6 +105,94 @@ public final class AudioGameTests {
         } catch (java.io.IOException ex) {
             throw new AssertionError("could not read sounds.json", ex);
         }
+        h.succeed();
+    }
+
+    /**
+     * AUD2: every sound event of ours is registered and in sounds.json, and every one but the music has a subtitle
+     * (the coast, the tavern and the villagers' voices included, even while a voice has no files yet).
+     */
+    @ModGameTest
+    public static void everyOwnSoundEventHasASubtitle(GameTestHelper h) {
+        try (InputStream in = AudioGameTests.class.getResourceAsStream("/assets/pirates_n_ships/sounds.json")) {
+            h.assertTrue(in != null, "assets/pirates_n_ships/sounds.json is missing (run ./gradlew :neoforge:runData)");
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            int ours = 0;
+            for (ResourceLocation id : BuiltInRegistries.SOUND_EVENT.keySet()) {
+                if (!id.getNamespace().equals(Constants.MOD_ID)) continue;
+                ours++;
+                h.assertTrue(root.has(id.getPath()), "sounds.json does not list " + id);
+                if (id.getPath().startsWith("music.")) continue;
+                h.assertTrue(root.getAsJsonObject(id.getPath()).has("subtitle"), id + " has no subtitle");
+            }
+            for (String path : VillageSounds.eventPaths()) {
+                h.assertTrue(BuiltInRegistries.SOUND_EVENT.containsKey(Constants.id(path)), "sound event " + path + " is not registered");
+            }
+            h.assertTrue(ours >= 17 + VillageSounds.eventPaths().size(), "only " + ours + " sound events of ours");
+        } catch (java.io.IOException ex) {
+            throw new AssertionError("could not read sounds.json", ex);
+        }
+        h.succeed();
+    }
+
+    /** A real server player with a mock connection, not in the level (the village tests' pattern). */
+    private static ServerPlayer talker(GameTestHelper h) {
+        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "voice_listener");
+        var cookie = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        ServerPlayer p = new ServerPlayer(h.getLevel().getServer(), h.getLevel(), profile, cookie.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        new io.netty.channel.embedded.EmbeddedChannel(connection);
+        new net.minecraft.server.network.ServerGamePacketListenerImpl(h.getLevel().getServer(), connection, p, cookie);
+        p.setPos(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(1, 2, 3))));
+        return p;
+    }
+
+    /** A villager of {@code role} in look {@code look}, burning (so it has no time for talk). */
+    private static VillageResident shakenResident(GameTestHelper h, VillageRole role, int look, int x) {
+        VillageResident v = MobContent.VILLAGER.get().create(h.getLevel());
+        h.assertTrue(v != null, "a villager");
+        v.setRole(role);
+        v.setLook(look);
+        v.moveTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(x, 2, 1))));
+        h.getLevel().addFreshEntity(v);
+        v.setRemainingFireTicks(200);
+        return v;
+    }
+
+    /**
+     * AUD2: a villager that has no time for the player answers with its own voice set's "no" (a man the men's, a woman
+     * the women's), not vanilla's villager.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 60)
+    public static void aResidentRefusesInItsOwnVoice(GameTestHelper h) {
+        ConfigOverrides.during(h, VillagerConfig.VOICES, true);
+        ServerPlayer player = talker(h);
+        VillageResident man = shakenResident(h, VillageRole.DOCKHAND, 0, 2);
+        VillageResident woman = shakenResident(h, VillageRole.FISHWIFE, 0, 5);
+        h.assertValueEqual(ResidentInteractions.talk(player, man), ResidentInteractions.Talk.NOT_NOW, "the burning man");
+        h.assertValueEqual(ResidentInteractions.talk(player, woman), ResidentInteractions.Talk.NOT_NOW, "the burning woman");
+        h.assertValueEqual(ResidentVoice.lastSaid(man.getUUID()),
+                VillageSounds.voice(ResidentVoice.VoiceSet.VOICE_A, ResidentVoice.Voice.NO).id(), "the man's no");
+        h.assertValueEqual(ResidentVoice.lastSaid(woman.getUUID()),
+                VillageSounds.voice(ResidentVoice.VoiceSet.VOICE_B, ResidentVoice.Voice.NO).id(), "the woman's no");
+        h.assertTrue(!SoundEvents.VILLAGER_NO.getLocation().equals(ResidentVoice.lastSaid(man.getUUID())), "not vanilla's");
+        h.assertTrue(ResidentVoice.event(man, ResidentVoice.Voice.HURT)
+                == VillageSounds.voice(ResidentVoice.VoiceSet.VOICE_A, ResidentVoice.Voice.HURT).get(), "its own hurt sound");
+        man.discard();
+        woman.discard();
+        h.succeed();
+    }
+
+    /** AUD2: with {@code mobs.villagers.voices} off the refusal is vanilla's villager "no" again. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 60)
+    public static void voicesOffRefusesLikeVanilla(GameTestHelper h) {
+        ConfigOverrides.during(h, VillagerConfig.VOICES, false);
+        ServerPlayer player = talker(h);
+        VillageResident man = shakenResident(h, VillageRole.DOCKHAND, 0, 2);
+        h.assertValueEqual(ResidentInteractions.talk(player, man), ResidentInteractions.Talk.NOT_NOW, "the burning man");
+        h.assertValueEqual(ResidentVoice.lastSaid(man.getUUID()), SoundEvents.VILLAGER_NO.getLocation(), "vanilla's no");
+        h.assertTrue(ResidentVoice.event(man, ResidentVoice.Voice.DEATH) == SoundEvents.VILLAGER_DEATH, "vanilla's death");
+        man.discard();
         h.succeed();
     }
 

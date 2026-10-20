@@ -13,8 +13,8 @@ public final class WatchConfig {
     private static final ConfigSection S = MobConfig.VILLAGE_WATCH;
 
     public static final ConfigValue<Boolean> ENABLED = S.bool("enabled", true,
-            "Every new seafarer village gets a watch: armed watchmen at the dock head and the squares by day, walking the "
-                    + "streets in pairs at night (off = none is placed or replaced; the ones already standing stay)");
+            "Every new seafarer village gets a watch: armed watchmen beside the way at the dock head and the squares or "
+                    + "walking the streets by day, walking the streets in pairs at night (off = none is placed or replaced; the ones already standing stay)");
     public static final ConfigValue<Integer> COUNT = S.intRange("count", 2, 0, 16,
             "Watchmen of a seafarer village");
     public static final ConfigValue<Integer> TOWN_COUNT = S.intRange("town_count", 4, 0, 16,
@@ -33,6 +33,19 @@ public final class WatchConfig {
             "Days after a watchman died or was hired away until a new one takes the post (once its chunk is loaded)");
     public static final ConfigValue<Boolean> LANTERN = S.bool("lantern", true,
             "Watchmen carry a lantern in the off hand while walking the streets at night");
+    public static final ConfigValue<Boolean> DAY_ROUNDS = S.bool("day_rounds", true,
+            "By day half the watch stands at the posts beside the way and the others walk the streets, and they take turns "
+                    + "over the day (off = one watchman stands at each post all day, the ones without a post walk)");
+    public static final ConfigValue<Double> DAY_ROUND_SPEED = S.doubleRange("day_round_speed", 0.5, 0.1, 1.0,
+            "Walking speed of the watch's rounds by day (the night round walks at 0.7)");
+    public static final ConfigValue<Integer> DAY_PAUSE_TICKS = S.intRange("day_pause_ticks", 200, 0, 2400,
+            "Ticks a watchman on his day round stops at a free post of each square and the dock head");
+    public static final ConfigValue<Integer> DAY_SHIFT_TICKS = S.intRange("day_shift_ticks", 6000, 200, 24000,
+            "Ticks after which the standing and the walking watchmen swap by day (6000 = a quarter of a day)");
+    public static final ConfigValue<Double> YIELD_DISTANCE = S.doubleRange("yield_distance", 1.5, 0.0, 4.0,
+            "Blocks within which a standing watchman steps aside for a player or villager in front of him (0 = never)");
+    public static final ConfigValue<Integer> YIELD_TICKS = S.intRange("yield_ticks", 60, 0, 400,
+            "Ticks a watchman stays aside before he goes back to his place (longer while someone still stands there)");
 
     private WatchConfig() {
     }

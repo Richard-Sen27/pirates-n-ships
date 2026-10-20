@@ -102,13 +102,13 @@ public final class Watch {
         int placed = 0;
         int n = count(pieces);
         for (int slot = 0; slot < n; slot++) {
-            Optional<Post> post = WatchPosts.postFor(posts, slot);
+            Optional<Post> post = startPost(posts, route, slot);
             if (post.isEmpty() || !chunkBox.isInside(post.get().pos()) || !free(level, post.get().pos())) continue;
             if (ms.isSameThread() && living(ms, port, slot)) continue;
             Sailor w = create(server, level, post.get(), slot, MobSpawnType.STRUCTURE);
             if (w == null || !level.addFreshEntity(w)) continue;
             WatchRegistry.Entry entry = new WatchRegistry.Entry(w.getUUID(), true, 0L, server.dimension(), post.get().pos(),
-                    post.get().facing(), route);
+                    post.get().facing(), route, posts);
             int s = slot;
             if (ms.isSameThread()) {
                 WatchRegistry.get(ms).put(port, s, entry);
@@ -118,6 +118,20 @@ public final class Watch {
             placed++;
         }
         return placed;
+    }
+
+    /**
+     * Where watchman {@code slot} is placed: his own post while there are posts enough (MOB7b: one each), else (he
+     * walks by day) a waypoint of the round, the extra ones spread over it, facing along it.
+     */
+    static Optional<Post> startPost(List<Post> posts, List<BlockPos> route, int slot) {
+        Optional<Post> own = WatchPosts.postFor(posts, slot);
+        if (own.isPresent() || route.isEmpty() || slot < 0) return own;
+        int i = (slot - posts.size()) % route.size();
+        BlockPos at = route.get(i), next = route.get((i + 1) % route.size());
+        Direction facing = next.equals(at) ? Direction.NORTH
+                : Direction.getNearest((double) (next.getX() - at.getX()), 0.0, (double) (next.getZ() - at.getZ()));
+        return Optional.of(new Post(at, facing));
     }
 
     /** The post and the block above it have no collision (terrain may fill a post: then it stays empty). */
@@ -166,12 +180,18 @@ public final class Watch {
      * when the level refuses him.
      */
     public static @Nullable Sailor spawn(ServerLevel level, ResourceLocation port, int slot, Post post, List<BlockPos> route) {
+        return spawn(level, port, slot, post, route, List.of());
+    }
+
+    /** {@link #spawn} with the village's day posts (MOB7b), which the watch takes in turns. */
+    public static @Nullable Sailor spawn(ServerLevel level, ResourceLocation port, int slot, Post post, List<BlockPos> route,
+                                         List<Post> posts) {
         MinecraftServer server = level.getServer();
         if (!WatchConfig.enabled() || living(server, port, slot)) return null;
         Sailor w = create(level, level, post, slot, MobSpawnType.COMMAND);
         if (w == null || !level.addFreshEntity(w)) return null;
         WatchRegistry.get(server).put(port, slot, new WatchRegistry.Entry(w.getUUID(), true, 0L, level.dimension(),
-                post.pos(), post.facing(), route));
+                post.pos(), post.facing(), route, posts));
         return w;
     }
 
@@ -188,7 +208,9 @@ public final class Watch {
             WatchRegistry r = WatchRegistry.get(level.getServer());
             List<BlockPos> route = r.watch(port.get().id()).values().stream().map(WatchRegistry.Entry::route)
                     .filter(l -> !l.isEmpty()).findFirst().orElse(List.of());
-            return spawn(level, port.get().id(), r.nextSlot(port.get().id()), post, route);
+            List<Post> posts = r.watch(port.get().id()).values().stream().map(WatchRegistry.Entry::posts)
+                    .filter(l -> !l.isEmpty()).findFirst().orElse(List.of());
+            return spawn(level, port.get().id(), r.nextSlot(port.get().id()), post, route, posts);
         }
         Sailor w = create(level, level, post, 0, MobSpawnType.COMMAND);
         return w != null && level.addFreshEntity(w) ? w : null;
@@ -224,7 +246,8 @@ public final class Watch {
                 if (!entry.respawnDue(today, days)) continue;
                 ServerLevel level = server.getLevel(entry.dimension());
                 if (level == null || !level.isPositionEntityTicking(entry.post())) continue;
-                if (spawn(level, port.getKey(), e.getKey(), new Post(entry.post(), entry.facing()), entry.route()) != null) placed++;
+                if (spawn(level, port.getKey(), e.getKey(), new Post(entry.post(), entry.facing()), entry.route(),
+                        entry.posts()) != null) placed++;
             }
         }
         return placed;

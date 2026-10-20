@@ -965,10 +965,14 @@ Server config `mobs.villagers` (`enabled`, `roles`, `routines`, `vendor_price_sc
 `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `looks`, `children`, `extra_roles`,
 `market_visits`, `market_visit_ticks`, `market_visit_crowd`, `station_animations`).
 
-**The village watch.** Every newly generated seafarer village keeps a watch: two watchmen (four in a large village
-of sixteen streets or more), sailors in a dark watch coat with a broad belt and a black cocked hat, each with a cutlass
-or a musket. By day one stands on the quay where the village's street leaves the dock head and one at the mouth of each
-square, looking up the street. At night (from dusk, 13000, until shortly before sunrise, 23000) they leave their posts
+**The village watch.** Every newly generated seafarer village keeps a watch: two watchmen (four in a town or a large
+village of sixteen streets or more), sailors in a dark watch coat with a broad belt and a black cocked hat, each with a cutlass
+or a musket. By day half of them stand beside the way, never on it: two posts flank the street where it leaves the dock
+head (on the quay's paving by the cargo and by the lantern post, looking up the street), and each square has two at its
+edge; the others stroll the streets at a walk, stopping a while at a free post by each square and the dock head, and
+every quarter of a day (`day_shift_ticks`) they swap, so each watchman both stands and walks. A standing watchman steps
+aside when a player or a villager comes up right in front of him and goes back a few seconds later; a walking one keeps
+to the right of someone coming the other way. With `day_rounds` off one watchman stands at each post all day. At night (from dusk, 13000, until shortly before sunrise, 23000) they leave their posts
 and walk the village's streets in pairs, a lantern in hand, pausing at each lamp post by the way; with dawn they go back
 to their posts. A watchman takes on the monsters that hunt villagers (zombies, husks, drowned, illagers and the like)
 and hostile pirates (the raiders a raid lands included) within 24 blocks, even before they hurt anyone, and anyone who
@@ -978,7 +982,8 @@ any sailor in a port (sneak-use twice) and goes aboard in his coat with his weap
 away is replaced three days later. Operators: `/pirates village watch [port]` lists a port's watch (without a port: the
 one you stand in), `/pirates village watch spawn` puts a watchman where you stand (inside a port he joins its watch).
 Server config `mobs.village_watch` (`enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`,
-`patrol_until`, `respawn_days`, `lantern`).
+`patrol_until`, `respawn_days`, `lantern`, `day_rounds`, `day_round_speed`, `day_pause_ticks`, `day_shift_ticks`,
+`yield_distance`, `yield_ticks`).
 
 ### Navy outposts
 Navy outposts are stone forts on beaches, rarer than villages. A sea gate leads to a quay with two berths. The
@@ -2191,7 +2196,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
 | `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`); STR11: `seafarer_village.towns`, `town_min_score`, `town_min_share`; STR10b: `town_must_outgrow`; STR13: `hills` (`stairs`, `terraces`, `terrace_cut`, `retaining_walls`)), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
-| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
+| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`, `day_rounds`, `day_round_speed`, `day_pause_ticks`, `day_shift_ticks`, `yield_distance`, `yield_ticks`), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |

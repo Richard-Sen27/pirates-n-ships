@@ -5130,6 +5130,21 @@ the shallows. Samples are every second block on `SiteScore`'s 2-block lattice, n
 
 `world.ports.natural_water_only` off restores the old rules.
 
+**Renders** (`renders/structures/str17/`, textured top views halved): `TerraformGameTests` places village seed 7 on
+STR10's bumpy snowy coast (`str17_snow_`), the same coast as grass (`str17_grass_`) and as sand (`str17_sand_`), and the
+snowy and grass coasts with `biome_ground` off and `apron_width` 3 (`str17_off_snow_`, `str17_off_grass_`). Before, every
+house on the snowy coast sat in a green ring of bare grass two or three blocks wide (the cut and filled columns lost
+their snow: 427 of 1055 apron columns under snow); after, the rings are white (711 of 746) and one block narrower. The
+apron survey on the grass coast: 628 of 741 grass, none sand; on the beach 594 of 729 sand, the rest grass where no
+natural column lies within 8 blocks (the test level's plains biome). The real-coast smoke seed plans only
+(`RealCoastGameTests` places nothing and writes no dump), so the renders use the synthetic coasts. To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str17
+python3 tools/render_generated_structure.py /tmp/str17/str17_*.schem --out art/renders/structures/str17 --textured
+```
+
 ### Names follow the look (LIFE6)
 
 `VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;

@@ -9,8 +9,13 @@ single batch reads as 0 or 1 s too short or long; the sums are exact to a second
 logs. The summary groups batches by kind: config batches (name contains "_config_" or starts with
 "pirates_n_ships_cfg_"), grouped module batches ("pirates_n_ships_group_..." from core.gametest.BatchGrouping)
 and the rest (a class's or test's own batch).
+
+The slow lane (TST3): the tests listed with `slow(...)` in common/.../core/gametest/IsolatedTests.java are reported
+apart, with the seconds of their batches, and every other batch over --slow seconds (default 60) is flagged as
+unlisted. The batch of a test comes from the "GameTest origin <x, y, z> <test> in <batch>" lines.
 """
 import argparse
+import os
 import re
 import sys
 from collections import defaultdict
@@ -18,6 +23,27 @@ from collections import defaultdict
 TS = re.compile(r"^\[(\d\d):(\d\d):(\d\d)\]")
 BATCH = re.compile(r"Running test batch '([^']+)' \((\d+) tests\)")
 COMPLETE = re.compile(r"(\d+) GAME TESTS COMPLETE IN ([\d.]+) min")
+ORIGIN = re.compile(r"GameTest origin [-\d]+, [-\d]+, [-\d]+ (\S+) in (\S+)")
+ISOLATED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "common", "src", "main", "java", "com",
+                        "richardsenger", "piratesnships", "core", "gametest", "IsolatedTests.java")
+SLOW_ENTRY = re.compile(r'\bslow\(\s*"([^"]+)",\s*((?:"[^"]*"\s*\+\s*)*"[^"]*")((?:\s*,\s*"[^"]+")*)\s*\);')
+
+
+def slow_entries(path=ISOLATED):
+    """The slow lane: test id (as the log names it, lower case) -> (class#method, reason)."""
+    out = {}
+    try:
+        with open(path) as f:
+            text = f.read()
+    except OSError:
+        return out
+    for m in SLOW_ENTRY.finditer(text):
+        cls = m.group(1)
+        reason = "".join(re.findall(r'"([^"]*)"', m.group(2)))
+        for method in re.findall(r'"([^"]+)"', m.group(3)):
+            test_id = "pirates_n_ships." + cls.rsplit(".", 1)[-1].lower() + "." + method.lower()
+            out[test_id] = (cls + "#" + method, reason)
+    return out
 
 
 def seconds(line):
@@ -30,6 +56,7 @@ def seconds(line):
 
 def parse(path):
     batches = []  # [name, tests, start]
+    tests_of = defaultdict(list)  # declared batch name (without the ":part") -> test ids
     end = None
     last = None
     complete = None
@@ -49,6 +76,10 @@ def parse(path):
             if m:
                 batches.append([m.group(1), int(m.group(2)), t])
                 continue
+            m = ORIGIN.search(line)
+            if m:
+                tests_of[m.group(2)].append(m.group(1))
+                continue
             m = COMPLETE.search(line)
             if m:
                 end = t
@@ -59,7 +90,7 @@ def parse(path):
     for i, (name, tests, start) in enumerate(batches):
         stop = batches[i + 1][2] if i + 1 < len(batches) else end
         rows.append((name, tests, stop - start))
-    return rows, complete
+    return rows, complete, tests_of
 
 
 def kind(name):
@@ -76,8 +107,9 @@ def main():
     ap.add_argument("log")
     ap.add_argument("--top", type=int, default=15, help="slowest batches to list")
     ap.add_argument("--csv", action="store_true", help="print every batch as CSV")
+    ap.add_argument("--slow", type=int, default=60, help="seconds over which a batch belongs in the slow lane")
     a = ap.parse_args()
-    rows, complete = parse(a.log)
+    rows, complete, tests_of = parse(a.log)
     if not rows:
         print("no batches found", file=sys.stderr)
         return 1
@@ -120,7 +152,30 @@ def main():
     print("|---|---:|---:|")
     for name, tests, s in sorted(rows, key=lambda r: -r[2])[: a.top]:
         print(f"| `{name}` | {tests} | {s} |")
+    print_slow_lane(rows, tests_of, a.slow)
     return 0
+
+
+def print_slow_lane(rows, tests_of, limit):
+    """The slow lane: the listed tests' batches, and every unlisted batch over the limit."""
+    slow = slow_entries()
+    print()
+    print(f"slow lane (IsolatedTests slow entries: {len(slow)}; limit {limit} s):")
+    print("| batch | tests | seconds | slow lane |")
+    print("|---|---:|---:|---|")
+    lane_s = 0
+    unlisted = 0
+    for name, tests, s in sorted(rows, key=lambda r: -r[2]):
+        ids = tests_of.get(name.rsplit(":", 1)[0], [])
+        listed = [slow[t][0] for t in ids if t in slow]
+        if listed:
+            lane_s += s
+            print(f"| `{name}` | {tests} | {s} | {', '.join(sorted(set(listed)))} |")
+        elif s > limit:
+            unlisted += 1
+            print(f"| `{name}` | {tests} | {s} | NOT LISTED: over {limit} s |")
+    rest = sum(r[2] for r in rows) - lane_s
+    print(f"slow lane: {lane_s} s ({lane_s / 60:.1f} min); the rest: {rest} s ({rest / 60:.1f} min); unlisted over the limit: {unlisted}")
 
 
 if __name__ == "__main__":

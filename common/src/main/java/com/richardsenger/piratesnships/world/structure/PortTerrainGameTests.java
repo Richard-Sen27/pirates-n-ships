@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -283,24 +284,22 @@ public final class PortTerrainGameTests {
         BlockState dirt = Blocks.DIRT.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
         BlockState grass = Blocks.GRASS_BLOCK.defaultBlockState().setValue(SnowyDirtBlock.SNOWY, true);
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                int surface = PortSiteGameTests.bumpySurface(seaY, ax - dx, az - dz);
-                boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
-                boolean rim = x == 0 || x == SIZE - 1 || z == 0;
-                for (int y = origin.getY() + 1; y <= Math.max(seaY, surface) + 1; y++) {
-                    BlockState state;
-                    if (sea) state = y <= seaY - 5 || rim && y <= seaY ? stone : y <= seaY ? water : null;
-                    else if (y < surface - 2) state = stone;
-                    else if (y < surface) state = dirt;
-                    else if (y == surface) state = grass;
-                    else state = Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1 + ((ax * 31 + az * 17) & 1));
-                    if (state != null) level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = origin.above();
+        CoastBuilder.fill(level, from, SIZE, CoastBuilder.TALL, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            int y = from.getY() + ry;
+            int surface = PortSiteGameTests.bumpySurface(seaY, ax - dx, az - dz);
+            if (y > Math.max(seaY, surface) + 1) return null;
+            boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
+            boolean rim = x == 0 || x == SIZE - 1 || z == 0;
+            if (sea) return y <= seaY - 5 || rim && y <= seaY ? stone : y <= seaY ? water : null;
+            if (y < surface - 2) return stone;
+            if (y < surface) return dirt;
+            if (y == surface) return grass;
+            return Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS, 1 + ((ax * 31 + az * 17) & 1));
+        });
     }
 
     static boolean insideXZ(BoundingBox area, BoundingBox box) {

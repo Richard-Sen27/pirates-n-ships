@@ -354,9 +354,13 @@ public final class PortStructure extends Structure {
         return WorldConfig.PORTS_NATURAL_WATER_ONLY.get() ? WorldConfig.PORTS_PIER_SEA_RUN.get() : -1;
     }
 
-    /** STR17: the rows of natural sea floor the carve may dig ({@code max_basin_cut}, 0 without the terraforming). */
+    /**
+     * STR17: how far a natural floor may lie above the berths' floor ({@code max_basin_cut}); the same with the
+     * terraforming off, so switching it off never turns a site down (the rule keeps harbours out of dry land and shelves,
+     * the berths' depth stays the carve's and the pier extension's business).
+     */
     static int basinCut() {
-        return WorldConfig.TERRAFORM_ENABLED.get() ? WorldConfig.TERRAFORM_MAX_BASIN_CUT.get() : 0;
+        return WorldConfig.TERRAFORM_MAX_BASIN_CUT.get();
     }
 
     /**

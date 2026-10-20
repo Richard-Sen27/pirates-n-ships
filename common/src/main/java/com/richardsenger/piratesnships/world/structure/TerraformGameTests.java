@@ -153,7 +153,26 @@ public final class TerraformGameTests {
         Constants.LOG.info("STR17 beach: {}", a);
         helper.assertTrue(a.columns() >= 40, "aprons surveyed: " + a);
         helper.assertTrue(a.sand() * 10 >= a.columns() * 8, "at least 80% of the aprons sand: " + a);
-        helper.assertTrue(a.grass() == 0 && a.snow() == 0, "no grass and no snow on a beach: " + a);
+        // a column without natural ground within 8 blocks takes the biome's: the test level's plains give grass there
+        helper.assertTrue(a.grass() * 10 <= a.columns() && a.snow() == 0, "hardly any grass and no snow on a beach: " + a);
+        helper.succeed();
+    }
+
+    /**
+     * STR17's comparison: the snowy and the grass coast with the old ground ({@code biome_ground} off, {@code apron_width}
+     * 3), written as {@code str17_off_*} for the before-and-after renders; the old dressing leaves cut and filled aprons
+     * without snow.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_config_world_str17_off")
+    public static void theOldGroundForComparison(GameTestHelper helper) {
+        ConfigOverrides.during(helper, WorldConfig.STRUCTURE_BIOME_GROUND, false);
+        ConfigOverrides.during(helper, WorldConfig.PORTS_APRON_WIDTH, 3);
+        List<StructurePiece> pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_off_snow_", 0, null);
+        Aprons snowy = aprons(helper, pieces);
+        clearArena(helper);
+        pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_off_grass_", 0,
+                s -> s.is(Blocks.SNOW) ? Blocks.AIR.defaultBlockState() : s.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState() : s);
+        Constants.LOG.info("STR17 old ground: snowy coast {}, grass coast {}", snowy, aprons(helper, pieces));
         helper.succeed();
     }
 

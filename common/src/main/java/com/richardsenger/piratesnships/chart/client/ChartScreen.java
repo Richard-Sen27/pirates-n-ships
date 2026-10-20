@@ -2,6 +2,9 @@ package com.richardsenger.piratesnships.chart.client;
 
 import com.mojang.math.Axis;
 import com.richardsenger.piratesnships.chart.ChartConfig;
+import com.richardsenger.piratesnships.chart.ChartLabels;
+import com.richardsenger.piratesnships.chart.data.CellClass;
+import com.richardsenger.piratesnships.chart.data.ChartCells;
 import com.richardsenger.piratesnships.chart.ChartContent;
 import com.richardsenger.piratesnships.chart.tile.InkCost;
 import com.richardsenger.piratesnships.chart.ChartText;
@@ -172,6 +175,21 @@ public final class ChartScreen extends Screen {
     @Override
     public boolean isPauseScreen() {
         return false;
+    }
+
+    /** CHART7: a name in the ink and halo that read against the chart cell at block {@code (bx, bz)}. */
+    private void drawLabel(GuiGraphics g, String text, int x, int y, int bx, int bz) {
+        int cb = cellBlocks();
+        CellClass cls = ChartCells.cellClass(ClientChart.cell(Math.floorDiv(bx, cb), Math.floorDiv(bz, cb)));
+        ChartLabels.Style style = ChartLabels.pick(ChartLabels.ground(cls), ChartConfig.LABEL_HALO.get());
+        if (style.halo() != 0) {
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    if (dx != 0 || dy != 0) g.drawString(font, text, x + dx, y + dy, style.halo(), false);
+                }
+            }
+        }
+        g.drawString(font, text, x, y, style.ink(), false);
     }
 
     private int cellBlocks() {
@@ -973,7 +991,7 @@ public final class ChartScreen extends Screen {
                 blitPart(g, ChartSheet.structure(st.kind()), sx - 4, sy - 4);
                 if (!st.label().isEmpty() && view.zoom() >= LABEL_ZOOM) {
                     int w = font.width(st.label());
-                    g.drawString(font, st.label(), sx - w / 2, sy + 6, GuiKit.INK_DIM, false);
+                    drawLabel(g, st.label(), sx - w / 2, sy + 6, st.x(), st.z() + (int) Math.ceil(10 * view.blocksPerPixel()));
                 }
             }
         }
@@ -989,7 +1007,7 @@ public final class ChartScreen extends Screen {
             boolean showName = !m.name().isEmpty() && (view.zoom() >= ChartProjection.DEFAULT_ZOOM || hover.map(h -> h.id() == m.id()).orElse(false));
             if (showName) {
                 int w = font.width(m.name());
-                g.drawString(font, m.name(), sx - w / 2, sy + 6, GuiKit.INK, false);
+                drawLabel(g, m.name(), sx - w / 2, sy + 6, m.x(), m.z() + (int) Math.ceil(10 * view.blocksPerPixel()));
             }
         }
         if (editing && editId < 0) {

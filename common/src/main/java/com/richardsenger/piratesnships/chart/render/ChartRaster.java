@@ -32,15 +32,15 @@ public final class ChartRaster {
 
     public static final int INK = 0xFF2C2018;
     static final int RIPPLE = 0x6C2C2018;
-    static final int DEEP = 0x384A6A78;
+    public static final int DEEP = 0x384A6A78;
     static final int DEEP_WAVE = 0x7A3A5E70;
-    static final int SHALLOW = 0x5A6E9AA0;
+    public static final int SHALLOW = 0x5A6E9AA0;
     static final int SHALLOW_HATCH = 0xA03A5E70;
-    static final int BEACH = 0xD0DCC48E;
+    public static final int BEACH = 0xD0DCC48E;
     static final int BEACH_DOT = 0xD0B0945E;
-    static final int LAND = 0xC0ADA272;
+    public static final int LAND = 0xC0ADA272;
     static final int LAND_DOT = 0xC0857C52;
-    static final int SNOW = 0xE0F0F0E8;
+    public static final int SNOW = 0xE0F0F0E8;
     static final int SNOW_DOT = 0xE0C8D2D8;
     /** CHART4: percent of a block colour's saturation kept in the coloured style. */
     static final int SATURATION = 60;

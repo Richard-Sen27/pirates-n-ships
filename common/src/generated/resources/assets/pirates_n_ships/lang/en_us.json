@@ -5873,6 +5873,8 @@
   "pirates_n_ships.configuration.chart_visuals": "Chart Visuals",
   "pirates_n_ships.configuration.chart_visuals.doodles": "Doodles",
   "pirates_n_ships.configuration.chart_visuals.doodles.tooltip": "Sea monsters and compass roses drawn into open water",
+  "pirates_n_ships.configuration.chart_visuals.label_halo": "Label Halo",
+  "pirates_n_ships.configuration.chart_visuals.label_halo.tooltip": "Names on the chart and on map tiles are written with a light or dark outline, chosen to stand out from the ground under them (false: plain ink)",
   "pirates_n_ships.configuration.combat": "Combat",
   "pirates_n_ships.configuration.combat.cannon_block_damage": "Cannon Block Damage",
   "pirates_n_ships.configuration.combat.cannon_block_damage.tooltip": "Cannonballs destroy the ship and world blocks they hit. Off = cannonballs only hurt entities and push ships",

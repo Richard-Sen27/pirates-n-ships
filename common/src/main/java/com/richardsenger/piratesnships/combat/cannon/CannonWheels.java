@@ -64,11 +64,28 @@ public final class CannonWheels {
         return level.getBlockState(master.relative(facing)).is(CannonContent.LASHINGS);
     }
 
-    /** Whether the gun with its master at {@code master} is lashed (rope or breeching); false for no gun. */
+    /**
+     * Whether the gun with its master at {@code master} is lashed (rope, or breeching that has not slipped, CAN5); false
+     * for no gun.
+     */
     public static boolean lashed(BlockGetter level, BlockPos master) {
         BlockState state = level.getBlockState(master);
         if (!CannonBlock.isMaster(state) || !(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return false;
-        return CannonCarriage.lashed(be.roped(), breeching(level, master, state.getValue(CannonBlock.FACING)));
+        return lashed(level, master, state.getValue(CannonBlock.FACING), be);
+    }
+
+    static boolean lashed(BlockGetter level, BlockPos master, Direction facing, CannonBlockEntity be) {
+        return CannonCarriage.lashed(be.roped(), breechingHolds(level, master, facing, be));
+    }
+
+    /** CAN5: whether the gun's breeching is made fast to the block ahead (a bulwark, port or railing, not slipped). */
+    static boolean breechingHolds(BlockGetter level, BlockPos master, Direction facing, CannonBlockEntity be) {
+        return breeching(level, master, facing) && !be.slipped();
+    }
+
+    /** CAN5: whether the gun is made fast: lashed and run out; it does not move by hand. */
+    static boolean madeFast(BlockGetter level, BlockPos master, Direction facing, CannonBlockEntity be) {
+        return CannonCarriage.madeFast(be.roped(), breeching(level, master, facing), be.slipped(), be.isRunOut());
     }
 
     /**
@@ -78,7 +95,7 @@ public final class CannonWheels {
     public static boolean heldByItsPort(BlockGetter level, BlockPos master) {
         BlockState state = level.getBlockState(master);
         if (!CannonBlock.isMaster(state) || !(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return false;
-        return !be.ropePending() && !be.roped() && breeching(level, master, state.getValue(CannonBlock.FACING));
+        return !be.ropePending() && !be.roped() && breechingHolds(level, master, state.getValue(CannonBlock.FACING), be);
     }
 
     // ---- the ticker ------------------------------------------------------------------------------------------------
@@ -88,13 +105,15 @@ public final class CannonWheels {
         if (!(l instanceof ServerLevel level) || !state.getValue(CannonBlock.PART).isMaster()) return;
         // CAN4b: a gun that came without data (a structure) needs no rope where its port, bulwark or railing holds it
         if (be.ropePending()) be.settleRope(breeching(level, pos, state.getValue(CannonBlock.FACING)));
+        CannonHands.crewTick(level, pos, be); // CAN5: a gunner at work runs the gun out
         if (++be.rollClock < CannonConfig.ROLL_INTERVAL.get()) return;
         be.rollClock = 0;
         if (!CannonConfig.ENABLED.get() || !CannonConfig.LOOSE_GUNS.get()) return;
         ShipBody ship = SableShips.containing(level, pos);
         if (ship == null) return;
         Direction facing = state.getValue(CannonBlock.FACING);
-        if (CannonCarriage.lashed(be.roped(), breeching(level, pos, facing))) return;
+        if (lashed(level, pos, facing, be)) return;
+        if (CannonHands.held(pos)) return; // CAN5: a gun in someone's hands goes where they push it
         if (crewLashes(level, ship, pos, be)) return;
         Vec3 up = CannonService.rotateInverse(ship.orientation(), new Vec3(0, 1, 0));
         boolean recoiling = CannonCarriage.recoiling(level.getGameTime(), be.firedAt(), CannonConfig.RECOIL_ROLL_TICKS.get());
@@ -158,6 +177,51 @@ public final class CannonWheels {
         Vec3 at = CannonService.worldPoint(level, newMaster, Vec3.atCenterOf(newMaster));
         level.playSound(null, at.x, at.y, at.z, SoundEvents.WOOD_STEP, SoundSource.BLOCKS, 1.0f, 0.5f);
         return Roll.MOVED;
+    }
+
+    /**
+     * CAN5: moves the gun with its master at {@code master} one block toward {@code dir} (any horizontal direction: along
+     * its axis or sideways), both halves with the block entity's data; nothing is hurt (the hands move it slowly). The
+     * caller checked the cells ({@link #room}). Returns the new master, or null when it is no gun.
+     */
+    static @Nullable BlockPos shift(ServerLevel level, BlockPos master, Direction dir) {
+        BlockState masterState = level.getBlockState(master);
+        if (!CannonBlock.isMaster(masterState) || !(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return null;
+        Direction facing = masterState.getValue(CannonBlock.FACING);
+        BlockPos rear = CannonRules.rearOf(master, facing);
+        BlockState rearState = level.getBlockState(rear);
+        CompoundTag data = be.saveWithoutMetadata(level.registryAccess());
+        clear(level, master, masterState);
+        clear(level, rear, rearState);
+        BlockPos newMaster = master.relative(dir);
+        BlockPos newRear = CannonRules.rearOf(newMaster, facing);
+        level.setBlock(newMaster, Waterlogging.at(dry(masterState), level, newMaster), MOVE_FLAGS);
+        level.setBlock(newRear, Waterlogging.at(dry(rearState), level, newRear), MOVE_FLAGS);
+        if (level.getBlockEntity(newMaster) instanceof CannonBlockEntity moved) {
+            moved.loadWithComponents(data, level.registryAccess());
+            moved.setChanged();
+        }
+        neighbours(level, List.of(master, rear, newMaster, newRear));
+        return newMaster;
+    }
+
+    /**
+     * CAN5: which cells around the gun at {@code master} it may move into by hand: empty (air or a replaceable block
+     * without collision) with deck under it, so never into a block, a door, a railing or over an open deck edge.
+     */
+    static CannonCarriage.Room room(ServerLevel level, BlockPos master, Direction facing) {
+        BlockPos rear = CannonRules.rearOf(master, facing);
+        Direction right = facing.getClockWise();
+        return new CannonCarriage.Room(
+                open(level, master.relative(facing)),
+                open(level, rear.relative(facing.getOpposite())),
+                open(level, master.relative(right.getOpposite())) && open(level, rear.relative(right.getOpposite())),
+                open(level, master.relative(right)) && open(level, rear.relative(right)));
+    }
+
+    /** CAN5: a cell a gun may move into by hand or recoil into: free, with something to stand on. */
+    static boolean open(ServerLevel level, BlockPos pos) {
+        return free(level, pos, level.getBlockState(pos)) && CannonBlock.standsOn(level, pos);
     }
 
     /** A cell a gun may roll into: air or something a block may replace, with no collision (grass, water, snow layers off). */

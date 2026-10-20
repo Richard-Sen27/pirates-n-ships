@@ -41,12 +41,14 @@ public final class CannonModule implements ModModule {
         com.richardsenger.piratesnships.combat.cannon.npc.Gunnery.register();
         GunPorts.register(); // CAN4a: the crew shuts the gun ports when a storm sets in
         HandspikePayload.register(); // CAN4b: the handspike key's state per player
+        CannonHands.register(); // CAN5: the holds of players moving guns by hand
     }
 
     @Override
     public void registerPayloads() {
         Services.NETWORK.registerToServer(SwivelReleasePayload.TYPE, SwivelReleasePayload.CODEC, SwivelReleasePayload::handle);
         Services.NETWORK.registerToServer(HandspikePayload.TYPE, HandspikePayload.CODEC, HandspikePayload::handle);
+        Services.NETWORK.registerToServer(CannonHandlePayload.TYPE, CannonHandlePayload.CODEC, CannonHandlePayload::handle);
     }
 
     @Override

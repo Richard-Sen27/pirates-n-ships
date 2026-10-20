@@ -42,7 +42,8 @@ import org.joml.Quaterniond;
 import org.joml.Vector3d;
 
 /**
- * The gun on wheels in a real server (CAN4a, docs/design.md "Guns on wheels"): recoil and run-out, the lashing by a
+ * The gun on wheels in a real server (CAN4a, docs/design.md "Guns on wheels"; CAN5 "Handling the guns by hand": the
+ * recoil that stays, a held gun walked forward, sideways and into its port, two hands, a lashed gun, a block ahead): the lashing by a
  * gun port, a railing and a rope, a loose gun's rolls (stopping at a block, hurting and pushing a pig, going overboard),
  * the gun port lid shut over a gun and opened again by hand, and, on assembled hulls, a heeled deck rolling a loose gun
  * and a storm shutting the ports that the gunnery opens again. The land tests call {@link CannonWheels#roll} directly
@@ -100,35 +101,241 @@ public final class CannonCarriageGameTests {
                 && h.getBlockState(CannonRules.rearOf(rel, facing)).getBlock() instanceof CannonBlock;
     }
 
-    // ------------------------------------------------------------------ recoil and run-out
+    // ------------------------------------------------------------------ recoil and run-out (CAN5)
 
     /**
-     * A shot throws the carriage back: the gun is run in and cannot fire again ("The gun has not run out", even when
-     * loaded at once) until {@code cannons.runout_ticks} have passed; then it fires.
+     * A shot throws the carriage {@code cannons.recoil_blocks} back within its cell, and it stays there: loaded again it
+     * refuses ("The gun has not been run out") however long it waits; run out, it fires. The offset is synced.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 200)
-    public static void aShotRunsTheGunInAndItFiresAgainOnceRunOut(GameTestHelper h) {
+    public static void aShotLeavesTheGunBackUntilItIsRunOut(GameTestHelper h) {
+        floor(h, 8);
         ServerLevel level = h.getLevel();
-        BlockPos pos = CannonGameTests.cannon(h, new BlockPos(1, 1, 4), Direction.EAST);
+        BlockPos pos = CannonGameTests.cannon(h, new BlockPos(4, 1, 4), Direction.EAST);
         CannonBlockEntity be = be(h, pos);
-        h.assertTrue(CannonCarriage.ready(be.runOut(level.getGameTime(), false)), "a new gun is not run out");
+        h.assertTrue(be.isRunOut(), "a new gun is not run out");
         load(h, pos);
         h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the first shot failed");
-        long fired = level.getGameTime();
-        h.assertTrue(be.runOut(fired, false) == 0.0, "the gun did not jump back");
-        h.assertTrue(be.recoilBlocks() == (float) (double) CannonConfig.RECOIL_BLOCKS.get(), "the drawn recoil is " + be.recoilBlocks());
-        h.assertTrue(be.getUpdateTag(level.registryAccess()).contains(CannonBlockEntity.TAG_RUN_OUT_FROM), "the run-out is not synced");
+        double recoil = CannonConfig.RECOIL_BLOCKS.get();
+        h.assertTrue(Math.abs(be.along() + recoil) < 1e-6, "the gun did not jump back: " + be.along());
+        h.assertTrue(be.getUpdateTag(level.registryAccess()).contains(CannonBlockEntity.TAG_ALONG), "the offset is not synced");
+        h.assertTrue(isGunAt(h, new BlockPos(4, 1, 4), Direction.EAST), "the recoil moved the gun out of its cells");
         load(h, pos);
         h.assertTrue(fire(h, pos) == CannonService.Outcome.NOT_RUN_OUT, "fired again before running out");
-        int runOut = CannonConfig.RUNOUT_TICKS.get();
-        h.runAfterDelay(runOut / 2, () -> {
-            double half = be.runOut(level.getGameTime(), false);
-            h.assertTrue(half > 0.3 && half < 0.7, "half way the gun stands at " + half);
-            h.assertTrue(fire(h, pos) == CannonService.Outcome.NOT_RUN_OUT, "fired half run out");
-        });
-        h.runAfterDelay(runOut + 1, () -> {
-            h.assertTrue(level.getGameTime() - fired >= runOut, "too early");
+        h.runAfterDelay(120, () -> {
+            h.assertTrue(Math.abs(be.along() + recoil) < 1e-6, "the gun ran out by itself: " + be.along());
+            h.assertTrue(fire(h, pos) == CannonService.Outcome.NOT_RUN_OUT, "fired without running out");
+            be.runOutNow();
             h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the run-out gun did not fire");
+            h.succeed();
+        });
+    }
+
+    /** A gun with a block right behind it has no room to recoil: it stands run out and fires again at once. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9)
+    public static void aGunWithoutRoomBehindStaysRunOut(GameTestHelper h) {
+        floor(h, 8);
+        BlockPos pos = CannonGameTests.cannon(h, new BlockPos(4, 1, 4), Direction.EAST);
+        h.setBlock(new BlockPos(2, 1, 4), Blocks.OAK_PLANKS);
+        load(h, pos);
+        h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the first shot failed");
+        h.assertTrue(be(h, pos).along() == 0.0, "it recoiled into the planks: " + be(h, pos).along());
+        load(h, pos);
+        h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the second shot failed");
+        h.succeed();
+    }
+
+    // ------------------------------------------------------------------ handling (CAN5)
+
+    /**
+     * A use with an empty hand by {@code p} on the face {@code face} of the gun half at {@code at}: HOLDING when it took
+     * hold, HELD_FAST when the gun is made fast, NOT_A_CANNON when the use did something else.
+     */
+    private static CannonService.Use grip(GameTestHelper h, Player p, BlockPos at, Direction face) {
+        p.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        p.setShiftKeyDown(false);
+        Vec3 hit = Vec3.atCenterOf(at).add(face.getStepX() * 0.45, 0, face.getStepZ() * 0.45);
+        ServerLevel level = h.getLevel();
+        BlockPos master = CannonService.master(level, at);
+        level.getBlockState(at).useWithoutItem(level, p, new BlockHitResult(hit, face, at, false));
+        if (master.equals(CannonHands.holding(p))) return CannonService.Use.of(CannonService.Outcome.HOLDING);
+        Direction facing = level.getBlockState(master).getValue(CannonBlock.FACING);
+        if (CannonWheels.madeFast(level, master, facing, be(h, master))) return CannonService.Use.of(CannonService.Outcome.HELD_FAST);
+        return CannonService.Use.of(CannonService.Outcome.NOT_A_CANNON); // the use did something else
+    }
+
+    /** A mock player standing beside the gun it holds (north of it), pushing toward {@code (x, z)} every tick. */
+    private static void walk(GameTestHelper h, Player p, double x, double z) {
+        h.onEachTick(() -> {
+            BlockPos m = CannonHands.holding(p);
+            if (m == null) return;
+            Vec3 c = Vec3.atBottomCenterOf(m);
+            if (h.getLevel().getBlockEntity(m) instanceof CannonBlockEntity be) c = c.add(be.along(), 0, 0);
+            p.moveTo(c.x, c.y, c.z - 1.0);
+            CannonHands.input(p, x, z);
+        });
+    }
+
+    private static Player hand(GameTestHelper h, BlockPos near) {
+        Player p = h.makeMockPlayer(GameType.SURVIVAL);
+        Vec3 c = Vec3.atBottomCenterOf(near);
+        p.moveTo(c.x, c.y, c.z - 1.0);
+        return p;
+    }
+
+    /**
+     * A player takes hold of a loose gun at the side of its front half and walks east: the gun slides along its cell and
+     * commits to the next one past half a block, both halves moving, its traverse kept; the player walks slowly while
+     * holding, and letting go ends the hold and the slowness.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 120)
+    public static void aHeldGunWalksForwardCellByCell(GameTestHelper h) {
+        floor(h, 8);
+        BlockPos pos = looseGun(h, new BlockPos(3, 1, 4), Direction.EAST);
+        be(h, pos).setTraverseStep(2);
+        Player p = hand(h, pos);
+        h.assertTrue(grip(h, p, pos, Direction.NORTH).outcome() == CannonService.Outcome.HOLDING, "the hand did not take hold");
+        h.assertTrue(pos.equals(CannonHands.holding(p)), "no hold on the gun");
+        walk(h, p, 1, 0);
+        h.succeedWhen(() -> {
+            h.assertTrue(isGunAt(h, new BlockPos(4, 1, 4), Direction.EAST), "the gun has not moved on a cell yet");
+            h.assertTrue(h.getBlockState(new BlockPos(2, 1, 4)).isAir(), "the rear stayed behind");
+            BlockPos moved = h.absolutePos(new BlockPos(4, 1, 4));
+            CannonBlockEntity be = be(h, moved);
+            h.assertTrue(be.traverseStep() == 2, "the traverse was lost");
+            h.assertTrue(be.along() > -0.5 && be.along() < 0.0, "the offset after the commit is " + be.along());
+            h.assertTrue(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                    .getModifier(CannonHands.SLOW) != null, "the holder is not slowed");
+            h.assertTrue(CannonHands.release(p), "the hold was not there to release");
+            h.assertTrue(p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)
+                    .getModifier(CannonHands.SLOW) == null, "still slowed after letting go");
+        });
+    }
+
+    /** Pushed toward its left (north for a gun facing east), a loose gun moves sideways a cell at half the speed. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 160)
+    public static void aHeldGunMovesSideways(GameTestHelper h) {
+        floor(h, 8);
+        BlockPos pos = looseGun(h, new BlockPos(4, 1, 5), Direction.EAST);
+        Player p = hand(h, pos);
+        h.assertTrue(grip(h, p, pos, Direction.SOUTH).outcome() == CannonService.Outcome.HOLDING, "the hand did not take hold");
+        long start = h.getLevel().getGameTime();
+        h.onEachTick(() -> {
+            BlockPos m = CannonHands.holding(p);
+            if (m == null) return;
+            p.moveTo(m.getX() + 0.5, m.getY(), m.getZ() + 1.6);
+            CannonHands.input(p, 0, -1);
+        });
+        h.succeedWhen(() -> {
+            h.assertTrue(isGunAt(h, new BlockPos(4, 1, 4), Direction.EAST), "the gun has not moved sideways yet");
+            long took = h.getLevel().getGameTime() - start;
+            h.assertTrue(took >= 45, "sideways too fast: " + took + " ticks for half a block");
+            CannonHands.release(p);
+        });
+    }
+
+    /** Two hands on one gun move it {@code hand_bonus} faster than one hand on its twin. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 100)
+    public static void twoHandsMoveTheGunFaster(GameTestHelper h) {
+        floor(h, 8);
+        BlockPos one = looseGun(h, new BlockPos(3, 1, 2), Direction.EAST);
+        BlockPos two = looseGun(h, new BlockPos(3, 1, 6), Direction.EAST);
+        Player a = hand(h, one);
+        Player b = hand(h, two);
+        Player c = hand(h, two);
+        h.assertTrue(grip(h, a, one, Direction.NORTH).outcome() == CannonService.Outcome.HOLDING, "a");
+        h.assertTrue(grip(h, b, two, Direction.NORTH).outcome() == CannonService.Outcome.HOLDING, "b");
+        h.assertTrue(grip(h, c, CannonRules.rearOf(two, Direction.EAST), Direction.WEST).outcome() == CannonService.Outcome.HOLDING,
+                "c at the trail");
+        walk(h, a, 1, 0);
+        walk(h, b, 1, 0);
+        walk(h, c, 1, 0);
+        h.runAfterDelay(15, () -> {
+            double alone = be(h, one).along();
+            double pair = be(h, two).along();
+            h.assertTrue(alone > 0.1, "one hand did not move its gun: " + alone);
+            double ratio = pair / alone;
+            double expected = 1.0 + CannonConfig.HAND_BONUS.get();
+            h.assertTrue(Math.abs(ratio - expected) < 0.15, "two hands moved " + ratio + " times as far, expected " + expected);
+            CannonHands.release(a);
+            CannonHands.release(b);
+            CannonHands.release(c);
+            h.succeed();
+        });
+    }
+
+    /**
+     * A gun behind its gun port fires and recoils; a player takes hold at the trail and pushes it forward: it runs out
+     * slowly, its breeching is made fast again at the port (the hold ends) and it fires.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 200)
+    public static void pushedForwardIntoItsPortTheGunLashesAgain(GameTestHelper h) {
+        floor(h, 8);
+        h.setBlock(new BlockPos(6, 1, 4), gunPort(Direction.EAST));
+        BlockPos pos = looseGun(h, new BlockPos(5, 1, 4), Direction.EAST);
+        h.assertTrue(CannonWheels.lashed(h.getLevel(), pos), "the port does not hold the gun");
+        load(h, pos);
+        h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the shot failed");
+        h.assertTrue(be(h, pos).along() < -0.5, "the gun did not recoil");
+        BlockPos rear = CannonRules.rearOf(pos, Direction.EAST);
+        Player p = hand(h, pos);
+        h.assertTrue(grip(h, p, rear, Direction.WEST).outcome() == CannonService.Outcome.HOLDING, "the recoiled gun cannot be held");
+        walk(h, p, 1, 0);
+        long start = h.getLevel().getGameTime();
+        h.succeedWhen(() -> {
+            CannonBlockEntity be = be(h, pos);
+            h.assertTrue(be.along() == 0.0, "not run out yet: " + be.along());
+            h.assertTrue(h.getLevel().getGameTime() - start >= 20, "ran out too fast");
+            h.assertFalse(be.slipped(), "the breeching was not made fast again");
+            h.assertTrue(CannonHands.holding(p) == null, "the hold did not end at the port");
+            h.assertTrue(CannonWheels.lashed(h.getLevel(), pos), "the gun is not lashed at its port");
+            load(h, pos);
+            h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the run-out gun did not fire");
+        });
+    }
+
+    /**
+     * A gun made fast, by its port or by a rope, does not move by hand ("The gun is lashed"); sneak-use at its rear casts
+     * the port gun's breeching off, and then it can be held.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9)
+    public static void aLashedGunRefusesTheHand(GameTestHelper h) {
+        floor(h, 8);
+        ServerLevel level = h.getLevel();
+        h.setBlock(new BlockPos(5, 1, 2), gunPort(Direction.EAST));
+        BlockPos byPort = looseGun(h, new BlockPos(4, 1, 2), Direction.EAST);
+        BlockPos roped = looseGun(h, new BlockPos(4, 1, 6), Direction.EAST);
+        be(h, roped).setRoped(true);
+        Player p = hand(h, byPort);
+        h.assertTrue(grip(h, p, byPort, Direction.NORTH).outcome() == CannonService.Outcome.HELD_FAST, "the port gun moved");
+        h.assertTrue(CannonHands.holding(p) == null, "a hold on a lashed gun");
+        Player q = hand(h, roped);
+        h.assertTrue(grip(h, q, roped, Direction.NORTH).outcome() == CannonService.Outcome.HELD_FAST, "the roped gun moved");
+
+        BlockPos rear = CannonRules.rearOf(byPort, Direction.EAST);
+        p.setShiftKeyDown(true);
+        level.getBlockState(rear).useWithoutItem(level, p, new BlockHitResult(Vec3.atCenterOf(rear), Direction.UP, rear, false));
+        p.setShiftKeyDown(false);
+        h.assertTrue(be(h, byPort).slipped(), "sneak-use at the rear did not cast the breeching off");
+        h.assertFalse(CannonWheels.lashed(level, byPort), "the gun is still lashed");
+        h.assertTrue(grip(h, p, byPort, Direction.NORTH).outcome() == CannonService.Outcome.HOLDING, "the cast-off gun cannot be held");
+        CannonHands.release(p);
+        h.succeed();
+    }
+
+    /** A gun is never moved into a block: held against planks ahead it stays in its cell, touching them. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 100)
+    public static void aHeldGunStopsAtABlock(GameTestHelper h) {
+        floor(h, 8);
+        BlockPos pos = looseGun(h, new BlockPos(4, 1, 4), Direction.EAST);
+        h.setBlock(new BlockPos(5, 1, 4), Blocks.OAK_PLANKS);
+        Player p = hand(h, pos);
+        h.assertTrue(grip(h, p, pos, Direction.NORTH).outcome() == CannonService.Outcome.HOLDING, "no hold");
+        walk(h, p, 1, 0);
+        h.runAfterDelay(40, () -> {
+            h.assertTrue(isGunAt(h, new BlockPos(4, 1, 4), Direction.EAST), "the gun moved");
+            h.assertTrue(be(h, pos).along() == 0.0, "the gun pushed into the planks: " + be(h, pos).along());
+            CannonHands.release(p);
             h.succeed();
         });
     }
@@ -236,10 +443,10 @@ public final class CannonCarriageGameTests {
     // ------------------------------------------------------------------ the gun port lid
 
     /**
-     * A gun behind a gun port: the port stands open for it; shut by hand the gun is run in and refuses to fire ("The gun
-     * port is closed"); opened again the gun runs out and fires once run out.
+     * A gun behind a gun port: the port stands open for it; shut by hand the gun refuses to fire ("The gun port is
+     * closed"); opened again it fires at once (CAN5: the lid moves nothing, the gun never left its place).
      */
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 200)
+    @ModGameTest(template = GameTestTemplates.EMPTY_9)
     public static void aPortShutOverAGunHoldsItInUntilOpened(GameTestHelper h) {
         floor(h, 8);
         ServerLevel level = h.getLevel();
@@ -253,16 +460,12 @@ public final class CannonCarriageGameTests {
         h.getBlockState(portRel).useWithoutItem(level, p, hit);
         h.assertFalse(h.getBlockState(portRel).getValue(BulwarkPortBlock.OPEN), "the lid did not shut over the gun");
         h.assertTrue(GunPorts.closedAhead(level, pos, Direction.EAST), "the gun does not see the shut lid");
-        h.assertTrue(be(h, pos).runOut(level.getGameTime(), true) == 0.0, "the gun is not run in");
         load(h, pos);
         h.assertTrue(fire(h, pos) == CannonService.Outcome.PORT_CLOSED, "fired through a shut lid");
         h.getBlockState(portRel).useWithoutItem(level, p, hit);
         h.assertTrue(h.getBlockState(portRel).getValue(BulwarkPortBlock.OPEN), "the lid did not open again");
-        h.assertTrue(fire(h, pos) == CannonService.Outcome.NOT_RUN_OUT, "fired before running out to the port");
-        h.runAfterDelay(CannonConfig.RUNOUT_TICKS.get() + 1, () -> {
-            h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the gun did not fire through the opened port");
-            h.succeed();
-        });
+        h.assertTrue(fire(h, pos) == CannonService.Outcome.FIRED, "the gun did not fire through the opened port");
+        h.succeed();
     }
 
     // ------------------------------------------------------------------ aboard a ship

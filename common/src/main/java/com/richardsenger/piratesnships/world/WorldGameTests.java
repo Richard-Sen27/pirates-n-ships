@@ -139,8 +139,12 @@ public final class WorldGameTests {
         helper.assertTrue(names.stream().allMatch(n -> n.equals("dock_head") || n.equals("pier") || n.equals("pier_extension")
                 || VillageData.STREETHEADS.containsKey(n)
                 || VillageData.TERMINATORS.containsKey(n)
-                || VillageData.SHORE_BUILDINGS.containsKey(n)), "only the dock head, the pier, the lighthouse, the street and its ends: " + names);
-        helper.assertTrue(names.stream().filter(VillageData.SHORE_BUILDINGS::containsKey).count() <= 1L, "at most one lighthouse: " + names);
+                // STR12a, STR12c: the lighthouse on the shore connector, and the shore path or mole it may stand on
+                || com.richardsenger.piratesnships.world.structure.ShoreBuildings.isLighthouse(n) || n.startsWith("shore_path")
+                || n.startsWith(com.richardsenger.piratesnships.world.structure.ShoreBuildings.MOLE_PREFIX)),
+                "only the dock head, the pier, the street and its ends, the lighthouse and its way: " + names);
+        helper.assertTrue(names.stream().filter(com.richardsenger.piratesnships.world.structure.ShoreBuildings::isLighthouse).count() <= 1L,
+                "at most one lighthouse: " + names);
         List<StructurePiece> inside = planned.stream().filter(p -> insideXZ(area, p.getBoundingBox())).toList();
         StructureStart start = new StructureStart(structure, context.chunkPos(), 0,
                 new net.minecraft.world.level.levelgen.structure.pieces.PiecesContainer(inside));

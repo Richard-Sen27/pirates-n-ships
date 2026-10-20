@@ -581,6 +581,17 @@ public final class PortStructure extends Structure {
         // STR12a: one lighthouse, the one nearest the sea
         BlockPos anchor = anchorOf(pieces.get(0));
         if (anchor != null) PlanRepair.oneLighthouse(pieces, nodes, keep, why, anchor.getX(), anchor.getZ());
+        // STR12c: the lighthouse where its roll puts it (by the quay, along a shore path, on a mole, on a headland)
+        if (portKind == PortKind.SEAFARER_VILLAGE) {
+            int before = pieces.size();
+            LighthousePlanner.Applied lit = LighthousePlanner.apply(pieces, nodes, keep, why,
+                    lighthouseEnv(context, seaSurface, terrain, water, templates, pools));
+            keep = lit.keep();
+            why = lit.why();
+            chain = java.util.Arrays.copyOf(chain, pieces.size());
+            report.planned += pieces.size() - before;
+            report.lighthouseSite = lit.result();
+        }
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -602,6 +613,25 @@ public final class PortStructure extends Structure {
             placed.addAll(PierExtensions.extend(templates, extensionPool.get(), placed, terrain, seaSurface, BerthBasins.depth()));
         }
         return placed;
+    }
+
+    /**
+     * STR12c: what {@link LighthousePlanner} reads: the real sea ({@code water}), the plan's heights for a headland, the
+     * levelling's surface rows for a shore path, the village's roll seed (the world seed and the chunk), the cold shore,
+     * {@code world.structures.seafarer_village.lighthouse.*} and the reference window round the chunk's middle.
+     */
+    private LighthousePlanner.Env lighthouseEnv(GenerationContext context, int seaSurface, Terrain terrain, LandFilter.Water water,
+                                                StructureTemplateManager templates,
+                                                net.minecraft.core.HolderGetter<StructureTemplatePool> pools) {
+        LighthouseSites.Weights weights = new LighthouseSites.Weights(WorldConfig.LIGHTHOUSE_QUAY_WEIGHT.get(),
+                WorldConfig.LIGHTHOUSE_SHORE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_MOLE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_HEADLAND_WEIGHT.get(),
+                WorldConfig.LIGHTHOUSE_STONE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_STONE_COLD_WEIGHT.get());
+        Terrain heights = SiteSearch.cached(terrain);
+        ChunkPos chunk = context.chunkPos();
+        return new LighthousePlanner.Env(templates, pools, water, heights::firstFree, (x, z) -> surfaceRow(context, x, z), seaSurface,
+                LighthouseSites.seed(context.seed(), chunk.x, chunk.z), cold, weights, WorldConfig.LIGHTHOUSE_HEADLAND_SEARCH.get(),
+                WorldConfig.LIGHTHOUSE_HEADLAND_MIN_RISE.get(), WorldConfig.STRUCTURE_MAX_TRAIL_STEP_ROWS.get(),
+                chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), SiteSearch.radiusCap(0) - LighthouseSites.HALF - 1);
     }
 
     /**
@@ -1079,6 +1109,9 @@ public final class PortStructure extends Structure {
         }
         // PIER1: the piles and pillars reach the (carved) floor
         if (WorldConfig.STRUCTURE_PILES_TO_FLOOR.get()) PileFootings.extend(level, chunkBox, pieces.pieces());
+        // STR12c: the lighthouse's mole stands on the floor, solid; a headland's tower gets its footpath to the village
+        MoleFootings.extend(level, chunkBox, pieces.pieces());
+        HeadlandPath.lay(level, chunkBox, pieces.pieces());
         Port port = PortService.portOf(server, generator, pieces, portKind);
         PortService.report(server, port);
         PortService.intersection(chunkBox, port.box()).ifPresent(area -> PortService.bindDesks(level, area, port.id()));

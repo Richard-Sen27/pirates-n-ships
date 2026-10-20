@@ -86,7 +86,10 @@ class StructurePiecesTest {
                     "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house",
                     "street_square_fountain", "street_fork_dock_left", "street_fork_dock_right",
                     // STR13: the stair streets
-                    "street_stairs_2", "street_stairs_3", "street_stairs_4"),
+                    "street_stairs_2", "street_stairs_3", "street_stairs_4",
+                    // STR12c: the stone lighthouse, the shore path and its bends, the moles
+                    "lighthouse_stone", "shore_path", "shore_path_bend_left", "shore_path_bend_right", "mole_8", "mole_11",
+                    "mole_14"),
             withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
@@ -487,6 +490,45 @@ class StructurePiecesTest {
         assertEquals(Map.of("shore_in", 1), countNames(tower), "lighthouse");
         assertEquals("north", tower.get(0).front(), "the lighthouse faces the quay");
         assertEquals(new BlockPos(3, 0, 0), tower.get(0).pos(), "the lighthouse's connector before its door");
+        // STR12c: the stone tower hangs the same way; the shore path runs from shore_in to shore_out with the sea on its
+        // left (east in the template), its bends turn east (toward the sea) and west; a mole's shore_in is on its west
+        // face at the landward end, its shore_out at the tip (north), on the walkway row 3
+        List<Jigsaw> stone = jigsaws(village("lighthouse_stone"));
+        assertEquals(Map.of("shore_in", 1), countNames(stone), "lighthouse_stone");
+        assertEquals("north", stone.get(0).front(), "the stone lighthouse faces the quay");
+        assertEquals(new BlockPos(3, 0, 0), stone.get(0).pos(), "the stone lighthouse's connector before its door");
+        Map<String, List<Object>> paths = Map.of(
+                "shore_path", List.of(new BlockPos(2, 0, 6), "south"),
+                "shore_path_bend_left", List.of(new BlockPos(4, 0, 2), "east"),
+                "shore_path_bend_right", List.of(new BlockPos(0, 0, 2), "west"));
+        for (Map.Entry<String, List<Object>> path : paths.entrySet()) {
+            String name = path.getKey();
+            List<Object> out = path.getValue();
+            List<Jigsaw> js = jigsaws(village(name));
+            assertEquals(Map.of("shore_in", 1, "shore_out", 1), countNames(js), name);
+            for (Jigsaw j : js) {
+                if (j.name().endsWith("shore_in")) {
+                    assertEquals(new BlockPos(2, 0, 0), j.pos(), name + ": shore_in");
+                    assertEquals("north", j.front(), name + ": shore_in");
+                } else {
+                    assertEquals(out.get(0), j.pos(), name + ": shore_out");
+                    assertEquals(out.get(1), j.front(), name + ": shore_out");
+                }
+            }
+        }
+        for (int length : new int[] {8, 11, 14}) {
+            List<Jigsaw> js = jigsaws(village("mole_" + length));
+            assertEquals(Map.of("shore_in", 1, "shore_out", 1), countNames(js), "mole_" + length);
+            for (Jigsaw j : js) {
+                if (j.name().endsWith("shore_in")) {
+                    assertEquals(new BlockPos(0, 3, length - 3), j.pos(), "mole_" + length + ": shore_in");
+                    assertEquals("west", j.front(), "mole_" + length + ": shore_in");
+                } else {
+                    assertEquals(new BlockPos(2, 3, 0), j.pos(), "mole_" + length + ": shore_out at the tip");
+                    assertEquals("north", j.front(), "mole_" + length + ": shore_out");
+                }
+            }
+        }
     }
 
     @Test

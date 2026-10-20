@@ -27,6 +27,7 @@ import java.util.Map;
  *   <tr><td>{@code slipway}</td><td>shipwright</td><td>the bench, the hull on the slip</td></tr>
  *   <tr><td>{@code tavern}, {@code inn}</td><td>innkeeper</td><td>behind the bar</td></tr>
  *   <tr><td>{@code lighthouse}</td><td>lamplighter</td><td>the foot of the tower's ladder (and the lamp posts)</td></tr>
+ *   <tr><td>{@code lighthouse_stone}</td><td>lamplighter</td><td>as the timber tower (STR12c)</td></tr>
  *   <tr><td>{@code fish_market}</td><td>vendor (fish)</td><td>behind the counter</td></tr>
  *   <tr><td>{@code street_square_market}</td><td>two vendors (provisions, chandlery)</td><td>behind each stall's counter</td></tr>
  * </table>
@@ -100,6 +101,8 @@ public final class ResidentPosts {
     public static final String TAVERN = "tavern";
     public static final String INN = "inn";
     public static final String LIGHTHOUSE = "lighthouse";
+    /** STR12c: the round stone tower; its floor inside the door is the timber beacon's ([3, 1, 2]). */
+    public static final String LIGHTHOUSE_STONE = "lighthouse_stone";
     public static final String FISH_MARKET = "fish_market";
     public static final String MARKET_SQUARE = "street_square_market";
     public static final String WELL_SQUARE = "street_square_well";
@@ -162,6 +165,7 @@ public final class ResidentPosts {
             Map.entry(INN, List.of(slot(VillageRole.INNKEEPER, null, true, post(4, 1, 6, N, POUR)),
                     slot(VillageRole.SERVING_MAID, null, true, post(4, 1, 4, S, POUR), post(5, 1, 3, E), post(1, 1, 3, E)))),
             Map.entry(LIGHTHOUSE, List.of(slot(VillageRole.LAMPLIGHTER, null, false, post(3, 1, 2, S, LAMP)))),
+            Map.entry(LIGHTHOUSE_STONE, List.of(slot(VillageRole.LAMPLIGHTER, null, false, post(3, 1, 2, S, LAMP)))),
             Map.entry(FISH_MARKET, List.of(slot(VillageRole.VENDOR, StallKind.FISH, false, post(4, 1, 3, N)))),
             Map.entry(MARKET_SQUARE, List.of(
                     slot(VillageRole.VENDOR, StallKind.PROVISIONS, false, post(4, 1, 7, E)),

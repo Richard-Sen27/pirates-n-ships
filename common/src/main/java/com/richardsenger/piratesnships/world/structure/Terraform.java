@@ -68,7 +68,10 @@ public final class Terraform {
             return false;
         }
         // STR12a: the lighthouse on the dock head's shore connector stands on its own pad like a building on a street
-        return i == 0 || PortStructure.sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece);
+        // STR12c: but not the tower on a mole's tip, which stands over the water on the mole's footings, nor the mole
+        if (ShoreBuildings.isShoreBuilding(piece)) return !ShoreBuildings.onMole(piece, pieces);
+        if (ShoreBuildings.isMole(piece)) return false;
+        return i == 0 || PortStructure.sinksIntoTerrain(piece);
     }
 
     /** Shapes the pads of {@code pieces} inside {@code chunkBox}; returns the blocks changed. */

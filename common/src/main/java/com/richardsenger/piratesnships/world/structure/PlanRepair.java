@@ -135,7 +135,8 @@ public final class PlanRepair {
         List<Integer> towers = new ArrayList<>();
         List<BoundingBox> boxes = new ArrayList<>();
         for (int i = 1; i < pieces.size(); i++) {
-            if (keep[i] && ShoreBuildings.LIGHTHOUSE.equals(ShoreBuildings.name(pieces.get(i)))) {
+            // STR12c: either design
+            if (keep[i] && ShoreBuildings.isLighthouse(ShoreBuildings.name(pieces.get(i)))) {
                 towers.add(i);
                 boxes.add(pieces.get(i).getBoundingBox());
             }

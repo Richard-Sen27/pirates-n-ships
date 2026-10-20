@@ -78,6 +78,16 @@ public final class VillageData {
     public static final Map<String, Integer> SHORE_BUILDINGS = weights("lighthouse", 3);
 
     /**
+     * STR12c (design.md §10.1 "Where the lighthouse stands"): the pools {@code LighthousePlanner} reads (the jigsaw never
+     * draws them): the two designs, the shore path with its bends (terrain matching, on the streets' processors) and the
+     * three moles. The weights are not read; the planner rolls from its own config.
+     */
+    public static final Map<String, Integer> LIGHTHOUSES = weights("lighthouse", 1, "lighthouse_stone", 1);
+    public static final Map<String, Integer> SHORE_PATHS = weights("shore_path", 1, "shore_path_bend_left", 1,
+            "shore_path_bend_right", 1);
+    public static final Map<String, Integer> MOLES = weights("mole_8", 1, "mole_11", 1, "mole_14", 1);
+
+    /**
      * Weights of the streets pool (STR3): straights are 5 of 16 draws, and a street piece leads on to 1.3 street
      * pieces on average (forks two, the crossroads three, the market square none), so a village of size 7 branches two
      * or three times and never runs in one line; the ends are only the fallback.
@@ -223,6 +233,11 @@ public final class VillageData {
         PortStructureData.pool(data, VillageKeys.DOCK_BUILDINGS, GROUP, "minecraft:empty", "rigid", DOCK_BUILDINGS);
         // STR12a: the dock head's shore building (the lighthouse)
         PortStructureData.pool(data, VillageKeys.SHORE_BUILDINGS, GROUP, "minecraft:empty", "rigid", SHORE_BUILDINGS);
+        // STR12c: the lighthouse planner's pools
+        PortStructureData.pool(data, VillageKeys.LIGHTHOUSES, GROUP, "minecraft:empty", "rigid", LIGHTHOUSES);
+        PortStructureData.pool(data, VillageKeys.SHORE_PATHS, GROUP, "minecraft:empty", "terrain_matching",
+                VillageKeys.STREET_LEVEL_PROCESSORS, SHORE_PATHS);
+        PortStructureData.pool(data, VillageKeys.MOLES, GROUP, "minecraft:empty", "rigid", MOLES);
         // the STR3 list stays: the streets of villages planned before STR8 name it and keep their look
         data.json(PackOutput.Target.DATA_PACK, "worldgen/processor_list", VillageKeys.STREET_PROCESSORS.location(),
                 VillageData::streetProcessors);

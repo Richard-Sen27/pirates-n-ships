@@ -378,6 +378,11 @@ final class IsolatedTests {
                 + "about 28,000 noise cells sampled once each (SeedTerrain)", "smokeSeedPortsKeepTheirPieces");
         slow("world.structure.RealCoastGameTests", "36 site searches (a scored lattice of 49 points each) and plans on the seed's "
                 + "noise; about 23,000 noise cells sampled once each (SeedTerrain)", "smokeSeedSitesSearch");
+        // WG7: both grids' sites searched on the seed's noise
+        m("world.structure.PortDensityGameTests", "Searches the ports within 4,000 blocks, twice (two grids), on the overworld noise: minutes of one tick's CPU",
+                "smokeSeedPortDensity");
+        slow("world.structure.PortDensityGameTests", "two grids, about 250 site searches each (a scored lattice of 49 points) "
+                + "on the seed's noise (SeedTerrain)", "smokeSeedPortDensity");
         // TST3: the town placements (STR11) had joined the world module's batch
         m("world.village.VillageLayoutGameTests", "Placed tests build towns on 224 beaches, register ports, place every resident",
                 "townPlaced1", "townPlaced2", "townPlaced3");

@@ -318,3 +318,12 @@ The draw frame drags freely.
 2. Drag the frame so the charted coast sits at its right edge, then its top, bottom and left edges. Expected: the frame follows the pointer; it only stops when not a single charted cell would remain inside it.
 3. Draw at each position. Expected: the tile shows the coast on that side.
 4. Repeat at zoom 4 (frame four times as large).
+
+## CHART7
+
+Names stay readable without hovering.
+
+1. Open the chart over a coast with a village, a navy outpost and a pirate island. Expected: every name is readable over sea and over land, at every zoom that shows names, with the pointer away from the icons.
+2. Place a marker with a name on the sea and another on a beach. Expected: both names read.
+3. Look at a drawn map tile in the world with named markers. Expected: the names read on the blue sea and on land.
+4. Set `chart_visuals.label_halo` to false and reopen the chart. Expected: the plain ink returns; true brings the outline back.

@@ -1,10 +1,10 @@
-"""Generates the pirate island's jetty (a rough 3 wide, 16 long plank deck on crooked posts) and prints the BuildSpec as
+"""Generates the pirate island's jetty (a rough 5 wide, 16 long plank deck on crooked posts) and prints the BuildSpec as
 JSON.
 
 The jetty runs north (seaward) from its ``jetty_in`` connector at the south end, which hangs it from the beach camp:
 the deck is at y 5, level with the camp's sand, the posts stand on mossy cobblestone footings on the seabed (y 0) and
-the sea surface is row y 4. The deck is x 1..3, patched with dark oak, a salvaged jungle board and a few half-rotten
-slabs; columns x 0 and x 4 hold the two berth markers (one per side, at sea level, one block out from the deck,
+the sea surface is row y 4. The deck is x 1..5, patched with dark oak, a salvaged jungle board and a few half-rotten
+slabs; columns x 0 and x 6 hold the two berth markers (one per side, at sea level, one block out from the deck,
 pointing north: ships lie alongside, bow to the sea) and stay clear of everything else. The posts are crooked: bark
 and stripped logs mixed, some leaning on a stair brace.
 
@@ -15,7 +15,8 @@ post on the other side; the middle (the berths) stays open."""
 from _style import PALETTE, SALVAGE, lantern_post, rope_rail, stair
 from buildspec import Piece
 
-W, L = 5, 16
+W, L = 7, 16
+MID = W // 2                   # the centre column (the connector, the ladder)
 DECK = 5
 SEA = DECK - 1
 WEST, EAST = 1, W - 2          # the deck's edge columns
@@ -28,24 +29,25 @@ for i, z in enumerate(range(1, L, 5)):
     for x in (WEST, EAST):
         p.put(x, 0, z, "mossy" if (x + i) % 2 else "cobble")
         p.fill(x, 1, z, x, SEA, z, "pile" if (x + i) % 2 else "post")
-    p.put(2, SEA, z, "beam_x")
-# crooked posts: two of them stand on a footing under the deck's middle and lean out to their edge halfway up, held
+    for x in range(WEST + 1, EAST):
+        p.put(x, SEA, z, "beam_x")
+# crooked posts: two of them stand on a footing under the deck inboard of the edge post and lean out to their edge halfway up, held
 # by an upside-down stair brace (leaning inward keeps the berth columns clear)
-for x, z, facing in ((WEST, 6, "west"), (EAST, 11, "east")):
+for x, z, facing, inner in ((WEST, 6, "west", WEST + 1), (EAST, 11, "east", EAST - 1)):
     for y in (0, 1, 2):
         p.clear(x, y, z)
-    p.put(2, 0, z, "mossy")
-    p.fill(2, 1, z, 2, 2, z, "dark_pile")
+    p.put(inner, 0, z, "mossy")
+    p.fill(inner, 1, z, inner, 2, z, "dark_pile")
     p.fill(x, 3, z, x, SEA, z, "dark_pile")
-    p.put(2, 3, z, f"minecraft:spruce_stairs[facing={facing},half=top,shape=straight]")
+    p.put(inner, 3, z, f"minecraft:spruce_stairs[facing={facing},half=top,shape=straight]")
 
 # deck: planks with dark oak patches, a salvaged board and two sagging boards (slabs)
 p.fill(WEST, DECK, 0, EAST, DECK, L - 1, "spruce")
-for x, z in ((1, 3), (2, 4), (3, 8), (2, 10), (1, 13), (3, 14), (2, 1)):
+for x, z in ((1, 3), (2, 4), (5, 8), (3, 10), (1, 13), (4, 14), (3, 1), (4, 6), (2, 9), (5, 12), (3, 7)):
     p.put(x, DECK, z, "dark")
-for x, z in ((3, 2), (1, 11)):
+for x, z in ((5, 2), (1, 11), (3, 15)):
     p.put(x, DECK, z, SALVAGE)
-for x, z in ((3, 5), (1, 9)):
+for x, z in ((5, 5), (1, 9), (4, 11)):
     p.put(x, DECK, z, "minecraft:spruce_slab[type=top]")
 
 # the seaward end: a lantern on a post and a ladder down the middle; the west edge stays open (STR7: a jetty_extension
@@ -54,8 +56,8 @@ p.put(EAST, DECK + 1, 0, "fence")
 p.put(EAST, DECK + 2, 0, "fence")
 p.put(EAST, DECK + 3, 0, "lantern")
 for y in range(SEA - 1, DECK + 1):
-    p.put(2, y, 0, "minecraft:ladder[facing=north]")
-p.put(2, SEA - 1, 1, "post")     # the ladder's backing below the cross beam row
+    p.put(MID, y, 0, "minecraft:ladder[facing=north]")
+p.put(MID, SEA - 1, 1, "post")     # the ladder's backing below the cross beam row
 
 # the seaward posts carry on as palm bollards, the west pair joined by a rope rail
 p.put(WEST, DECK + 1, 1, "palm")
@@ -83,10 +85,10 @@ lantern_post(p, WEST, DECK + 1, L - 2)
 
 p.berth(0, SEA, BERTH_Z, "north")
 p.berth(W - 1, SEA, BERTH_Z, "north")
-p.connector(2, DECK, L - 1, "jetty_in", "south", "minecraft:spruce_planks")
+p.connector(MID, DECK, L - 1, "jetty_in", "south", "minecraft:spruce_planks")
 
 p.emit("rough plank jetty on crooked posts with palm bollards, rope rails, a crude crane, a cleat, a mooring ring, "
        "a lantern and two berths",
        ["Runs north from jetty_in (south end, deck y 5 = the camp's sand row).",
-        "Sea level is row y 4; berth markers at [0, 4, 7] and [4, 4, 7], bow north.",
+        "Sea level is row y 4; berth markers at [0, 4, 7] and [6, 4, 7], bow north.",
         "STR7: a jetty_extension section hangs from the seaward end in line with jetty_in when the water is shallow."])

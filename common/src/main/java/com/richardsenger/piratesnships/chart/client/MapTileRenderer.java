@@ -2,7 +2,10 @@ package com.richardsenger.piratesnships.chart.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.richardsenger.piratesnships.chart.ChartConfig;
+import com.richardsenger.piratesnships.chart.ChartLabels;
 import com.richardsenger.piratesnships.chart.data.MapTileDrawing;
+import com.richardsenger.piratesnships.chart.render.MapTileRaster;
 import com.richardsenger.piratesnships.chart.data.TileMarker;
 import com.richardsenger.piratesnships.chart.tile.MapTileBlock;
 import com.richardsenger.piratesnships.chart.tile.MapTileBlockEntity;
@@ -35,7 +38,6 @@ public class MapTileRenderer implements BlockEntityRenderer<MapTileBlockEntity> 
     /** Height of the face above the tile's back, in blocks: the model is one pixel thick, plus a hair against z-fighting. */
     private static final float FACE = 1f / 16f + 0.0025f;
     private static final float NAME_DISTANCE = 5f;
-    private static final int NAME_COLOR = 0xFF2C2018;
 
     private final Font font;
 
@@ -106,7 +108,20 @@ public class MapTileRenderer implements BlockEntityRenderer<MapTileBlockEntity> 
                     at.x, at.y, at.z, 1);
             pose.last().pose().mul(basis);
             int w = font.width(marker.name());
-            font.drawInBatch(marker.name(), -w / 2f, 0, NAME_COLOR, false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+            ChartLabels.Style style = ChartLabels.pick(MapTileRaster.colour(d.pixel(marker.px(), marker.py())), ChartConfig.LABEL_HALO.get());
+            if (style.halo() != 0) {
+                // font units are small on a tile: a half-unit step in each of the eight directions
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dy = -1; dy <= 1; dy++) {
+                        if (dx == 0 && dy == 0) continue;
+                        pose.pushPose();
+                        pose.translate(dx * 0.5f, dy * 0.5f, 0);
+                        font.drawInBatch(marker.name(), -w / 2f, 0, style.halo(), false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
+                        pose.popPose();
+                    }
+                }
+            }
+            font.drawInBatch(marker.name(), -w / 2f, 0, style.ink(), false, pose.last().pose(), buffers, Font.DisplayMode.POLYGON_OFFSET, 0, light);
             pose.popPose();
         }
     }

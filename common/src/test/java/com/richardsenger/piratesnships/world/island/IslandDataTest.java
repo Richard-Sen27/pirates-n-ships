@@ -97,8 +97,8 @@ class IslandDataTest {
         assertEquals(Optional.of(IslandKeys.PIRATE_ISLAND), set.structures().get(0).structure().unwrapKey());
         ConfiguredSpreadPlacement placement = set.placement();
         assertEquals("pirate_island", placement.config());
-        assertEquals(36, placement.spacing(), "WG6: denser than WG5's 52");
-        assertEquals(14, placement.separation());
+        assertEquals(26, placement.spacing(), "WG7: denser than WG6's 36");
+        assertEquals(10, placement.separation());
         assertEquals(WorldConfig.PIRATE_ISLAND.spacing().defaultValue(), placement.spacing());
         assertEquals(WorldConfig.PIRATE_ISLAND_SEPARATION.defaultValue(), placement.separation());
         ConfiguredSpreadPlacement village = StandAloneOps.configuredSet(ops, "seafarer_villages").placement();

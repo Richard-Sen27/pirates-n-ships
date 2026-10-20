@@ -3749,7 +3749,7 @@ module (WG2) defines them. STR2 adds the pools `trailheads` and `decorations`, m
 
 **Sea level:** as in the village. The camp's sand (its y 0) sits one block above sea level; the jetty's deck is its
 row y 5 (level with the sand), the sea surface its row y 4, its posts stand on footings on its row y 0. The berths are
-at `[0, 4, 7]` and `[4, 4, 7]`, both pointing north, one block out from the 3 wide deck.
+at `[0, 4, 7]` and `[6, 4, 7]`, both pointing north, one block out from the 5 wide deck (STR19).
 
 **Buried treasure marker:** a `minecraft:jigsaw` named `pirates_n_ships:treasure` (target and pool `minecraft:empty`,
 joint aligned, `final_state` `minecraft:sand`), pointing north. It sits **two blocks under the surface** at the
@@ -3767,7 +3767,7 @@ left alone, the jigsaw just becomes sand.
 | piece | size (x×y×z) | blocks | contents | mod blocks |
 |---|---|---|---|---|
 | `camp_start` (start) | 13×8×13 | 399 | sandy clearing with gravel and dirt trails, a campfire on a cobblestone hearth with driftwood log seats and a roasting spit, a keg, the Jolly Roger, a loot heap (barrels, crates, a chest) under a striped sailcloth lean-to, the fence's lean-to shack (desk as the counter, stock, cobwebs; vertical dark and spruce boards with salvaged patches, palm front posts, sill beam, rafter ends, barred and shuttered windows) with the notice board on its south side under a striped awning, a crude palisade of uneven stakes on the inland sides with taller gate posts (a skull and a torch on the south gate), lantern posts, gravel and mossy skirts; `jetty_out` [6, 0, 0], `path_out` [0, 0, 9] and [12, 0, 9], `trailhead_out` [6, 0, 12] (a `hut_out` before STR2) | `flagpole`, `harbor_desk`, `notice_board`, `cargo_crate`, `cargo_barrel` |
-| `jetty` | 5×9×16 | 115 | 3 wide patched plank deck (dark oak, a salvaged jungle board, sagging slabs) on mixed bark and stripped posts (two crooked ones leaning on stair braces) with footings, palm bollards and a rope rail at the seaward end, a lantern post (STR7: the west end post went, so the deck runs on into an extension), a ladder down, a crude crane (palm mast, fence jib on a stair brace, chain hook with a crate) and a rope rail at the landward end, barrels and a lantern post; columns x 0 and x 4 stay clear; `jetty_in` [2, 5, 15], berths [0, 4, 7] and [4, 4, 7] | `cleat`, `mooring_ring`, `cargo_crate`, `cargo_barrel` |
+| `jetty` | 7×9×16 | 153 | 5 wide patched plank deck (dark oak, a salvaged jungle board, sagging slabs) on mixed bark and stripped posts (two crooked ones leaning on stair braces) with footings, palm bollards and a rope rail at the seaward end, a lantern post (STR7: the west end post went, so the deck runs on into an extension), a ladder down, a crude crane (palm mast, fence jib on a stair brace, chain hook with a crate) and a rope rail at the landward end, barrels and a lantern post; columns x 0 and x 6 stay clear; `jetty_in` [3, 5, 15], berths [0, 4, 7] and [6, 4, 7] | `cleat`, `mooring_ring`, `cargo_crate`, `cargo_barrel` |
 | `path` | 7×4×7 | 36 | rebuilt in STR2 (see below): the 3 wide trail bed between driftwood edges, no sand rectangle; `path_in` [3, 0, 0], `path_out` [3, 0, 6], `hut_out` [0, 0, 3] and [6, 0, 3] | |
 | `path_end` | 7×4×3 | 42 | the trail ends at a row of uneven stakes with a palm warning post carrying a skull, a lantern, a crate and a dead bush; `path_in` [3, 0, 0] | `cargo_crate` |
 | `tent` | 7×6×7 | 125 | A-frame of stepped wool (vanilla has no wool stairs or slabs) in patched sailcloth (white, grey and brown patches, a red patch, brown hem) over a stripped log ridge that runs on over a fly on two poles, a hanging lantern at the front, a red pennant at the back, a guy stake and a crate, a bed roll, a chest, a barrel, lanterns, a rug; `hut_in` [3, 0, 0] | `cargo_crate` |
@@ -4403,7 +4403,7 @@ pin).
 | piece | size (x×y×z) | blocks | contents |
 |---|---|---|---|
 | `village/pier_extension` | 7×11×12 | 160 | the pier's deck on taller piles (footings at y 0 = surface − 6), a ladder at the west of the end, two berths [0, 6, 6] and [6, 6, 6], `pier_extension_in` [3, 7, 11], `pier_end` [3, 7, 0] |
-| `pirate_island/jetty_extension` | 5×11×12 | 100 | the jetty's rough deck on crooked posts, a leaning post with a stair brace, palm bollards, a cleat and a ring, a ladder down the west post; berths [0, 6, 6] and [4, 6, 6], `pier_extension_in` [2, 7, 11], `pier_end` [2, 7, 0] |
+| `pirate_island/jetty_extension` | 7×11×12 | 130 | the jetty's rough deck on crooked posts, a leaning post with a stair brace, palm bollards, a cleat and a ring, a ladder down the west post; berths [0, 6, 6] and [6, 6, 6], `pier_extension_in` [3, 7, 11], `pier_end` [3, 7, 0] |
 | `navy_outpost/quay_extension` | 7×11×12 | 500 | the quay's deck on stone pillars (PIER1: footings at y 0, pillars at z 1, 5, 9 and 11, an edge course at the waterline, open water between, andesite kerbs, a chiseled end course), bollards, a ring and a cleat a side, lantern posts and a ladder at the end; berths [0, 6, 6] and [6, 6, 6], `pier_extension_in` [3, 7, 11], `pier_end` [3, 7, 0] |
 
 The deck row is y 7 and the sea surface row y 6, so the deck runs on level with the pier's (y 5 in a 9 high piece) and
@@ -5091,6 +5091,75 @@ quay (`--drain --crop 30 0 130 40`), the floor's profile on the cut faces. To re
 python3 tools/render_generated_structure.py /tmp/str16/str16_*.schem --out art/renders/structures/str16
 ```
 
+### Ground that matches the biome (STR17)
+The human, 2026-10-20 (a night screenshot of a village on a snowy coast): the settlement sat on a pale sand slab cut into
+the snow, the levelled ground reached well beyond the houses, and the pier ran along the shore in a carved channel with
+a dark berth pool dug into the beach. design.md §10.1 "Ground that matches the biome, piers only in natural water".
+
+**The palette** (`world/structure/GroundPalette`, pure, `NaturalGroundRulesTest`; `PadGround` reads the world). Every
+column `Terraform` fills or cuts round a building (its pad under the floor, the apron, the steps, a terrace, reclaimed
+water) gets the ground of the land beside it instead of its own top (before: the column's top block, and sand wherever
+water was filled, which made the slab):
+
+- the **nearest untouched natural column** within 8 blocks wins: untouched means outside every piece's box grown by the
+  pads' outer ring, decided from the plan; its top is the first ground block from above past air, plants, snow layers
+  and leaves (a column of water, ice, a log or a structure block is no sample). Its top becomes the column's top, its
+  filler follows (dirt under soil, sandstone under sand, terracotta under red sand, the sample's own block under a snow
+  block), stone, sandstone or terracotta deeper. No loose block (sand, gravel) is ever a filler: the bounded fill under a
+  floor may hang over air.
+- without a sample the **biome** decides: beaches and deserts sand, badlands red sand, stony shores stone (gravel where
+  water was filled), everything else grass over dirt (sand where water was filled: never grass on a seabed).
+- **snow**: a sample carries snow when a snow layer lies on it or its biome snows at its top (`coldEnoughToSnow`, the
+  same test vanilla's freeze feature makes, so a neighbouring chunk decorated before or after gives the same answer); a
+  dressed apron or step column gets a snow layer when the cell above it is air outside every other piece's box (streets,
+  buildings and doorways stay clear) and snow can lie there, and a grass block under it turns snowy. Never under a
+  building (ring 0), never on a snow block. The door clearing, which runs last, clears any layer in front of a door.
+- a cut face keeps bare rock unless the land beside it is rock too.
+
+`world.structures.biome_ground` off restores the old dressing.
+
+**The apron** (`Terraform.apronSteps`): `world.ports.apron_width` (2) caps the apron and its steps together, so with the
+default `terraform.apron` (2 steps) a building gets its one-block apron and one step (was the apron and two steps, three
+blocks of levelled ground). The gaps between buildings: a pad never reaches past its outer ring (`Terraform.pad`), and
+the trails' beds are their own boxes; what else lies flat between houses is the beard (`beard_thin`), terrain density
+shaped before the surface rules run, so it keeps the biome's natural top and the freeze feature's snow.
+
+**Natural water** (`world/structure/NaturalWater`, pure). A column of the natural sea (the noise heightmap the plan reads,
+before any carve) *holds* when its surface row is water and its floor lies at most `max_basin_cut` (5) rows above the
+floor the berths need (`BerthBasins.depth()`, 7 under the surface for the brig): at least three rows of water by default.
+A side's dock head faces *open water* when the run from the shore's last land column `pier_sea_run` (40: the pier's 20 and
+20 beyond it; 52, a ship's length beyond, cost too many sites) blocks out is water at every sample and holds over its outer half (the pier's head with its berths and the
+ship spot); the inner half only needs water, since a natural beach always shelves and the pier's root stands on piles in
+the shallows. Samples are every second block on `SiteScore`'s 2-block lattice, never on or behind the land column.
+
+- `SiteScore` scores a side 0 without open water, so the search moves to the next point in its window or the chunk logs
+  `STR10: ... rejected`;
+- `PortStructure.planFacing` skips such a side (the jigsaw's choice of side is `ShoreFacing`'s, not the score's), and a
+  planned side whose berths (the extensions' too) do not all lie over natural water at the surface is skipped as well; a
+  site whose every side fails logs `STR17: ... rejected: no side faces open natural water`;
+- `BerthBasins.carve` deepens only a column whose surface row holds water (a waterlogged block, a sea plant) or a pile or
+  mole standing over water further down or with water beside it in the same chunk; a dry beach, a snow layer, a beach
+  plant or the air of a cut stay land (before: any surface that was not ground, which let a snow layer or a plant on a
+  beach a row under the sea surface, and a pile on the sand, be dug into a pool). `max_basin_cut` still caps the ground
+  dug under water.
+
+`world.ports.natural_water_only` off restores the old rules.
+
+**Renders** (`renders/structures/str17/`, textured top views halved): `TerraformGameTests` places village seed 7 on
+STR10's bumpy snowy coast (`str17_snow_`), the same coast as grass (`str17_grass_`) and as sand (`str17_sand_`), and the
+snowy and grass coasts with `biome_ground` off and `apron_width` 3 (`str17_off_snow_`, `str17_off_grass_`). Before, every
+house on the snowy coast sat in a green ring of bare grass two or three blocks wide (the cut and filled columns lost
+their snow: 427 of 1055 apron columns under snow); after, the rings are white (711 of 746) and one block narrower. The
+apron survey on the grass coast: 628 of 741 grass, none sand; on the beach 594 of 729 sand, the rest grass where no
+natural column lies within 8 blocks (the test level's plains biome). The real-coast smoke seed plans only
+(`RealCoastGameTests` places nothing and writes no dump), so the renders use the synthetic coasts. To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=TerraformGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str17
+python3 tools/render_generated_structure.py /tmp/str17/str17_*.schem --out art/renders/structures/str17 --textured
+```
+
 ### Names follow the look (LIFE6)
 
 `VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;
@@ -5215,3 +5284,16 @@ and timings kept and only their coordinates moved (the two cutaways add their fa
 Name boards: the vessel's transom carries its three name boards; `ship_identity` leaves the transom bare and puts the
 three boards it places on the port quarter, because a transom faces away from the default camera whichever way a ship
 lies once her bow faces it for the figurehead. Renders: `<scene>.png` and `<scene>_nw.png` for all fifteen.
+
+### The pirate jetty five wide (STR19)
+The human, 2026-10-20: the pier on pirate islands should be five blocks wide like the others, not three. The island's
+`jetty` and `jetty_extension` are now 7 wide pieces: the plank deck is x 1..5, the berth markers sit in columns x 0 and
+x 6 (one block out from the deck edge, at sea level, bow north, as the village pier's), the connectors in the centre
+column x 3 (`jetty_in` [3, 5, 15]; the extension's `pier_extension_in` [3, 7, 11] and `pier_end` [3, 7, 0]), so the
+camp's `jetty_out` and every extension line up as before. Two rows of mixed bark and stripped posts stand on the edges
+(x 1 and 5) with cross beams across the full width at the waterline; the two crooked posts now stand one column
+inboard (x 2 and 4) and lean out to the edge on a stair brace, the ladder is down the centre. Patched boards (dark oak,
+salvaged jungle, sagging slabs) cover the full width; rope rails, palm bollards, the crane, barrels, the net and the
+lanterns stay on the edge columns, the middle stays open. The pier code reads no width: `PierExtensions` lines up on
+the connectors and the piece's span, `PileFootings`, `BerthBasins` and `ShipSpots` read the berth markers. Renders:
+`art/renders/structures/pirate_island/{jetty,jetty_extension}.png`.

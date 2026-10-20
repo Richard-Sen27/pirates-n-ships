@@ -75,6 +75,8 @@ public final class ChartConfig {
 
     private static final ConfigSection C =ModConfigs.client("chart_visuals", "How the pirate chart is drawn");
 
+    public static final ConfigValue<Boolean> LABEL_HALO = C.bool("label_halo", true,
+            "Names on the chart and on map tiles are written with a light or dark outline, chosen to stand out from the ground under them (false: plain ink)");
     public static final ConfigValue<Boolean> DOODLES = C.bool("doodles", true,
             "Sea monsters and compass roses drawn into open water");
 

@@ -301,3 +301,71 @@ then fly along the coast to the next); each village's `STR9:` log line ends with
 8. **Config.** Set `world.structures.seafarer_village.lighthouse.quay_weight = 1` and the other three weights to 0,
    restart, fly to new coast.
    - **Expected:** every new village has its tower by the quay again (the log says `quay`).
+
+## STR17: ground that matches the biome, piers only in natural water
+
+Fresh world (new seed), creative. Fly along coasts and `/locate structure pirates_n_ships:seafarer_village` (and the cold
+village on snowy shores) until you have a village on each of: a snowy shore, a green (grass) coast, a sandy beach. The
+log line of each village (`STR10 site score ...` or `STR17: ... rejected`) helps to tell which sites were turned down.
+
+1. **A snowy village.** Walk round every building.
+   - **Expected:** the ground round each house (its one-block apron and the one step down or up to the terrain) is the
+     land's own ground under a snow layer, white like the snow beyond it; no pale sand slab cut into the snow. The
+     streets, the stairs and the cells right in front of every door carry no snow from the village (vanilla's own
+     snowfall may still dust stone paving, as in every vanilla snowy village: report it if it blocks a door).
+2. **A grass coast.** The same walk.
+   - **Expected:** green grass round every house, no sand ring; the levelled ground ends two blocks from the walls, the
+     land between the houses keeps its own shape and grass.
+3. **A beach village.**
+   - **Expected:** sand round the houses as before; houses on reclaimed water stand on sand.
+4. **Open water.** Swim along every pier, jetty and quay of each village from the shore out.
+   - **Expected:** no pool or channel dug into the beach; every pier reaches out into open sea, its berths and the water
+     in front of its end deep enough that the floor drops away from the natural sea floor (no carved trench along the
+     shore). The beach beside the dock head is the natural beach.
+5. **A ship still arrives.** At each village `/pirates port spot pirates_n_ships:brig`, then order the brig at the
+   shipwright (or wait for a convoy to reach the village).
+   - **Expected:** a spot is found in front of the pier or at a berth; the ship appears there afloat, not aground.
+6. **Fewer villages on shelves.** Fly along a coast with a wide shallow shelf (light blue water far out).
+   - **Expected:** no village there, or one that has moved along the coast to deeper water; the server log says
+     `STR17: ... rejected: no side faces open natural water` for such sites. The dock head needs `pier_sea_run` (40)
+     blocks of open water in front of it; on the smoke seed's first 12 sites per kind the search keeps 7 villages,
+     4 outposts and 6 islands (11 / 8 / 7 without the rule). Report how sparse villages feel along ordinary coasts.
+7. **Config.** Set `world.ports.natural_water_only` to false, `world.ports.apron_width` to 3 and
+   `world.structures.biome_ground` to false, restart, find a new village in fresh chunks.
+   - **Expected:** the old behaviour for comparison (sand-filled pads, wider aprons, harbours dug into shelves); set them
+     back afterwards.
+
+## WG7: denser ports
+
+The structure grids are denser: villages 14/5, navy outposts 20/7, pirate islands 26/10 (was 20/7, 28/10, 36/14), and
+the zones between them shrank to match. Use a fresh world (an existing config keeps its old numbers; delete the
+`spacing` and `separation` lines of `world.structures.seafarer_village`, `navy_outpost` and `pirate_island` to take the
+new ones). The smoke seed 2718281828 is the one measured (`docs/audit/port-density.md`).
+
+1. **Defaults.** Create a world on seed 2718281828 and open `config/pirates_n_ships-server.toml`.
+   - **Expected:** the village section reads `spacing = 14`, `separation = 5`; outposts 20 and 7; islands 26 and 10.
+2. **How far to the first ports.** From the spawn, run `/locate structure pirates_n_ships:seafarer_village`, then
+   `pirates_n_ships:navy_outpost`, then `pirates_n_ships:pirate_island`, and note the three distances.
+   - **Expected:** the nearest village about 1,200 blocks, the nearest island about 1,100, the nearest outpost
+     about 1,500 (under 2,500). Report all three.
+3. **Sail along a coast.** Take a brig from spawn along the nearest coast toward the village and time the trip.
+   - **Expected:** about 150 seconds at 8 blocks/s for the first village; report the time. Further villages and
+     islands follow within a few hundred to a thousand blocks along coasts, more often than before.
+4. **No ports on top of each other.** Visit a place where a village, an outpost and an island lie near each other.
+   - **Expected:** no two ports overlap or touch; an outpost is at least 4 chunks (about 64 blocks) from a village's
+     start, a pirate camp at least 5 from a village's or an outpost's. Report any that overlap.
+5. **Convoys.** Wait or sail to see convoys between ports.
+   - **Expected:** convoys run between more pairs of ports than on the old defaults (`/pirates world ports` lists them).
+6. **Config.** Set the three spacings back to 20, 28 and 36 (separations 7, 10, 14), restart, explore new chunks.
+   - **Expected:** the sparser grid for chunks generated afterwards; set them back after.
+
+## STR19: the pirate jetty five planks wide
+
+1. **The jetty.** Find a pirate island (or its bay) and walk onto the jetty from the camp's sand.
+   - **Expected:** the deck is five planks wide (like the village pier), with patched boards across the whole width, rope rails and bollards on the edges, the crane and barrels at the landward end, a lantern and a ladder at the seaward end.
+2. **Berths.** Look at the water on both sides of the deck.
+   - **Expected:** open, deep water beside each long side, one block out from the deck edge; no posts or planks in the way.
+3. **Ships delivered.** Hire or deliver a ship to the island's port (a convoy or an order).
+   - **Expected:** it lies alongside the jetty in deep water, bow to the sea, without touching the deck.
+4. **The extension.** In a bay where the water at the jetty's end is shallow, walk to the end.
+   - **Expected:** a second five-wide section carries the deck on seaward in line with the first, deck level, with its own berths.

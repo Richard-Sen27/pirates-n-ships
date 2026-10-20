@@ -74,20 +74,21 @@ public final class NeoForgeGameTests {
     }
 
     @ModGameTest
-    public static void cargoCrateItemHandlerHoldsOneKindAndEmpties(GameTestHelper helper) {
+    public static void cargoCrateItemHandlerFillsItsSlotsAndEmpties(GameTestHelper helper) {
+        // CARGO3: the crate's slots, like a chest's
         helper.setBlock(P, ShipDecor.CARGO_CRATE.get());
         CargoContainerBlockEntity crate = (CargoContainerBlockEntity) helper.getBlockEntity(P);
         IItemHandler h = handler(helper, P, Direction.NORTH);
         helper.assertTrue(h != null, "crate exposes an item handler");
-        helper.assertValueEqual(h.getSlots(), 2, "input and output slot");
+        helper.assertValueEqual(h.getSlots(), crate.getContainerSize(), "one handler slot per crate slot");
 
-        helper.assertTrue(h.insertItem(CargoContainerBlockEntity.INPUT, new ItemStack(Items.SUGAR, 6), false).isEmpty(), "sugar accepted");
-        helper.assertValueEqual(crate.count(), 6, "sugar in the store");
-        helper.assertValueEqual(h.insertItem(CargoContainerBlockEntity.INPUT, new ItemStack(Items.COBBLESTONE, 2), false).getCount(), 2, "second kind refused");
-        helper.assertValueEqual(h.insertItem(CargoContainerBlockEntity.INPUT, new ItemStack(Items.DIAMOND_SWORD), false).getCount(), 1, "unstackable refused");
+        helper.assertTrue(h.insertItem(0, new ItemStack(Items.SUGAR, 6), false).isEmpty(), "sugar accepted");
+        helper.assertTrue(h.insertItem(1, new ItemStack(Items.COBBLESTONE, 2), false).isEmpty(), "a second kind goes into another slot");
+        helper.assertValueEqual(crate.count(), 8, "goods in the crate");
 
-        ItemStack out = h.extractItem(CargoContainerBlockEntity.OUTPUT, 64, false);
+        ItemStack out = h.extractItem(0, 64, false);
         helper.assertTrue(out.is(Items.SUGAR) && out.getCount() == 6, "sugar pulled out: " + out);
+        helper.assertTrue(h.extractItem(1, 64, false).is(Items.COBBLESTONE), "cobblestone pulled out");
         helper.assertValueEqual(crate.count(), 0, "crate empty again");
         helper.succeed();
     }

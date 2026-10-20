@@ -266,7 +266,7 @@ public final class BallastGameTests {
 
     /**
      * Cargo still trims: a cargo crate in the after hold is counted empty, and filling it with iron (a {@code load}
-     * state change, 20.5 kpg more in Sable) works nothing out again and puts the stern down.
+     * state change, 11.5 kpg more in Sable) works nothing out again and puts the stern down.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = TO + 20)
     public static void cargoStillTrimsABallastedShip(GameTestHelper h) {
@@ -280,7 +280,7 @@ public final class BallastGameTests {
             torque[0] = r == null ? Double.NaN : r.torqueX();
             count[0] = ShipBallast.computations(level, f.ship().id());
             CargoContainerBlockEntity crate = (CargoContainerBlockEntity) level.getBlockEntity(plot(f, 19, 6, 11));
-            int ingots = 1024;
+            int ingots = 576; // nine stacks: a full crate (CARGO3)
             while (ingots > 0) {
                 int in = crate.insert(new ItemStack(Items.IRON_INGOT, Math.min(64, ingots)));
                 if (in <= 0) throw new AssertionError("the crate refused iron");

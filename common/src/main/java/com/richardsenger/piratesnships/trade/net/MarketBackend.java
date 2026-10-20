@@ -345,11 +345,12 @@ public final class MarketBackend {
         for (Consumer<NoticedSale> l : NOTICED_LISTENERS) l.accept(sale);
     }
 
-    /** Selling from a container uses the container's own plunder state, not the client's claim. */
+    /**
+     * The plunder state to sell. A container holds clean and plundered goods side by side (CARGO3), so the client's
+     * choice stands: the holders only count goods of the chosen state, so claiming plunder to be clean finds none.
+     */
     private static boolean effectivePlunder(MarketPayloads.Trade p, ServerPlayer player) {
-        if (p.container().isEmpty()) return p.plundered();
-        return container(player, p.container().get()).map(be -> com.richardsenger.piratesnships.trade.plunder.PlunderMark.isPlundered(be.heldKind()))
-                .orElse(p.plundered());
+        return p.plundered();
     }
 
     public static void handleContract(ServerPlayer player, MarketPayloads.ContractAction p) {

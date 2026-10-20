@@ -51,6 +51,18 @@ public final class CargoContainerData {
             crates.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.LIGHT);
             barrels.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.LIGHT);
         });
+        // CARGO3: what weighs heavy_weight_per_stack a stack: metal, ore, metal blocks, anvils, cannonballs
+        data.itemTags(tags -> {
+            tags.tag(CargoWeight.HEAVY_CARGO).add(Items.IRON_INGOT, Items.GOLD_INGOT, Items.COPPER_INGOT, Items.NETHERITE_INGOT,
+                    Items.RAW_IRON, Items.RAW_GOLD, Items.RAW_COPPER, Items.IRON_BLOCK, Items.GOLD_BLOCK, Items.COPPER_BLOCK,
+                    Items.NETHERITE_BLOCK, Items.RAW_IRON_BLOCK, Items.RAW_GOLD_BLOCK, Items.RAW_COPPER_BLOCK, Items.IRON_ORE,
+                    Items.DEEPSLATE_IRON_ORE, Items.GOLD_ORE, Items.DEEPSLATE_GOLD_ORE, Items.COPPER_ORE, Items.DEEPSLATE_COPPER_ORE,
+                    Items.ANVIL, Items.CHIPPED_ANVIL, Items.DAMAGED_ANVIL, Items.IRON_BARS, Items.CHAIN, Items.HEAVY_CORE);
+            tags.addOptionalTag(CargoWeight.HEAVY_CARGO, Constants.id("cannon_shot"));
+            for (String c : new String[]{"ingots", "ores", "raw_materials"}) {
+                tags.addOptionalTag(CargoWeight.HEAVY_CARGO, ResourceLocation.fromNamespaceAndPath("c", c));
+            }
+        });
         crates.recipe(data, WoodRecipe.shaped(RecipeCategory.DECORATIONS, 1, "SPS", "P P", "SPS")
                 .define('S', WoodRecipe.item(Items.STICK)).define('P', WoodRecipe.planks())
                 .group(Constants.MOD_ID + ":cargo_crate").unlockedBy("has_stick", WoodRecipe.item(Items.STICK)));

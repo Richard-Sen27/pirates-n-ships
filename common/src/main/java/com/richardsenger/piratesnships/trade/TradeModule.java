@@ -78,6 +78,7 @@ public final class TradeModule implements ModModule {
     @Override
     public List<Class<?>> gameTestClasses() {
         return List.of(TradeGameTests.class, CargoGameTests.class, com.richardsenger.piratesnships.trade.desk.HarborDeskGameTests.class,
-                com.richardsenger.piratesnships.trade.cargo.CargoWeightGameTests.class);
+                com.richardsenger.piratesnships.trade.cargo.CargoWeightGameTests.class,
+                com.richardsenger.piratesnships.trade.cargo.CargoScreenGameTests.class);
     }
 }

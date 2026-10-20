@@ -143,8 +143,8 @@ public final class VoyageShips {
     }
 
     /**
-     * Fills the ship's cargo containers with {@code cargo} (units per good, each container one good), marked as plunder
-     * when {@code markPlunder}. Returns what did not fit.
+     * Fills the ship's cargo containers' slots with {@code cargo} (units per good, in normal stacks, goods filling the
+     * containers in turn; CARGO3), marked as plunder when {@code markPlunder}. Returns what did not fit.
      */
     static Map<ResourceLocation, Integer> load(ServerLevel level, ShipBody ship, Map<ResourceLocation, Integer> cargo, boolean markPlunder) {
         Map<ResourceLocation, Integer> overflow = new LinkedHashMap<>();
@@ -178,9 +178,7 @@ public final class VoyageShips {
         Map<ResourceLocation, Integer> out = new LinkedHashMap<>();
         TradeGoodIndex goods = TradeService.goods(level);
         for (CargoContainerBlockEntity c : containers(ship)) {
-            int n = c.count();
-            if (n <= 0) continue;
-            goods.of(c.heldKind()).ifPresent(e -> out.merge(e.id(), n, Integer::sum));
+            for (ItemStack s : c.contents()) goods.of(s).ifPresent(e -> out.merge(e.id(), s.getCount(), Integer::sum));
         }
         return out;
     }

@@ -9,9 +9,10 @@ import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The content of a bulk container as one value: block entity save data and the {@code pirates_n_ships:bulk_cargo}
- * component on a broken crate's item (so a crate keeps its cargo when broken, like a shulker box). Equality compares
- * the kind by item and components, because {@link ItemStack} has no {@code equals}.
+ * The content of a cargo container from before CARGO3 as one value (one kind of item and a count): the old block entity
+ * save data and the {@code pirates_n_ships:bulk_cargo} component on an old broken crate's item. Only read now, to
+ * unpack such content into slots ({@link CargoContainerBlockEntity}). Equality compares the kind by item and components,
+ * because {@link ItemStack} has no {@code equals}.
  */
 public record BulkCargo(ItemStack kind, int count) {
 
@@ -25,14 +26,6 @@ public record BulkCargo(ItemStack kind, int count) {
 
     public BulkCargo {
         kind = kind.copyWithCount(1);
-    }
-
-    public static BulkCargo of(BulkStore store) {
-        return new BulkCargo(store.kind(), store.count());
-    }
-
-    public BulkStore toStore() {
-        return new BulkStore(kind, count);
     }
 
     @Override

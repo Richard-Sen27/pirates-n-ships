@@ -66,7 +66,7 @@ public final class ShipCoins {
             BlockEntity be = level.getBlockEntity(e.getKey());
             int n = (int) Math.min(Integer.MAX_VALUE, e.getValue());
             if (be instanceof CargoContainerBlockEntity cargo) {
-                cargo.extract(n);
+                cargo.remove(Wallet::isCoin, n);
             } else if (be instanceof Container c) {
                 Wallet.take(c, n);
             }
@@ -77,7 +77,7 @@ public final class ShipCoins {
     public static long coinsIn(BlockEntity be) {
         if (be instanceof ProvisionContainer) return 0;
         if (be instanceof CargoContainerBlockEntity cargo) {
-            return Wallet.isCoin(cargo.heldKind()) ? cargo.count() : 0;
+            return cargo.count(Wallet::isCoin);
         }
         return be instanceof Container c ? Wallet.count(c) : 0;
     }

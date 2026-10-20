@@ -278,7 +278,7 @@ public final class ShipSceneText {
         BALLAST("Every ship is ballasted when she is assembled, so that she floats level with her holds empty"),
         CRATES("Cargo crates, cargo barrels, pantries and water barrels grow heavier as they fill"),
         TRIM("Placed empty, the crates leave her level: her ballast is worked out again for new blocks"),
-        FULL("A full crate weighs as much as some forty planks"),
+        FULL("A crate full of iron weighs as much as some twenty planks"),
         AFT("Stowed aft, the load trims her by the stern, and she sits lower in the water"),
         NOT_BALLAST("Her ballast does not count the cargo: trim her yourself, with heavy loads low and amidships"),
         LEVEL("Restowed amidships she floats level again, only deeper"),

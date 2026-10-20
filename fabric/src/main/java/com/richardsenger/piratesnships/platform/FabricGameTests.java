@@ -162,25 +162,23 @@ public final class FabricGameTests {
     }
 
     @ModGameTest
-    public static void cargoCrateStorageHoldsOneKindAndEmpties(GameTestHelper helper) {
+    public static void cargoCrateStorageFillsItsSlotsAndEmpties(GameTestHelper helper) {
+        // CARGO3: the crate's slots, like a chest's
         helper.setBlock(P, ShipDecor.CARGO_CRATE.get());
         CargoContainerBlockEntity crate = (CargoContainerBlockEntity) helper.getBlockEntity(P);
         Storage<ItemVariant> s = storage(helper, P, Direction.NORTH);
         helper.assertTrue(s != null, "crate exposes an item storage");
         SlottedStorage<ItemVariant> slots = slotted(helper, s);
-        helper.assertValueEqual(slots.getSlotCount(), 2, "input and output slot");
+        helper.assertValueEqual(slots.getSlotCount(), crate.getContainerSize(), "one storage slot per crate slot");
 
-        SingleSlotStorage<ItemVariant> in = slots.getSlot(CargoContainerBlockEntity.INPUT);
-        helper.assertValueEqual(insert(in, new ItemStack(Items.SUGAR, 6)), 6L, "sugar accepted");
-        helper.assertValueEqual(crate.count(), 6, "sugar in the store");
-        helper.assertValueEqual(insert(in, new ItemStack(Items.COBBLESTONE, 2)), 0L, "second kind refused");
-        helper.assertValueEqual(insert(in, new ItemStack(Items.DIAMOND_SWORD)), 0L, "unstackable refused");
+        SingleSlotStorage<ItemVariant> first = slots.getSlot(0);
+        helper.assertValueEqual(insert(first, new ItemStack(Items.SUGAR, 6)), 6L, "sugar accepted");
+        helper.assertValueEqual(insert(slots.getSlot(1), new ItemStack(Items.COBBLESTONE, 2)), 2L, "a second kind goes into another slot");
+        helper.assertValueEqual(crate.count(), 8, "goods in the crate");
 
-        SingleSlotStorage<ItemVariant> out = slots.getSlot(CargoContainerBlockEntity.OUTPUT);
-        helper.assertTrue(out.getResource().isOf(Items.SUGAR), "sugar offered: " + out.getResource());
-        long taken = 0;
-        for (int i = 0; i < 6 && !out.isResourceBlank(); i++) taken += extract(out, 64);
-        helper.assertValueEqual(taken, 6L, "sugar pulled out");
+        helper.assertTrue(first.getResource().isOf(Items.SUGAR), "sugar offered: " + first.getResource());
+        helper.assertValueEqual(extract(first, 64), 6L, "sugar pulled out");
+        helper.assertValueEqual(extract(slots.getSlot(1), 64), 2L, "cobblestone pulled out");
         helper.assertValueEqual(crate.count(), 0, "crate empty again");
         helper.succeed();
     }

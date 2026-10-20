@@ -41,8 +41,8 @@ public final class CargoWeightGameTests {
 
     static final String CONFIG_BATCH = "pirates_n_ships_config_cargo_weight";
 
-    /** Iron ingots weigh 1 unit each (trade good "iron"): 16 stacks = 1,024 units = a full crate (CargoMass.CRATE). */
-    private static final int FULL_CRATE_INGOTS = 1024;
+    /** Iron ingots weigh 1 unit each (trade good "iron", heavy cargo): nine stacks = 576 units = a full crate (CargoMass.CRATE, CARGO3). */
+    private static final int FULL_CRATE_INGOTS = 576;
 
     private CargoWeightGameTests() {
     }
@@ -101,11 +101,11 @@ public final class CargoWeightGameTests {
         }
     }
 
-    /** 27 stacks of iron blocks: not a trade good, so 0.25 units each, 432 units (8.64 kpg at factor 1). */
+    /** 27 slots of 16 iron blocks: heavy cargo (64 units a full stack), so 1 unit each, 432 units (8.64 kpg at factor 1). */
     private static void fillChest(GameTestHelper h, BlockPos chest) {
         ChestBlockEntity be = (ChestBlockEntity) h.getBlockEntity(chest);
         for (int i = 0; i < be.getContainerSize(); i++) {
-            be.setItem(i, new ItemStack(Items.IRON_BLOCK, 64));
+            be.setItem(i, new ItemStack(Items.IRON_BLOCK, 16));
         }
     }
 
@@ -148,8 +148,7 @@ public final class CargoWeightGameTests {
     }
 
     /**
-     * {@code block} in the hold of an assembled ship takes a full crate's worth of iron ingots (a barrel up to its
-     * capacity), its load rises and the ship's Sable mass grows by its profile's extra mass for that load: the family
+     * {@code block} in the hold of an assembled ship takes a full crate's worth of iron ingots, its load rises and the ship's Sable mass grows by its profile's extra mass for that load: the family
      * tag's physics file covers the member.
      */
     private static void containerOfAnotherWoodWeighs(GameTestHelper h, CargoContainerBlock block, CargoMass.Profile profile) {
@@ -162,8 +161,8 @@ public final class CargoWeightGameTests {
             h.assertTrue(level.getBlockState(ship.cornerPlot()).is(block), "the " + block.wood().id() + " container is aboard");
             before[0] = ship.body().mass();
             CargoContainerBlockEntity be = (CargoContainerBlockEntity) level.getBlockEntity(ship.cornerPlot());
-            fillCrate(be, Math.min(FULL_CRATE_INGOTS, block.kind() == CargoContainers.Kind.BARREL ? TradeConfig.BARREL_CAPACITY_ITEMS.get() : FULL_CRATE_INGOTS));
-            h.assertTrue(be.heldKind().is(Items.IRON_INGOT), "the container holds the iron");
+            fillCrate(be, FULL_CRATE_INGOTS);
+            h.assertValueEqual(be.count(s -> s.is(Items.IRON_INGOT)), FULL_CRATE_INGOTS, "the container holds the iron");
         });
         h.runAfterDelay(30, () -> {
             int load = level.getBlockState(ship.cornerPlot()).getValue(CargoLoad.LOAD);
@@ -213,7 +212,7 @@ public final class CargoWeightGameTests {
             com.richardsenger.piratesnships.Constants.LOG.info("CW1 chestOfIronSinksAndTrimsTheShip: {}", info);
             SableShips.remove(empty.body());
             SableShips.remove(loaded.body());
-            h.assertTrue(snap != null && Math.abs(snap.vanillaWeight() - 27 * 64 * 0.25) < 1e-6, "chest not weighed: " + info);
+            h.assertTrue(snap != null && Math.abs(snap.vanillaWeight() - 27 * 16 * 1.0) < 1e-6, "chest not weighed: " + info);
             h.assertTrue(sink > 0.4, "loaded ship does not sit lower: " + info);
             h.assertTrue(trimDiff < -0.8, "loaded ship does not trim toward the chest: " + info);
             h.succeed();

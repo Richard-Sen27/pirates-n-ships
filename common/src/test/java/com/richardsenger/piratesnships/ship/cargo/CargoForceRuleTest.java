@@ -13,7 +13,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class CargoForceRuleTest {
 
     private static final CargoWeight.Params ON = CargoWeight.Params.DEFAULTS;
-    private static final CargoWeight.Params OFF = new CargoWeight.Params(false, 1.0, 0.25, 0.33, 0.75, 1.0);
+    private static final CargoWeight.Params OFF = new CargoWeight.Params(false, 1.0, 16.0, 64.0, 0.33, 0.75, 1.0);
     private static final Vector3d G = new Vector3d(0, -11, 0);
 
     @Test

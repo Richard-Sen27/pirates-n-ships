@@ -17,7 +17,7 @@ import org.jetbrains.annotations.Nullable;
  * The powder and shot supply of a crewed gun (C9): every block entity implementing vanilla's {@link Container} (chests,
  * barrels, our cargo crates, any modded container that implements it) on the gun's ship within
  * {@code cannons.crew.supply_range} blocks of the gun, nearest first. Items are taken through the {@link Container}
- * methods like a hopper would, so a cargo crate reconciles its bulk store as usual. Ranges and the take maths are
+ * methods like a hopper would (a cargo crate is a plain slot container since CARGO3). Ranges and the take maths are
  * {@link CrewSupplyRules}.
  */
 final class CrewSupply {

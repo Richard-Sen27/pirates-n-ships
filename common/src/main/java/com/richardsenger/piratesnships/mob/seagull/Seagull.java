@@ -101,6 +101,8 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
     /** A gull leaving is gone once no player is within this many blocks (or after {@link #LEAVE_TICKS}). */
     private static final double LEAVE_GONE = 48;
     private static final int LEAVE_TICKS = 600;
+    /** Blocks a ship's home may move in one tick to count as followed (a sailing ship does well under one). */
+    private static final double SHIP_JUMP = 4;
 
     /** Client hook: plays a gull's cry (set by the client's init; the server never calls it). */
     public static Consumer<Seagull> CLIENT_CRY = g -> { };
@@ -289,7 +291,9 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
             return;
         }
         Vec3 home = SeagullAnchors.shipHome(ship);
-        if (lastShipHome != null) followed += Math.hypot(home.x - lastShipHome.x, home.z - lastShipHome.z);
+        // a jump of more than SHIP_JUMP blocks in a tick is the ship's bounds settling or a teleport, not sailing
+        double step = lastShipHome == null ? 0 : Math.hypot(home.x - lastShipHome.x, home.z - lastShipHome.z);
+        if (step <= SHIP_JUMP) followed += step;
         lastShipHome = home;
         anchor = anchor.withHome(home);
         int limit = SeagullConfig.FOLLOW_SHIP_BLOCKS.get();
@@ -356,7 +360,7 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
     private Vec3 safe(ServerLevel level, Vec3 p) {
         int x = Mth.floor(p.x), z = Mth.floor(p.z);
         if (!level.hasChunk(x >> 4, z >> 4)) return p;
-        double ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z);
+        double ground = SeagullPerches.height(level, Heightmap.Types.MOTION_BLOCKING, x, z);
         return new Vec3(p.x, FlockRules.safeHeight(p.y, ground), p.z);
     }
 
@@ -393,9 +397,11 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
         }
         Vec3 feet = perch.feet();
         double flat = Math.hypot(feet.x - getX(), feet.z - getZ());
-        // come in from above: over the perch first, then straight down
-        target = flat > 1.0 ? new Vec3(feet.x, Math.max(feet.y + 3, getY()), feet.z) : feet;
-        if (flat < 0.4 && Math.abs(getY() - feet.y) < 0.35) {
+        // come in from above: over the perch first (high while far, a block and a bit above it close by), then
+        // straight down, so the bird never brushes the perch's sides
+        double over = flat > 3 ? Math.max(feet.y + 3, Math.min(getY(), feet.y + 6)) : feet.y + 1.2;
+        target = flat > 0.3 ? new Vec3(feet.x, over, feet.z) : feet;
+        if (flat < 0.35 && Math.abs(getY() - feet.y) < 0.4) {
             setPos(feet.x, feet.y, feet.z);
             setDeltaMovement(Vec3.ZERO);
             enter(State.PERCHED, PerchRules.perchTicks(random.nextDouble()));
@@ -445,8 +451,8 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
     /** Nothing but water and air above {@code p}. */
     private static boolean openSky(ServerLevel level, Vec3 p) {
         int x = Mth.floor(p.x), z = Mth.floor(p.z);
-        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= Mth.floor(p.y) + 1
-                || level.getHeight(Heightmap.Types.OCEAN_FLOOR, x, z) <= Mth.floor(p.y) + 1;
+        return SeagullPerches.height(level, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) <= Mth.floor(p.y) + 1
+                || SeagullPerches.height(level, Heightmap.Types.OCEAN_FLOOR, x, z) <= Mth.floor(p.y) + 1;
     }
 
     private void diveTick(ServerLevel level) {

@@ -110,7 +110,7 @@ public final class SeagullAnchors {
                 double a = i * 2 * Math.PI / steps;
                 int x = centre.getX() + (int) Math.round(Math.cos(a) * r), z = centre.getZ() + (int) Math.round(Math.sin(a) * r);
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
-                int top = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1;
+                int top = SeagullPerches.height(level, Heightmap.Types.WORLD_SURFACE, x, z) - 1;
                 BlockPos p = new BlockPos(x, top, z);
                 if (level.getFluidState(p).is(FluidTags.WATER) && level.getBlockState(p.above()).isAir()) return p.above();
             }

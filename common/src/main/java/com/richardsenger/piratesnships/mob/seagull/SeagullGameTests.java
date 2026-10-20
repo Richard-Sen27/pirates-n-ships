@@ -122,13 +122,18 @@ public final class SeagullGameTests {
         Vec3 player = Vec3.atCenterOf(port.centre()).add(0, 2, 30);
         List<Seagull> flock = SeagullSpawner.attempt(h.getLevel(), player, h.getLevel().getRandom());
         discardGulls(h, flock);
-        h.assertTrue(flock.size() >= FlockRules.MIN_FLOCK && flock.size() <= FlockRules.MAX_FLOCK, "a flock of 3 to 8: " + flock.size());
+        h.assertTrue(flock.size() >= FlockRules.MIN_FLOCK && flock.size() <= FlockRules.MAX_FLOCK, "a flock of 3 to 8: " + flock.size() + ", anchors "
+                + SeagullAnchors.near(h.getLevel(), player) + ", water at the port " + SeagullAnchors.openWater(h.getLevel(), port.centre(), 8)
+                + ", surface there " + h.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, port.centre().getX(), port.centre().getZ())
+                + ", below the centre " + h.getLevel().getBlockState(port.centre().below()));
         SeagullAnchor anchor = flock.get(0).anchor();
         h.assertTrue(anchor != null && anchor.kind() == SeagullAnchor.Kind.PORT && anchor.key().equals("port:" + port.id()),
                 "the flock joined the port: " + anchor);
         h.assertValueEqual(SeagullSpawner.count(h.getLevel(), anchor), flock.size(), "gulls counted at the port");
         Vec3 home = anchor.home();
-        h.assertTrue(Math.abs(home.y - h.absoluteVec(new Vec3(0, WATER_TOP + 1, 0)).y) < 0.01, "home on the water: " + home);
+        h.assertTrue(Math.abs(home.y - h.absoluteVec(new Vec3(0, WATER_TOP + 1, 0)).y) < 0.01, "home on the water: " + home + ", port centre " + port.centre() + ", surface there "
+                + h.getLevel().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.WORLD_SURFACE, port.centre().getX(), port.centre().getZ())
+                + ", below the centre " + h.getLevel().getBlockState(port.centre().below()) + ", at it " + h.getLevel().getBlockState(port.centre()));
         h.runAfterDelay(300, () -> {
             for (Seagull g : flock) {
                 double flat = Math.hypot(g.getX() - home.x, g.getZ() - home.z);
@@ -193,11 +198,17 @@ public final class SeagullGameTests {
         gull.setAnchor(SeagullAnchor.ship(ship.id(), SeagullAnchors.shipHome(ship)));
         BlockPos plotHelm = ship.plotBlocks().stream().filter(p -> ship.level().getBlockState(p).is(AssemblyContent.HELM.get()))
                 .findFirst().orElseThrow();
-        Vec3 start = SeagullAnchors.shipHome(ship);
-        h.runAfterDelay(20, () -> ship.placeAt(Vec3.atCenterOf(plotHelm), ship.toWorld(Vec3.atCenterOf(plotHelm)).add(24, 0, 0), ship.orientation()));
+        Vec3[] start = new Vec3[1];
+        h.runAfterDelay(10, () -> start[0] = ship.toWorld(Vec3.atCenterOf(plotHelm)));
+        // the ship moves 24 blocks east in steps of 2 (12 steps, one every 5 ticks), like a ship sailing slowly
+        for (int i = 1; i <= 12; i++) {
+            int step = i;
+            h.runAfterDelay(20 + 5 * i, () -> ship.placeAt(Vec3.atCenterOf(plotHelm), start[0].add(2 * step, 0, 0), ship.orientation()));
+        }
         h.runAfterDelay(320, () -> {
+            Vec3 helmNow = ship.toWorld(Vec3.atCenterOf(plotHelm));
             Vec3 home = SeagullAnchors.shipHome(ship);
-            h.assertTrue(home.x - start.x > 20, "the ship did not move: " + start + " -> " + home);
+            h.assertTrue(helmNow.x - start[0].x > 20, "the ship did not move: " + start[0] + " -> " + helmNow);
             double flat = Math.hypot(gull.getX() - home.x, gull.getZ() - home.z);
             h.assertTrue(flat <= FlockRules.MAX_DISTANCE + 4, "the gull did not follow: " + flat + " blocks from the ship");
             h.assertTrue(gull.followed() > 20, "the gull counted " + gull.followed() + " blocks followed");
@@ -254,7 +265,8 @@ public final class SeagullGameTests {
         gull.setAnchor(SeagullAnchor.free(h.absoluteVec(new Vec3(24, WATER_TOP + 1, 24))));
         h.runAfterDelay(300, () -> {
             h.assertTrue(gull.isQuiet(), "the gull is not quiet at night");
-            h.assertTrue(gull.isAlive() && gull.state() == Seagull.State.PERCHED, "the gull did not roost: " + gull.state());
+            h.assertTrue(gull.isAlive() && gull.state() == Seagull.State.PERCHED, "the gull did not roost: " + gull.state() + " at "
+                    + h.relativeVec(gull.position()) + ", perch " + (gull.perch() == null ? null : h.relativePos(gull.perch().pos())));
             h.assertValueEqual(gull.perch().pos(), h.absolutePos(PILE), "the gull roosts on the pile");
             h.assertTrue(Seagull.cries().stream().noneMatch(c -> c.gull().equals(gull.getUUID())), "the gull called at night");
             h.succeed();

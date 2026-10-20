@@ -12,7 +12,7 @@ public final class PerchRules {
     public static final double MAX_PERCH_SPEED = 2.0;
     /** A perch lasts 10 to 60 seconds. */
     public static final int MIN_PERCH_TICKS = 200, MAX_PERCH_TICKS = 1200;
-    /** Blocks from a perch within which water counts as "by the water". */
+    /** Blocks from a perch (sideways, and as far down) within which water counts as "by the water". */
     public static final int WATER_NEAR = 3;
 
     /**

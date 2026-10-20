@@ -7,6 +7,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
@@ -53,7 +54,7 @@ public final class SeagullPerches {
         for (int x = cx - range; x <= cx + range; x++) {
             for (int z = cz - range; z <= cz + range; z++) {
                 if (!level.hasChunk(x >> 4, z >> 4)) continue;
-                m.set(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
+                m.set(x, height(level, Heightmap.Types.MOTION_BLOCKING, x, z) - 1, z);
                 if (!level.getFluidState(m).isEmpty() || taken.contains(m)) continue;
                 double top = top(level, m);
                 if (top <= 0) continue;
@@ -88,6 +89,20 @@ public final class SeagullPerches {
         return ok.isEmpty() ? null : ok.get(random.nextInt(ok.size()));
     }
 
+    /**
+     * The heightmap's height at (x, z), but under any barriers on top: an invisible wall is neither a perch nor a roof
+     * over the water for a gull (and GameTests encase their structures in them).
+     */
+    public static int height(ServerLevel level, Heightmap.Types type, int x, int z) {
+        int h = level.getHeight(type, x, z);
+        BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, h - 1, z);
+        if (!level.getBlockState(m).is(Blocks.BARRIER)) return h;
+        while (m.getY() > level.getMinBuildHeight() && (level.getBlockState(m).is(Blocks.BARRIER) || level.getBlockState(m).isAir())) {
+            m.move(0, -1, 0);
+        }
+        return m.getY() + 1;
+    }
+
     /** Whether a perch still holds: solid, air above, not too fast. */
     public static boolean holds(ServerLevel level, Perch perch) {
         if (perch.ship() != null && perch.ship().isRemoved()) return false;
@@ -114,7 +129,9 @@ public final class SeagullPerches {
             if (!level.getBlockState(side).getCollisionShape(level, side).isEmpty()) solidSides++;
             for (int n = 1; n <= PerchRules.WATER_NEAR && !nearWater; n++) {
                 BlockPos w = pos.relative(d, n);
-                if (level.getFluidState(w).is(FluidTags.WATER) || level.getFluidState(w.below()).is(FluidTags.WATER)) nearWater = true;
+                for (int dy = 0; dy <= PerchRules.WATER_NEAR && !nearWater; dy++) {
+                    if (level.getFluidState(w.below(dy)).is(FluidTags.WATER)) nearWater = true;
+                }
             }
         }
         double height = Double.isInfinite(waterY) ? 0 : pos.getY() + top - waterY;

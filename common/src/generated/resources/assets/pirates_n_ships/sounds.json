@@ -169,5 +169,11 @@
       "pirates_n_ships:ship/creak_2"
     ],
     "subtitle": "subtitles.pirates_n_ships.ship.creak"
+  },
+  "shore.lap": {
+    "sounds": [
+      "pirates_n_ships:ambient/shore_lap"
+    ],
+    "subtitle": "subtitles.pirates_n_ships.shore.lap"
   }
 }

@@ -1198,7 +1198,11 @@
        },
        {
         "type": "text",
-        "key": "pirates_n_ships.almanac.sailing.p14.text2",
+        "key": "pirates_n_ships.almanac.sailing.p14.text2"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.sailing.p14.text3",
         "color": "#9a1c14"
        }
       ]
@@ -4248,7 +4252,8 @@
   "pirates_n_ships.almanac.sailing.p13.text2": "It goes where the ship goes, but let her drift along the quay and it breaks. Sneak and use it with an empty hand to stow it.",
   "pirates_n_ships.almanac.sailing.p14.heading": "Waves and weather",
   "pirates_n_ships.almanac.sailing.p14.text1": "Fair weather brings a low swell, rain rough seas, a thunderstorm high crests. A small boat rides them far more than a big one.",
-  "pirates_n_ships.almanac.sailing.p14.text2": "In rough seas every open hatch or low rim near the waterline takes water. Close your hatches and man a pump before a storm.",
+  "pirates_n_ships.almanac.sailing.p14.text2": "At the shore the crests run up the sand and drain back, leaving it dark and wet. In calm water they lap; in rough seas they break white on the beach and throw spray up quay walls and cliffs. Listen for the surf.",
+  "pirates_n_ships.almanac.sailing.p14.text3": "In rough seas every open hatch or low rim near the waterline takes water. Close your hatches and man a pump before a storm.",
   "pirates_n_ships.almanac.sailing.p15.heading": "Ratlines",
   "pirates_n_ships.almanac.sailing.p15.text1": "{item:pirates_n_ships:ratlines}**Ratlines** are rope nets for climbing aloft.",
   "pirates_n_ships.almanac.sailing.p15.list1_1": "Click the side of a mast to hang a net like a ladder.",

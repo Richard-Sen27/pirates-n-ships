@@ -19,6 +19,16 @@ Optional cut fields, for taking several short variants out of one source file: s
 together). The cut gets a short fade in and out so it never clicks; loudness is normalised after cutting. The
 up-to-date check only compares file times, so run with --force after changing a cut.
 
+Optional loop field (seconds, with start and duration): the cut becomes a seamless loop of exactly duration seconds.
+The script reads loop seconds more than duration and crossfades that tail into the head with equal-power curves, so
+the end of the file runs on into its start without a click or a gap; no fade in or out. Loops are normalised with a
+fixed gain from a first measuring pass (two-pass loudnorm, linear), so the level at the seam does not jump.
+
+Optional pending field (true): a sound the mod already plays but whose source the human still has to download. While
+the source is missing the entry is skipped (no error); its event stays silent. The credits list it under "Still to
+download" with the search field (the recommended search on the source site) instead of a credits row. Once the file
+is in RAW_DIR it converts like any other entry; then fill in author, url and title and drop pending.
+
 author and url may be the placeholder TBD while the source page is not known yet: the conversion runs, the script
 prints a warning, and the credits show TBD with a warning line.
 """
@@ -87,6 +97,12 @@ def load_manifest():
             sys.exit(f"manifest entry {e['target']}: start and duration go together")
         if "start" in e and not (float(e["start"]) >= 0 and float(e["duration"]) > FADE_IN + FADE_OUT):
             sys.exit(f"manifest entry {e['target']}: start must be >= 0 and duration > {FADE_IN + FADE_OUT}")
+        if "loop" in e and not ("start" in e and 0 < float(e["loop"]) < float(e["duration"]) / 2):
+            sys.exit(f"manifest entry {e['target']}: loop needs start and duration and must lie between 0 and duration / 2")
+        if e.get("pending") and not e.get("search"):
+            sys.exit(f"manifest entry {e['target']}: a pending entry needs the search to recommend")
+        if e.get("pending"):
+            continue
         for f in ("author", "url"):
             if e[f] == PLACEHOLDER:
                 print(f"warning  {e['target']}: {f} is still {PLACEHOLDER}")
@@ -97,6 +113,9 @@ def convert(ff, oggenc, entry, raw_dir, force):
     src = raw_dir / entry["source"]
     dst = SOUNDS / entry["target"]
     if not src.exists():
+        if entry.get("pending") and not dst.exists():
+            print(f"pending  {entry['target']} (download: {entry['search']})")
+            return
         if dst.exists():
             print(f"keep     {entry['target']} (source {src.name} not in {raw_dir})")
             return
@@ -108,6 +127,9 @@ def convert(ff, oggenc, entry, raw_dir, force):
     lufs = MUSIC_LUFS if music else EFFECT_LUFS
     filters = f"loudnorm=I={lufs}:TP={TRUE_PEAK}:LRA=11"
     cut = []
+    if "loop" in entry:
+        convert_loop(ff, oggenc, entry, src, dst, lufs, music)
+        return
     if "start" in entry:
         start, duration = float(entry["start"]), float(entry["duration"])
         cut = ["-ss", f"{start:.3f}", "-t", f"{duration:.3f}"]
@@ -115,6 +137,12 @@ def convert(ff, oggenc, entry, raw_dir, force):
     decode = [ff, "-hide_banner", "-loglevel", "error", "-y", *cut, "-i", str(src), "-vn", "-map_metadata", "-1",
               "-af", filters,
               "-ar", str(SAMPLE_RATE), "-ac", "2" if music else "1"]
+    encode(oggenc, decode, src, dst)
+    print(f"convert  {entry['target']} ({dst.stat().st_size // 1024} KiB)")
+
+
+def encode(oggenc, decode, src, dst):
+    """Runs the ffmpeg command decode (input, filters, rate and channels set) and writes dst as Ogg Vorbis."""
     dst.parent.mkdir(parents=True, exist_ok=True)
     if oggenc is None:
         subprocess.run(decode + ["-c:a", "libvorbis", "-q:a", str(QUALITY), str(dst)], check=True)
@@ -125,7 +153,31 @@ def convert(ff, oggenc, entry, raw_dir, force):
         wav.stdout.close()
         if wav.wait() != 0:
             sys.exit(f"ffmpeg failed on {src}")
-    print(f"convert  {entry['target']} ({dst.stat().st_size // 1024} KiB)")
+
+
+def loop_graph(start, duration, loop):
+    """The filter graph of a seamless loop: the tail after duration crossfaded (equal power) into the head."""
+    return (f"[0:a]atrim=start={start:.3f}:end={start + duration + loop:.3f},asetpts=PTS-STARTPTS,asplit=2[a][b];"
+            f"[a]atrim=end={duration:.3f},asetpts=PTS-STARTPTS,afade=t=in:d={loop:.3f}:curve=qsin[head];"
+            f"[b]atrim=start={duration:.3f},asetpts=PTS-STARTPTS,afade=t=out:d={loop:.3f}:curve=qsin[tail];"
+            f"[head][tail]amix=inputs=2:duration=first:normalize=0")
+
+
+def convert_loop(ff, oggenc, entry, src, dst, lufs, music):
+    start, duration, loop = float(entry["start"]), float(entry["duration"]), float(entry["loop"])
+    graph = loop_graph(start, duration, loop)
+    norm = f"loudnorm=I={lufs}:TP={TRUE_PEAK}:LRA=11"
+    probe = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(src), "-vn", "-filter_complex",
+                            f"{graph},{norm}:print_format=json", "-f", "null", "-"],
+                           capture_output=True, text=True, check=True).stderr
+    measured = json.loads(probe[probe.rindex("{"):probe.rindex("}") + 1])
+    linear = (f"{norm}:linear=true:measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
+              f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
+              f":offset={measured['target_offset']}")
+    decode = [ff, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-vn", "-map_metadata", "-1",
+              "-filter_complex", f"{graph},{linear}", "-ar", str(SAMPLE_RATE), "-ac", "2" if music else "1"]
+    encode(oggenc, decode, src, dst)
+    print(f"convert  {entry['target']} (loop of {duration:g} s, {dst.stat().st_size // 1024} KiB)")
 
 
 def row(e):
@@ -144,6 +196,8 @@ def write_credits(entries):
         "We credit the authors anyway. The files were converted to Ogg Vorbis and loudness-normalised.",
         "",
     ]
+    pending_downloads = [e for e in entries if e.get("pending") and not (SOUNDS / e["target"]).exists()]
+    entries = [e for e in entries if e not in pending_downloads]
     for kind, heading in (("music", "Music"), ("effect", "Sound effects")):
         rows = [row(e) for e in entries if e["kind"] == kind]
         if not rows:
@@ -160,6 +214,13 @@ def write_credits(entries):
         if pending:
             lines += [f"**Warning:** author or source page still {PLACEHOLDER} for "
                       + ", ".join(f"`{t}`" for t in pending) + ".", ""]
+    if pending_downloads:
+        lines += ["## Still to download", "",
+                  "The mod already plays these sounds but has no file for them yet, so they stay silent. "
+                  "Recommended search on Pixabay:", "",
+                  "| File in the mod | What | Search |", "|---|---|---|",
+                  *[f"| `assets/pirates_n_ships/sounds/{e['target']}` | {e['title']} | {e['search']} |"
+                    for e in pending_downloads], ""]
     CREDITS.write_text("\n".join(lines), encoding="utf-8")
     print(f"wrote    {CREDITS.relative_to(ROOT)}")
 

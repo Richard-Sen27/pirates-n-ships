@@ -67,6 +67,7 @@ public final class HazardsModule implements ModModule {
                 .add(HazardCommands.KEY_CLEARED, "Removed %s hazards")
                 .add(ShipForces.HAZARDS_KEY, "Sea Hazards"));
         data.lang(com.richardsenger.piratesnships.hazards.waves.Waves::lang); // WV1
+        data.sounds(com.richardsenger.piratesnships.hazards.waves.WaveSounds::sounds); // WAV8
     }
 
     @Override

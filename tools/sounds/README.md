@@ -21,6 +21,12 @@ Every sound file of the mod comes from `manifest.json` here and is converted by 
    - optionally `start` and `duration` (seconds, both together) to cut a short variant out of a longer source;
      several entries may cut different stretches of one file (e.g. `ship/creak_1.ogg`, `ship/creak_2.ogg`). The cut
      gets a short fade in and out. After changing a cut, convert with `--force`.
+   - optionally `loop` (seconds, with `start` and `duration`): the cut becomes a seamless loop of exactly `duration`
+     seconds, its tail crossfaded into its head, normalised with one fixed gain (e.g. `ambient/shore_lap.ogg`).
+   - optionally `pending: true` with a `search`: a sound the mod already plays whose source still has to be
+     downloaded. While its source is missing it is skipped, its event stays silent (no `sounds.json` entry yet) and the
+     credits list it under "Still to download" with the search. Once the file is converted, fill in title, author and
+     url, drop `pending` and add the file to its event's `data.sounds(...)` entry.
    - `author` and `url` may be `TBD` while the source page is unknown; the script warns and the credits flag it.
    Only use files whose license allows use in a mod (Pixabay Content License, CC0, CC-BY with credit, our own recordings).
 3. Run `python3 tools/convert_sounds.py` (or `python3 tools/convert_sounds.py <other raw folder>`). It needs `ffmpeg`;

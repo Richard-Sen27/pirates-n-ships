@@ -43,7 +43,18 @@ The music and sound effects below come from Pixabay and are used under the Pixab
 | Sword Breaking Sound Effect | DRAGON-STUDIO | [link](https://pixabay.com/sound-effects/sword-breaking-sound-effect-393840/) | `assets/pirates_n_ships/sounds/combat/melee/weapon_break.ogg` |
 | Ship wood creak | TBD | TBD | `assets/pirates_n_ships/sounds/ship/creak_1.ogg` |
 | Ship wood creak | TBD | TBD | `assets/pirates_n_ships/sounds/ship/creak_2.ogg` |
+| Beach 02 | stereogenicstudio | [link](https://pixabay.com/sound-effects/beach-02-404144/) | `assets/pirates_n_ships/sounds/ambient/shore_lap.ogg` |
 
 Collections: [DRAGON-STUDIO](https://pixabay.com/collections/sword-sounds-29859284/)
 
 **Warning:** author or source page still TBD for `ship/creak_1.ogg`, `ship/creak_2.ogg`.
+
+## Still to download
+
+The mod already plays these sounds but has no file for them yet, so they stay silent. Recommended search on Pixabay:
+
+| File in the mod | What | Search |
+|---|---|---|
+| `assets/pirates_n_ships/sounds/ambient/shore_surf.ogg` | Heavy surf on a beach (loop) | "ocean waves crashing" or "heavy surf": a steady bed of big waves breaking on a beach, 30 to 60 s, no gulls, wind gusts or voices |
+| `assets/pirates_n_ships/sounds/ambient/shore_break_1.ogg` | A wave breaks on the shore | "wave crash" or "big wave hitting rocks": one single wave breaking, 3 to 6 s, quick start, natural tail |
+| `assets/pirates_n_ships/sounds/ambient/shore_break_2.ogg` | A wave breaks on the shore | "wave crash" or "sea wave splash": a second single breaking wave, 3 to 6 s, unlike the first |

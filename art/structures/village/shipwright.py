@@ -39,7 +39,7 @@ for x in range(X0 + 1, X1):
         p.put(x, 3, Z1, "beam_x")
         p.fill(x, 4, Z1, x, BEAM - 1, Z1, "render")
 for x in (2, 5, 8):
-    window(p, x, 4, Z1, "south", lintel=False)
+    window(p, x, 4, Z1, "south", lintel=False, sill_out=True)
 
 # knee braces under the beams beside the open posts, along the sides and across
 for x, inward in ((X0, "east"), (X1, "west")):
@@ -104,7 +104,7 @@ p.put(8, 1, 6, "minecraft:grindstone[face=floor,facing=north]")
 lantern_post(p, 3, 1, 0)
 lantern_post(p, 7, 1, 0)
 # STR6: a loot chest of the yard's tools and stores by the front post
-p.loot_chest(9, 1, 1, "west", "village/shipwright")
+p.loot_chest(9, 1, 1, "north", "village/shipwright")
 p.connector(5, 0, 0, "building_in", "north", "minecraft:gravel")
 
 p.emit("open shipwright's shed on stripped spruce posts with a dark roof and a half-built hull",

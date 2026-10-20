@@ -5147,6 +5147,20 @@ free-standing stairs), listed in `tools/support_baseline.txt` for the STR packag
 a finding not listed fails the build, and a listed one that is gone is named so its line can go
 (`python3 tools/check_structures.py --support-report` lists them all).
 
+**STR18: the baseline is empty.** The 69 findings in the world's pieces were fixed in the generators and
+`tools/support_baseline.txt` is empty, so any new finding fails the build (fix the piece, do not list it). The fixes, by
+kind: a hanging lantern hangs on a chain from the ridge or ceiling (`barracks_mess`, `officers_quarters`, `armoury`,
+`tavern_deck`), from a tie beam (`warehouse`, `net_loft`) or from an iron bracket on the wall (`frame_hall`'s door
+lanterns); a lantern stands on whole stone (the armoury pilasters), on a fence post (the captain's cabin stern) or beside
+the chest, not on it (`tavern`); a ladder leans on a plank or stone strip (`store_house`, `slipway`; the arrow slits
+behind the ladders of `signal_tower` and `watchtower` are gone); a chest opens to an open cell (`shipwright`,
+`town_hall`, `cargo_field`, `mast_stump`; in `brig` the barrel moved a cell off); a stair stool is a slab seat
+(`fish_market`, `tavern` bar, the pirate huts and cabins, `deco_rum_cask`); a bench gets a spruce slab backrest
+(`_style.bench(back=True)`: the street ends, bends and well square); a window sill stair that faced into a room faces out
+(`_style.window(sill_out=True)`: `tavern`, `shipwright`, `town_hall`); brig and `brig_large` lintel stairs have their
+high side against the keystone; corner steps, bollard caps (`quay`, `quay_extension`) are slabs; the sally ports lose the
+bracket over the passage's mouth. The 33 changed pieces are the only ones whose bytes moved.
+
 **Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
 far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
 faces of a set can be judged.

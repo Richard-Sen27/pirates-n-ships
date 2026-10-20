@@ -60,8 +60,10 @@ def frame_hall(p, X0, X1, Z0, Z1, top, door_x, posts_x=(), posts_z=(), roof="x",
     door(p, door_x, 1, Z0, facing="north")
     p.fill(door_x - 2, 0, 0, door_x + 2, 0, 0, "cobble")
     p.put(door_x, top, Z0, "wool")
-    p.put(door_x - 1, top, 0, "lantern_hanging")
-    p.put(door_x + 1, top, 0, "lantern_hanging")
+    for x in (door_x - 1, door_x + 1):
+        p.put(x, top, 0, "lantern_hanging")
+        if p.get(x, top + 1, 0) is None:               # STR18: an iron bracket from the wall to hang it from
+            p.put(x, top + 1, 0, bars("z"))
 
 
 def bunk_row(p, xs, z_foot, upper=(), chests=()):
@@ -155,8 +157,9 @@ def barracks_mess():
     rack(p, (4, 5, 6), Z1 - 1)
     p.put(X1 - 1, 1, 12, "minecraft:barrel[facing=up,open=false]")
     p.put(X1 - 1, 2, 12, "lantern")
-    p.put(5, 7, 4, "lantern_hanging")
-    p.put(5, 7, 10, "lantern_hanging")
+    for z in (4, 10):                                 # STR18: on a chain from the ridge
+        p.put(5, 8, z, "chain")
+        p.put(5, 7, z, "lantern_hanging")
     finish(p, 5, "a barracks with a mess hall: a long table, a hearth, and a bunk room behind a partition",
            ["Door and building_in [5, 0, 0]; post soldier [3, 1, 4]."],
            where=lambda x, y, z: not (X0 < x < X1 and Z0 < z < Z1))
@@ -212,8 +215,8 @@ def brig_large():
     for x in (5, 7):
         p.fill(x, 1, 0, x, 2, 0, "bricks")
         p.put(x, 1, 0, "chiseled")
-    p.put(5, TOP, 0, stair_shape("stone_brick", "west", "top"))
-    p.put(7, TOP, 0, stair_shape("stone_brick", "east", "top"))
+    p.put(5, TOP, 0, stair_shape("stone_brick", "east", "top"))   # STR18: the high side against the keystone
+    p.put(7, TOP, 0, stair_shape("stone_brick", "west", "top"))
     p.put(6, TOP, 0, "chiseled")
     p.fill(5, ROOF, 0, 7, ROOF, 0, "brick_slab")
     p.put(6, TOP, Z0, "wool")
@@ -281,8 +284,7 @@ def signal_tower():
     for y, z in ((3, 3), (6, 2), (7, 4)):
         p.put(1, y, z, bars("z"))
         p.put(5, y, z, bars("z"))
-    p.put(3, 6, 1, bars("x"))
-    p.put(3, 6, 5, bars("x"))
+    p.put(3, 6, 1, bars("x"))                     # (STR18: no slit in the back wall behind the ladder)
     # the gallery on corbels over the whole box
     for x in range(S):
         for z in range(S):
@@ -397,6 +399,7 @@ def officers_quarters():
     p.put(1, G + 2, 2, "minecraft:barrel[facing=east,open=false]")
     p.put(1, G + 3, 2, "minecraft:barrel[facing=east,open=false]")
     p.fill(4, G + 2, 3, 5, G + 2, 4, "minecraft:blue_carpet")
+    p.put(5, UP + 4, 4, "chain")                      # STR18: on a chain from the ceiling
     p.put(5, UP + 3, 4, "lantern_hanging")
     finish(p, 5, "the officers' quarters: stone below, timber above, a balcony over the door, the captain's office",
            ["Door and building_in [5, 0, 0]; posts officer [3, 1, 4], soldier [8, 1, 3]."],
@@ -487,6 +490,8 @@ def armoury():
         p.put(x, 1, 0, "bricks")
         p.put(x, 2, 0, stair_shape("stone_brick", "north"))
     p.put(4, 3, Z0, "wool")
+    p.put(3, 2, 0, "bricks")                          # STR18: whole stone under the lanterns, not a stair
+    p.put(5, 2, 0, "bricks")
     p.put(3, 3, 0, "lantern")
     p.put(5, 3, 0, "lantern")
     for x in (2, 6):
@@ -509,6 +514,7 @@ def armoury():
     p.loot_chest(1, 1, 2, "east", "navy_outpost/armoury")
     p.put(7, 1, 2, "minecraft:barrel[facing=west,open=false]")
     p.put(6, 1, 2, "pirates_n_ships:cargo_crate")
+    chain(p, 4, TOP + 4, TOP + 5, 4)                  # STR18: on a chain from the ceiling
     p.put(4, TOP + 3, 4, "lantern_hanging")
     finish(p, 4, "a stone armoury with a forge, weapon racks and chests of arms under a spruce gable",
            ["Door and building_in [4, 0, 0]; post soldier [6, 1, 3]."],
@@ -603,6 +609,7 @@ def store_house():
         window(p, x, 2, Z1, "south")
     # the loft over the back half, stores below
     p.fill(1, TOP, 4, 9, TOP, 6, "spruce")
+    p.fill(9, 1, 4, 9, TOP - 1, 4, "spruce")           # STR18: the ladder leans on a plank wall
     for y in range(1, TOP):
         p.put(9, y, 3, "minecraft:ladder[facing=north]")
     for x in (1, 2, 3):

@@ -54,7 +54,7 @@ for z in (4, 14):
     for x in (WEST, EAST):
         p.put(x, DECK + 1, z, "minecraft:stone_brick_wall[east=none,north=none,south=none,up=true,waterlogged=false,"
                               "west=none]")
-        p.put(x, DECK + 2, z, stair("stone_brick", "south", "top"))
+        p.put(x, DECK + 2, z, "minecraft:stone_brick_slab[type=top]")      # STR18: a cap slab, a stair here had nothing behind it
 for z in (2, 9, 16):
     p.put(WEST, DECK + 1, z, "pirates_n_ships:mooring_ring[face=floor,facing=west,waterlogged=false]")
     p.put(EAST, DECK + 1, z, "pirates_n_ships:mooring_ring[face=floor,facing=east,waterlogged=false]")

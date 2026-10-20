@@ -71,7 +71,7 @@ p.put(9, 1, 10, "prismarine")           # crusted ballast
 p.put(4, 2, 4, "mossy_wall")            # a stone on the crate
 
 # ---------------------------------------------------------------- the chest, a crate fallen against it
-loot_chest(p, 6, 1, 10, "south")
+loot_chest(p, 6, 1, 10, "west")
 p.put(6, 2, 10, "dark_slab")            # a plank across its lid
 drift(p, 7, 1, 10)
 

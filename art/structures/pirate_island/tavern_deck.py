@@ -81,6 +81,7 @@ for x in (1, 2, 3, 7, 8):
 p.put(4, 2, Z1 - 1, "pirates_n_ships:cargo_barrel")
 p.put(1, 3, Z1 - 1, "minecraft:barrel[facing=north,open=false]")
 p.put(3, 3, Z0 + 2, "lantern")
+p.fill(5, 7, 8, 5, 8, 8, "minecraft:chain[axis=y]")           # STR18: on a chain from the ridge
 p.put(5, 6, 8, "lantern_hanging")
 
 # the sign on a post at the steps, barrels against the side, a rope coil

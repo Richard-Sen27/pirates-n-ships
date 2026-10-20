@@ -91,8 +91,8 @@ for x0 in (1, 5):
 table(p, 2, 1, 2)
 stool(p, 1, 1, 2, "west")
 p.loot_chest(7, 1, 2, "west", "navy_outpost/barracks")
-p.put(5, 1, 2, "minecraft:barrel[facing=up,open=false]")      # STR18: one cell off the chest, whose lid opens west
-p.put(5, 2, 2, "lantern")
+p.put(5, 1, 3, "minecraft:barrel[facing=up,open=false]")      # STR18: off the cell the chest opens into (west)
+p.put(5, 2, 3, "lantern")
 p.put(7, 1, 3, "pirates_n_ships:cargo_crate")
 chain(p, 1, TOP, TOP, 3)
 p.put(4, TOP, 3, "lantern_hanging")

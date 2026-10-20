@@ -244,7 +244,7 @@ public final class TerrainLaneGameTests {
     /**
      * LANE1's pairs on height cells: the seafarer village's berth (1189, 1546) leaves its bay for open water at
      * (5904, 8624), and the pirate island (-3027, 4326) and the navy outpost (-5243, 2439), separate seas on the biome
-     * map, keep that verdict.
+     * map, get no lane (on height cells the coarse survey passes the rivers and the fine search runs out of its budget).
      */
     @ModGameTest(batch = BATCH, timeoutTicks = 400)
     public static void laneOnePairsOnHeightCells(GameTestHelper h) {

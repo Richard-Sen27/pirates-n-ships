@@ -49,7 +49,7 @@ public final class BiomePrefilter implements DepthProbe.Prefilter {
     /** The prefilter of {@code level}'s biome source. */
     public static BiomePrefilter of(ServerLevel level, int cellBlocks, int radius, int maxEntries) {
         return of(level.getChunkSource().getGenerator().getBiomeSource(), level.getChunkSource().randomState().sampler(),
-                level.getSeaLevel(), cellBlocks, radius, maxEntries);
+                level.getChunkSource().getGenerator().getSeaLevel(), cellBlocks, radius, maxEntries);
     }
 
     /** The prefilter of a biome source and climate sampler (tests build the smoke seed's). */

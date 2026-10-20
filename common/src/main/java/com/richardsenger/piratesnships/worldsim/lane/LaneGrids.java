@@ -1,6 +1,9 @@
 package com.richardsenger.piratesnships.worldsim.lane;
 
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.Climate;
 import net.minecraft.world.level.chunk.ChunkGenerator;
@@ -48,9 +51,9 @@ public record LaneGrids(SeaGrid fine, SeaGrid coarse, DepthProbe probe, BiomePre
         RandomState random = level.getChunkSource().randomState();
         DepthProbe.Floor floor = generator instanceof NoiseBasedChunkGenerator noise
                 ? laneFloor(noise, random, settings.minDepth())
-                : (x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                : columnFloor(generator, level, random);
         BiomePrefilter prefilter = BiomePrefilter.of(level, PREFILTER_BLOCKS, PREFILTER_RADIUS, MAX_ENTRIES);
-        return terrain(floor, prefilter, level.getSeaLevel(), settings);
+        return terrain(floor, prefilter, generator.getSeaLevel(), settings);
     }
 
     /** Height grids over a floor sampler and prefilter (tests build the smoke seed's). */
@@ -65,6 +68,21 @@ public record LaneGrids(SeaGrid fine, SeaGrid coarse, DepthProbe probe, BiomePre
         BiomePrefilter prefilter = BiomePrefilter.of(source, random.sampler(), generator.getSeaLevel(), PREFILTER_BLOCKS,
                 PREFILTER_RADIUS, MAX_ENTRIES);
         return terrain(laneFloor(generator, random, settings.minDepth()), prefilter, generator.getSeaLevel(), settings);
+    }
+
+    /**
+     * The floor of a generator without noise (a flat world, another mod's generator) from its base column: the first
+     * free height above the highest block that blocks motion, but the sea level when the column holds no water just
+     * under the sea level (a flat world without a sea is land everywhere).
+     */
+    static DepthProbe.Floor columnFloor(ChunkGenerator generator, LevelHeightAccessor level, RandomState random) {
+        int sea = generator.getSeaLevel();
+        return (x, z) -> {
+            NoiseColumn column = generator.getBaseColumn(x, z, level, random);
+            if (sea - 1 < level.getMinBuildHeight() || !column.getBlock(sea - 1).getFluidState().is(FluidTags.WATER)) return sea;
+            int floor = generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+            return Math.max(floor, level.getMinBuildHeight());
+        };
     }
 
     /**

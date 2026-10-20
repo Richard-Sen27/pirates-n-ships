@@ -66,8 +66,11 @@ Only 4-block cells at a depth of one block join the two, through rivers no convo
 
 ## LANE1's pairs
 
-The seafarer village's berth (1189, 1546) to open water at (5904, 8624): a lane on both maps. The pirate island
-(-3027, 4326) and the navy outpost (-5243, 2439): separate seas on both (`TerrainLaneGameTests#laneOnePairsOnHeightCells`).
+The seafarer village's berth (1189, 1546) to open water at (5904, 8624): a lane on both maps (9,776 blocks on height
+cells, 170,829 cells in all phases, 3.9 s cold). The pirate island (-3027, 4326) and the navy outpost (-5243, 2439):
+separate seas on the biome map; on height cells the coarse survey passes (rivers again) and the fine search runs out of
+its 400,000 cells, so the reply is "the search budget … ran out", not "separate seas" (18 s cold;
+`TerrainLaneGameTests#laneOnePairsOnHeightCells` pins only that there is no lane).
 
 ## Accuracy of the terrain read
 

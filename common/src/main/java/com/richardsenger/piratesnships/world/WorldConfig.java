@@ -359,9 +359,9 @@ public final class WorldConfig {
             "A new port is only built where its pier, its berths and the water in front of them already lie over the sea, deep "
                     + "enough that at most max_basin_cut rows of sea floor need digging; dry land is never dug out for a harbour "
                     + "(off = the harbour may be dug wherever the sea surface is not ground, as before)");
-    public static final ConfigValue<Integer> PORTS_PIER_SEA_RUN = PORTS.intRange("pier_sea_run", 52, 0, 128,
+    public static final ConfigValue<Integer> PORTS_PIER_SEA_RUN = PORTS.intRange("pier_sea_run", 40, 0, 128,
             "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: "
-                    + "the pier's length and a ship's (0 = only the berths' water counts)");
+                    + "the pier's length and room for a ship beyond it (0 = only the berths' water counts)");
     /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
             "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "

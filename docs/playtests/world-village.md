@@ -342,23 +342,25 @@ port's `STR9:` log line ends with `; STR15 <village|town> harbour, runs W+E (aim
 [...]`. A town's line starts `STR9: seafarer_village (STR11 town)`. Note one town and two villages.
 
 1. **A town's waterfront.** A town whose line names two piers or more.
-   - **Expected:** paved stone quays run along the waterline from both sides of the harbor master's quay (or from one
-     side and past a lighthouse standing by the quay), at the quay's height, 7-block stretches with bollards, a mooring
-     ring and a lamp post each, ending in a low parapet with a lamp. Here and there a stretch has a timber hoist crane
+   - **Expected:** paved stone quays run along the waterline from both sides of the harbor master's quay (on the
+     lighthouse's side past a tower standing by the quay), at the quay's height, three to five 7-block stretches a side
+     with bollards, a mooring ring and a lamp post each, ending in a low parapet with a lamp (or the mole). Here and there a stretch has a timber hoist crane
      with crates, or stone stairs down to the water with a rowing boat in a slip. Dive under: the quay stands on stone
      pillars reaching the sea floor, no pillar hanging in the water.
 2. **Piers.** On the same town.
    - **Expected:** two or three piers in all (the timber one at the hut, a stone pier, another timber pier or a small
      plank jetty), with open water at least 12 blocks wide between their decks; every pier has a berth each side with
      deep water (stand on the berth's water, look down: at least 6 blocks of water).
-3. **The mole.** A town whose line ends `mole <length>`.
-   - **Expected:** STR12c's stone breakwater at the end of the quays on the side with fewer piers, its walkway level
-     with the quay, out to sea clear of the moored ships' water.
+3. **The mole.** A town whose line names `mole <length>`.
+   - **Expected:** STR12c's stone breakwater at the end of the western quays (the side with fewer piers), its walkway
+     level with the quay, out to sea clear of the moored ships' water.
 4. **Buildings facing the harbour.** On the town.
-   - **Expected:** behind the quays one or more of the warehouses, the chandlery, the customs house, the fish market
-     and the boathouse (a timber shed with a wide boat way and a rowing boat on trestles inside), each with its door or
-     boat way onto the quay, standing on levelled ground (no floor hanging over air or water), people inside where the
-     building has them. Walk through every door: nothing blocks it.
+   - **Expected:** behind the quays a row of buildings (usually four or more, both sides together): warehouses, the
+     chandlery, the customs house, the fish market and the boathouse (a timber shed with a wide boat way and a rowing
+     boat on trestles inside), never two of a kind side by side, each with its door or boat way onto the quay, on
+     levelled ground (no floor hanging over air or water), people inside where the building has them. The town has one
+     customs house (on the quay or at its first street fork). Where a street was cut back for them it ends on its
+     cobbles without a gap to walk into. Walk through every door: nothing blocks it.
 5. **An ordered ship at a free berth.** At the town's harbor master, order the basic sloop, finish it with
    `/pirates ship orders finish <id>` and pick it up; then order and pick up a second and a third.
    - **Expected:** the first lies at the hut's pier; when its berths are taken, the next lies at another pier's berth
@@ -367,8 +369,12 @@ port's `STR9:` log line ends with `; STR15 <village|town> harbour, runs W+E (aim
    arriving.
    - **Expected:** an arriving ship appears in deep water near any of the town's piers, not on the beach, not inside a
      quay or the mole.
-7. **A village still small.** Two villages.
+7. **The lighthouse beyond the quays.** A town whose line names `lighthouse shore` or `mole` with no `(rolled ...)`.
+   - **Expected:** the shore path (or the mole with the tower on its tip) starts at the far end of the eastern quays,
+     not at the harbor master's hut; a town whose line says `lighthouse quay` has its tower either beside the hut (the
+     quays start beyond it) or right at the end of the eastern quays.
+8. **A village still small.** Two villages.
    - **Expected:** at most one stretch of quay a side (often none), the hut's pier, and sometimes a small plank jetty at
      the end of two stretches on one side; no stone pier, no quay buildings.
-8. **Config.** Set `world.structures.seafarer_village.harbour.enabled = false`, restart, fly to new coast.
+9. **Config.** Set `world.structures.seafarer_village.harbour.enabled = false`, restart, fly to new coast.
    - **Expected:** new villages and towns have the harbor master's quay and its pier only (the log line has no `STR15`).

@@ -867,13 +867,14 @@ Harbour fronts (STR15): beside the harbor master's quay the shore is paved on as
 same height on stone pillars, with bollards, mooring rings and a lamp post each, now and then a timber hoist crane or
 stone stairs down to the water with a rowing boat moored in a slip, and a low parapet with a lamp at the end. A
 village gets one stretch on a side about half the time, and now and then a small plank jetty with two more berths at
-the end of two stretches. A town on a shore that runs straight for at least 24 blocks gets two to four stretches on
+the end of two stretches. A town on a shore that runs straight for at least 24 blocks gets three to five stretches on
 each side, two or three piers in all (the stone pier, a second timber pier or the small jetty, always with open water
-between them), a stone mole at the end of the side with fewer piers when its lighthouse did not bring one, and
-buildings facing the harbour behind its quays: warehouses, the chandlery, the customs house, the fish market and a
-boathouse with a rowing boat on trestles. The quays end before a bank higher than a block or water deeper than 6, and
-on the lighthouse's side they start beyond a tower standing by the quay (a shore path or a mole there keeps that side to
-itself). Every pier's berths belong to the port: a ship you order or are granted, and the merchant and navy ships
+between them), a stone mole at the end of its western quays, and a row of buildings facing the harbour behind its
+quays: warehouses, the chandlery, the customs house (moved down from the first street fork), the fish market and a
+boathouse with a rowing boat on trestles; houses or short street ends standing where the waterfront goes make way for
+it. The quays end before a bank higher than a block or water deeper than 6. The lighthouse stands beyond the harbour:
+its shore path or mole starts at the far end of the eastern quays (or the tower stands right there), unless it stands
+by the harbor master's quay, in which case the quays start beyond it. Every pier's berths belong to the port: a ship you order or are granted, and the merchant and navy ships
 calling, take any free berth. Server config `world.structures.seafarer_village.harbour` (`enabled`,
 `village_quay_chance`, `village_jetty_chance`, the town's runs and piers, `town_min_sea_run`, `town_mole`,
 `town_buildings`, `max_quay_depth`, `pier_spacing`). A village's market square has the big market

@@ -638,27 +638,49 @@ public final class PortStructure extends Structure {
         // STR12a: one lighthouse, the one nearest the sea
         BlockPos anchor = anchorOf(pieces.get(0));
         if (anchor != null) PlanRepair.oneLighthouse(pieces, nodes, keep, why, anchor.getX(), anchor.getZ());
-        // STR12c: the lighthouse where its roll puts it (by the quay, along a shore path, on a mole, on a headland)
+        // STR15: the harbour front first (quays on both sides of the dock head, piers, a mole, buildings), then the
+        // lighthouse, whose shore path or mole starts at the far end of the east quays
+        List<Integer> eastPieces = List.of();
+        List<StructureTemplate.StructureBlockInfo> eastEnds = List.of();
         if (portKind == PortKind.SEAFARER_VILLAGE) {
+            LighthousePlanner.Env lightEnv = lighthouseEnv(context, seaSurface, terrain, water, templates, pools);
+            if (WorldConfig.HARBOUR_ENABLED.get()) {
+                // the jigsaw's tower stays by the quay when the roll says so (the east quays start beyond it); else the
+                // lighthouse planner moves it and the quays may take its place
+                boolean passTower = LighthouseSites.roll(lightEnv.seed(), lightEnv.weights()) == LighthouseSites.Placement.QUAY;
+                int tower = LighthousePlanner.jigsawTower(pieces, keep);
+                int before = pieces.size();
+                HarbourPlanner.Applied harbour = HarbourPlanner.apply(pieces, nodes, keep, why,
+                        harbourEnv(context, seaSurface, terrain, water, landWater, templates, pools, town, pieces.get(0),
+                                passTower ? -1 : tower, passTower));
+                keep = harbour.keep();
+                why = harbour.why();
+                chain = java.util.Arrays.copyOf(chain, pieces.size());
+                report.planned += pieces.size() - before;
+                report.harbour = harbour.result();
+                eastPieces = harbour.eastPieces();
+                eastEnds = harbour.eastEnds();
+            }
+            // STR12c: the lighthouse where its roll puts it (by the quay, along a shore path, on a mole, on a headland);
+            // STR15: from the far end of the east quays, and where its tower does not fit beyond them the quays are cut
+            // back a piece at a time (with what hangs from it), down to the dock head's own connector
             int before = pieces.size();
-            LighthousePlanner.Applied lit = LighthousePlanner.apply(pieces, nodes, keep, why,
-                    lighthouseEnv(context, seaSurface, terrain, water, templates, pools));
+            LighthousePlanner.Applied lit = null;
+            for (int k = eastEnds.size(); k >= 0; k--) {
+                if (k < eastEnds.size()) dropFrom(nodes, keep, why, eastPieces.get(k));
+                lit = LighthousePlanner.apply(pieces, nodes, keep, why, lightEnv, k > 0 ? eastEnds.get(k - 1) : null);
+                if (lit.result() != null) break;
+            }
             keep = lit.keep();
             why = lit.why();
             chain = java.util.Arrays.copyOf(chain, pieces.size());
             report.planned += pieces.size() - before;
             report.lighthouseSite = lit.result();
-        }
-        // STR15: the harbour front, quays along the shore with more piers, a mole and buildings, scaled with the tier
-        if (portKind == PortKind.SEAFARER_VILLAGE && WorldConfig.HARBOUR_ENABLED.get()) {
-            int before = pieces.size();
-            HarbourPlanner.Applied harbour = HarbourPlanner.apply(pieces, nodes, keep, why,
-                    harbourEnv(context, seaSurface, terrain, water, landWater, templates, pools, town, pieces.get(0)));
-            keep = harbour.keep();
-            why = harbour.why();
-            chain = java.util.Arrays.copyOf(chain, pieces.size());
-            report.planned += pieces.size() - before;
-            report.harbour = harbour.result();
+            if (report.harbour != null && eastEnds.size() > 0) {
+                int cut = 0;
+                for (int index : eastPieces) if (!keep[index] && !HarbourPlanner.END.equals(ShoreBuildings.name(pieces.get(index)))) cut++;
+                if (cut > 0) report.harbour = report.harbour.cutBack(cut);
+            }
         }
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
@@ -709,7 +731,8 @@ public final class PortStructure extends Structure {
      */
     private HarbourPlanner.Env harbourEnv(GenerationContext context, int seaSurface, Terrain terrain, LandFilter.Water water,
                                           LandFilter.Water landWater, StructureTemplateManager templates,
-                                          net.minecraft.core.HolderGetter<StructureTemplatePool> pools, boolean town, StructurePiece start) {
+                                          net.minecraft.core.HolderGetter<StructureTemplatePool> pools, boolean town, StructurePiece start,
+                                          int ignore, boolean passTower) {
         ChunkPos chunk = context.chunkPos();
         long seed = LighthouseSites.seed(context.seed(), chunk.x, chunk.z);
         Terrain heights = SiteSearch.cached(terrain);
@@ -727,7 +750,26 @@ public final class PortStructure extends Structure {
         return new HarbourPlanner.Env(templates, pools, water, landWater, heights::firstFree, seaSurface, seed, tier,
                 WorldConfig.HARBOUR_MAX_QUAY_DEPTH.get(), WorldConfig.HARBOUR_PIER_SPACING.get(), WorldConfig.TERRAFORM_MAX_CUT.get(),
                 openRun(), BerthBasins.depth(), basinCut(), WorldConfig.PORTS_SHIP_CLEARANCE.get(), chunk.getMiddleBlockX(),
-                chunk.getMiddleBlockZ());
+                chunk.getMiddleBlockZ(), ignore, passTower);
+    }
+
+    /**
+     * STR15: drops piece {@code first} of the plan and every piece hanging from it (the quays cut back for the
+     * lighthouse's way), as the lighthouse's room ({@link PlanReport.Reason#LIGHTHOUSE}).
+     */
+    static void dropFrom(List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why, int first) {
+        boolean[] gone = new boolean[keep.length];
+        gone[first] = true;
+        for (int j = first + 1; j < keep.length; j++) {
+            int p = nodes.get(j).parent();
+            if (p >= 0 && p < j && gone[p]) gone[j] = true;
+        }
+        for (int j = first; j < keep.length; j++) {
+            if (gone[j] && keep[j]) {
+                keep[j] = false;
+                why[j] = PlanReport.Reason.LIGHTHOUSE;
+            }
+        }
     }
 
     /** STR15: how far along the shore either way the straight run is measured. */

@@ -42,9 +42,12 @@ import java.util.Set;
  * {@link VillageLayoutGameTests}' straight test beach (the sea to the north, five rows deep, sand a row over the sea):
  *
  * <ul>
- *     <li>{@link #townsGetHarbourFronts}: {@link #TOWN_SEEDS} planned as towns (a site scoring 1): at least four quay runs
- *     and two piers, every run on the dock head's paving row, every berth inside its basin and over natural water, the
- *     piers {@code pier_spacing} apart; {@link #SCAN} is logged.</li>
+ *     <li>{@link #townsGetHarbourFronts}: {@link #TOWN_SEEDS} and {@link #BUILDING_SEEDS} planned as towns (a site scoring
+ *     1): at least four quay runs with runs on both sides of the dock head, two piers, a mole at the end of the quays (the
+ *     beach runs straight far beyond {@link #MOLE_SHORE_RUN}), {@link #MIN_TOWN_BUILDINGS} quay buildings (808: three)
+ *     with no two of a kind side by side, every run on the dock head's paving row, every berth inside its basin and over
+ *     natural water, the piers {@code pier_spacing} apart; of these and {@link #SCAN} at least half the towns have four
+ *     quay buildings.</li>
  *     <li>{@link #villagesKeepSmallHarbours}: the village seeds: at most two runs, one pier or a small jetty besides it.</li>
  *     <li>{@link #harbourOffKeepsTheDockHead}: {@code harbour.enabled} off, no harbour front.</li>
  *     <li>{@code townHarbourPlaced<n>}, {@code villageHarbourPlaced<n>}: placed for real and written as
@@ -60,10 +63,68 @@ public final class HarbourGameTests {
     public static final long[] TOWN_SEEDS = {202L, 808L};
     /** The village seeds placed and dumped (one with a run a side, one with a jetty). */
     public static final long[] VILLAGE_SEEDS = {1234L, 5150L};
-    /** Further town seeds whose harbours are only logged. */
-    static final long[] SCAN = {101L, 303L, 404L, 505L, 606L, 707L, 909L, 1010L, 3333L};
+    /**
+     * The town seeds held to {@link #MIN_TOWN_BUILDINGS} quay buildings. 808's west quays end at a square of the jigsaw
+     * six blocks behind them, too big to cut back (its streets carry more than {@code HarbourPlanner.MAX_CUT} pieces), so
+     * it gets three; 404 stands in for it.
+     */
+    static final long[] BUILDING_SEEDS = {202L, 404L};
+    /** Further town seeds whose harbours are only logged (and counted for the share with four buildings). */
+    static final long[] SCAN = {101L, 303L, 505L, 606L, 707L, 909L, 1010L, 3333L};
+
+    /** The quay buildings a placed town has at least. */
+    static final int MIN_TOWN_BUILDINGS = 4;
+    /** The straight shore a town needs for its mole to be required here. */
+    static final int MOLE_SHORE_RUN = 36;
 
     private HarbourGameTests() {
+    }
+
+    /**
+     * The harbour front a plan kept (planned with the sea to the north): the quay runs west and east of the dock head, the
+     * harbour's piers, its buildings west to east, whether a mole stands at the end of the quays.
+     */
+    record Front(int west, int east, int piers, List<String> buildings, boolean mole) {
+
+        static Front of(List<StructurePiece> pieces) {
+            BoundingBox dock = pieces.get(0).getBoundingBox();
+            int west = 0, east = 0, piers = 0;
+            boolean mole = false;
+            List<StructurePiece> quayBuildings = new ArrayList<>();
+            for (StructurePiece p : pieces) {
+                String name = com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(p);
+                if (HarbourPlanner.isQuayPiece(p) && !HarbourPlanner.END.equals(name)) {
+                    if (p.getBoundingBox().maxX() < dock.minX()) west++;
+                    else east++;
+                }
+                if (Set.of("pier_stone", "jetty_small").contains(name) || "pier".equals(name) && !p.getBoundingBox().inflatedBy(1).intersects(dock)) {
+                    piers++;
+                }
+                if (HarbourPlanner.isQuayBuilding(p)) quayBuildings.add(p);
+                // a mole beside a quay run
+                if (com.richardsenger.piratesnships.world.structure.ShoreBuildings.isMole(p)) {
+                    for (StructurePiece q : pieces) {
+                        if (HarbourPlanner.isQuayPiece(q) && q.getBoundingBox().inflatedBy(1).intersects(p.getBoundingBox())) mole = true;
+                    }
+                }
+            }
+            quayBuildings.sort(java.util.Comparator.comparingInt(b -> b.getBoundingBox().minX()));
+            List<String> names = quayBuildings.stream().map(com.richardsenger.piratesnships.world.structure.ShoreBuildings::name).toList();
+            return new Front(west, east, piers, names, mole);
+        }
+    }
+
+    /** No two quay buildings of a kind stand side by side (neighbours along the quay, a dozen blocks apart at most). */
+    static void assertNoTwoOfAKind(GameTestHelper helper, List<StructurePiece> pieces, long seed) {
+        List<StructurePiece> qb = new ArrayList<>(pieces.stream().filter(HarbourPlanner::isQuayBuilding).toList());
+        qb.sort(java.util.Comparator.comparingInt(b -> b.getBoundingBox().minX()));
+        for (int i = 1; i < qb.size(); i++) {
+            BoundingBox a = qb.get(i - 1).getBoundingBox(), b = qb.get(i).getBoundingBox();
+            boolean neighbours = b.minX() - a.maxX() <= 4;
+            String na = com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(qb.get(i - 1));
+            String nb = com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(qb.get(i));
+            helper.assertTrue(!neighbours || !na.equals(nb), "seed " + seed + ": two " + na + " side by side at " + a + " and " + b);
+        }
     }
 
     @GameTestGenerator
@@ -79,22 +140,46 @@ public final class HarbourGameTests {
     public static void townsGetHarbourFronts(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
         int seaY = seaY(helper);
+        int towns = 0;
+        int withFour = 0;
         for (long seed : SCAN) {
-            VillageLayoutGameTests.planVillage(helper, level, seaY, seed, 1.0);
+            List<StructurePiece> pieces = VillageLayoutGameTests.planVillage(helper, level, seaY, seed, 1.0);
             PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();
-            Constants.LOG.info("STR15 scan town seed {}: town {}, {}", seed, report.town, report.harbour);
+            Front front = Front.of(pieces);
+            Constants.LOG.info("STR15 scan town seed {}: town {}, {}; kept {}", seed, report.town, report.harbour, front);
+            if (!report.town) continue;
+            towns++;
+            if (front.buildings().size() >= MIN_TOWN_BUILDINGS) withFour++;
         }
-        for (long seed : TOWN_SEEDS) {
+        java.util.Set<Long> seeds = new java.util.LinkedHashSet<>();
+        for (long seed : TOWN_SEEDS) seeds.add(seed);
+        for (long seed : BUILDING_SEEDS) seeds.add(seed);
+        for (long seed : seeds) {
             List<StructurePiece> pieces = VillageLayoutGameTests.planVillage(helper, level, seaY, seed, 1.0);
             PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();
             helper.assertTrue(report.town, "seed " + seed + ": a town");
             HarbourPlanner.Result harbour = report.harbour;
             helper.assertTrue(harbour != null && harbour.tier().town(), "seed " + seed + ": the town's harbour front: " + harbour);
             Constants.LOG.info("STR15 town seed {}: {}", seed, harbour);
-            helper.assertTrue(harbour.runs() >= 4, "seed " + seed + ": at least four quay runs: " + harbour);
-            helper.assertTrue(1 + harbour.piers().size() >= 2, "seed " + seed + ": two piers or more: " + harbour);
+            Front front = Front.of(pieces);
+            Constants.LOG.info("STR15 town seed {} kept: {}", seed, front);
+            helper.assertTrue(front.west() + front.east() >= 4, "seed " + seed + ": at least four quay runs: " + front);
+            helper.assertTrue(front.west() > 0 && front.east() > 0, "seed " + seed + ": quays on both sides of the dock head: " + front);
+            helper.assertTrue(1 + front.piers() >= 2, "seed " + seed + ": two piers or more: " + front);
+            boolean held = java.util.Arrays.stream(BUILDING_SEEDS).anyMatch(b -> b == seed);
+            int least = held ? MIN_TOWN_BUILDINGS : MIN_TOWN_BUILDINGS - 1;
+            helper.assertTrue(front.buildings().size() >= least, "seed " + seed + ": at least " + least + " buildings facing the harbour: "
+                    + front);
+            towns++;
+            if (front.buildings().size() >= MIN_TOWN_BUILDINGS) withFour++;
+            assertNoTwoOfAKind(helper, pieces, seed);
+            // the test beach runs straight far beyond MOLE_SHORE_RUN blocks
+            helper.assertTrue(front.mole(), "seed " + seed + ": a mole at the end of the quays: " + front);
             assertHarbour(helper, level, pieces, seaY, seed);
         }
+        Constants.LOG.info("STR15: {} of {} towns have {} quay buildings or more", withFour, towns, MIN_TOWN_BUILDINGS);
+        helper.assertTrue(withFour * 2 >= towns, withFour + " of " + towns + " towns have " + MIN_TOWN_BUILDINGS
+                + " quay buildings or more, at least half");
         helper.succeed();
     }
 

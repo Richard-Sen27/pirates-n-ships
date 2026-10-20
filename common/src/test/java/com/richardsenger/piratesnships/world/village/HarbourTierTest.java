@@ -17,9 +17,9 @@ class HarbourTierTest {
         for (long seed = 0; seed < 400; seed++) {
             HarbourTier t = HarbourTier.of(seed, true, 60, P);
             assertTrue(t.town(), "seed " + seed);
-            assertTrue(t.westRuns() >= 2 && t.westRuns() <= 4, "west runs " + t.westRuns());
-            assertTrue(t.eastRuns() >= 2 && t.eastRuns() <= 4, "east runs " + t.eastRuns());
-            assertTrue(t.runs() >= 4, "at least four runs in all");
+            assertTrue(t.westRuns() >= 3 && t.westRuns() <= 5, "west runs " + t.westRuns());
+            assertTrue(t.eastRuns() >= 3 && t.eastRuns() <= 5, "east runs " + t.eastRuns());
+            assertTrue(t.runs() >= 6, "at least six runs in all");
             assertTrue(t.extraPiers() >= 1 && t.extraPiers() <= 2, "two or three piers in all: " + t.extraPiers());
             assertTrue(t.mole() && t.buildings());
             if (!t.jettyOnly()) jettyFree++;

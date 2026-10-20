@@ -41,7 +41,7 @@ public record HarbourTier(boolean town, int westRuns, int eastRuns, int extraPie
     }
 
     /** The defaults of {@link Params} (the config's). */
-    public static final Params DEFAULTS = new Params(0.5, 0.3, 2, 4, 2, 3, 24, true, true);
+    public static final Params DEFAULTS = new Params(0.5, 0.3, 3, 5, 2, 3, 24, true, true);
 
     /**
      * The harbour of a plan: {@code town} the plan's tier, {@code shoreRun} the blocks of shore running straight past the

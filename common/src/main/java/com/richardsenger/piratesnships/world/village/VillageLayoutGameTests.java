@@ -286,7 +286,9 @@ public final class VillageLayoutGameTests {
             helper.assertTrue(waterEnd, "seed " + seed + ": the pier's far end is over the water");
             // a town that starts with a dock fork has its customs house beside it, near the quay
             boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
+            // STR15: or on the harbour front's quay, which takes its place; one customs house either way
             if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
+            helper.assertTrue(layout.named("customs_house").size() <= 1, "seed " + seed + ": one customs house at most");
             assertOneLighthouse(helper, layout, seed, true, seaY);
         }
         // STR10b: the town hall at weight 2 (it is large and fits in about a quarter of the scanned towns: at least two of

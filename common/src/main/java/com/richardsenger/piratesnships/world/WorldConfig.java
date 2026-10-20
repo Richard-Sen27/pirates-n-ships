@@ -286,9 +286,9 @@ public final class WorldConfig {
             "Chance that a village gets a stretch of quay on each side of the harbor master's quay");
     public static final ConfigValue<Double> HARBOUR_VILLAGE_JETTY_CHANCE = HARBOUR.doubleRange("village_jetty_chance", 0.3, 0.0, 1.0,
             "Chance that a village gets a small jetty beside its pier, at the end of two stretches of quay on one side");
-    public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_RUNS = HARBOUR.intRange("town_min_runs", 2, 0, 8,
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_RUNS = HARBOUR.intRange("town_min_runs", 3, 0, 8,
             "The fewest stretches of quay (7 blocks each) a town gets on each side of the harbor master's quay");
-    public static final ConfigValue<Integer> HARBOUR_TOWN_MAX_RUNS = HARBOUR.intRange("town_max_runs", 4, 0, 8,
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MAX_RUNS = HARBOUR.intRange("town_max_runs", 5, 0, 8,
             "The most stretches of quay a town gets on each side of the harbor master's quay");
     public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_PIERS = HARBOUR.intRange("town_min_piers", 2, 1, 5,
             "The fewest piers a town aims at, its first pier counted");

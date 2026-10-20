@@ -38,31 +38,32 @@ import java.util.SplittableRandom;
 /**
  * Builds a village's or town's harbour front (STR15, design.md §10.1 "Harbour fronts"; the counts from
  * {@link HarbourTier}, the ground rules in {@link HarbourRules}). Run by {@code PortStructure.arrange} after the plan's
- * rules and the lighthouse ({@link LighthousePlanner}), so what it adds is judged against every kept piece, the real sea
- * and the harbour's room:
+ * rules and before the lighthouse ({@link LighthousePlanner}), so the quays claim both sides of the dock head and the
+ * lighthouse's way (a shore path, a mole, or the tower beside the quay as a fallback) starts at the far end of the east
+ * quays ({@link Applied#eastEnds}), the tower standing beyond the harbour. In phases:
  *
- * <ul>
- *     <li><b>Quay runs</b> ({@code quay_run}, {@code quay_crane}, {@code quay_stairs}, 7 along the shore) hang from the
- *     dock head's quay edge on both sides ({@link #DOCK_SIDES}: its west face and its east face at row z 3, where the
- *     dock head's shore connector stands) and from each other, at the dock head's paving row, rigid and unbearded, their
- *     pillars carried to the floor by {@link PileFootings}. A run stops where {@link HarbourRules#runFits} fails (a bank
- *     more than a row over the quay, water deeper than {@code max_quay_depth}, the sea out of reach) or where another
- *     piece stands; then the {@code quay_end} cap closes it if it fits. The dock head carries no jigsaw there (one more
- *     jigsaw block in its template would change vanilla's jigsaw random and so every village's layout): the two side
- *     connectors are read from {@link #DOCK_SIDES}. The east side is the lighthouse's: a tower beside the quay (STR12c's
- *     quay placement) is passed and the runs go on beyond it; a shore path or a mole there leaves that side to the
- *     lighthouse.</li>
- *     <li><b>Piers</b> ({@code village/quay_piers}: the stone pier, the village pier, the small jetty; a village's jetty
- *     only) hang from a plain run's {@code quay_pier_out}, keeping {@code pier_spacing} of open water to every other
- *     pier's deck and out of every other pier's front (where arriving ships are put) as theirs keep out of its own, with
- *     every berth and the run out to sea in natural water (STR17, {@link NaturalWater}).</li>
- *     <li><b>A mole</b> (a town, {@code town_mole}, when no mole is in the plan): STR12c's {@code mole_<length>} at the end
- *     of the side with fewer piers, its walkway on the quay's row, its water columns off every berth basin, front and
- *     pier run ({@link LighthousePlanner#keepOut}).</li>
- *     <li><b>Buildings</b> (a town): one from {@code village/quay_buildings} on a run's {@code quay_building_out}, its
- *     door to the quay, on land (reclaimable water counted), its box clear of every piece by a block, unbearded and on a
- *     pad ({@link #isQuayBuilding}, {@code Terraform.padded}); one customs house and one chandlery per town.</li>
- * </ul>
+ * <ol>
+ *     <li><b>Quay runs</b> ({@code quay_run}, 7 along the shore) from the dock head's quay edge on both sides
+ *     ({@link #DOCK_SIDES}: its west face and its east face at row z 3, where the dock head's shore connector stands), the
+ *     sides taking turns, at the dock head's paving row, rigid and unbearded, their pillars carried to the floor by
+ *     {@link PileFootings}, while {@link HarbourRules#runFits} holds and no other piece stands there. The jigsaw's tower on
+ *     the shore connector is passed when the lighthouse's roll keeps it by the quay ({@link Env#passTower}), else built over
+ *     (the lighthouse planner moves it; {@link Env#ignore}). The dock head carries no jigsaw for this: one more jigsaw
+ *     block in its template would change vanilla's jigsaw random and so every village's layout.</li>
+ *     <li><b>The mole</b> (a town, {@code town_mole}): STR12c's {@code mole_<length>} at the end of the west quays, its
+ *     walkway on the quay's row, out of the dock head's pier's basins and front; the piers come after it and keep off it,
+ *     the east side gets the piers first, so the mole's side is the one with fewer.</li>
+ *     <li><b>Piers</b> ({@code village/quay_piers}; a village's jetty only) on plain runs, east before west, a town's stone
+ *     and timber piers before the jetties, each with {@code pier_spacing} of open water to every other deck, out of every
+ *     other pier's front, its basins off the mole, its berths and its run out to sea in natural water (STR17).</li>
+ *     <li>A town's runs without a pier become a crane or water stairs; the end caps.</li>
+ *     <li><b>Buildings</b> (a town): packed along the land edge of each side's quays, one after another with an alley
+ *     between, no two of a kind side by side, one customs house and one chandlery per town, each door on the quay, on land
+ *     (reclaimable water counted), unbearded and on a pad ({@link #isQuayBuilding}). The harbour comes first: the jigsaw's
+ *     buildings and decorations in the way give way (up to {@link #MAX_DISPLACED}), and so does a short street end in the
+ *     way (a street with at most {@link #MAX_CUT} pieces hanging from it, never the dock head's first street), with what
+ *     hangs from it.</li>
+ * </ol>
  * Every new piece stays within {@link #WINDOW_REACH} of the chunk's middle (vanilla's reference window). The new pieces
  * follow the plan's pieces, each after the piece it hangs from.
  */
@@ -91,7 +92,13 @@ public final class HarbourPlanner {
     static final Set<String> DECKS = Set.of("pier", "pier_stone", "jetty_small", "pier_extension", "jetty", "jetty_extension", "quay",
             "quay_extension");
     /** How many of the plan's buildings and decorations one quay building may take the place of. */
-    static final int MAX_DISPLACED = 2;
+    static final int MAX_DISPLACED = 3;
+    /** The most pieces a street cut back for a quay building may carry (itself and what hangs from it). */
+    static final int MAX_CUT = 12;
+    /** How many streets one quay building may cut back. */
+    static final int MAX_CUTS = 2;
+    /** The open ground left between two quay buildings (an alley, and the block each pad needs). */
+    static final int ALLEY = 1;
     /** The plan's buildings a quay building never takes the place of: the town hall, the customs house at the dock fork. */
     static final Set<String> KEPT = Set.of("town_hall", "customs_house");
     /** How far from the chunk's middle a new piece may reach (vanilla's 8 chunks, less a margin). */
@@ -108,31 +115,45 @@ public final class HarbourPlanner {
      * What the planner reads: the templates and pools, the real sea ({@code water}) and the sea a pad can reclaim
      * ({@code landWater}), the plan's heights, the sea surface row, the village's roll seed, the tier, the config
      * ({@code max_quay_depth}, {@code pier_spacing}, {@code terraform.max_cut}), STR17's natural-water rule
-     * ({@code openRun} -1: off), the ship clearance and the chunk's middle.
+     * ({@code openRun} -1: off), the ship clearance, the chunk's middle; {@code ignore} the plan's index of the jigsaw's
+     * lighthouse when the lighthouse planner will move it (-1: none), {@code passTower} whether it stays by the quay (the
+     * east quays then start beyond it).
      */
     public record Env(StructureTemplateManager templates, HolderGetter<StructureTemplatePool> pools, LandFilter.Water water,
                       LandFilter.Water landWater, LighthouseSites.Heights heights, int seaSurface, long seed, HarbourTier tier,
                       int maxQuayDepth, int pierSpacing, int maxCut, int openRun, int depth, int basinCut, int clearance,
-                      int windowX, int windowZ) {
+                      int windowX, int windowZ, int ignore, boolean passTower) {
     }
 
     /** What was built, for the plan's report. */
-    public record Result(HarbourTier tier, int westRuns, int eastRuns, List<String> piers, int moleLength, List<String> buildings) {
+    public record Result(HarbourTier tier, int westRuns, int eastRuns, List<String> piers, int moleLength, List<String> buildings,
+                         int displaced) {
 
         public int runs() {
             return westRuns + eastRuns;
+        }
+
+        /** This harbour with {@code runs} east runs cut back for the lighthouse's way (their piers and buildings too). */
+        public Result cutBack(int runs) {
+            return new Result(tier, westRuns, Math.max(0, eastRuns - runs), piers, moleLength, buildings, displaced);
         }
 
         @Override
         public String toString() {
             return (tier.town() ? "town" : "village") + " harbour, runs " + westRuns + "+" + eastRuns + " (aimed " + tier.westRuns() + "+"
                     + tier.eastRuns() + "), piers " + piers + (moleLength > 0 ? ", mole " + moleLength : "")
-                    + (buildings.isEmpty() ? "" : ", buildings " + buildings);
+                    + (buildings.isEmpty() ? "" : ", buildings " + buildings) + (displaced > 0 ? ", " + displaced + " pieces gave way" : "");
         }
     }
 
-    /** {@code keep} and {@code why} grown with the pieces added, and what was built (null: no harbour front). */
-    public record Applied(boolean[] keep, PlanReport.Reason[] why, @Nullable Result result) {
+    /**
+     * {@code keep} and {@code why} grown with the pieces added, what was built (null: no harbour front), and where the
+     * lighthouse's way may start: the plan's indices of the east quays (the runs and the cap, outward from the dock head)
+     * and each one's far connector. The lighthouse planner tries the last first and, when its tower does not fit beyond
+     * it, the quays are cut back one at a time ({@code PortStructure.arrange}).
+     */
+    public record Applied(boolean[] keep, PlanReport.Reason[] why, @Nullable Result result, List<Integer> eastPieces,
+                          List<StructureTemplate.StructureBlockInfo> eastEnds) {
     }
 
     /** Whether {@code piece} is one of the harbour front's quay runs or its end cap. */
@@ -141,8 +162,8 @@ public final class HarbourPlanner {
     }
 
     /**
-     * Whether {@code piece} is a building the planner hung from a quay run: a quay building's template, unbearded, with
-     * no junction (a building on a street keeps its junction to the street and its ground level).
+     * Whether {@code piece} is a building the planner put on the quays: a quay building's template, unbearded, with no
+     * junction (a building on a street keeps its junction to the street and its ground level).
      */
     public static boolean isQuayBuilding(StructurePiece piece) {
         return piece instanceof PoolElementStructurePiece p && p.getGroundLevelDelta() == PortStructure.UNBEARDED_GROUND_LEVEL_DELTA
@@ -153,13 +174,12 @@ public final class HarbourPlanner {
     public static Applied apply(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why, Env env) {
         HarbourTier tier = env.tier();
         if (tier.runs() == 0 || !(pieces.get(0) instanceof PoolElementStructurePiece start) || !DOCK_HEAD.equals(ShoreBuildings.name(start))) {
-            return new Applied(keep, why, null);
+            return new Applied(keep, why, null, List.of(), List.of());
         }
         Plan plan = new Plan(pieces, nodes, keep, why, env, start);
         plan.build();
         int n = pieces.size();
         int added = plan.added.size();
-        if (added == 0) return new Applied(keep, why, plan.result());
         boolean[] k = java.util.Arrays.copyOf(keep, n + added);
         PlanReport.Reason[] w = java.util.Arrays.copyOf(why, n + added);
         for (int i = 0; i < added; i++) {
@@ -169,7 +189,7 @@ public final class HarbourPlanner {
             nodes.add(new LandFilter.Node(piece.getBoundingBox(), parent, false, false));
             k[n + i] = true;
         }
-        return new Applied(k, w, plan.result());
+        return new Applied(k, w, plan.result(), List.copyOf(plan.eastPieces), List.copyOf(plan.eastEnds));
     }
 
     /** The element of {@code pool} whose template is {@code name}, or null (a datapack without it). */
@@ -185,7 +205,7 @@ public final class HarbourPlanner {
     /** A weighted random order of {@code weights}' names (each name once), from {@code random}. */
     static List<String> order(Map<String, Integer> weights, SplittableRandom random) {
         List<Map.Entry<String, Double>> keyed = new ArrayList<>();
-        for (Map.Entry<String, Integer> e : weights.entrySet()) {
+        for (Map.Entry<String, Integer> e : new java.util.TreeMap<>(weights).entrySet()) {
             double u = Math.max(1e-12, random.nextDouble());
             keyed.add(Map.entry(e.getKey(), -Math.log(u) / Math.max(1, e.getValue())));
         }
@@ -212,7 +232,7 @@ public final class HarbourPlanner {
     }
 
     /** {@code piece}'s connector named {@code name} facing {@code facing} (any facing when null), or null. */
-    static @Nullable StructureTemplate.StructureBlockInfo connector(StructureTemplateManager templates, PoolElementStructurePiece piece,
+    static StructureTemplate.@Nullable StructureBlockInfo connector(StructureTemplateManager templates, PoolElementStructurePiece piece,
                                                                     String name, @Nullable Direction facing) {
         for (StructureTemplate.StructureBlockInfo info : piece.getElement().getShuffledJigsawBlocks(templates, piece.getPosition(),
                 piece.getRotation(), RandomSource.create(0L))) {
@@ -248,18 +268,20 @@ public final class HarbourPlanner {
         final List<PoolElementStructurePiece> added = new ArrayList<>();
         final List<Integer> parents = new ArrayList<>();
         private final int[] runs = new int[2];
-        private final int[] piersPerSide = new int[2];
         private final List<String> piers = new ArrayList<>();
         private final List<String> buildings = new ArrayList<>();
         private int moleLength;
         private int extraPiers;
+        private int displacedCount;
+        final List<Integer> eastPieces = new ArrayList<>();
+        final List<StructureTemplate.StructureBlockInfo> eastEnds = new ArrayList<>();
 
         Plan(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why, Env env,
              PoolElementStructurePiece start) {
-            this.nodes = nodes;
-            this.why = why;
             this.pieces = pieces;
+            this.nodes = nodes;
             this.keep = keep;
+            this.why = why;
             this.env = env;
             this.start = start;
             this.rotation = start.getRotation();
@@ -270,28 +292,28 @@ public final class HarbourPlanner {
         }
 
         Result result() {
-            return new Result(env.tier(), runs[0], runs[1], List.copyOf(piers), moleLength, List.copyOf(buildings));
-        }
-
-        /** The index the next added piece gets in the plan. */
-        private int nextIndex() {
-            return pieces.size() + added.size();
+            return new Result(env.tier(), runs[0], runs[1], List.copyOf(piers), moleLength, List.copyOf(buildings), displacedCount);
         }
 
         private int add(PoolElementStructurePiece piece, int parent) {
             added.add(piece);
             parents.add(parent);
-            return nextIndex() - 1;
+            return pieces.size() + added.size() - 1;
         }
 
         private PoolElementStructurePiece pieceAt(int index) {
             return index < pieces.size() ? (PoolElementStructurePiece) pieces.get(index) : added.get(index - pieces.size());
         }
 
-        /** The kept pieces and the added ones. */
+        /** Whether the plan's piece {@code i} counts (kept, and not the tower the lighthouse planner moves). */
+        private boolean counts(int i) {
+            return keep[i] && i != env.ignore();
+        }
+
+        /** The kept pieces (but the moved tower) and the added ones. */
         private List<StructurePiece> all() {
             List<StructurePiece> out = new ArrayList<>();
-            for (int i = 0; i < pieces.size(); i++) if (keep[i]) out.add(pieces.get(i));
+            for (int i = 0; i < pieces.size(); i++) if (counts(i)) out.add(pieces.get(i));
             out.addAll(added);
             return out;
         }
@@ -299,7 +321,7 @@ public final class HarbourPlanner {
         /** Whether no kept or added piece shares a column with {@code box}. */
         boolean free(BoundingBox box) {
             for (int i = 0; i < pieces.size(); i++) {
-                if (keep[i] && overlapXZ(pieces.get(i).getBoundingBox(), box)) return false;
+                if (counts(i) && overlapXZ(pieces.get(i).getBoundingBox(), box)) return false;
             }
             for (PoolElementStructurePiece p : added) {
                 if (overlapXZ(p.getBoundingBox(), box)) return false;
@@ -357,16 +379,22 @@ public final class HarbourPlanner {
                     sideOf.put(index, way.side);
                 }
             }
-            // 2. the piers, nearest the dock head first: a town's stone and timber piers first, then the small jetties (a
-            // jetty fits closer to the next pier and would take a big pier's place)
+            // 2. the mole at the end of the west quays, before the piers so their fronts do not squeeze it out
+            Way west = ways.get(0);
+            boolean moled = tier.mole() && !west.runIndices.isEmpty() && mole(west);
+            // 3. the piers: the east side first (the mole's side gets fewer), nearest the dock head first; a town's stone
+            // and timber piers first, then the small jetties (a jetty fits closer to the next pier and takes a big one's place)
+            List<Integer> pierOrder = new ArrayList<>();
+            for (int index : outward) if (sideOf.get(index) == 1) pierOrder.add(index);
+            for (int index : outward) if (sideOf.get(index) == 0) pierOrder.add(index);
             Set<Integer> withPier = new HashSet<>();
             if (!tier.jettyOnly()) {
                 List<String> big = order(java.util.Map.of("pier_stone", VillageData.QUAY_PIERS.get("pier_stone"),
                         "pier", VillageData.QUAY_PIERS.get("pier")), random);
-                placePiers(outward, sideOf, withPier, big);
+                placePiers(pierOrder, withPier, big);
             }
-            placePiers(outward, sideOf, withPier, List.of("jetty_small"));
-            // 3. a town's runs without a pier: now and then a crane or stairs down to the water (the same footprint)
+            placePiers(pierOrder, withPier, List.of("jetty_small"));
+            // 4. a town's runs without a pier: now and then a crane or stairs down to the water (the same footprint); the caps
             if (tier.town()) {
                 for (int index : outward) {
                     if (withPier.contains(index)) continue;
@@ -374,25 +402,29 @@ public final class HarbourPlanner {
                     if (!kind.equals(RUN)) swap(index, kind);
                 }
             }
-            // 4. the ends: the mole on the side with fewer piers (a town), else the end cap
-            int moleSide = -1;
-            if (tier.mole() && noMole()) {
-                moleSide = piersPerSide[0] < piersPerSide[1] ? 0 : piersPerSide[1] < piersPerSide[0] ? 1 : random.nextInt(2);
-            }
             for (Way way : ways) {
-                if (way.runIndices.isEmpty()) continue;
-                if (way.side == moleSide && mole(way)) continue;
+                if (way.runIndices.isEmpty() || (way.side == 0 && moled)) continue;
                 end(way);
             }
-            // 5. a town's buildings on the land side of the runs
+            // the lighthouse's way starts at the far end of the east quays
+            Way east = ways.get(1);
+            List<Integer> chain = new ArrayList<>(east.runIndices);
+            if (!chain.isEmpty() && east.parent != chain.get(chain.size() - 1)) chain.add(east.parent);
+            for (int index : chain) {
+                StructureTemplate.StructureBlockInfo far = connector(env.templates(), pieceAt(index), QUAY_RUN, east.out);
+                if (far == null) break;
+                eastPieces.add(index);
+                eastEnds.add(far);
+            }
+            // 5. a town's buildings along the land edge of the quays
             if (tier.buildings()) {
-                for (int index : outward) building(pieceAt(index), index);
+                for (Way way : ways) buildings(way);
             }
         }
 
         /**
-         * Whether the side's first run may start at the dock head's edge; a lighthouse standing there beside the quay
-         * (STR12c's quay placement) is passed, the runs start beyond it.
+         * Whether the side's first run may start at the dock head's edge; the jigsaw's lighthouse there is passed when it
+         * stays by the quay (the runs start beyond its far face) and built over when the lighthouse planner moves it.
          */
         private boolean clearStart(Way way) {
             BlockPos target = way.at.relative(way.out);
@@ -400,8 +432,8 @@ public final class HarbourPlanner {
                 if (!keep[i]) continue;
                 BoundingBox b = pieces.get(i).getBoundingBox();
                 if (!b.isInside(new BlockPos(target.getX(), b.minY(), target.getZ()))) continue;
-                if (ShoreBuildings.isLighthouse(ShoreBuildings.name(pieces.get(i))) && b.minY() == deck && !ShoreBuildings.isMole(pieces.get(i))) {
-                    // walk along the tower to its far face
+                if (i == env.ignore()) return true;
+                if (env.passTower() && ShoreBuildings.isLighthouse(ShoreBuildings.name(pieces.get(i))) && b.minY() == deck) {
                     BlockPos cell = target;
                     while (b.isInside(new BlockPos(cell.getX(), b.minY(), cell.getZ()))) cell = cell.relative(way.out);
                     way.at = cell.relative(way.out.getOpposite());
@@ -427,9 +459,9 @@ public final class HarbourPlanner {
             return index;
         }
 
-        /** Piers of {@code names} (tried in that order) on the runs of {@code outward} without one, while some are aimed at. */
-        private void placePiers(List<Integer> outward, java.util.Map<Integer, Integer> sideOf, Set<Integer> withPier, List<String> names) {
-            for (int index : outward) {
+        /** Piers of {@code names} (tried in that order) on the runs of {@code order} without one, while some are aimed at. */
+        private void placePiers(List<Integer> order, Set<Integer> withPier, List<String> names) {
+            for (int index : order) {
                 if (extraPiers <= 0) return;
                 if (withPier.contains(index)) continue;
                 PoolElementStructurePiece pier = pier(pieceAt(index), names);
@@ -437,7 +469,6 @@ public final class HarbourPlanner {
                 add(pier, index);
                 withPier.add(index);
                 extraPiers--;
-                piersPerSide[sideOf.get(index)]++;
                 piers.add(ShoreBuildings.name(pier));
             }
         }
@@ -465,19 +496,22 @@ public final class HarbourPlanner {
             PoolElementStructurePiece run = hang(env.templates(), element, QUAY_RUN, target, out, rotation);
             if (run == null) return null;
             BoundingBox b = run.getBoundingBox();
-            if (!free(b) || !inWindow(b)) return null;
+            if (!inWindow(b)) return null;
             if (!HarbourRules.runFits(env.heights(), env.seaSurface(), deck, env.maxQuayDepth(), b.minX(), b.minZ(), b.maxX(), b.maxZ(),
                     sea.getStepX(), sea.getStepZ())) {
                 return null;
             }
+            // the harbour comes first: a building, decoration or short street end of the jigsaw on the shore gives way
+            Set<Integer> displaced = displaced(b, kind, false);
+            if (displaced == null) return null;
+            giveWay(displaced);
             return run;
         }
 
         /** The end cap of a side, when it fits. */
         private void end(Way way) {
-            if (way.runIndices.isEmpty()) return;
             PoolElementStructurePiece cap = runPiece(END, way.at.relative(way.out), way.out);
-            if (cap != null) add(cap, way.parent);
+            if (cap != null) way.parent = add(cap, way.parent);
             way.open = false;
         }
 
@@ -512,6 +546,16 @@ public final class HarbourPlanner {
                     env.openRun(), env.depth(), env.basinCut())) {
                 return false;
             }
+            // its basins off every mole (a moored ship never lies against it)
+            List<StructurePiece> self = List.of(pier);
+            for (ShipSpot.Rect basin : BerthBasins.basins(self, env.templates(), env.clearance())) {
+                for (StructurePiece other : all()) {
+                    if (ShoreBuildings.isMole(other) && intersects(basin, other.getBoundingBox())) return false;
+                }
+            }
+            for (StructurePiece other : all()) {
+                if (ShoreBuildings.isMole(other) && overlapXZ(run, other.getBoundingBox())) return false;
+            }
             Direction.Axis across = bow.getClockWise().getAxis();
             for (StructurePiece other : all()) {
                 String name = ShoreBuildings.name(other);
@@ -536,15 +580,10 @@ public final class HarbourPlanner {
 
         // --- the mole -------------------------------------------------------------------------------------------
 
-        private boolean noMole() {
-            for (StructurePiece p : all()) if (ShoreBuildings.isMole(p)) return false;
-            return true;
-        }
-
         /**
          * STR12c's mole at the end of a side: its landward end beside the last run (the walkway on the quay's row, its
          * shore connector's row on the runs' side connector row), its tip out to sea, the longest that keeps out of the
-         * harbour's room.
+         * harbour's room and stands mostly in the sea.
          */
         private boolean mole(Way way) {
             List<ShipSpot.Rect> keepOut = keepOut();
@@ -557,14 +596,16 @@ public final class HarbourPlanner {
                 BlockPos local = new BlockPos(east ? 0 : 4, 3, length - 3);
                 BlockPos position = target.subtract(local.rotate(rotation));
                 BoundingBox box = element.getBoundingBox(env.templates(), position, rotation);
-                if (!free(box) || !inWindow(box)) continue;
+                if (!inWindow(box)) continue;
                 if (!LighthouseSites.clear(box.minX(), box.minZ(), box.maxX(), box.maxZ(), keepOut, env.water())) continue;
-                // in the sea: most of it over natural water
                 if (LighthouseSites.waterColumns(box.minX(), box.minZ(), box.maxX(), box.maxZ(), env.water()) * 2 < box.getXSpan() * box.getZSpan()) {
                     continue;
                 }
-                add(new PoolElementStructurePiece(env.templates(), element, position, PortStructure.UNBEARDED_GROUND_LEVEL_DELTA, rotation, box,
-                        LiquidSettings.APPLY_WATERLOGGING), way.parent);
+                Set<Integer> displaced = displaced(box, "mole", false);
+                if (displaced == null) continue;
+                giveWay(displaced);
+                way.parent = add(new PoolElementStructurePiece(env.templates(), element, position, PortStructure.UNBEARDED_GROUND_LEVEL_DELTA,
+                        rotation, box, LiquidSettings.APPLY_WATERLOGGING), way.parent);
                 moleLength = length;
                 return true;
             }
@@ -581,62 +622,169 @@ public final class HarbourPlanner {
 
         // --- buildings ------------------------------------------------------------------------------------------
 
-        private void building(PoolElementStructurePiece run, int index) {
-            StructureTemplate.StructureBlockInfo out = connector(env.templates(), run, QUAY_BUILDING_OUT, null);
-            if (out == null) return;
-            Direction facing = JigsawBlock.getFrontFacing(out.state());
-            for (String name : order(VillageData.QUAY_BUILDINGS, random)) {
-                if (("customs_house".equals(name) || "chandlery".equals(name)) && present(name)) continue;
-                StructurePoolElement element = element(env, VillageKeys.QUAY_BUILDINGS, name);
-                if (element == null) continue;
-                PoolElementStructurePiece building = hang(env.templates(), element, BUILDING_IN, out.pos().relative(facing), facing, rotation);
-                if (building == null) continue;
-                BoundingBox box = building.getBoundingBox();
-                if (!inWindow(box)) continue;
-                List<Integer> displaced = displaced(box);
-                if (displaced == null) continue;
-                if (!LandFilter.onLand(new LandFilter.Node(box, 0, true, true), env.landWater())) continue;
-                if (!groundFits(box)) continue;
-                for (int d : displaced) {
-                    keep[d] = false;
-                    why[d] = PlanReport.Reason.OVERLAP;
+        /**
+         * The buildings along the land edge of a side's quays: from the dock head outward, a door every column the quay's
+         * land edge runs past is tried, the kinds in a weighted order (never the kind just placed), the first that fits is
+         * put, and the next is looked for {@link #ALLEY} blocks beyond it.
+         */
+        private void buildings(Way way) {
+            List<Integer> runIdx = way.runIndices;
+            if (runIdx.isEmpty()) return;
+            StructureTemplate.StructureBlockInfo first = connector(env.templates(), pieceAt(runIdx.get(0)), QUAY_BUILDING_OUT, null);
+            if (first == null) return;
+            Direction facing = JigsawBlock.getFrontFacing(first.state());
+            int span = runIdx.size() * 7;
+            String last = null;
+            BoundingBox lastBox = null;
+            for (int k = -3; k <= span - 4; k++) {
+                BlockPos door = first.pos().relative(way.out, k);
+                if (lastBox != null && within(lastBox.inflatedBy(ALLEY), door)) continue;
+                int parent = runAt(runIdx, door);
+                if (parent < 0) continue;
+                for (String name : kinds()) {
+                    if (name.equals(last) || "chandlery".equals(name) && present(name) || "customs_house".equals(name) && quayCustoms()) continue;
+                    PoolElementStructurePiece building = building(name, door.relative(facing), facing);
+                    if (building == null) continue;
+                    add(building, parent);
+                    buildings.add(name);
+                    last = name;
+                    lastBox = building.getBoundingBox();
+                    break;
                 }
-                add(building, index);
-                buildings.add(name);
-                return;
             }
+        }
+
+        /** The kinds in a weighted order; while the town's customs house still stands at its dock fork, it comes first. */
+        private List<String> kinds() {
+            List<String> out = new ArrayList<>(order(VillageData.QUAY_BUILDINGS, random));
+            if (!quayCustoms() && out.remove("customs_house")) out.add(0, "customs_house");
+            return out;
+        }
+
+        private boolean quayCustoms() {
+            for (PoolElementStructurePiece p : added) if ("customs_house".equals(ShoreBuildings.name(p))) return true;
+            return false;
+        }
+
+        private static boolean within(BoundingBox box, BlockPos p) {
+            return p.getX() >= box.minX() && p.getX() <= box.maxX() && p.getZ() >= box.minZ() && p.getZ() <= box.maxZ();
+        }
+
+        /** The run whose land edge the door cell lies on, or -1. */
+        private int runAt(List<Integer> runIdx, BlockPos door) {
+            for (int index : runIdx) {
+                BoundingBox b = pieceAt(index).getBoundingBox();
+                if (within(b, door)) return index;
+            }
+            return -1;
+        }
+
+        /** The building {@code name} with its door at {@code target} (the cell behind the quay), or null when it does not fit. */
+        private @Nullable PoolElementStructurePiece building(String name, BlockPos target, Direction facing) {
+            StructurePoolElement element = element(env, VillageKeys.QUAY_BUILDINGS, name);
+            if (element == null) return null;
+            PoolElementStructurePiece building = hang(env.templates(), element, BUILDING_IN, target, facing, rotation);
+            if (building == null) return null;
+            BoundingBox box = building.getBoundingBox();
+            if (!inWindow(box)) return null;
+            if (!LandFilter.onLand(new LandFilter.Node(box, 0, true, true), env.landWater())) return null;
+            if (!groundFits(box)) return null;
+            Set<Integer> displaced = displaced(box, name);
+            if (displaced == null) return null;
+            // one customs house per town: the quay's takes the dock fork's place, or there is none
+            if (name.equals("customs_house")) {
+                for (int i = 0; i < pieces.size(); i++) {
+                    if (counts(i) && name.equals(ShoreBuildings.name(pieces.get(i))) && !displaced.contains(i)) return null;
+                }
+            }
+            giveWay(displaced);
+            return building;
         }
 
         /**
          * The plan's pieces a building at {@code box} takes the place of (its box and a block round it clear of every
-         * piece but the quay, the block a pad needs, STR10), or null when it does not fit: the harbour front comes first,
-         * so up to {@link #MAX_DISPLACED} of the jigsaw's buildings and decorations standing on a street there give way
-         * (rigid pieces on a trail with nothing hanging from them; never a street, the town hall or the lighthouse).
+         * piece but the quay, the block a pad needs, STR10), or null when it does not fit: up to {@link #MAX_DISPLACED}
+         * of the jigsaw's buildings and decorations standing on a street there (rigid pieces on a trail with nothing
+         * hanging from them; never the town hall, the customs house or the lighthouse), and at most one street with what
+         * hangs from it ({@link #MAX_CUT} pieces at most; never the dock head's first street).
          */
-        private @Nullable List<Integer> displaced(BoundingBox box) {
-            BoundingBox ring = box.inflatedBy(1);
+        private @Nullable Set<Integer> displaced(BoundingBox box, String name) {
+            return displaced(box, name, true);
+        }
+
+        /**
+         * As {@link #displaced(BoundingBox, String)}; without {@code ringed} only the box itself must be clear (a quay run,
+         * the mole: they need no pad).
+         */
+        private @Nullable Set<Integer> displaced(BoundingBox box, String name, boolean ringed) {
+            BoundingBox ring = ringed ? box.inflatedBy(1) : box;
             for (PoolElementStructurePiece p : added) {
-                if (overlapXZ(p.getBoundingBox(), box) || !isQuayPiece(p) && overlapXZ(p.getBoundingBox(), ring)) return null;
+                boolean ground = isQuayPiece(p) || ShoreBuildings.isMole(p);
+                if (overlapXZ(p.getBoundingBox(), box) || !ground && overlapXZ(p.getBoundingBox(), ring)) return null;
             }
-            List<Integer> out = new ArrayList<>();
+            Set<Integer> out = new java.util.TreeSet<>();
+            int leaves = 0;
+            int cuts = 0;
             for (int i = 0; i < pieces.size(); i++) {
-                if (!keep[i] || !overlapXZ(pieces.get(i).getBoundingBox(), ring)) continue;
-                if (!displaceable(i) || out.size() >= MAX_DISPLACED) return null;
-                out.add(i);
+                if (!counts(i) || out.contains(i)) continue;
+                // the block round a pad keeps off other pads; a street or the dock head may run along it
+                StructurePiece piece = pieces.get(i);
+                boolean flat = i == 0 || TrailSlabs.isTrail(piece);
+                if (!overlapXZ(piece.getBoundingBox(), flat ? box : ring)) continue;
+                if (leaf(i, name)) {
+                    if (++leaves > MAX_DISPLACED) return null;
+                    out.add(i);
+                    continue;
+                }
+                List<Integer> subtree = cuttable(i);
+                if (subtree == null || ++cuts > MAX_CUTS) return null;
+                
+                out.addAll(subtree);
             }
             return out;
         }
 
-        private boolean displaceable(int i) {
+        /** Takes the pieces of {@code displaced} out of the plan (the harbour front took their place). */
+        private void giveWay(Set<Integer> displaced) {
+            for (int d : displaced) {
+                keep[d] = false;
+                why[d] = PlanReport.Reason.OVERLAP;
+            }
+            displacedCount += displaced.size();
+        }
+
+        /** Whether the plan's piece {@code i} is a building or decoration on a street with nothing hanging from it. */
+        private boolean leaf(int i, String name) {
             StructurePiece piece = pieces.get(i);
-            String name = ShoreBuildings.name(piece);
-            if (i == 0 || !PortStructure.sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece) || KEPT.contains(name)) {
+            String own = ShoreBuildings.name(piece);
+            // the dock fork's customs house gives way only to the quay's own (it moves to the harbour)
+            boolean kept = KEPT.contains(own) && !(own.equals("customs_house") && name.equals("customs_house"));
+            if (i == 0 || !PortStructure.sinksIntoTerrain(piece) || ShoreBuildings.isShoreBuilding(piece) || kept) {
                 return false;
             }
             for (int j = 0; j < pieces.size(); j++) {
                 if (keep[j] && j != i && nodes.get(j).parent() == i) return false;
             }
             return true;
+        }
+
+        /**
+         * The street piece {@code i} with every kept piece hanging from it, when it may be cut back: a trail not on the
+         * dock head, at most {@link #MAX_CUT} pieces, none of them kept on purpose; else null.
+         */
+        private @Nullable List<Integer> cuttable(int i) {
+            if (i == 0 || !TrailSlabs.isTrail(pieces.get(i)) || nodes.get(i).parent() <= 0) return null;
+            List<Integer> out = new ArrayList<>(List.of(i));
+            for (int j = i + 1; j < pieces.size(); j++) {
+                int p = nodes.get(j).parent();
+                if (keep[j] && out.contains(p)) {
+                    StructurePiece piece = pieces.get(j);
+                    if (KEPT.contains(ShoreBuildings.name(piece)) || ShoreBuildings.isShoreBuilding(piece)) return null;
+                    out.add(j);
+                    if (out.size() > MAX_CUT) return null;
+                }
+            }
+            return out;
         }
 
         private boolean present(String name) {

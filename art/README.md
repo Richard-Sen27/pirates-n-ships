@@ -5076,6 +5076,60 @@ quay (`--drain --crop 30 0 130 40`), the floor's profile on the cut faces. To re
 python3 tools/render_generated_structure.py /tmp/str16/str16_*.schem --out art/renders/structures/str16
 ```
 
+### Ground that matches the biome (STR17)
+The human, 2026-10-20 (a night screenshot of a village on a snowy coast): the settlement sat on a pale sand slab cut into
+the snow, the levelled ground reached well beyond the houses, and the pier ran along the shore in a carved channel with
+a dark berth pool dug into the beach. design.md §10.1 "Ground that matches the biome, piers only in natural water".
+
+**The palette** (`world/structure/GroundPalette`, pure, `NaturalGroundRulesTest`; `PadGround` reads the world). Every
+column `Terraform` fills or cuts round a building (its pad under the floor, the apron, the steps, a terrace, reclaimed
+water) gets the ground of the land beside it instead of its own top (before: the column's top block, and sand wherever
+water was filled, which made the slab):
+
+- the **nearest untouched natural column** within 8 blocks wins: untouched means outside every piece's box grown by the
+  pads' outer ring, decided from the plan; its top is the first ground block from above past air, plants, snow layers
+  and leaves (a column of water, ice, a log or a structure block is no sample). Its top becomes the column's top, its
+  filler follows (dirt under soil, sandstone under sand, terracotta under red sand, the sample's own block under a snow
+  block), stone, sandstone or terracotta deeper. No loose block (sand, gravel) is ever a filler: the bounded fill under a
+  floor may hang over air.
+- without a sample the **biome** decides: beaches and deserts sand, badlands red sand, stony shores stone (gravel where
+  water was filled), everything else grass over dirt (sand where water was filled: never grass on a seabed).
+- **snow**: a sample carries snow when a snow layer lies on it or its biome snows at its top (`coldEnoughToSnow`, the
+  same test vanilla's freeze feature makes, so a neighbouring chunk decorated before or after gives the same answer); a
+  dressed apron or step column gets a snow layer when the cell above it is air outside every other piece's box (streets,
+  buildings and doorways stay clear) and snow can lie there, and a grass block under it turns snowy. Never under a
+  building (ring 0), never on a snow block. The door clearing, which runs last, clears any layer in front of a door.
+- a cut face keeps bare rock unless the land beside it is rock too.
+
+`world.structures.biome_ground` off restores the old dressing.
+
+**The apron** (`Terraform.apronSteps`): `world.ports.apron_width` (2) caps the apron and its steps together, so with the
+default `terraform.apron` (2 steps) a building gets its one-block apron and one step (was the apron and two steps, three
+blocks of levelled ground). The gaps between buildings: a pad never reaches past its outer ring (`Terraform.pad`), and
+the trails' beds are their own boxes; what else lies flat between houses is the beard (`beard_thin`), terrain density
+shaped before the surface rules run, so it keeps the biome's natural top and the freeze feature's snow.
+
+**Natural water** (`world/structure/NaturalWater`, pure). A column of the natural sea (the noise heightmap the plan reads,
+before any carve) *holds* when its surface row is water and its floor lies at most `max_basin_cut` (5) rows above the
+floor the berths need (`BerthBasins.depth()`, 7 under the surface for the brig): at least three rows of water by default.
+A side's dock head faces *open water* when the run from the shore's last land column `pier_sea_run` (52: the pier's 20 and
+a ship's 32) blocks out is water at every sample and holds over its outer half (the pier's head with its berths and the
+ship spot); the inner half only needs water, since a natural beach always shelves and the pier's root stands on piles in
+the shallows. Samples are every second block on `SiteScore`'s 2-block lattice, never on or behind the land column.
+
+- `SiteScore` scores a side 0 without open water, so the search moves to the next point in its window or the chunk logs
+  `STR10: ... rejected`;
+- `PortStructure.planFacing` skips such a side (the jigsaw's choice of side is `ShoreFacing`'s, not the score's), and a
+  planned side whose berths (the extensions' too) do not all lie over natural water at the surface is skipped as well; a
+  site whose every side fails logs `STR17: ... rejected: no side faces open natural water`;
+- `BerthBasins.carve` deepens only a column whose surface row holds water (a waterlogged block, a sea plant) or a pile or
+  mole standing over water further down or with water beside it in the same chunk; a dry beach, a snow layer, a beach
+  plant or the air of a cut stay land (before: any surface that was not ground, which let a snow layer or a plant on a
+  beach a row under the sea surface, and a pile on the sand, be dug into a pool). `max_basin_cut` still caps the ground
+  dug under water.
+
+`world.ports.natural_water_only` off restores the old rules.
+
 ### Names follow the look (LIFE6)
 
 `VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;

@@ -301,3 +301,34 @@ then fly along the coast to the next); each village's `STR9:` log line ends with
 8. **Config.** Set `world.structures.seafarer_village.lighthouse.quay_weight = 1` and the other three weights to 0,
    restart, fly to new coast.
    - **Expected:** every new village has its tower by the quay again (the log says `quay`).
+
+## STR17: ground that matches the biome, piers only in natural water
+
+Fresh world (new seed), creative. Fly along coasts and `/locate structure pirates_n_ships:seafarer_village` (and the cold
+village on snowy shores) until you have a village on each of: a snowy shore, a green (grass) coast, a sandy beach. The
+log line of each village (`STR10 site score ...` or `STR17: ... rejected`) helps to tell which sites were turned down.
+
+1. **A snowy village.** Walk round every building.
+   - **Expected:** the ground round each house (its one-block apron and the one step down or up to the terrain) is the
+     land's own ground under a snow layer, white like the snow beyond it; no pale sand slab cut into the snow. The
+     streets, the stairs and the cells right in front of every door carry no snow from the village (vanilla's own
+     snowfall may still dust stone paving, as in every vanilla snowy village: report it if it blocks a door).
+2. **A grass coast.** The same walk.
+   - **Expected:** green grass round every house, no sand ring; the levelled ground ends two blocks from the walls, the
+     land between the houses keeps its own shape and grass.
+3. **A beach village.**
+   - **Expected:** sand round the houses as before; houses on reclaimed water stand on sand.
+4. **Open water.** Swim along every pier, jetty and quay of each village from the shore out.
+   - **Expected:** no pool or channel dug into the beach; every pier reaches out into open sea, its berths and the water
+     in front of its end deep enough that the floor drops away from the natural sea floor (no carved trench along the
+     shore). The beach beside the dock head is the natural beach.
+5. **A ship still arrives.** At each village `/pirates port spot pirates_n_ships:brig`, then order the brig at the
+   shipwright (or wait for a convoy to reach the village).
+   - **Expected:** a spot is found in front of the pier or at a berth; the ship appears there afloat, not aground.
+6. **Fewer villages on shelves.** Fly along a coast with a wide shallow shelf (light blue water far out).
+   - **Expected:** no village there, or one that has moved along the coast to deeper water; the server log says
+     `STR17: ... rejected: no side faces open natural water` for such sites.
+7. **Config.** Set `world.ports.natural_water_only` to false, `world.ports.apron_width` to 3 and
+   `world.structures.biome_ground` to false, restart, find a new village in fresh chunks.
+   - **Expected:** the old behaviour for comparison (sand-filled pads, wider aprons, harbours dug into shelves); set them
+     back afterwards.

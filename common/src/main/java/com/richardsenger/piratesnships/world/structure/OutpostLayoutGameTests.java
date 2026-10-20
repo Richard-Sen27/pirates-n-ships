@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -199,6 +200,7 @@ public final class OutpostLayoutGameTests {
 
     /** Builds the beach, places the outpost of {@code seed} on it, checks the quay, port, walls and garrison, dumps it. */
     private static void place(GameTestHelper helper, long seed) {
+        long t0 = System.nanoTime();
         ServerLevel level = helper.getLevel();
         PortStructure outpost = outpost(level);
         buildBeach(helper);
@@ -214,6 +216,7 @@ public final class OutpostLayoutGameTests {
         StructureLayout layout = StructureLayout.of(pieces);
         clearCeiling(helper);
         placeChunks(level, start);
+        long placed = System.nanoTime();
 
         // the quay's far end and both berths stand in water
         BoundingBox quay = single(helper, layout, "quay", seed);
@@ -261,6 +264,8 @@ public final class OutpostLayoutGameTests {
         List<String> blockedDoors = DoorAccess.blockedDoors(level, start.getBoundingBox());
         helper.assertTrue(blockedDoors.isEmpty(), "seed " + seed + ": " + blockedDoors.size() + " blocked doors: " + blockedDoors);
         navy.forEach(SeafarerMob::discard);
+        Constants.LOG.info("TST3 navy_outpost_{}: built and placed in {} ms, checked in {} ms", seed, (placed - t0) / 1_000_000,
+                (System.nanoTime() - placed) / 1_000_000);
         helper.succeed();
     }
 
@@ -347,22 +352,11 @@ public final class OutpostLayoutGameTests {
 
     /** The island test's beach: stone under the sea, water to the sea surface, sand one above it, a rim round the sea. */
     private static void buildBeach(GameTestHelper helper) {
-        ServerLevel level = helper.getLevel();
-        BlockState stone = Blocks.STONE.defaultBlockState();
-        BlockState water = Blocks.WATER.defaultBlockState();
-        BlockState sand = Blocks.SAND.defaultBlockState();
-        int size = StructureLayoutGameTests.SIZE;
-        int seaY = StructureLayoutGameTests.SEA_Y;
-        for (int x = 0; x < size; x++) {
-            for (int z = 0; z < size; z++) {
-                boolean sea = z < StructureLayoutGameTests.SHORE_Z;
-                boolean rim = x == 0 || x == size - 1 || z == 0;
-                for (int y = 1; y <= seaY + 1; y++) {
-                    BlockState state = sea ? (y <= 4 || (rim && y <= seaY) ? stone : y <= seaY ? water : null) : sand;
-                    if (state != null) level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder)
+        long t0 = System.nanoTime();
+        int blocks = CoastBuilder.straightBeach(helper, StructureLayoutGameTests.SIZE, StructureLayoutGameTests.SHORE_Z,
+                StructureLayoutGameTests.SEA_Y);
+        Constants.LOG.info("TST3 outpost beach: {} blocks in {} ms", blocks, (System.nanoTime() - t0) / 1_000_000);
     }
 
     /** Takes away the framework's barrier ceiling (vanilla's gravity processor would lay the lanes on it). */

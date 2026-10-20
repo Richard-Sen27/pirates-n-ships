@@ -74,6 +74,18 @@ class SuitePlanTest {
         for (String m : IsolatedTests.methods().keySet()) assertTrue(methods.contains(m), "no test " + m);
     }
 
+    /** TST3: every slow-lane entry names a real test that keeps its declared batch, so its time stays its own. */
+    @Test
+    void slowTestsAreRealAndKeepTheirBatch() {
+        Map<String, SuitePlan.Entry> byName = new HashMap<>();
+        for (SuitePlan.Entry e : plan) byName.put(e.className() + "#" + e.method(), e);
+        for (String slow : IsolatedTests.slow().keySet()) {
+            SuitePlan.Entry e = byName.get(slow);
+            assertTrue(e != null, "no test " + slow);
+            assertEquals(BatchGrouping.Kind.DECLARED, e.decision().kind(), slow + " shares a batch: " + e.batch());
+        }
+    }
+
     @Test
     void configBatchesHoldOneOverrideSet() {
         Map<String, Set<String>> sets = new HashMap<>();

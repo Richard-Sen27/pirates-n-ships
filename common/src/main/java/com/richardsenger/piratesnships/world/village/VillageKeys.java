@@ -66,6 +66,12 @@ public final class VillageKeys {
     public static final ResourceKey<StructureTemplatePool> SHORE_PATHS = pool("shore_paths");
     /** STR12c: the stone moles (rigid, read only by {@code LighthousePlanner}). */
     public static final ResourceKey<StructureTemplatePool> MOLES = pool("moles");
+    /** STR15: the harbour front's quay runs and their end cap (rigid, read only by {@code HarbourPlanner}). */
+    public static final ResourceKey<StructureTemplatePool> QUAY_RUNS = pool("quay_runs");
+    /** STR15: what a quay run's {@code quay_pier_out} hangs (read only by {@code HarbourPlanner}). */
+    public static final ResourceKey<StructureTemplatePool> QUAY_PIERS = pool("quay_piers");
+    /** STR15: what a quay run's {@code quay_building_out} hangs, facing the harbour (read only by {@code HarbourPlanner}). */
+    public static final ResourceKey<StructureTemplatePool> QUAY_BUILDINGS = pool("quay_buildings");
 
     private VillageKeys() {
     }

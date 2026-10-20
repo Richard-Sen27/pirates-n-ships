@@ -173,6 +173,40 @@ public final class SiteScore {
         return clamp01(1 - sigma / 8.0) * clamp01(1 - slope);
     }
 
+    /** STR15: how far the shoreline may stray toward or away from the sea and still count as straight. */
+    public static final int SHORE_JOG = 3;
+
+    /**
+     * STR15 (the harbour front, {@code world.village.HarbourTier}): the blocks of shore running straight past the last land
+     * column ({@code ex}, {@code ez}) of a side facing {@code sea}: from it along the shore both ways, every second block,
+     * up to {@code reach} each way, while the shoreline (a land column with water next to it toward the sea) lies within
+     * {@link #SHORE_JOG} blocks of the line through ({@code ex}, {@code ez}). Pure.
+     */
+    public static int shoreRun(PortStructure.Terrain terrain, int seaSurface, int ex, int ez, Direction sea, int reach) {
+        int lx = -sea.getStepZ();
+        int lz = sea.getStepX();
+        int run = 1;
+        for (int dir = -1; dir <= 1; dir += 2) {
+            for (int k = 2; k <= reach; k += 2) {
+                if (!shoreline(terrain, seaSurface, ex + lx * dir * k, ez + lz * dir * k, sea)) break;
+                run += 2;
+            }
+        }
+        return run;
+    }
+
+    /** Whether the shoreline crosses the line through ({@code x}, {@code z}) toward {@code sea} within {@link #SHORE_JOG}. */
+    static boolean shoreline(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction sea) {
+        int sx = sea.getStepX();
+        int sz = sea.getStepZ();
+        for (int j = -SHORE_JOG; j <= SHORE_JOG; j++) {
+            boolean land = !water(terrain, seaSurface, x + sx * j, z + sz * j);
+            boolean wet = water(terrain, seaSurface, x + sx * (j + 1), z + sz * (j + 1));
+            if (land && wet) return true;
+        }
+        return false;
+    }
+
     static boolean water(PortStructure.Terrain terrain, int seaSurface, int x, int z) {
         return terrain.firstFree(x, z) <= seaSurface;
     }

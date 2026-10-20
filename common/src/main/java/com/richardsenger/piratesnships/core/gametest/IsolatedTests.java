@@ -370,7 +370,9 @@ final class IsolatedTests {
                 "pirateIslandPlaced1", "pirateIslandPlaced2", "pirateIslandPlaced3");
         c("world.treasure.TreasureMapGameTests", "Registers test ports with treasure sites in the level-wide PortRegistry; maps bind to the nearest site anywhere");
         c("world.village.BerthDepthGameTests", "Places a whole village, registers a port, delivers and assembles a brig");
-        c("world.village.LighthouseGameTests", "Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
+        c("world.village.HarbourGameTests", "Plans towns and villages with their harbour fronts and places whole ones on 160 and 224 "
+                + "beaches; registers ports, spawns residents, writes region dumps");
+        c("world.village.LighthouseGameTests","Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
         m("world.village.VillageLayoutGameTests", "Placed tests build villages, register ports, spawn harbor master",
                 "villagePlaced1", "villagePlaced2", "villagePlaced3");
         // TST3: the slow lane (see slow()); each keeps its own batch so its minutes stay its own

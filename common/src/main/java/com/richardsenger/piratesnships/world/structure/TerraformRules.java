@@ -76,6 +76,18 @@ public final class TerraformRules {
     }
 
     /**
+     * As {@link #cutRows(int, int, int, int, Rules)}; STR13: a ring column standing more than {@code terraceCut} rows above
+     * the foundation (and at most {@code maxCut}) is cut level with it, a terrace ({@link HillRules#terraced}), instead of
+     * a row a ring. {@code terraceCut} -1: no terraces.
+     */
+    public static int[] cutRows(int ring, int foundation, int top, int maxY, Rules rules, int terraceCut) {
+        if (ring > 0 && ring <= rules.outerRing() && terraceCut >= 0 && HillRules.terraced(top, foundation, terraceCut, rules.maxCut())) {
+            return new int[] {foundation + 1, Math.min(top, maxY)};
+        }
+        return cutRows(ring, foundation, top, maxY, rules);
+    }
+
+    /**
      * STR10b: whether a fill cell at row {@code y} that lies in another piece's box (a trail's or a decoration's under a
      * house) may be filled: only below the pad's {@code foundation} row, only where the other piece's template puts no
      * block ({@code otherBlock}), and only where the cell holds air or water ({@code open}). A structure block is never

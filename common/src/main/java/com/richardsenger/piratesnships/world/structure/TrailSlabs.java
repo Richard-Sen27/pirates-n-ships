@@ -196,11 +196,12 @@ public final class TrailSlabs {
             if (jigsaw == null) continue;
             Direction out1 = net.minecraft.world.level.block.JigsawBlock.getFrontFacing(jigsaw.state());
             if (out1.getAxis().isVertical()) continue;
-            int childRow = bedRow(child, false);
-            int parentRow = bedRow(parent, p == 0 && !isTrail(parent));
-            if (Math.abs(childRow - parentRow) != rise) continue;
             BlockPos parentCell = jigsaw.pos();
             BlockPos childCell = parentCell.relative(out1);
+            // STR13: a stair piece's joint lies on its connector's row (the template's row 0 is laid one row down)
+            int childRow = jointRow(child, childCell, templates);
+            int parentRow = TrailStairs.isStair(parent) ? jigsaw.pos().getY() - 1 : bedRow(parent, p == 0 && !isTrail(parent));
+            if (Math.abs(childRow - parentRow) != rise) continue;
             boolean childLower = childRow < parentRow;
             BlockPos first = childLower ? childCell : parentCell;
             Direction up = childLower ? out1.getOpposite() : out1;
@@ -218,6 +219,18 @@ public final class TrailSlabs {
             out.add(new Step(cells, Math.min(childRow, parentRow), up, childLower ? parent : child));
         }
         return out;
+    }
+
+    /**
+     * The walk row of trail piece {@code piece} at its connector in {@code cell}'s column: its bed row, or (STR13) for a
+     * stair piece the row of that connector's step (its jigsaw's row less the one row the bed processor lays it down).
+     */
+    static int jointRow(PoolElementStructurePiece piece, BlockPos cell, StructureTemplateManager templates) {
+        if (TrailStairs.isStair(piece)) {
+            StructureTemplate.StructureBlockInfo own = WallRuns.jigsawAt(piece, templates, cell.getX(), cell.getZ());
+            if (own != null) return own.pos().getY() - 1;
+        }
+        return bedRow(piece, false);
     }
 
     /** A trail's bed row ({@code box.minY() - 1}, STR8), or the start's paving row ({@code box.minY()}). */

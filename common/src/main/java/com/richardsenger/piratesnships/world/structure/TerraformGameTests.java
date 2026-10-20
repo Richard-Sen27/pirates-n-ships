@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.ConfigOverrides;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
@@ -114,6 +115,131 @@ public final class TerraformGameTests {
         placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, new long[] {7L, 1234L, 5150L}, false, "str10_off_", 0);
     }
 
+    // --- STR17: the ground of the land beside the pads --------------------------------------------------------
+
+    /**
+     * STR17 (the human, 2026-10-20: a village on a sand slab cut into a snowy coast): on the snowy coast every pad's apron
+     * and step keep the snow (the cut and filled columns get a snow layer back) and no sand.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform_ground")
+    public static void aSnowyCoastKeepsItsSnowRoundThePads(GameTestHelper helper) {
+        List<StructurePiece> pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_snow_", 0, null);
+        Aprons a = aprons(helper, pieces);
+        Constants.LOG.info("STR17 snowy coast: {}", a);
+        helper.assertTrue(a.columns() >= 40, "aprons surveyed: " + a);
+        helper.assertTrue(a.snow() * 10 >= a.columns() * 8, "at least 80% of the aprons under snow: " + a);
+        helper.assertTrue(a.sand() == 0, "no sand on a snowy meadow: " + a);
+        helper.succeed();
+    }
+
+    /** STR17: on a green coast (the same shore without snow) the aprons are grass, never sand, never snow. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform_ground")
+    public static void aGrassCoastGetsGreenAprons(GameTestHelper helper) {
+        List<StructurePiece> pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_grass_", 0,
+                s -> s.is(Blocks.SNOW) ? Blocks.AIR.defaultBlockState() : s.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState() : s);
+        Aprons a = aprons(helper, pieces);
+        Constants.LOG.info("STR17 grass coast: {}", a);
+        helper.assertTrue(a.columns() >= 40, "aprons surveyed: " + a);
+        helper.assertTrue(a.grass() * 10 >= a.columns() * 8, "at least 80% of the aprons green: " + a);
+        helper.assertTrue(a.sand() == 0 && a.snow() == 0, "no sand and no snow on a green coast: " + a);
+        helper.succeed();
+    }
+
+    /** STR17: on a beach (the same shore of sand) the aprons are sand without snow. */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_terraform_ground")
+    public static void aBeachGetsSandAprons(GameTestHelper helper) {
+        List<StructurePiece> pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_sand_", 0,
+                s -> s.is(Blocks.SNOW) ? Blocks.AIR.defaultBlockState() : s.is(Blocks.GRASS_BLOCK) || s.is(Blocks.DIRT) ? Blocks.SAND.defaultBlockState() : s);
+        Aprons a = aprons(helper, pieces);
+        Constants.LOG.info("STR17 beach: {}", a);
+        helper.assertTrue(a.columns() >= 40, "aprons surveyed: " + a);
+        helper.assertTrue(a.sand() * 10 >= a.columns() * 8, "at least 80% of the aprons sand: " + a);
+        // a column without natural ground within 8 blocks takes the biome's: the test level's plains give grass there
+        helper.assertTrue(a.grass() * 10 <= a.columns() && a.snow() == 0, "hardly any grass and no snow on a beach: " + a);
+        helper.succeed();
+    }
+
+    /**
+     * STR17's comparison: the snowy and the grass coast with the old ground ({@code biome_ground} off, {@code apron_width}
+     * 3), written as {@code str17_off_*} for the before-and-after renders; the old dressing leaves cut and filled aprons
+     * without snow.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_config_world_str17_off")
+    public static void theOldGroundForComparison(GameTestHelper helper) {
+        ConfigOverrides.during(helper, WorldConfig.STRUCTURE_BIOME_GROUND, false);
+        ConfigOverrides.during(helper, WorldConfig.PORTS_APRON_WIDTH, 3);
+        List<StructurePiece> pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_off_snow_", 0, null);
+        Aprons snowy = aprons(helper, pieces);
+        clearArena(helper);
+        pieces = placeOnCoast(helper, VillageKeys.SEAFARER_VILLAGE, PortKind.SEAFARER_VILLAGE, 7L, true, "str17_off_grass_", 0,
+                s -> s.is(Blocks.SNOW) ? Blocks.AIR.defaultBlockState() : s.is(Blocks.GRASS_BLOCK) ? Blocks.GRASS_BLOCK.defaultBlockState() : s);
+        Constants.LOG.info("STR17 old ground: snowy coast {}, grass coast {}", snowy, aprons(helper, pieces));
+        helper.succeed();
+    }
+
+    /** Every block of the arena's coast through {@code map} (the sea and the stone stay what they are). */
+    private static void reshape(GameTestHelper helper, int seaY, java.util.function.UnaryOperator<BlockState> map) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                for (int y = seaY - 4; y <= seaY + 24; y++) {
+                    BlockState s = level.getBlockState(at.set(origin.getX() + x, y, origin.getZ() + z));
+                    if (s.isAir()) continue;
+                    BlockState to = map.apply(s);
+                    if (to != s) level.setBlock(at, to, Block.UPDATE_CLIENTS);
+                }
+            }
+        }
+    }
+
+    /**
+     * The aprons' survey: the natural ground columns of the rings round every padded building (not the dock head) outside
+     * every other piece: their count, and how many have a snow layer, grass or sand at the top.
+     */
+    record Aprons(int columns, int snow, int grass, int sand) {
+    }
+
+    private static Aprons aprons(GameTestHelper helper, List<StructurePiece> pieces) {
+        ServerLevel level = helper.getLevel();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        int outer = Terraform.rules().outerRing();
+        int columns = 0, snow = 0, grass = 0, sand = 0;
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!Terraform.padded(pieces, i)) continue;
+            BoundingBox box = pieces.get(i).getBoundingBox();
+            for (int x = box.minX() - outer; x <= box.maxX() + outer; x++) {
+                for (int z = box.minZ() - outer; z <= box.maxZ() + outer; z++) {
+                    int ring = TerraformRules.ring(x, z, box.minX(), box.minZ(), box.maxX(), box.maxZ());
+                    if (ring == 0 || x < origin.getX() + 2 || z < origin.getZ() + 2 || x > origin.getX() + SIZE - 3 || z > origin.getZ() + SIZE - 3) continue;
+                    boolean other = false;
+                    for (StructurePiece o : pieces) {
+                        BoundingBox b = o.getBoundingBox();
+                        if (o != pieces.get(i) && x >= b.minX() - 1 && x <= b.maxX() + 1 && z >= b.minZ() - 1 && z <= b.maxZ() + 1) other = true;
+                    }
+                    if (other || !seen.add(BlockPos.asLong(x, 0, z))) continue;
+                    BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos(x, box.maxY() + 3, z);
+                    boolean layer = false;
+                    while (at.getY() > box.minY() - 12) {
+                        BlockState s = level.getBlockState(at);
+                        if (s.is(Blocks.SNOW)) layer = true;
+                        else if (!s.isAir()) break;
+                        at.move(0, -1, 0);
+                    }
+                    BlockState top = level.getBlockState(at);
+                    if (!NaturalGround.is(top) || top.canBeReplaced() || NaturalGround.isFluid(top)) continue;
+                    columns++;
+                    if (layer) snow++;
+                    if (top.is(Blocks.GRASS_BLOCK)) grass++;
+                    if (top.is(net.minecraft.tags.BlockTags.SAND)) sand++;
+                }
+            }
+        }
+        return new Aprons(columns, snow, grass, sand);
+    }
+
     /** The first free row of the coast in plan coordinates (the lagoon {@code lagoonDepth} rows of water). */
     static int firstFree(int seaY, int x, int z, int lagoonDepth) {
         if (z < PortSiteGameTests.PLAN_SHORE_Z) return seaY - 4;
@@ -129,7 +255,7 @@ public final class TerraformGameTests {
                                      String prefix, int lagoon) {
         for (int i = 0; i < seeds.length; i++) {
             if (i > 0) clearArena(helper);
-            placeOnCoast(helper, key, kind, seeds[i], pads, prefix, lagoon);
+            placeOnCoast(helper, key, kind, seeds[i], pads, prefix, lagoon, null);
         }
         helper.succeed();
     }
@@ -148,8 +274,12 @@ public final class TerraformGameTests {
         }
     }
 
-    private static void placeOnCoast(GameTestHelper helper, ResourceKey<Structure> key, PortKind kind, long seed, boolean pads, String prefix,
-                                     int lagoon) {
+    /**
+     * Places one port on the coast and checks the pads; returns its pieces. {@code reshape} (STR17, may be null) turns
+     * each block of the built coast into another (a grass coast, a beach) before the port is placed.
+     */
+    private static List<StructurePiece> placeOnCoast(GameTestHelper helper, ResourceKey<Structure> key, PortKind kind, long seed, boolean pads,
+                                                     String prefix, int lagoon, @org.jetbrains.annotations.Nullable java.util.function.UnaryOperator<BlockState> reshape) {
         ServerLevel level = helper.getLevel();
         PortStructure structure = PortSiteGameTests.structure(level, key);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
@@ -159,6 +289,7 @@ public final class TerraformGameTests {
         int dx = site.getX() - planSite.getX();
         int dz = site.getZ() - planSite.getZ();
         buildCoast(helper, seaY, dx, dz, lagoon);
+        if (reshape != null) reshape(helper, seaY, reshape);
         ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> lagoon > 0 && inLagoon(x, z) && z >= PortSiteGameTests.PLAN_SHORE_Z
                 ? seaY + 1 : PortSiteGameTests.bumpySurface(seaY, x, z) + 1);
         PortStructure.Terrain terrain = (x, z) -> firstFree(seaY, x, z, lagoon);
@@ -235,6 +366,7 @@ public final class TerraformGameTests {
             helper.assertTrue(front[0] == 0 || front[1] * 10 >= front[0] * 9, key.location() + ": only " + front[1] + " of " + front[0]
                     + " water columns in front of the pier are ship-deep");
         }
+        return pieces;
     }
 
     /**
@@ -276,19 +408,18 @@ public final class TerraformGameTests {
         PortTerrainGameTests.buildBumpyShore(helper, seaY, dx, dz);
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                if (lagoonDepth <= 0 || !inLagoon(ax - dx, az - dz)) continue;
-                for (int y = seaY - lagoonDepth - 2; y <= seaY + 8; y++) {
-                    BlockState state = y < seaY - lagoonDepth ? Blocks.STONE.defaultBlockState()
-                            : y == seaY - lagoonDepth ? Blocks.SAND.defaultBlockState()
-                            : y <= seaY ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
-                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        if (lagoonDepth <= 0) return;
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = new BlockPos(origin.getX(), seaY - lagoonDepth - 2, origin.getZ());
+        CoastBuilder.fill(level, from, SIZE, lagoonDepth + 11, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            if (!inLagoon(ax - dx, az - dz)) return null;
+            int y = from.getY() + ry;
+            return y < seaY - lagoonDepth ? Blocks.STONE.defaultBlockState()
+                    : y == seaY - lagoonDepth ? Blocks.SAND.defaultBlockState()
+                    : y <= seaY ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        });
     }
 
     // --- the way from the quay into the village (the human, 2026-10-19) ---------------------------------------
@@ -320,19 +451,18 @@ public final class TerraformGameTests {
         int dz = site.getZ() - planSite.getZ();
         // the beach: sand two rows deep on stone, the sea five deep
         BlockState sand = Blocks.SAND.defaultBlockState();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                int surface = risingBeach(seaY, ax - dx, az - dz);
-                boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
-                for (int y = origin.getY() + 1; y <= Math.max(seaY, surface); y++) {
-                    BlockState state = y > surface ? Blocks.WATER.defaultBlockState() : y > surface - 2 ? sand : Blocks.STONE.defaultBlockState();
-                    if (sea && (x == 0 || x == SIZE - 1 || z == 0) && y <= seaY) state = Blocks.STONE.defaultBlockState();
-                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = origin.above();
+        CoastBuilder.fill(level, from, SIZE, CoastBuilder.TALL, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            int y = from.getY() + ry;
+            int surface = risingBeach(seaY, ax - dx, az - dz);
+            if (y > Math.max(seaY, surface)) return null;
+            boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
+            if (sea && (x == 0 || x == SIZE - 1 || z == 0) && y <= seaY) return Blocks.STONE.defaultBlockState();
+            return y > surface ? Blocks.WATER.defaultBlockState() : y > surface - 2 ? sand : Blocks.STONE.defaultBlockState();
+        });
         ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> Math.max(seaY, risingBeach(seaY, x, z)) + 1);
         PortStructure.Terrain terrain = (x, z) -> risingBeach(seaY, x, z) + 1;
         List<StructurePiece> pieces = PortSiteGameTests.plan(helper, level, structure, gen, planSite, seaY, terrain, 7L).orElse(null);

@@ -115,6 +115,12 @@ public final class WorldConfig {
             "Where a level street, trail or lane piece of a new port lies one block above the piece before it, the lower piece's "
                     + "last row gets half slabs so it can be walked up without a jump (off = a full block step)");
 
+    /** STR17: read by {@code world.structure.Terraform} ({@code GroundPalette}, {@code PadGround}) in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> STRUCTURE_BIOME_GROUND = STRUCTURES.bool("biome_ground", true,
+            "The ground new ports level and fill round their buildings matches the land beside it: grass inland, sand on "
+                    + "beaches and in deserts, stone on stony shores, red sand in badlands, under a snow layer where it snows "
+                    + "(off = the block the ground had, and sand where water was filled)");
+
     private static final ConfigSection SITE_SEARCH = STRUCTURES.section("site_search",
             "Where in its spread cell a new port is built (read at placement)");
     /** STR10: read by {@code world.structure.PortStructure.findGenerationPoint} ({@code world.structure.SiteSearch}). */
@@ -344,6 +350,18 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> PORTS_CARVE_BERTHS = PORTS.bool("carve_berths", true,
             "New ports deepen the sea floor beside their berths to berth_depth under the largest ship's keel, over her "
                     + "footprint and clearance (only ground under the sea surface; the beach and the buildings stay)");
+    /** STR17: read by {@code world.structure.Terraform#rules}. */
+    public static final ConfigValue<Integer> PORTS_APRON_WIDTH = PORTS.intRange("apron_width", 2, 1, 7,
+            "How many blocks of levelled ground a new port leaves round each building before the natural ground, the last "
+                    + "of them a step up or down to it");
+    /** STR17: read by {@code world.structure.SiteScore}, {@code PortStructure.plan} and {@code BerthBasins.carve}. */
+    public static final ConfigValue<Boolean> PORTS_NATURAL_WATER_ONLY = PORTS.bool("natural_water_only", true,
+            "A new port is only built where its pier, its berths and the water in front of them already lie over the sea, deep "
+                    + "enough that at most max_basin_cut rows of sea floor need digging; dry land is never dug out for a harbour "
+                    + "(off = the harbour may be dug wherever the sea surface is not ground, as before)");
+    public static final ConfigValue<Integer> PORTS_PIER_SEA_RUN = PORTS.intRange("pier_sea_run", 52, 0, 128,
+            "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: "
+                    + "the pier's length and a ship's (0 = only the berths' water counts)");
     /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
             "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "

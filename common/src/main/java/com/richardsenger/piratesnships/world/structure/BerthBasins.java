@@ -256,6 +256,7 @@ public final class BerthBasins {
         }
         Seabed seabed = WorldConfig.PORTS_BASIN_FLOOR_FINISH.get() ? Seabed.sample(level, chunkBox, surface) : null;
         boolean keepFootings = WorldConfig.STRUCTURE_PILES_TO_FLOOR.get();
+        boolean naturalOnly = WorldConfig.PORTS_NATURAL_WATER_ONLY.get();
 
         int carved = 0;
         for (int i = 0; i < w; i++) {
@@ -289,6 +290,9 @@ public final class BerthBasins {
                 // slopes round them are dug whatever lies there
                 boolean berthSide = dBerth <= dFront;
                 if (!BasinProfile.carves(top != Integer.MIN_VALUE ? top : plant, bottom, berthSide, rules)) continue;
+                // STR17: only the natural sea is deepened; a column whose surface is not water (dry beach, a pile on it)
+                // stays land
+                if (naturalOnly && !naturalSea(column, surface, () -> waterBeside(level, chunkBox, cx, cz, surface))) continue;
                 if (!carveColumn(column, (y, s) -> level.setBlock(new BlockPos(cx, y, cz), s, Block.UPDATE_CLIENTS), surface,
                         surface - bottom, keepFootings)) {
                     continue;
@@ -298,6 +302,34 @@ public final class BerthBasins {
             }
         }
         return carved;
+    }
+
+    /**
+     * STR17: whether a column is the natural sea a basin may deepen: its surface row holds water (a waterlogged block, a
+     * sea plant), or a structure block (a pile, a mole) stands there over water further down or with water beside it
+     * ({@code waterBeside}, read only then). Dry land, a snow layer, a plant on the beach or the air of a cut stay land.
+     */
+    public static boolean naturalSea(ShipSpots.Column column, int surface, java.util.function.BooleanSupplier waterBeside) {
+        BlockState s = column.at(surface);
+        if (!s.getFluidState().isEmpty()) return true;
+        if (!isStructure(s)) return false;
+        int y = surface - 1;
+        while (y > surface - 64 && isStructure(column.at(y))) y--;
+        return !column.at(y).getFluidState().isEmpty() || waterBeside.getAsBoolean();
+    }
+
+    /**
+     * STR17: whether a side neighbour of ({@code x}, {@code z}) inside the chunk holds water at the surface row (the chunk's
+     * own columns only: a neighbouring chunk may or may not be placed yet).
+     */
+    static boolean waterBeside(WorldGenLevel level, BoundingBox chunk, int x, int z, int surface) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            int nx = x + d.getStepX(), nz = z + d.getStepZ();
+            if (nx < chunk.minX() || nx > chunk.maxX() || nz < chunk.minZ() || nz > chunk.maxZ()) continue;
+            if (!level.getBlockState(at.set(nx, surface, nz)).getFluidState().isEmpty()) return true;
+        }
+        return false;
     }
 
     /** The rects of {@code rects} within {@code reach} of {@code chunk}. */

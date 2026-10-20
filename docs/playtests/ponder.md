@@ -372,8 +372,8 @@ round (and from below and above) at rest and while the action is on.
     gate opening onto the pier and the gangway resting on it, the port gun firing out over the water, the bow bulwark
     round the stem with the bow chaser's lid opening.
 12. **Her Name and Figurehead** (name board). Check: the boards appear on the port quarter facing the viewer and join;
-    the figurehead faces forward from the stem under the bowsprit, not inside it; the quay with the desk across the
-    water to starboard.
+    the red dye click turns the whole row's name red (NAME4); the figurehead faces forward from the stem under the
+    bowsprit, not inside it; the quay with the desk across the water to starboard.
 13. **On Deck** (oak railing). Check: the railing along the port side meets the bulwark at both ends, the leaners stand
     in it, the chainplates on its top, the net between them; the longboat lies on the water; the whistle icons stay on
     screen.

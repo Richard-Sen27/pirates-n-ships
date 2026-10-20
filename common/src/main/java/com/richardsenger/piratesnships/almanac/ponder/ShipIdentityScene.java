@@ -5,6 +5,7 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 import com.richardsenger.piratesnships.almanac.ponder.ShipSceneText.Identity;
 import com.richardsenger.piratesnships.rpg.career.CareerTitles;
 import com.richardsenger.piratesnships.ship.decor.NameBoardBlock;
+import com.richardsenger.piratesnships.ship.decor.NameBoardPaint;
 import java.util.List;
 import java.util.Optional;
 import net.createmod.catnip.math.Pointing;
@@ -34,7 +35,8 @@ import net.minecraft.world.phys.Vec3;
  * row and the master's row length; {@link SceneSync}), and their {@code left}/{@code right} joins are set the way
  * {@code NameBoardRow} links a row: the viewer's left of a board facing west is north, so the master is the board at
  * z 8 and the name is drawn once, centred on the whole row and scaled to it. The title is {@link CareerTitles#shipName}
- * for a navy captain, the name {@code CareerShipTitles} stores when a captain names his ship. About 33 seconds.
+ * for a navy captain, the name {@code CareerShipTitles} stores when a captain names his ship. A dye on a board paints
+ * the row's name by {@link NameBoardPaint#use} (NAME4). About 33 seconds.
  */
 final class ShipIdentityScene {
 
@@ -107,6 +109,17 @@ final class ShipIdentityScene {
                 .placeNearTarget();
         scene.idle(60);
 
+        // NAME4: a dye on any board of the row paints the whole row's name (the rule's paint, written as the server syncs it)
+        scene.overlay().showControls(boardFace(BOARDS.get(1)), Pointing.RIGHT, 15).rightClick()
+                .withItem(new ItemStack(DYE));
+        scene.idle(8);
+        paint(scene, NameBoardPaint.PLAIN.use(DYE).paint());
+        say(scene.overlay().showText(60), Identity.DYE)
+                .pointAt(boardFace(BOARDS.get(1)))
+                .placeNearTarget()
+                .attachKeyFrame();
+        scene.idle(65);
+
         // the figurehead on the bow
         Vec3 bow = util.vector().of(FIGUREHEAD.getX() + 0.2, FIGUREHEAD.getY() + 0.4, FIGUREHEAD.getZ() + 0.3);
         scene.overlay().showControls(bow, Pointing.DOWN, 15).rightClick().withItem(SceneKit.item("figurehead_mermaid"));
@@ -163,6 +176,24 @@ final class ShipIdentityScene {
                 tag.putString(SceneSync.key(SceneSync.NAME_TEXT, "text"), name);
                 tag.putInt(SceneSync.key(SceneSync.NAME_ROW_INDEX, "row_index"), index);
                 tag.putInt(SceneSync.key(SceneSync.NAME_ROW_LENGTH, "row_length"), index == 0 ? length : 1);
+            }));
+        }
+    }
+
+    /** The dye the scene paints the row with (NAME4). */
+    static final net.minecraft.world.item.Item DYE = Items.RED_DYE;
+
+    /** Every board of the row takes {@code paint}, as {@code NameplateBlockEntity#paintRow} syncs it. */
+    private static void paint(SceneBuilder scene, NameBoardPaint paint) {
+        for (BlockPos b : BOARDS) {
+            SceneKit.once(scene, s -> SceneKit.editBlockEntity(s, b, tag -> {
+                if (paint.ink() != null) {
+                    tag.putString(NameBoardPaint.TAG_INK, paint.ink().getName());
+                } else {
+                    tag.remove(NameBoardPaint.TAG_INK);
+                }
+                tag.putBoolean(NameBoardPaint.TAG_GLOWING, paint.glowing());
+                tag.putBoolean(NameBoardPaint.TAG_WAXED, paint.waxed());
             }));
         }
     }

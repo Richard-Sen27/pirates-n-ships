@@ -1076,17 +1076,26 @@ that meets a player at sea sails a merchant cog with her cargo in the crates and
 sailors aboard (`merchant_templates`: the cog by default; add `pirates_n_ships:starter_sloop` or
 `pirates_n_ships:brig` to the list for other hulls).
 
-A lane is searched on a map of 32-block cells read from the biomes, so it reaches unexplored sea without loading a
-chunk. It starts in the port's first berth's cell, or the nearest water cell within 8 cells of it, and ends the same
-way at the other port. Ocean cells are open water; beach cells count as shore a lane may cross at six times the cost
-(`cross_shores`, `shore_cost`), because the biome map draws beaches over shallow water and around many bays, and a
-port's bay would otherwise be cut off from its own sea. Rivers count as land. The search may look at 400 cells for
-every cell of straight distance between the two ports, at least 20 000 and at most 200 000 (`cells_per_cell`,
-`min_cells`, `max_cells`); a long search runs in slices of 5 ms in the background. Two ports on separate seas get no
-lane and no convoys: `/pirates world voyages lane <a> <b>` then says "the two lie on separate seas" and names the extent
-of the closed sea around the first port. A search that runs out of cells says so with its budget instead. Raising
-`world_simulation.lanes.version` throws away every cached lane; an update that changes the search rules does that by
-itself.
+A lane follows the real depth of the water. The sea is read as 8-block cells straight from the world
+generator's terrain, without generating or loading a chunk, so a lane reaches unexplored sea: a cell is water when the
+sea floor at its centre and at its four corners lies at least 2 blocks under the surface (`voyages.lane_min_depth`),
+whatever the biome map says. So a lane never runs over a dry sandbar or a reef, and a strait or river mouth the biome
+map draws as land is open to it; a channel narrower than about a boat's width (8 to 16 blocks) is not. Before the
+fine search, a quick survey on 64-block cells checks whether the two ports share a sea at all and marks a corridor
+along it; the fine search then looks along the corridor first, and may use up to 400 000 cells
+(`voyages.lane_search_budget`) when the survey found the two connected. Where a lane runs straight across open water
+it keeps a cell (8 blocks) of water between itself and any land (`voyages.lane_clearance_cells`), and it never slips
+diagonally between two land cells; near a port it keeps to the water cells the search walked. The lane starts in the
+port's first berth's cell, or the nearest water cell within 8 cells of it, and ends the same way at the other port.
+With `voyages.lane_height_cells` off, lanes use the older biome map of 32-block cells (`cell_blocks`): ocean cells are
+water, beach cells shore a lane may cross at six times the cost (`cross_shores`, `shore_cost`), rivers land. The
+search may look at 400 cells for every cell of straight distance between the two ports, at least 20 000 and at most
+200 000 (`cells_per_cell`, `min_cells`, `max_cells`); a long search runs in slices of 5 ms in the background. Two
+ports on separate seas get no lane and no convoys: `/pirates world voyages lane <a> <b>` then says "the two lie on
+separate seas" and names the extent of the closed sea around the first port; it says so only after searching every
+water cell the first port's sea reaches. A search that runs out of cells says so with its budget instead, and adds when
+the survey found no water between the two. Raising `world_simulation.lanes.version` throws away every cached lane; an
+update that changes the search rules, or switching `lane_height_cells`, does that by itself.
 
 ### Ships on the horizon
 NPC ships sail the sea lanes between ports even when nobody watches. When you come within sight of one, it becomes a

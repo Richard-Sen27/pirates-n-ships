@@ -133,7 +133,7 @@ public final class VoyageCommands {
         }
         Lane lane = r.lane().get();
         source.sendSuccess(() -> Component.translatable(KEY + "lane", PortNameBook.label(from), PortNameBook.label(to), Math.round(lane.length()),
-                lane.waypoints().size(), r.result().expanded(), r.result().budget(), r.biomeSamples(), ms), false);
+                lane.waypoints().size(), r.result().expanded(), r.result().budget(), r.samples(), ms), false);
         String points = lane.waypoints().stream().map(p -> p.x() + " " + p.z()).collect(Collectors.joining("; "));
         source.sendSuccess(() -> Component.literal(points), false);
         return (int) Math.round(lane.length());
@@ -150,14 +150,15 @@ public final class VoyageCommands {
             case NO_END -> Component.translatable(KEY + "no_lane.no_start", f, t, status,
                     VoyageConfig.ENDPOINT_RADIUS_CELLS.get(), t, ms);
             case NO_PATH -> {
-                int cell = VoyageConfig.CELL_BLOCKS.get();
+                int cell = VoyageConfig.LANE_HEIGHT_CELLS.get() ? com.richardsenger.piratesnships.worldsim.lane.LaneGrids.FINE_BLOCKS
+                        : VoyageConfig.CELL_BLOCKS.get();
                 var b = res.searched();
                 yield Component.translatable(KEY + "no_lane.no_path", f, t, status, res.expanded(),
                         f, b == null ? "-" : b.minX() * cell, b == null ? "-" : b.maxX() * cell + cell - 1,
                         b == null ? "-" : b.minZ() * cell, b == null ? "-" : b.maxZ() * cell + cell - 1, t, ms);
             }
-            case BUDGET -> Component.translatable(KEY + "no_lane.budget", f, t, status, res.expanded(),
-                    res.budget(), Math.round(r.straight()), ms);
+            case BUDGET -> Component.translatable(KEY + (r.coarseApart() ? "no_lane.budget_apart" : "no_lane.budget"), f, t, status,
+                    res.expanded(), res.budget(), Math.round(r.straight()), ms);
             case FOUND -> Component.translatable(KEY + "no_lane", f, t, status, res.expanded(), ms);
         };
     }
@@ -174,6 +175,7 @@ public final class VoyageCommands {
                 .add(KEY + "no_lane.no_start", "No lane from %s to %s (%s): no sea within %s cells of the berth of %s (%s ms)")
                 .add(KEY + "no_lane.no_path", "No lane from %s to %s (%s after %s cells): the sea around %s (x %s..%s, z %s..%s) is closed and never reaches %s, the two lie on separate seas (%s ms)")
                 .add(KEY + "no_lane.budget", "No lane from %s to %s (%s after %s cells): the search budget of %s cells for %s blocks ran out (%s ms)")
-                .add(KEY + "lane", "Lane %s -> %s: %s blocks, %s waypoints, %s of %s cells searched, %s biome samples, %s ms");
+                .add(KEY + "no_lane.budget_apart", "No lane from %s to %s (%s after %s cells): the search budget of %s cells for %s blocks ran out, and a coarse survey of the sea found no water between them (%s ms)")
+                .add(KEY + "lane", "Lane %s -> %s: %s blocks, %s waypoints, %s of %s cells searched, %s map samples, %s ms");
     }
 }

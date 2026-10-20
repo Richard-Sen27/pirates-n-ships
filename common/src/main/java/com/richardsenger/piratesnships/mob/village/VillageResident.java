@@ -360,29 +360,40 @@ public class VillageResident extends Sailor {
 
     // --- voice (AUD2) -------------------------------------------------------------------------------------------
 
-    /** Its hum ({@link ResidentVoice}); asleep it keeps quiet. */
+    /** Its hum ({@link ResidentVoice}); asleep it keeps quiet, and so it does while its voice has no file yet. */
     @Override
     protected @Nullable SoundEvent getAmbientSound() {
-        return isAsleep() ? null : super.getAmbientSound();
+        return isAsleep() ? null : heard(ResidentVoice.audible(this, ResidentVoice.Voice.HUM));
     }
 
     @Override
+    protected @Nullable SoundEvent getHurtSound(DamageSource source) {
+        return heard(ResidentVoice.audible(this, ResidentVoice.Voice.HURT));
+    }
+
+    @Override
+    protected @Nullable SoundEvent getDeathSound() {
+        return heard(ResidentVoice.audible(this, ResidentVoice.Voice.DEATH));
+    }
+
+    // the sailor's (vanilla villager) sounds, used only through the overrides above
+    @Override
     protected SoundEvent ambientSound() {
-        return heard(ResidentVoice.event(this, ResidentVoice.Voice.HUM));
+        return ResidentVoice.event(this, ResidentVoice.Voice.HUM);
     }
 
     @Override
     protected SoundEvent hurtSound() {
-        return heard(ResidentVoice.event(this, ResidentVoice.Voice.HURT));
+        return ResidentVoice.event(this, ResidentVoice.Voice.HURT);
     }
 
     @Override
     protected SoundEvent deathSound() {
-        return heard(ResidentVoice.event(this, ResidentVoice.Voice.DEATH));
+        return ResidentVoice.event(this, ResidentVoice.Voice.DEATH);
     }
 
-    private SoundEvent heard(SoundEvent event) {
-        ResidentVoice.heard(this, event);
+    private @Nullable SoundEvent heard(@Nullable SoundEvent event) {
+        if (event != null) ResidentVoice.heard(this, event);
         return event;
     }
 

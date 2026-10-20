@@ -22,8 +22,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * AUD2: every coast, tavern and villager sound event is in the generated {@code sounds.json} with a subtitle the lang
- * file translates, has converter rows in {@code tools/sounds/village.json} (the pending voice rows too), and lists
+ * AUD2: every coast, tavern and villager sound event has a subtitle the lang file translates (in the generated
+ * {@code sounds.json} once it has a file), has converter rows in {@code tools/sounds/village.json} (the pending voice rows too), and lists
  * exactly the voice and work variants whose {@code .ogg} exists (silent until the human's files arrive). Run from
  * {@code common/}; the event names are built here from the pure enums, not from the registry.
  */
@@ -59,6 +59,12 @@ class VillageSoundsResourcesTest {
         return m;
     }
 
+    /** The subtitle key of an event: the voices of both sets share one ({@code villager.voice_a.hum} to {@code villager.hum}). */
+    private static String subtitleKey(String event) {
+        String path = event.replace("villager.voice_a.", "villager.").replace("villager.voice_b.", "villager.");
+        return "subtitles." + NS + "." + path;
+    }
+
     private static JsonObject json(Path p) throws IOException {
         return JsonParser.parseString(Files.readString(p)).getAsJsonObject();
     }
@@ -75,12 +81,13 @@ class VillageSoundsResourcesTest {
     void everyEventHasASubtitleTheLangTranslates() throws IOException {
         JsonObject sounds = json(SOUNDS_JSON), lang = json(LANG);
         for (String event : events().keySet()) {
-            assertTrue(sounds.has(event), "sounds.json misses " + event + " (run ./gradlew :neoforge:runData)");
+            String key = subtitleKey(event);
+            assertTrue(lang.has(key), "en_us.json misses the subtitle " + key + " of " + event);
+            assertTrue(!lang.get(key).getAsString().isBlank(), key + " is blank");
+            if (!sounds.has(event)) continue; // a voice without files yet: no entry
             JsonObject e = sounds.getAsJsonObject(event);
             assertTrue(e.has("subtitle"), event + " has no subtitle");
-            String key = e.get("subtitle").getAsString();
-            assertTrue(lang.has(key), "en_us.json misses the subtitle " + key);
-            assertTrue(!lang.get(key).getAsString().isBlank(), key + " is blank");
+            assertEquals(key, e.get("subtitle").getAsString(), event + " has the wrong subtitle");
         }
         assertEquals("Hammer blows", lang.get("subtitles." + NS + ".villager.work.hammer").getAsString());
         assertEquals("Villager hums", lang.get("subtitles." + NS + ".villager.hum").getAsString());
@@ -116,11 +123,17 @@ class VillageSoundsResourcesTest {
         JsonObject sounds = json(SOUNDS_JSON);
         for (Map.Entry<String, List<String>> e : events().entrySet()) {
             if (e.getValue().isEmpty()) {
+                assertTrue(sounds.has(e.getKey()), "sounds.json misses " + e.getKey() + " (run ./gradlew :neoforge:runData)");
                 assertTrue(!files(sounds.getAsJsonObject(e.getKey())).isEmpty(), e.getKey() + " plays nothing");
                 continue;
             }
             List<String> present = new ArrayList<>();
             for (String f : e.getValue()) if (Files.exists(SOUNDS.resolve(f + ".ogg"))) present.add(NS + ":" + f);
+            if (present.isEmpty()) {
+                assertTrue(!sounds.has(e.getKey()), e.getKey() + " has no file yet, so no sounds.json entry");
+                continue;
+            }
+            assertTrue(sounds.has(e.getKey()), e.getKey() + " has files but no sounds.json entry (run ./gradlew :neoforge:runData)");
             assertEquals(present, files(sounds.getAsJsonObject(e.getKey())),
                     e.getKey() + ": sounds.json must list the converted variants only (run ./gradlew :neoforge:runData)");
         }

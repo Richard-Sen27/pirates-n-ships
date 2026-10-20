@@ -22,8 +22,9 @@ import java.util.function.Predicate;
  * tavern's murmur and the seafarer villagers' voices and work sounds. Files from {@code tools/sounds/village.json}.
  *
  * <p>The voice and work files do not exist until the human downloads them ({@code "pending": true} rows): datagen lists
- * only the variants whose {@code .ogg} is on the classpath ({@link #sounds(SoundEntries, Predicate)}), so every event is
- * registered, subtitled and silent until its files arrive; a {@code runData} after converting them lists them.
+ * only the variants whose {@code .ogg} is on the classpath ({@link #sounds(SoundEntries, Predicate)}) and leaves an event
+ * without any out of sounds.json, so every event is registered and silent until its files arrive (the subtitles are in
+ * the lang already); a {@code runData} after converting them lists them.
  */
 public final class VillageSounds {
 
@@ -62,6 +63,24 @@ public final class VillageSounds {
 
     public static RegistryEntry<SoundEvent, SoundEvent> work(WorkSound work) {
         return WORK.get(work);
+    }
+
+    private static final Map<String, Boolean> HAS_FILES = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** Whether the voice has at least one converted file in the mod (the server's jar holds the assets too). */
+    public static boolean hasFiles(VoiceSet set, Voice voice) {
+        return HAS_FILES.computeIfAbsent(eventPath(set, voice), k -> {
+            for (int n = 1; n <= VARIANTS; n++) if (fileExists(file(set, voice, n))) return true;
+            return false;
+        });
+    }
+
+    /** Whether the work sound has at least one converted file. */
+    public static boolean hasFiles(WorkSound work) {
+        return HAS_FILES.computeIfAbsent(eventPath(work), k -> {
+            for (int n = 1; n <= VARIANTS; n++) if (fileExists(file(work, n))) return true;
+            return false;
+        });
     }
 
     /** {@code villager.voice_a.hum}. */
@@ -131,14 +150,27 @@ public final class VillageSounds {
         s.event(TAVERN).subtitle(subtitle("ambience.tavern")).sound(SoundEntries.file(Constants.MOD_ID + ":ambience/tavern").stream());
         for (VoiceSet set : VoiceSet.values()) {
             for (Voice v : Voice.values()) {
-                SoundEntries.Event e = s.event(voice(set, v)).subtitle(subtitle(v));
-                for (int n = 1; n <= VARIANTS; n++) if (exists.test(file(set, v, n))) e.sound(SoundEntries.file(file(set, v, n)));
+                List<String> files = new ArrayList<>();
+                for (int n = 1; n <= VARIANTS; n++) if (exists.test(file(set, v, n))) files.add(file(set, v, n));
+                entry(s, voice(set, v), subtitle(v), files);
             }
         }
         for (WorkSound w : WorkSound.values()) {
-            SoundEntries.Event e = s.event(work(w)).subtitle(subtitle(w));
-            for (int n = 1; n <= VARIANTS; n++) if (exists.test(file(w, n))) e.sound(SoundEntries.file(file(w, n)));
+            List<String> files = new ArrayList<>();
+            for (int n = 1; n <= VARIANTS; n++) if (exists.test(file(w, n))) files.add(file(w, n));
+            entry(s, work(w), subtitle(w), files);
         }
+    }
+
+    /**
+     * An event's entry with its converted files; none while no file exists yet (a sounds.json entry may not name a
+     * missing file and may not be empty): the event is registered and silent, the client skips it without a sound or
+     * a subtitle.
+     */
+    private static void entry(SoundEntries s, RegistryEntry<SoundEvent, SoundEvent> event, String subtitle, List<String> files) {
+        if (files.isEmpty()) return;
+        SoundEntries.Event e = s.event(event).subtitle(subtitle);
+        for (String f : files) e.sound(SoundEntries.file(f));
     }
 
     /** Every event path of this class (tests). */

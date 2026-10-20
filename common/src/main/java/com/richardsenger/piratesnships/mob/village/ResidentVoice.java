@@ -173,10 +173,25 @@ public final class ResidentVoice {
         return VillageSounds.voice(set(v.role(), v.look()), voice).get();
     }
 
-    /** Server: {@code v} says {@code voice}. {@code vanilla} is what played there before (the voices off). */
+    /**
+     * The sound {@code v} actually makes for {@code voice}: {@link #event}, or null while its set has no file for it yet
+     * (the event has no sounds.json entry then, and a client would warn about an unknown sound).
+     */
+    public static @Nullable SoundEvent audible(VillageResident v, Voice voice) {
+        if (!enabled()) return voice.vanilla();
+        VoiceSet set = set(v.role(), v.look());
+        return VillageSounds.hasFiles(set, voice) ? VillageSounds.voice(set, voice).get() : null;
+    }
+
+    /**
+     * Server: {@code v} says {@code voice}. {@code vanilla} is what played there before (the voices off). With the voices
+     * on and no file for it yet it stays silent, though {@link #lastSaid} records the event (tests).
+     */
     public static void say(VillageResident v, Voice voice, SoundEvent vanilla) {
         SoundEvent event = enabled() ? event(v, voice) : vanilla;
-        v.playSound(event, enabled() ? volume() : 1.0f, enabled() ? pitch(v.role().isChild(), v.getRandom()) : 1.0f);
+        if (!enabled() || audible(v, voice) != null) {
+            v.playSound(event, enabled() ? volume() : 1.0f, enabled() ? pitch(v.role().isChild(), v.getRandom()) : 1.0f);
+        }
         heard(v, event);
     }
 
@@ -209,7 +224,9 @@ public final class ResidentVoice {
         if (sound == null) return 0;
         if (countdown <= 0) return workInterval(v.getRandom()); // just started: the first one after a while
         if (--countdown > 0) return countdown;
-        v.playSound(VillageSounds.work(sound).get(), volume() * 0.8f, 0.9f + v.getRandom().nextFloat() * 0.2f);
+        if (VillageSounds.hasFiles(sound)) {
+            v.playSound(VillageSounds.work(sound).get(), volume() * 0.8f, 0.9f + v.getRandom().nextFloat() * 0.2f);
+        }
         return workInterval(v.getRandom());
     }
 }

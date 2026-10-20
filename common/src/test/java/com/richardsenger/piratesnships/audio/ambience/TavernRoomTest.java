@@ -20,7 +20,7 @@ class TavernRoomTest {
         assertFalse(ROOM.contains(9.99, 65, 25));
         assertEquals(0, ROOM.outside(15, 65, 25));
         assertEquals(3, ROOM.outside(26, 65, 25), 1e-9, "three blocks out of the east wall");
-        assertEquals(5, ROOM.outside(7, 64, 34), 1e-9, "a corner: 3 west and 4 north");
+        assertEquals(5, ROOM.outside(7, 64, 35), 1e-9, "a corner: 3 west and 4 north");
         assertEquals(16.5, ROOM.centreX(), 1e-9);
         assertEquals(25.5, ROOM.centreZ(), 1e-9);
         assertThrows(IllegalArgumentException.class, () -> new TavernRoom(5, 0, 0, 4, 0, 0));

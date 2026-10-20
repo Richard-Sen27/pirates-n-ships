@@ -20,6 +20,15 @@ import org.jetbrains.annotations.Nullable;
  *       underside too with {@code surface_underside}.</li>
  * </ol>
  *
+ * <h2>Obstacles and the shore (WAV8)</h2>
+ * An obstacle column (a post or a wreck in the sea, {@link SurfaceRules}) comes from {@link Cells#depth} as a negative
+ * depth: it is drawn like a sea cell with the fade of the water round it, so the surface runs over it at the wave height
+ * and the block hides it inside. In the near ring, a vertex touching a run-up column ({@link Cells#runupDistance}) takes
+ * {@link ShoreRules#vertexOffset}, and after the near ring's cells every run-up cell whose sheet stands above its ground
+ * gets a wash quad (whitened on a breaking sea), and every one a crest covered within {@code wet_fade_ticks} a dark,
+ * fading wet quad on the sand ({@link WetBand}). The ring's edge vertices keep the plain rule, so the ring borders still
+ * match.
+ *
  * <h2>Seams</h2>
  * On a ring boundary a coarse cell edge meets {@code coarse / fine} fine edges whose inner vertices need not lie on the
  * coarse edge's straight line: a slit opens. Every fine boundary edge whose two cells are both drawn gets a vertical
@@ -52,12 +61,27 @@ public final class SurfaceMesher {
         default boolean dry(int x, int z) {
             return false;
         }
+
+        /** Distance of a run-up column at (x, z) from the waterline (1..{@code shore_runup_blocks}), 0 if it is none. */
+        default int runupDistance(int x, int z) {
+            return 0;
+        }
+
+        /** Height of a run-up column's ground top above the still level [blocks] (NaN if it is none). */
+        default float groundRise(int x, int z) {
+            return Float.NaN;
+        }
     }
 
     /** Receives the vertices (world coordinates), four per quad. */
     @FunctionalInterface
     public interface Sink {
         void vertex(double x, double y, double z, int rgb, float u, float v, int light, boolean up);
+
+        /** A vertex with its own opacity (0..255; the wash and the wet sand, WAV8); the plain one is opaque (255). */
+        default void vertex(double x, double y, double z, int rgb, int alpha, float u, float v, int light, boolean up) {
+            vertex(x, y, z, rgb, u, v, light, up);
+        }
     }
 
     /** Frustum test of a horizontal area {@code [minX, maxX) × [minZ, maxZ)} at the surface. */
@@ -74,9 +98,21 @@ public final class SurfaceMesher {
      * @param underside also emit every top quad's underside
      * @param originX   block x whose west edge has u = 0 (any whole block near the camera, keeping the floats small)
      * @param originZ   block z whose north edge has v = 0
+     * @param runup     the wash at the shore (WAV8), {@link ShoreRules.Runup#OFF} for none
      */
-    public record Params(double baseY, int fullDepth, boolean underside, int originX, int originZ) {
+    public record Params(double baseY, int fullDepth, boolean underside, int originX, int originZ, ShoreRules.Runup runup) {
+
+        public Params(double baseY, int fullDepth, boolean underside, int originX, int originZ) {
+            this(baseY, fullDepth, underside, originX, originZ, ShoreRules.Runup.OFF);
+        }
     }
+
+    /** Opacity of the wet band on sand that a crest has just left. */
+    static final int WET_ALPHA = 110;
+    /** Share of the water colour the wet band keeps (it darkens the sand). */
+    static final double WET_KEEP = 0.35;
+    /** The wet band lies this far above the ground, against z-fighting [blocks]. */
+    static final double WET_LIFT = 0.004;
 
     /**
      * The texture coordinate of world block coordinate {@code coord} (x for u, z for v): one repeat of the texture per
@@ -100,6 +136,8 @@ public final class SurfaceMesher {
         double[] height = new double[0];
         double[] fade = new double[0];
         boolean[] any = new boolean[0];
+        byte[] run = new byte[0];
+        float[] rise = new float[0];
         byte[] tiles = new byte[0];
         int tileX, tileZ, tilesPerSide;
 
@@ -114,6 +152,8 @@ public final class SurfaceMesher {
             if (fade.length < cps * cps) {
                 fade = new double[cps * cps];
                 any = new boolean[cps * cps];
+                run = new byte[cps * cps];
+                rise = new float[cps * cps];
             }
             tileX = Math.floorDiv(r.outer().minX(), TILE) * TILE;
             tileZ = Math.floorDiv(r.outer().minZ(), TILE) * TILE;
@@ -149,11 +189,12 @@ public final class SurfaceMesher {
     }
 
     private final Scratch[] scratch = {new Scratch(), new Scratch(), new Scratch()};
-    private int cellsOut, seamsOut, verticesOut;
+    private final WetBand wet = new WetBand();
+    private int cellsOut, seamsOut, verticesOut, runupOut, wetOut, builds;
 
     /** Builds the frame's mesh into {@code sink}. */
     public Stats build(SurfaceLod.Layout layout, Cells cells, SurfaceWaves waves, Params p, Visibility vis, Sink sink) {
-        cellsOut = seamsOut = verticesOut = 0;
+        cellsOut = seamsOut = verticesOut = runupOut = wetOut = 0;
         Scratch near = prepare(scratch[0], layout.near(), cells, waves, p);
         Scratch mid = prepare(scratch[1], layout.mid(), cells, waves, p);
         Scratch far = layout.far() == null ? null : prepare(scratch[2], layout.far(), cells, waves, p);
@@ -164,13 +205,35 @@ public final class SurfaceMesher {
         emitCells(mid, cells, p, vis, sink);
         emitSeams(near, mid, cells, p, vis, sink);
         emitCells(near, cells, p, vis, sink);
+        if (p.runup().on()) {
+            emitRunup(near, cells, p, vis, sink);
+            if (++builds % 200 == 0) {
+                wet.prune(p.runup().time(), p.runup().wetFadeTicks());
+            }
+        }
         return new Stats(cellsOut, seamsOut, verticesOut);
+    }
+
+    /** Wash quads of the last build (tests). */
+    int lastRunupCells() {
+        return runupOut;
+    }
+
+    /** Wet-band quads of the last build (tests). */
+    int lastWetCells() {
+        return wetOut;
+    }
+
+    /** Forgets the wet sand (another level). */
+    void clearWet() {
+        wet.clear();
     }
 
     private static Scratch prepare(Scratch s, SurfaceLod.Ring ring, Cells cells, SurfaceWaves waves, Params p) {
         s.size(ring);
         int cell = ring.cell();
         int minX = ring.outer().minX(), minZ = ring.outer().minZ();
+        boolean runup = cell == 1 && p.runup().on();
         waves.fillGrid(minX, minZ, cell, s.nv, s.wave);
         for (int cz = 0; cz < s.cps; cz++) {
             for (int cx = 0; cx < s.cps; cx++) {
@@ -178,8 +241,15 @@ public final class SurfaceMesher {
                 int i = cz * s.cps + cx;
                 if (cell == 1) {
                     int d = cells.depth(x, z);
-                    s.any[i] = d > 0;
+                    s.any[i] = d != 0; // a sea cell, or an obstacle column (negative, WAV8)
                     s.fade[i] = SurfaceRules.cellFade(d, p.fullDepth());
+                    if (runup) {
+                        int r = d == 0 ? cells.runupDistance(x, z) : 0;
+                        float rise = r > 0 ? cells.groundRise(x, z) : Float.NaN;
+                        boolean ok = r > 0 && r <= p.runup().blocks() && SurfaceRules.isRunupGround(rise, p.runup().maxRise());
+                        s.run[i] = ok ? (byte) r : 0;
+                        s.rise[i] = ok ? rise : Float.NaN;
+                    }
                 } else {
                     s.any[i] = cells.anySea(x, z, cell);
                 }
@@ -191,13 +261,30 @@ public final class SurfaceMesher {
                 boolean edge = vx == 0 || vz == 0 || vx == s.nv - 1 || vz == s.nv - 1;
                 if (cell == 1 && !edge) { // the four 1-block cells around the vertex are its corner's columns
                     f = 1.0;
+                    int dist = Integer.MAX_VALUE;
+                    boolean sand = false;
+                    double rise = 0.0;
                     for (int dz = -1; dz <= 0; dz++) {
                         for (int dx = -1; dx <= 0; dx++) {
-                            int cx = vx + dx, cz = vz + dz;
-                            if (cx >= 0 && cz >= 0 && cx < s.cps && cz < s.cps) {
-                                f = Math.min(f, s.fade[cz * s.cps + cx]);
+                            int c = (vz + dz) * s.cps + vx + dx; // inner vertex: all four cells lie in the ring
+                            f = Math.min(f, s.fade[c]);
+                            if (!runup) {
+                                continue;
+                            }
+                            if (s.run[c] > 0) { // blocks from the waterline: the sea side of a run-up column r lies r − 1 out
+                                sand = true;
+                                dist = Math.min(dist, s.run[c]);
+                                rise = Math.max(rise, s.rise[c]);
+                            } else if (s.any[c]) {
+                                dist = 0; // on the waterline
                             }
                         }
+                    }
+                    if (sand) { // WAV8: the vertex touches sand the crests wash over
+                        double share = ShoreRules.runupShare(dist, p.runup().blocks(), rise);
+                        int v = vz * s.nv + vx;
+                        s.height[v] = p.baseY() + ShoreRules.vertexOffset(s.wave[v], f, share, p.runup().strength());
+                        continue;
                     }
                 } else { // a coarse vertex, or one on the ring's edge whose outer columns are not the ring's cells
                     int x = minX + vx * cell, z = minZ + vz * cell;
@@ -209,6 +296,67 @@ public final class SurfaceMesher {
             }
         }
         return s;
+    }
+
+    /** The wash sheets and the wet sand over the near ring's run-up cells (WAV8). */
+    private void emitRunup(Scratch s, Cells cells, Params p, Visibility vis, Sink sink) {
+        SurfaceLod.Ring ring = s.ring;
+        int minX = ring.outer().minX(), minZ = ring.outer().minZ();
+        ShoreRules.Runup r = p.runup();
+        for (int cz = 1; cz < s.cps - 1; cz++) { // the outermost cells have edge vertices without the run-up
+            for (int cx = 1; cx < s.cps - 1; cx++) {
+                int i = cz * s.cps + cx;
+                if (s.run[i] <= 0) {
+                    continue;
+                }
+                int x0 = minX + cx, z0 = minZ + cz;
+                if (!s.visible(x0, z0, vis)) {
+                    continue;
+                }
+                double ground = p.baseY() + s.rise[i];
+                double h00 = s.height[cz * s.nv + cx], h10 = s.height[cz * s.nv + cx + 1];
+                double h01 = s.height[(cz + 1) * s.nv + cx], h11 = s.height[(cz + 1) * s.nv + cx + 1];
+                double top = Math.max(Math.max(h00, h10), Math.max(h01, h11));
+                int rgb = cells.color(x0, z0), light = cells.light(x0, z0);
+                float u0 = textureU(x0, p.originX()), u1 = textureU(x0 + 1, p.originX());
+                float v0 = textureU(z0, p.originZ()), v1 = textureU(z0 + 1, p.originZ());
+                if (top > ground + ShoreRules.MIN_SHEET) {
+                    wet.cover(x0, z0, r.time());
+                    int c = mix(rgb, 0xFFFFFF, ShoreRules.whiteShare(top - ground, r.whiten()));
+                    sink.vertex(x0, h00, z0, c, 255, u0, v0, light, true);
+                    sink.vertex(x0, h01, z0 + 1, c, 255, u0, v1, light, true);
+                    sink.vertex(x0 + 1, h11, z0 + 1, c, 255, u1, v1, light, true);
+                    sink.vertex(x0 + 1, h10, z0, c, 255, u1, v0, light, true);
+                    verticesOut += 4;
+                    runupOut++;
+                    continue;
+                }
+                int alpha = (int) Math.round(WET_ALPHA * ShoreRules.wetness(wet.since(x0, z0, r.time()), r.wetFadeTicks()));
+                if (alpha <= 0) {
+                    continue;
+                }
+                int c = mix(rgb, 0x000000, 1.0 - WET_KEEP);
+                double y = ground + WET_LIFT;
+                sink.vertex(x0, y, z0, c, alpha, u0, v0, light, true);
+                sink.vertex(x0, y, z0 + 1, c, alpha, u0, v1, light, true);
+                sink.vertex(x0 + 1, y, z0 + 1, c, alpha, u1, v1, light, true);
+                sink.vertex(x0 + 1, y, z0, c, alpha, u1, v0, light, true);
+                verticesOut += 4;
+                wetOut++;
+            }
+        }
+    }
+
+    /** {@code a} blended toward {@code b} by {@code t} (0..1), per channel. */
+    static int mix(int a, int b, double t) {
+        if (t <= 0.0) {
+            return a;
+        }
+        double k = Math.min(1.0, t);
+        int r = (int) Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
+        int g = (int) Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
+        int bl = (int) Math.round((a & 255) + ((b & 255) - (a & 255)) * k);
+        return r << 16 | g << 8 | bl;
     }
 
     private void emitCells(Scratch s, Cells cells, Params p, Visibility vis, Sink sink) {

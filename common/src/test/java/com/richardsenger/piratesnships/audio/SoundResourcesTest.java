@@ -111,6 +111,15 @@ class SoundResourcesTest {
         assertTrue(files.equals(expected), "combat.melee.miss should play " + expected + ", plays " + files);
     }
 
+    /**
+     * A manifest entry marked {@code pending} whose file the human has not downloaded yet (WAV8): its event is registered
+     * and silent, so it has no file and no sounds.json entry until the file is converted.
+     */
+    private static boolean pendingDownload(JsonObject entry) {
+        return entry.has("pending") && entry.get("pending").getAsBoolean()
+                && !Files.exists(SOUNDS.resolve(entry.get("target").getAsString()));
+    }
+
     @Test
     void everyManifestTargetExists() throws IOException {
         List<String> missing = new ArrayList<>();
@@ -132,6 +141,7 @@ class SoundResourcesTest {
         for (JsonObject m : manifestRows()) {
             String event = m.get("event").getAsString();
             String target = m.get("target").getAsString();
+            if (pendingDownload(m)) continue;
             String name = NS + ":" + target.substring(0, target.length() - ".ogg".length());
             if (!root.has(event)) {
                 problems.add(target + ": event " + event + " is not in sounds.json");

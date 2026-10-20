@@ -1,4 +1,31 @@
 {
+  "ambience.seagull_cry": {
+    "sounds": [
+      "pirates_n_ships:ambience/seagull_cry_1",
+      "pirates_n_ships:ambience/seagull_cry_2",
+      "pirates_n_ships:ambience/seagull_cry_3",
+      "pirates_n_ships:ambience/seagull_cry_4"
+    ],
+    "subtitle": "subtitles.pirates_n_ships.ambience.seagull_cry"
+  },
+  "ambience.seagulls": {
+    "sounds": [
+      {
+        "name": "pirates_n_ships:ambience/seagulls",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.pirates_n_ships.ambience.seagulls"
+  },
+  "ambience.tavern": {
+    "sounds": [
+      {
+        "name": "pirates_n_ships:ambience/tavern",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.pirates_n_ships.ambience.tavern"
+  },
   "anchor.capstan": {
     "sounds": [
       "minecraft:block/iron_trapdoor/close1",
@@ -169,5 +196,11 @@
       "pirates_n_ships:ship/creak_2"
     ],
     "subtitle": "subtitles.pirates_n_ships.ship.creak"
+  },
+  "shore.lap": {
+    "sounds": [
+      "pirates_n_ships:ambient/shore_lap"
+    ],
+    "subtitle": "subtitles.pirates_n_ships.shore.lap"
   }
 }

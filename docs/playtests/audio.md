@@ -42,3 +42,27 @@ Please send `latest.log` if anything differs.
 
 
 Addendum (A1): board a ship and let it roll: occasional quiet wooden creaks from different spots in the lower hull, more often when it rolls harder, at least 2 s apart, never a loop, no door or chest sounds any more; several creaks in a row should not sound identical (two variants, pitch 0.5–0.8); subtitles show "Ship creaks"; a ship lying still is silent. Judge the level against the waves and music: too faint means raising `hull_creaking.maxVolume`.
+
+Addendum (AUD2), the coast, the tavern and the villagers' voices. Turn subtitles on (Options, Accessibility).
+1. **Gulls at a village by day.** Stand on the quay of a seafarer village at noon in fair weather.
+   - **Expected:** within a few seconds a gull flock fades in, drifting slowly around you up in the air (the sound moves
+     from side to side), with single cries now and then (every 8 to 25 s); subtitles "Seagulls call" and "Seagull cries".
+     Walk inland: quieter, and gone about 48 blocks from the sea. The loop never clicks or jumps at its seam (30 s).
+2. **At sea near a wreck.** Sail out of sight of land, then near a wreck (`/locate structure pirates_n_ships:wreck`).
+   - **Expected:** on a ship over open water the gulls play; with no port or wreck near and on foot on a lonely beach
+     they do not.
+3. **Night, rain, storm, under water.** `/time set night`, `/weather rain`, `/weather thunder`, dive.
+   - **Expected:** silent at night; clearly quieter in rain; silent in a thunderstorm and under water (fading over about 3 s).
+4. **The tavern.** Walk into a village tavern or inn by day while the innkeeper is inside.
+   - **Expected:** chatter and laughter fade in over 2 s as you pass the door, quietly audible just outside (within
+     about 6 blocks), fading out over 2 s as you walk away; subtitle "Tavern chatter". At night when nobody is inside
+     (or with `tavern_min_residents` above the number inside) it stays quiet. The shanties keep playing by their own rules.
+5. **Villagers.** Talk to a villager, talk to a vendor (his stall opens), hit one, sneak-use one twice.
+   - **Expected (while the voice files are not downloaded yet):** no vanilla villager "hmm" anywhere: silence and no
+     subtitles from them, and `latest.log` shows no "Unable to play" warnings for `pirates_n_ships:villager.*`.
+   - **Expected (after the files are converted and data regenerated):** a man's or a woman's voice by the villager's
+     look ("Villager greets", "Villager refuses", "Villager hurts", "Villager hums" now and then, never while asleep),
+     children higher; at work a smith's hammer, a bench saw, a net rope creak, a fishing line, a pour behind the bar, a
+     slosh at the tub, a flint at the lamps every few seconds, the clerk reading quietly.
+6. **`mobs.villagers.voices = false`.**
+   - **Expected:** the vanilla villager sounds are back and the work sounds stop.

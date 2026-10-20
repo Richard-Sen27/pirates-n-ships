@@ -266,9 +266,11 @@ faster.
   scaled down to 25% (`sailing_runtime.sail_heel_factor`). With the auto-ballast off, a heavy stern castle sits the
   ship stern down. No tipping figures have been measured since the ballast came in.
 - **Trim under sail and heel in a turn.** Sails press the bow down only a little: their pitching moment is applied at
-  5% (`sailing_runtime.sail_pitch_factor`, 0.25 is the old, tender trim), capped at `stability.max_pitch_torque_per_mass`
+  5% (`sailing_runtime.sail_pitch_factor`, 1 = the full physical moment), capped at `stability.max_pitch_torque_per_mass`
   (0.6) and eased off toward `stability.max_pitch_degrees` (3°), and the hull's righting moment along its length is on
-  (`stability.pitch_righting_factor`, it grows with the length, so a long ship trims least; 0 = off). A hard turn heels
+  (`stability.pitch_righting_factor` 0.3, capped at `stability.max_pitch_metacentric_height` 6; it grows with the
+  length, so a long ship trims least; 0 = off). Before the strongest wind every shipped ship trims 0.5 to 1.2° bow down
+  (the cutter used to dive 16 to 24°, the brig 8°). A hard turn heels
   a ship through `sailing_runtime.turn_heel_factor` (0.1) up to `stability.max_turn_heel_degrees` (8°), on top of the
   sails' own heel; the rate of turn does not change with these. Waves, cargo, flood water and a gybe still trim and
   heel a ship as before.
@@ -434,7 +436,8 @@ if the ship stops making headway with its sails set he tells you it is stuck. Se
 Wind on the side of a sail pushes the ship over. A hull rights itself: the wider and the shallower it is, the stiffer
 it stands. The starter sloop leans about 2° in a moderate beam wind and about 5° in a strong one, and comes back
 upright a second or two after you furl. Sails spill their wind as the heel nears 25°, so even a storm will not lay a
-ship on its side under sail alone. Cargo stowed to one side and water in the hold still make a ship list; pump it out
+ship on its side under sail alone. Along the length a hull is far stiffer: full sail dips the bow a degree or so,
+and a hard turn leans her over a little more. Cargo stowed to one side and water in the hold still make a ship list; pump it out
 and trim the load. Server config `stability`.
 
 A ship floats level as you built it: the shipwright ballasts it, so a tall stern castle or a heavy gun deck on one side

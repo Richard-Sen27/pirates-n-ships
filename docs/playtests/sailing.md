@@ -76,5 +76,5 @@ heel of a turn has its own factor and limit (`sailing_runtime.turn_heel_factor` 
    her beam ends, and turns as fast as before.
 5. **Cargo still trims:** a chest full of iron blocks at the bow of a small hull still puts her bow down visibly.
 6. **Waves:** in a storm the ship still pitches and rolls in the waves.
-7. **The old behaviour:** with `sail_pitch_factor` 0.25 and `pitch_righting_factor` 0 the bow goes down under sail as
-   before. Say whether the new trim looks right or too stiff.
+7. **The old behaviour:** with `sail_pitch_factor` 1 and `pitch_righting_factor` 0 the bow goes down under sail as
+   before (further, in fact: 1 is the full physical couple). Say whether the new trim looks right or too stiff.

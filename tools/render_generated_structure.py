@@ -19,7 +19,8 @@ dump it writes ``DIR/<NAME or the dump's stem>_top.png`` and ``_iso.png``:
   lab on ``--port`` like ``tools/build_structures.py`` when none answers there; the lab's preview draws whole cubes in
   its own colour table, which paints most stairs, slabs and wool of a camp blue, so it is only a cross-check. Only
   exposed blocks go into the view (a block with air beside or above it), so the buried sand and the sea under its
-  surface stay out.
+  surface stay out. ``--drain`` leaves the water out of the iso view (the sea floor shows: STR16's harbour basins), and
+  ``--crop X0 Z0 X1 Z1`` keeps only those columns of the dump in it (a cut through a basin).
 
 Standard library only. ``art/README.md`` ("Natural layout (STR2)") says how to regenerate the committed renders.
 """
@@ -160,6 +161,10 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--port", type=int, default=int(os.environ.get("SCHEMATIC_LAB_PORT", 8766)),
                         help="lab port (default: $SCHEMATIC_LAB_PORT, else 8766)")
     parser.add_argument("--lab-cmd", default=None, help="command that starts the lab (default: build_structures')")
+    parser.add_argument("--drain", action="store_true",
+                        help="iso view only: leave the water out, so the sea floor (a harbour basin, STR16) shows")
+    parser.add_argument("--crop", type=int, nargs=4, metavar=("X0", "Z0", "X1", "Z1"), default=None,
+                        help="iso view only: keep the columns X0..X1, Z0..Z1 of the dump (inclusive), e.g. a cut through a basin")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     names = args.name or [d.stem for d in args.dumps]
@@ -170,6 +175,12 @@ def main(argv: list[str]) -> int:
         states, size = load(dump)
         (args.out / f"{title}_top.png").write_bytes(top_down(states, size, args.scale))
         print(f"{dump.name}: {size[0]}x{size[1]}x{size[2]}, {len(states)} blocks -> {title}_top.png")
+        if args.drain:
+            states = {pos: st for pos, st in states.items() if name(st) != WATER}
+        if args.crop:
+            x0, z0, x1, z1 = args.crop
+            states = {(x - x0, y, z - z0): st for (x, y, z), st in states.items() if x0 <= x <= x1 and z0 <= z <= z1}
+            size = (x1 - x0 + 1, size[1], z1 - z0 + 1)
         loaded.append((title, exposed(states), size))
     if args.iso == "local":
         for title, states, size in loaded:

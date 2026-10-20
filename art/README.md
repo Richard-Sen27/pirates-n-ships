@@ -4932,6 +4932,69 @@ would for each wind (white arrows): port beam 45 to starboard, starboard beam ac
 the gybe to 60 to starboard on the port quarter, one hand click and a sneak click. Component the cleat; subjects the
 rope, the boom and the winch.
 
+### Natural berth basins (STR16)
+The human, 2026-10-19 (in game): "when a structure to be placed requires a terraform, it doesn't look good anymore, such
+as the pillars at a quay. somewhere it just removed the floor and made it flat". design.md §10.1 "Natural berth basins".
+Before, `BerthBasins.carve` and STR10's `carveFronts` dug every column of a berth's basin and of the front ahead of the
+pier, jetty or quay to one depth (`surface − berth depth − draught`), a rectangular pit with vertical sides and a floor of
+whatever lay there (usually stone); the carve also carried a pile's cobblestone footing down as a cobblestone shaft.
+
+**The bowl** (`world/structure/BasinProfile`, pure, `BasinProfileTest`). Every column gets a *bottom*, the lowest row that
+must be water:
+
+- in a **core** (a berth's basin: every mooring and slide plus the clearance; with the terraforming on, the fronts) the
+  full depth, `surface − 7` for the brig;
+- `d` blocks outside the nearest core (Euclidean, rounded up) `surface − 7 + basin_step · d`, up to `basin_slope` (6)
+  blocks out, beyond that nothing;
+- `e` blocks from the nearest **shore** column at most `basin_step · e − 1` rows under the surface, which wins over the
+  bowl: one row of water beside the beach or a pad, full depth eight blocks out. Shore is natural ground at the
+  surface, a pad piece's own template block in the surface row (any piece but the pier, jetty, quay and their
+  extensions: the dock head's quay wall, a bastion, a shore building), and the footprint and apron of every building
+  whose pad may reclaim water (read from the plan, not the level: a neighbouring chunk's pad may not be placed yet, and
+  reading it made the bowl depend on the chunk order). The beach in front of the dock head keeps its natural slope, and
+  a pad's foot slopes into the basin.
+- **Inside a berth's own basin** only the natural beach counts as shore: beside a pad the berth keeps its full depth,
+  so a ship still fits (with every pad counted, berth 2 of `BerthDepthGameTests`' village, beside the reclaimed houses
+  east of the dock head, lost its mooring). There a step of up to the full depth remains where the basin meets the
+  pad: 9 such steps on the village's beach, 8 on the outpost's (beside a bastion standing in the water).
+- **The front** (where arriving ships are put) keeps the full depth right up to any shore, as before: the island of
+  `TerraformGameTests` (seed 11) puts its jetty into a three-deep lagoon, and with the shore rule its front sloped up to
+  the lagoon's sides and no column of it was deep enough. A front reaching a shore leaves a step there.
+
+A column whose ground already lies under its bottom is untouched; outside the berths' own basins `max_basin_cut` (5)
+still leaves banks and reefs, but only in front of the pier and on the slopes nearer the fronts than the berths, and it
+counts ground rows only (a seagrass row on a two-deep beach made the cap leave single columns standing in the bowl). Both distances change by at most one between neighbouring columns, so neighbouring bottoms
+never differ by more than `basin_step`. `basin_slope` 0 restores the straight-sided basin.
+
+**The floor finish** (`BerthBasins.finish`, `basin_floor_finish`). Before carving a chunk the sea floor of the chunk and 8
+blocks round it is sampled: each sea column's floor block if it is sand, red sand, gravel, clay or mud, and the shares of
+sea columns with seagrass and with kelp. A carved column's new floor block becomes the nearest sample's material within 8
+blocks (else sand under up to 4 rows of water, gravel deeper), on sandstone or stone where it would fall; then seagrass
+(a quarter of it tall where there are three rows of water) at the sampled share and, only off the cores, kelp (1 to 6
+high), from the column's own seed. Kelp stays out of the berths and fronts, where a hull lies (`ShipSpots` counts kelp as
+an obstruction, seagrass as clear water).
+
+**Piles** (`PileFootings`, PIER1). With `piles_to_floor` on, the carve no longer carries a pile's footing down; it leaves
+it to `PileFootings`, which runs after the carve and carries the pile or pillar down in its own block onto the new floor.
+
+**Reach.** The structure box grows by `basin_slope` (`BerthBasins.margin`) so the chunks of the slopes are placed too.
+
+**Renders** (`renders/structures/str16/`, `_top` and `_iso`): `BerthDepthGameTests` places the village (seed 1234) and
+the navy outpost (seed 2024) on STR7's sloped sandy beach (a block deeper every five blocks out, seagrass on a third of the
+floor): `str16_seafarer_village_1234`, `str16_navy_outpost_2024`, and the same with `basin_slope` 0 and the finish off for
+the comparison: `str16_off_seafarer_village_1234`, `str16_off_navy_outpost_2024`. The top view darkens with depth, so the
+old basin shows as a hard-edged dark rectangle and the new one as a shaded bowl. On the village's beach: 1172 columns carved (873 to the full depth, 299
+on the slopes), every carved floor sand, seagrass on 376 of them, no step over a row between neighbours away from the
+pads, no footing over water; the old basin: 1052 columns, 51 walls, every floor bare stone. The outpost: 1245 (891,
+354), seagrass on 337. The `_cut_iso` views leave the water out and show the 101 × 41 columns in front of the pier or
+quay (`--drain --crop 30 0 130 40`), the floor's profile on the cut faces. To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=BerthDepthGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str16
+python3 tools/render_generated_structure.py /tmp/str16/str16_*.schem --out art/renders/structures/str16
+```
+
 ### Names follow the look (LIFE6)
 
 `VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;

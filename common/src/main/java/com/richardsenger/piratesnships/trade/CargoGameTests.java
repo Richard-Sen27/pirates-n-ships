@@ -6,11 +6,6 @@ import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
 import com.richardsenger.piratesnships.ship.decor.ShipDecor;
-import com.richardsenger.piratesnships.trade.cargo.BulkCargo;
-import com.richardsenger.piratesnships.trade.cargo.BulkStore;
-import com.richardsenger.piratesnships.trade.cargo.CargoContainerBlockEntity;
-import com.richardsenger.piratesnships.trade.cargo.CargoContainers;
-import com.richardsenger.piratesnships.trade.cargo.CargoWeighing;
 import com.richardsenger.piratesnships.trade.coin.Wallet;
 import com.richardsenger.piratesnships.trade.content.TradeContent;
 import com.richardsenger.piratesnships.trade.contract.DeliveryContract;
@@ -49,7 +44,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Bulk cargo containers, the wallet and market transactions with real coins and items. */
+/** The wallet and market transactions with real coins and items (the cargo containers: {@code trade.cargo.CargoScreenGameTests}). */
 public final class CargoGameTests {
 
     static final String CONFIG_NOTICE_BATCH = "pirates_n_ships_config_trade_navy_notice";
@@ -63,15 +58,6 @@ public final class CargoGameTests {
     }
 
     private static final BlockPos CRATE = new BlockPos(1, 1, 1);
-
-    private static CargoContainerBlockEntity crate(GameTestHelper helper, BlockPos pos) {
-        helper.setBlock(pos, ShipDecor.CARGO_CRATE.get());
-        return (CargoContainerBlockEntity) helper.getBlockEntity(pos);
-    }
-
-    private static BlockHitResult hit(GameTestHelper helper, BlockPos pos) {
-        return new BlockHitResult(Vec3.atCenterOf(helper.absolutePos(pos)), Direction.UP, helper.absolutePos(pos), false);
-    }
 
     private static ResourceLocation port(GameTestHelper helper, PortKind kind) {
         ResourceLocation id = Constants.id("gametest/cargo_" + UUID.randomUUID());
@@ -102,83 +88,6 @@ public final class CargoGameTests {
 
     private static long quote(GameTestHelper helper, ResourceLocation port, Market.Side side) {
         return TradeService.quote(helper.getLevel().getServer(), port, TradeGoods.SUGAR, side, 64).total();
-    }
-
-    @ModGameTest
-    public static void playerFillsAndEmptiesACrateAndItSurvivesReload(GameTestHelper helper) {
-        CargoContainerBlockEntity be = crate(helper, CRATE);
-        ServerPlayer p = player(helper, 0);
-        p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.SUGAR, 64));
-        helper.getBlockState(CRATE).useItemOn(p.getMainHandItem(), helper.getLevel(), p, InteractionHand.MAIN_HAND, hit(helper, CRATE));
-        helper.assertValueEqual(be.count(), 64, "sugar in the crate");
-        helper.assertTrue(p.getMainHandItem().isEmpty(), "hand emptied");
-        p.getInventory().add(new ItemStack(Items.SUGAR, 40));
-        p.setShiftKeyDown(true);
-        helper.getBlockState(CRATE).useWithoutItem(helper.getLevel(), p, hit(helper, CRATE));
-        p.setShiftKeyDown(false);
-        helper.assertValueEqual(be.count(), 104, "sneak-use pours in the rest");
-        helper.getBlockState(CRATE).useWithoutItem(helper.getLevel(), p, hit(helper, CRATE));
-        helper.assertValueEqual(be.count(), 40, "one stack taken out");
-        helper.assertValueEqual(countOf(p, Items.SUGAR), 64, "player got a stack");
-        CompoundTag tag = be.saveWithFullMetadata(helper.getLevel().registryAccess());
-        BlockEntity loaded = BlockEntity.loadStatic(be.getBlockPos(), be.getBlockState(), tag, helper.getLevel().registryAccess());
-        helper.assertTrue(loaded instanceof CargoContainerBlockEntity c && c.count() == 40 && c.heldKind().is(Items.SUGAR), "content after reload");
-        helper.assertValueEqual(be.signal(), 1 + (int) Math.floor(14.0 * 40 / 2048), "comparator signal");
-        helper.succeed();
-    }
-
-    @ModGameTest
-    public static void crateRefusesASecondKindAndPlunderMixing(GameTestHelper helper) {
-        CargoContainerBlockEntity be = crate(helper, CRATE);
-        be.insert(new ItemStack(Items.SUGAR, 10));
-        ItemStack dirt = new ItemStack(Items.DIRT, 5);
-        helper.assertValueEqual(be.check(dirt), BulkStore.Refusal.OTHER_KIND, "dirt refused");
-        helper.assertValueEqual(be.insert(dirt), 0, "nothing inserted");
-        helper.assertValueEqual(dirt.getCount(), 5, "dirt kept");
-        helper.assertValueEqual(be.check(PlunderMark.mark(new ItemStack(Items.SUGAR, 5))), BulkStore.Refusal.PLUNDER_MIX, "plundered sugar refused");
-        helper.assertValueEqual(be.check(new ItemStack(Items.DIAMOND_SWORD)), BulkStore.Refusal.OTHER_KIND, "sword refused");
-        be.extract(10);
-        helper.assertValueEqual(be.check(new ItemStack(Items.DIAMOND_SWORD)), BulkStore.Refusal.NOT_STACKABLE, "unstackables never go in");
-        helper.succeed();
-    }
-
-    @ModGameTest(template = GameTestTemplates.EMPTY_9)
-    public static void brokenCrateKeepsItsCargoInTheItem(GameTestHelper helper) {
-        BlockPos pos = new BlockPos(4, 1, 4);
-        CargoContainerBlockEntity be = crate(helper, pos);
-        be.insertAll(new ItemStack(Items.SUGAR), 2000);
-        BlockPos abs = helper.absolutePos(pos);
-        List<ItemStack> drops = net.minecraft.world.level.block.Block.getDrops(helper.getBlockState(pos), helper.getLevel(), abs,
-                be, null, new ItemStack(Items.IRON_AXE));
-        helper.assertValueEqual(drops.size(), 1, "one item dropped");
-        ItemStack drop = drops.get(0);
-        helper.destroyBlock(pos);
-        helper.assertTrue(drop.is(ShipDecor.CARGO_CRATE.get().asItem()), "the crate drops");
-        BulkCargo cargo = drop.get(CargoContainers.BULK_CARGO.get());
-        helper.assertTrue(cargo != null && cargo.count() == 2000 && cargo.kind().is(Items.SUGAR), "cargo carried by the item: " + cargo);
-        helper.assertValueEqual(drop.getMaxStackSize(), 1, "filled crates don't stack");
-        CargoContainerBlockEntity placed = crate(helper, pos);
-        placed.applyComponentsFromItemStack(drop);
-        helper.assertValueEqual(placed.count(), 2000, "content after placing again");
-        helper.succeed();
-    }
-
-    @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 200)
-    public static void hoppersFillAndEmptyACrate(GameTestHelper helper) {
-        BlockPos top = new BlockPos(2, 3, 2);
-        BlockPos mid = new BlockPos(2, 2, 2);
-        BlockPos bottom = new BlockPos(2, 1, 2);
-        helper.setBlock(top, Blocks.HOPPER);
-        CargoContainerBlockEntity be = crate(helper, mid);
-        helper.setBlock(bottom, Blocks.HOPPER);
-        ((HopperBlockEntity) helper.getBlockEntity(top)).setItem(0, new ItemStack(Items.SUGAR, 6));
-        helper.succeedWhen(() -> {
-            HopperBlockEntity out = (HopperBlockEntity) helper.getBlockEntity(bottom);
-            int n = 0;
-            for (int i = 0; i < out.getContainerSize(); i++) n += out.getItem(i).is(Items.SUGAR) ? out.getItem(i).getCount() : 0;
-            helper.assertValueEqual(n, 6, "sugar passed through the crate");
-            helper.assertValueEqual(be.count(), 0, "crate empty again");
-        });
     }
 
     @ModGameTest
@@ -262,28 +171,6 @@ public final class CargoGameTests {
     }
 
     @ModGameTest
-    public static void buyIntoAndSellFromACrate(GameTestHelper helper) {
-        ResourceLocation port = port(helper, PortKind.SEAFARER_VILLAGE);
-        CargoContainerBlockEntity be = crate(helper, CRATE);
-        ServerPlayer p = player(helper, 1_000);
-        TransactionResult r = MarketTransactions.buy(p, port, TradeGoods.SUGAR, 100, MarketTransactions.Holder.of(be));
-        helper.assertValueEqual(r.status(), TransactionResult.Status.OK, "bought into the crate");
-        helper.assertValueEqual(be.count(), 100, "crate filled");
-        helper.assertValueEqual(countOf(p, Items.SUGAR), 0, "nothing in the inventory");
-        be.insertAll(new ItemStack(Items.SUGAR), 1940);
-        long before = Wallet.count(p);
-        helper.assertValueEqual(MarketTransactions.buy(p, port, TradeGoods.SUGAR, 64, MarketTransactions.Holder.of(be)).status(),
-                TransactionResult.Status.NOT_ENOUGH_SPACE, "crate too full");
-        helper.assertValueEqual(Wallet.count(p), before, "no coins taken");
-        long coins = Wallet.count(p);
-        r = MarketTransactions.sell(p, port, TradeGoods.SUGAR, 200, false, MarketTransactions.Holder.of(be));
-        helper.assertValueEqual(r.status(), TransactionResult.Status.OK, "sold from the crate");
-        helper.assertValueEqual(be.count(), 1840, "crate drained");
-        helper.assertValueEqual(Wallet.count(p), coins + r.coins(), "paid");
-        helper.succeed();
-    }
-
-    @ModGameTest
     public static void contractWithRealCoinsAndGoods(GameTestHelper helper) {
         var server = helper.getLevel().getServer();
         ResourceLocation from = port(helper, PortKind.SEAFARER_VILLAGE);
@@ -322,24 +209,4 @@ public final class CargoGameTests {
         helper.succeed();
     }
 
-    @ModGameTest(template = GameTestTemplates.EMPTY_9)
-    public static void cargoWeightOfContainers(GameTestHelper helper) {
-        CargoContainerBlockEntity be = crate(helper, new BlockPos(1, 1, 1));
-        be.insertAll(new ItemStack(Items.SUGAR), 100); // 0.25 each
-        BlockPos chestPos = new BlockPos(3, 1, 1);
-        helper.setBlock(chestPos, Blocks.CHEST);
-        ((ChestBlockEntity) helper.getBlockEntity(chestPos)).setItem(0, new ItemStack(Items.OAK_LOG, 10)); // 1.0 each
-        BlockPos a = helper.absolutePos(new BlockPos(1, 1, 1));
-        BlockPos c = helper.absolutePos(chestPos);
-        double w = CargoWeighing.weigh(helper.getLevel(), List.of(a, c, a, helper.absolutePos(new BlockPos(5, 1, 5))));
-        helper.assertTrue(Math.abs(w - 35.0) < 1e-9, "100 sugar + 10 logs = 35, got " + w);
-        double skipped = CargoWeighing.weigh(helper.getLevel(), List.of(a, c), b -> b instanceof ChestBlockEntity);
-        helper.assertTrue(Math.abs(skipped - 25.0) < 1e-9, "skipping the chest (a pantry stand-in), got " + skipped);
-        ItemStack filled = new ItemStack(ShipDecor.CARGO_CRATE.get());
-        filled.set(CargoContainers.BULK_CARGO.get(), new BulkCargo(new ItemStack(Items.SUGAR), 40));
-        filled.set(DataComponents.MAX_STACK_SIZE, 1);
-        double nested = CargoWeighing.stackWeight(filled, TradeService.goods(false), 0);
-        helper.assertTrue(Math.abs(nested - (TradeConfig.DEFAULT_ITEM_WEIGHT.get() + 10.0)) < 1e-9, "a filled crate item carries its cargo, got " + nested);
-        helper.succeed();
-    }
 }

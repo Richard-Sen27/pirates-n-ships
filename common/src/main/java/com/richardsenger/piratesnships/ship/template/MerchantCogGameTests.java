@@ -372,7 +372,7 @@ public final class MerchantCogGameTests {
                 containers++;
                 if (box.count() <= 0) continue;
                 filled++;
-                held.merge(box.heldKind().getItem().toString(), box.count(), Integer::sum);
+                for (ItemStack s : box.contents()) held.merge(s.getItem().toString(), s.getCount(), Integer::sum);
             }
             int total = held.values().stream().mapToInt(Integer::intValue).sum();
             Constants.LOG.info("[SHIP4b] convoy on the cog: {} containers, {} filled, cargo {}", containers, filled, held);

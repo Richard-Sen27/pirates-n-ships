@@ -92,3 +92,38 @@ on. Switch to survival (`/gamemode survival`) for the steps that break blocks, b
 ## Known gaps
 - The market protocol has no screen yet. `/pirates trade open <name>` sends the state to the client, but nothing
   displays it yet.
+
+## CARGO3: crates and barrels with a screen and honest capacity
+
+The steps of "Containers" above describe the old bulk containers (one kind, 2,048 items, hand interactions). Since
+CARGO3 a crate or barrel is a nine-slot container with a chest screen; use these steps instead. GameTests cover the
+menu, shift-click, hoppers, the comparator, the spill on break, the weight of heavy and light stacks, the migration of
+old bulk cargo and buying into and selling from a crate (`CargoScreenGameTests`).
+
+1. Place a Cargo Crate and a Cargo Barrel (any wood). Right-click each.
+   - **Expected:** a chest screen with **one row of nine slots** opens, titled `Oak Cargo Crate` / `Spruce Cargo Barrel`
+     (the block's name; an anvil-renamed crate shows its name). A barrel-like opening sound plays.
+2. Fill the crate: drag stacks in, shift-click sugar, dirt, a sword and plundered sugar (`/pirates trade plunder` on a
+   stack first) from your inventory.
+   - **Expected:** every item fits; plundered sugar and clean sugar sit in different slots. With nine full slots
+     shift-click moves nothing more in. Nine slots of sugar are 576 sugar, never more.
+3. Put a comparator against the crate, then empty it slot by slot.
+   - **Expected:** the signal falls from 15 (nine full stacks) to 1 (one item) to 0 (empty), like a chest's.
+4. A hopper above the crate with sugar and cobblestone in it, a hopper below leading into a chest.
+   - **Expected:** both kinds pass through the crate into the chest.
+5. Break a filled crate in survival.
+   - **Expected:** the contents spill on the ground like a chest's (plundered sugar still marked `Plundered`); the
+     crate drops as an empty crate item (no `× Sugar` tooltip line).
+6. Assemble a ship with a crate in the hold, fill the crate with iron ingots (nine stacks), and watch the trim.
+   - **Expected:** the ship settles a little toward the crate's side (a full crate of iron weighs as much as 23
+     planks). `/pirates ship info` shows the load rising. A crate of sugar weighs a quarter of that.
+7. Open a port market next to the crate (a harbor master's desk) and buy sugar into the crate, then sell from it.
+   - **Expected:** the sugar appears in the crate's slots; buying more than the free slots hold is refused
+     (`Not enough space`); selling takes from the crate; plundered sugar in it is only offered as plunder.
+8. An old world (a world saved before this change, where a crate holds e.g. `2000 / 2048 Sugar`): open it.
+   - **Expected:** the crate opens with nine full stacks of sugar. Take a stack out, close and reopen: the slot has
+     filled up again from the rest (a moment after taking). All 2,000 sugar come out in the end; breaking the crate
+     early spills the rest. An old filled crate item in your inventory shows its `× Sugar` line, unpacks when placed,
+     and cannot be put into another crate.
+9. Server config `cargo_trade.containers.crate_slots` = 18, restart the world.
+   - **Expected:** crates show two rows. With 4, one row whose last five slots take nothing.

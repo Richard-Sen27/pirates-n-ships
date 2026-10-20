@@ -1,16 +1,16 @@
 {
   "overrides": {
     "load=1": {
-      "sable:mass": 4.34
+      "sable:mass": 3.38
     },
     "load=2": {
-      "sable:mass": 8.18
+      "sable:mass": 6.26
     },
     "load=3": {
-      "sable:mass": 12.02
+      "sable:mass": 9.14
     },
     "load=4": {
-      "sable:mass": 15.86
+      "sable:mass": 12.02
     }
   },
   "priority": 1001,

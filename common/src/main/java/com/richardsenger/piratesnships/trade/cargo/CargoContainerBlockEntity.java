@@ -2,261 +2,205 @@ package com.richardsenger.piratesnships.trade.cargo;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
-import net.minecraft.core.component.DataComponentMap;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.NonNullList;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
-import net.minecraft.world.Container;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.Containers;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.function.Predicate;
+
 /**
- * A bulk cargo container: a {@link BulkStore} plus a two-slot vanilla {@link Container} view for hoppers and other
- * container code. Slot 0 is the input (always empty unless something forced in more than fits; that residue stays
- * there and is drained when room appears), slot 1 shows up to one stack of the content for extraction.
+ * A cargo crate's or barrel's slots (CARGO3, design.md §4.9): a vanilla container of {@code crate_slots} /
+ * {@code barrel_slots} slots (nine each by default, never more than a chest's 27) that hoppers, comparators, other
+ * mods' pipes and the chest-style screen ({@link CargoMenu}) all work on. The slot count is read from the config when
+ * the block entity is created, so a config change reaches a placed container when its chunk loads again.
  *
- * <p>Vanilla code mutates the returned stacks directly ({@code removeItem} splits the output stack, a failed hopper
- * move puts the count back with {@code setCount}), so the view is reconciled lazily: before every access the
- * difference between the published output count and the output stack's current count is taken from the store.
+ * <p><b>Old saves.</b> Before CARGO3 a container held one kind of item in bulk ({@code cargo}: a {@link BulkCargo} of
+ * up to 2,048 items, and a {@code residue} stack). Loading such a block entity, or placing an old filled crate item
+ * ({@code bulk_cargo} component), unpacks the count into normal stacks: what fits goes into the slots, the rest waits
+ * in the overflow ({@link CargoSlots}), which drains into the slots as they come free, counts as content everywhere,
+ * and drops when the block breaks. The block entity id ({@code cargo_container}) is unchanged.
+ *
+ * <p>Code that moves goods in or out uses {@link #insert}, {@link #insertAll}, {@link #count} and {@link #remove}
+ * (market, convoys, wages); code that reads the content uses {@link #contents()}.
  */
-public class CargoContainerBlockEntity extends BlockEntity implements Container {
+public class CargoContainerBlockEntity extends BaseContainerBlockEntity {
 
-    public static final int INPUT = 0;
-    public static final int OUTPUT = 1;
-
-    private final BulkStore store = new BulkStore();
-    private ItemStack input = ItemStack.EMPTY;
-    private ItemStack output = ItemStack.EMPTY;
-    private int published;
+    private final int usable;
+    private NonNullList<ItemStack> items;
+    private final List<ItemStack> overflow = new ArrayList<>();
     private final CargoLoad.Tracker load = new CargoLoad.Tracker();
 
     public CargoContainerBlockEntity(BlockPos pos, BlockState state) {
         super(CargoContainers.BLOCK_ENTITY.get(), pos, state);
+        this.usable = state.getBlock() instanceof CargoContainerBlock b ? b.kind().slots() : CargoContainers.Kind.CRATE.slots();
+        this.items = NonNullList.withSize(CargoSlots.menuSize(usable), ItemStack.EMPTY);
     }
 
     public CargoContainers.Kind kind() {
         return getBlockState().getBlock() instanceof CargoContainerBlock b ? b.kind() : CargoContainers.Kind.CRATE;
     }
 
-    public BulkStore.Rules rules() {
-        return kind().rules();
+    /** Slots that take items (the menu may show a few more, locked, to fill its last row of nine). */
+    public int usableSlots() {
+        return usable;
     }
 
-    // --- Store API (use these; the Container methods are for vanilla code) --------------------------------------
+    // --- Goods API ----------------------------------------------------------------------------------------------
 
-    /** The content, reconciled. Mutate only through the methods below. */
-    public BulkCargo cargo() {
-        sync();
-        return BulkCargo.of(store);
+    /** Copies of every stack held, slots first, then the overflow. */
+    public List<ItemStack> contents() {
+        List<ItemStack> out = new ArrayList<>();
+        for (ItemStack s : items) if (!s.isEmpty()) out.add(s.copy());
+        for (ItemStack s : overflow) if (!s.isEmpty()) out.add(s.copy());
+        return out;
     }
 
-    public ItemStack heldKind() {
-        sync();
-        return store.kind();
+    /** The overflow waiting for free slots (normally empty), read-only. */
+    public List<ItemStack> overflow() {
+        return Collections.unmodifiableList(overflow);
     }
 
+    /** All items held. */
     public int count() {
-        sync();
-        return store.count();
+        return count(s -> true);
     }
 
-    public int capacity() {
-        sync();
-        return store.isEmpty() ? 0 : store.capacity(rules());
+    /** Items held that match {@code which}. */
+    public int count(Predicate<ItemStack> which) {
+        return CargoSlots.count(which, items, overflow);
     }
 
-    public BulkStore.Refusal check(ItemStack stack) {
-        sync();
-        return store.check(stack, rules());
-    }
-
+    /** How many items of {@code stack}'s kind still fit. */
     public int room(ItemStack stack) {
-        sync();
-        return store.room(stack, rules());
+        return CargoSlots.room(items, usable, stack, CargoContainers::accepts);
     }
 
     /** Moves as much of {@code stack} in as fits and shrinks it accordingly; returns how many went in. */
     public int insert(ItemStack stack) {
-        sync();
-        int n = store.insert(stack, rules(), false);
+        int n = CargoSlots.insert(items, usable, stack, CargoContainers::accepts);
         if (n > 0) {
             stack.shrink(n);
-            changed();
+            setChanged();
         }
         return n;
     }
 
-    /** All {@code n} of the kind or nothing. */
-    public boolean insertAll(ItemStack kindStack, int n) {
-        sync();
-        if (!store.insertAll(kindStack, n, rules())) return false;
-        changed();
+    /** {@code n} items of {@code kind}'s kind, all of them or none. */
+    public boolean insertAll(ItemStack kind, int n) {
+        if (n <= 0 || room(kind) < n) return false;
+        for (ItemStack s : CargoSlots.split(kind, n)) CargoSlots.insert(items, usable, s, x -> true);
+        setChanged();
         return true;
     }
 
-    /** Removes up to {@code max} items as one (possibly oversized) stack. */
-    public ItemStack extract(int max) {
-        sync();
-        ItemStack out = store.extract(max, false);
-        if (!out.isEmpty()) changed();
+    /** Takes up to {@code n} items matching {@code which} (old overflow first); returns the stacks taken. */
+    public List<ItemStack> remove(Predicate<ItemStack> which, int n) {
+        List<ItemStack> out = CargoSlots.remove(items, overflow, which, n);
+        if (!out.isEmpty()) setChanged();
         return out;
     }
 
+    /** Comparator output over the usable slots, like a chest's. */
     public int signal() {
-        sync();
-        return store.signal(rules());
-    }
-
-    /** Stack residue that didn't fit (normally empty); dropped when the block is broken. */
-    public ItemStack residue() {
-        sync();
-        return input;
-    }
-
-    // --- Reconciliation -----------------------------------------------------------------------------------------
-
-    private void sync() {
-        boolean dirty = false;
-        if (published > 0 || !output.isEmpty()) {
-            int now = output.isEmpty() || !store.isSameKind(output) ? 0 : output.getCount();
-            int delta = published - now;
-            if (delta != 0) {
-                ItemStack k = store.kind();
-                int left = store.count() - delta;
-                store.set(k, Math.max(0, left));
-                dirty = true;
-            }
-        }
-        if (!input.isEmpty()) {
-            int n = store.insert(input, rules(), false);
-            if (n > 0) {
-                input = input.copyWithCount(input.getCount() - n);
-                if (input.getCount() <= 0) input = ItemStack.EMPTY;
-                dirty = true;
-            }
-        }
-        publish();
-        if (dirty) {
-            load.markDirty();
-            super.setChanged();
-        }
-    }
-
-    private void publish() {
-        if (store.isEmpty()) {
-            output = ItemStack.EMPTY;
-            published = 0;
-        } else {
-            int n = Math.min(store.count(), store.kindView().getMaxStackSize());
-            output = store.kind().copyWithCount(n);
-            published = n;
-        }
-    }
-
-    private void changed() {
-        publish();
-        setChanged();
-    }
-
-    /** Server tick: keeps {@link CargoLoad#LOAD} in step with the content (debounced). */
-    public static void serverTick(net.minecraft.world.level.Level level, BlockPos pos, BlockState state, CargoContainerBlockEntity be) {
-        CargoMass.Profile profile = state.getBlock() instanceof CargoContainerBlock b ? b.massProfile() : CargoMass.CRATE;
-        be.load.tick(level, pos, profile, () -> CargoWeighing.weigh(be, com.richardsenger.piratesnships.trade.TradeService.goods(level)));
-    }
-
-    @Override
-    public void setChanged() {
-        load.markDirty();
-        sync();
-        if (level != null && !level.isClientSide) {
-            level.updateNeighbourForOutputSignal(worldPosition, getBlockState().getBlock());
-        }
-        super.setChanged();
+        return CargoSlots.signal(items, usable);
     }
 
     // --- Container ----------------------------------------------------------------------------------------------
 
     @Override
+    protected Component getDefaultName() {
+        return getBlockState().getBlock().getName();
+    }
+
+    @Override
+    protected NonNullList<ItemStack> getItems() {
+        return items;
+    }
+
+    @Override
+    protected void setItems(NonNullList<ItemStack> newItems) {
+        NonNullList<ItemStack> fresh = NonNullList.withSize(CargoSlots.menuSize(usable), ItemStack.EMPTY);
+        for (int i = 0; i < newItems.size(); i++) {
+            ItemStack s = newItems.get(i);
+            if (s.isEmpty()) continue;
+            if (i < usable) fresh.set(i, s);
+            else overflow.add(s);
+        }
+        items = fresh;
+    }
+
+    @Override
     public int getContainerSize() {
-        return 2;
-    }
-
-    @Override
-    public boolean isEmpty() {
-        int pending = published - (output.isEmpty() ? 0 : output.getCount());
-        return store.count() - pending <= 0 && input.isEmpty();
-    }
-
-    // getItem and removeItem don't reconcile: a hopper puts a failed move back through the returned stack and calls
-    // setChanged() only on success, so the output stack object must stay the same until then
-    @Override
-    public ItemStack getItem(int slot) {
-        return slot == INPUT ? input : slot == OUTPUT ? output : ItemStack.EMPTY;
-    }
-
-    @Override
-    public ItemStack removeItem(int slot, int amount) {
-        if (amount <= 0) return ItemStack.EMPTY;
-        ItemStack out = slot == INPUT ? input.split(amount) : slot == OUTPUT ? output.split(amount) : ItemStack.EMPTY;
-        if (!out.isEmpty()) {
-            load.markDirty();
-            super.setChanged();
-        }
-        return out;
-    }
-
-    @Override
-    public ItemStack removeItemNoUpdate(int slot) {
-        return removeItem(slot, Integer.MAX_VALUE);
-    }
-
-    @Override
-    public void setItem(int slot, ItemStack stack) {
-        sync();
-        if (slot == INPUT) {
-            input = stack;
-        } else if (slot == OUTPUT) {
-            // Replace the shown stack: the old shown items leave, the new ones (if they fit) arrive
-            store.extract(published, false);
-            if (!stack.isEmpty()) {
-                int n = store.insert(stack, rules(), false);
-                if (n < stack.getCount()) input = stack.copyWithCount(stack.getCount() - n);
-            }
-        }
-        changed();
+        return items.size();
     }
 
     @Override
     public boolean canPlaceItem(int slot, ItemStack stack) {
-        sync();
-        return slot == INPUT && input.isEmpty() && store.room(stack, rules()) >= stack.getCount();
+        return slot < usable && CargoContainers.accepts(stack);
     }
 
     @Override
-    public boolean canTakeItem(Container target, int slot, ItemStack stack) {
-        return slot == OUTPUT || slot == INPUT;
+    protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
+        return new CargoMenu(containerId, inventory, this, CargoSlots.rows(usable));
     }
 
     @Override
-    public int getMaxStackSize() {
-        return 64;
+    public void startOpen(Player player) {
+        if (!player.isSpectator() && level != null) {
+            level.playSound(null, worldPosition, SoundEvents.BARREL_OPEN, SoundSource.BLOCKS, 0.5f, 1.0f);
+        }
     }
 
     @Override
-    public boolean stillValid(Player player) {
-        return Container.stillValidBlockEntity(this, player);
+    public void stopOpen(Player player) {
+        if (!player.isSpectator() && level != null) {
+            level.playSound(null, worldPosition, SoundEvents.BARREL_CLOSE, SoundSource.BLOCKS, 0.5f, 1.0f);
+        }
+    }
+
+    @Override
+    public void setChanged() {
+        load.markDirty();
+        super.setChanged();
     }
 
     @Override
     public void clearContent() {
-        store.clear();
-        input = ItemStack.EMPTY;
-        publish();
-        setChanged();
+        super.clearContent();
+        overflow.clear();
+        load.markDirty();
+    }
+
+    /** Server tick: drains the overflow into free slots and keeps {@link CargoLoad#LOAD} in step (debounced). */
+    public static void serverTick(Level level, BlockPos pos, BlockState state, CargoContainerBlockEntity be) {
+        if (!be.overflow.isEmpty() && CargoSlots.drain(be.items, be.usable, be.overflow)) be.setChanged();
+        CargoMass.Profile profile = state.getBlock() instanceof CargoContainerBlock b ? b.massProfile() : CargoMass.CRATE;
+        be.load.tick(level, pos, profile, () -> CargoWeighing.weigh(be, com.richardsenger.piratesnships.trade.TradeService.goods(level)));
+    }
+
+    /** Drops the overflow (the slots drop through {@link Containers#dropContentsOnDestroy}). */
+    void dropOverflow() {
+        if (level == null) return;
+        for (ItemStack s : overflow) Containers.dropItemStack(level, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(), s);
+        overflow.clear();
     }
 
     // --- Save, components ---------------------------------------------------------------------------------------
@@ -264,58 +208,50 @@ public class CargoContainerBlockEntity extends BlockEntity implements Container 
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        RegistryOps<net.minecraft.nbt.Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        store.clear();
-        input = ItemStack.EMPTY;
-        if (tag.contains("cargo")) {
-            BulkCargo.CODEC.parse(ops, tag.get("cargo")).result().ifPresent(c -> store.set(c.kind(), c.count()));
+        items = NonNullList.withSize(CargoSlots.menuSize(usable), ItemStack.EMPTY);
+        overflow.clear();
+        List<ItemStack> late = new ArrayList<>();
+        ListTag list = tag.getList("Items", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag entry = list.getCompound(i);
+            int slot = entry.getByte("Slot") & 255;
+            ItemStack s = ItemStack.parse(registries, entry).orElse(ItemStack.EMPTY);
+            if (s.isEmpty()) continue;
+            if (slot < usable && items.get(slot).isEmpty()) items.set(slot, s);
+            else late.add(s);
         }
-        if (tag.contains("residue")) input = ItemStack.parseOptional(registries, tag.getCompound("residue"));
-        publish();
+        ListTag waiting = tag.getList("overflow", Tag.TAG_COMPOUND);
+        for (int i = 0; i < waiting.size(); i++) {
+            ItemStack.parse(registries, waiting.getCompound(i)).ifPresent(late::add);
+        }
+        // Before CARGO3: one kind in bulk, and a residue stack
+        if (tag.contains("cargo")) {
+            RegistryOps<Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
+            BulkCargo.CODEC.parse(ops, tag.get("cargo")).result().ifPresent(c -> late.addAll(CargoSlots.split(c.kind(), c.count())));
+        }
+        if (tag.contains("residue")) ItemStack.parse(registries, tag.getCompound("residue")).ifPresent(late::add);
+        CargoSlots.stow(items, usable, overflow, late);
         load.markDirty();
     }
 
     @Override
     protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.saveAdditional(tag, registries);
-        sync();
-        RegistryOps<net.minecraft.nbt.Tag> ops = registries.createSerializationContext(NbtOps.INSTANCE);
-        if (!store.isEmpty()) BulkCargo.CODEC.encodeStart(ops, BulkCargo.of(store)).result().ifPresent(t -> tag.put("cargo", t));
-        if (!input.isEmpty()) tag.put("residue", input.save(registries));
+        ContainerHelper.saveAllItems(tag, items, registries);
+        if (!overflow.isEmpty()) {
+            ListTag waiting = new ListTag();
+            for (ItemStack s : overflow) if (!s.isEmpty()) waiting.add(s.save(registries));
+            tag.put("overflow", waiting);
+        }
     }
 
     @Override
     protected void applyImplicitComponents(DataComponentInput input) {
+        overflow.clear();
         super.applyImplicitComponents(input);
-        input.get(DataComponents.MAX_STACK_SIZE);
-        BulkCargo c = input.get(CargoContainers.BULK_CARGO.get());
-        store.clear();
-        if (c != null) store.set(c.kind(), c.count());
-        publish();
+        // An old filled crate or barrel item (before CARGO3) unpacks into the slots
+        BulkCargo bulk = input.get(CargoContainers.BULK_CARGO.get());
+        if (bulk != null) CargoSlots.stow(items, usable, overflow, CargoSlots.split(bulk.kind(), bulk.count()));
         load.markDirty();
-    }
-
-    @Override
-    protected void collectImplicitComponents(DataComponentMap.Builder components) {
-        super.collectImplicitComponents(components);
-        sync();
-        if (!store.isEmpty()) {
-            components.set(CargoContainers.BULK_CARGO.get(), BulkCargo.of(store));
-            components.set(DataComponents.MAX_STACK_SIZE, 1);
-        }
-    }
-
-    @Override
-    @SuppressWarnings("deprecation")
-    public void removeComponentsFromTag(CompoundTag tag) {
-        tag.remove("cargo");
-    }
-
-    /** Lets the block drop residue when broken (the bulk content goes with the item, see the loot table). */
-    void dropResidue() {
-        if (level != null && !input.isEmpty()) {
-            Block.popResource(level, worldPosition, input);
-            input = ItemStack.EMPTY;
-        }
     }
 }

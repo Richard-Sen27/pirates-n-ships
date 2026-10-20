@@ -43,8 +43,8 @@ Every block and item a hand may need, a line on each, and the chapter that tells
 ## Stores and cargo
 - {item:pirates_n_ships:pantry}**Pantry:** the food store. [[pirates_n_ships:provisions|Provisions]]
 - {item:pirates_n_ships:water_barrel}**Water barrel:** 16 rations of fresh water.
-- {item:pirates_n_ships:cargo_crate}**Cargo crate:** 32 stacks of one item. [[pirates_n_ships:trade|Cargo and trade]]
-- {item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 1536 items of one kind.
+- {item:pirates_n_ships:cargo_crate}**Cargo crate:** 9 slots, like a small chest. [[pirates_n_ships:trade|Cargo and trade]]
+- {item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 9 slots, like a small chest.
 - {item:pirates_n_ships:sea_chest}**Sea chest:** 54 stacks that float.
 - {item:pirates_n_ships:paddle}**Paddle:** rows a floating sea chest.
 - {item:pirates_n_ships:hardtack}**Hardtack,** {item:pirates_n_ships:salted_fish}**salted fish,** {item:pirates_n_ships:salt_pork}**salt pork:** food that never spoils.

@@ -6,8 +6,8 @@ package com.richardsenger.piratesnships.trade.cargo;
  * <p><b>Unit conversion.</b> Cargo weight is counted in the {@code crew.provisions} units of {@link CargoWeight} (one
  * food item 0.25, one water ration 1, one iron ingot 1). Sable's mass unit is the kpg (refs/sable wiki "Block Physics
  * Properties": a plank block weighs 0.5, a stone block 2). One weight unit is {@link #KPG_PER_UNIT} = 0.02 kpg, so a
- * crate full of sugar (2,048 items × 0.25 = 512 units) adds 10.24 kpg, about twenty planks' worth, and the starter
- * sloop's six cargo containers full at their nominal weight (5,376 units) add 108 kpg to a ship whose blocks weigh
+ * crate full of iron (nine stacks, 576 units, CARGO3) adds 11.52 kpg, about twenty-three planks' worth, and the starter
+ * sloop's six cargo containers full at their nominal weight (3,456 units) add 69 kpg to a ship whose blocks weigh
  * roughly 300 kpg (estimated from its block list: about 580 wooden blocks at 0.5). The
  * value is a gameplay choice (inventories hold far more than a real crate), tuned so a fully laden sloop sits clearly
  * lower without sinking; {@code cargo_trade.weight_factor} scales it at run time.
@@ -17,7 +17,7 @@ package com.richardsenger.piratesnships.trade.cargo;
  * state is fixed at datagen: {@code base + load / 4 × KPG_PER_UNIT × nominalWeight}. The run-time config enters through
  * the state choice instead: {@link #loadState} rounds {@code weight × weight_factor / nominalWeight} to the nearest
  * quarter, clamped to full, and gives 0 when {@code cargo_weight_affects_ships} is off. A container heavier than its
- * nominal weight (a crate full of iron ingots, 2,048 units) counts as full.
+ * nominal weight (a crate given more slots in the config and filled with heavy cargo) counts as full.
  *
  * <p><b>Vanilla containers</b> (chests, barrels, shulker boxes, hoppers) have no state to change; they get a downward
  * force of {@link #forceOf} = {@code KPG_PER_UNIT × weight_factor × weight × gravity} at their position, the weight a
@@ -56,10 +56,12 @@ public final class CargoMass {
         }
     }
 
-    /** Cargo crate: wood like a plank ({@code #sable:light}); full = 32 stacks of a good weighing 0.5 (1,024 units). */
-    public static final Profile CRATE = new Profile(0.5, 32 * 64 * 0.5);
-    /** Cargo barrel: {@code #sable:light}; full = its 1,536 items of a good weighing 0.5 (768 units). */
-    public static final Profile BARREL = new Profile(0.5, 1536 * 0.5);
+    /** Nominal weight of a full cargo container (CARGO3): its nine default slots of heavy cargo (64 units a stack). */
+    static final double FULL_CONTAINER = 9 * CargoWeight.Params.DEFAULTS.heavyWeightPerStack();
+    /** Cargo crate: wood like a plank ({@code #sable:light}); full = nine stacks of heavy cargo (576 units). */
+    public static final Profile CRATE = new Profile(0.5, FULL_CONTAINER);
+    /** Cargo barrel: {@code #sable:light}; full like a crate (576 units). */
+    public static final Profile BARREL = new Profile(0.5, FULL_CONTAINER);
     /** Pantry: {@code #sable:light}; full = 27 stacks of food at 0.25 (432 units). */
     public static final Profile PANTRY = new Profile(0.5, 27 * 64 * 0.25);
     /** Water barrel: {@code #sable:heavy} (2.0) as before; full = 16 rations at 1 (16 units). */

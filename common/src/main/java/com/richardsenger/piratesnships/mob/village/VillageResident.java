@@ -12,6 +12,7 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -92,6 +93,10 @@ public class VillageResident extends Sailor {
     private long marketDay = -1;
     /** LIFE4: the stall post it is visiting now, or null. Server memory only (the crowd count). */
     private @Nullable BlockPos visiting;
+    /** AUD2: the work kind of the station it works at now, whatever the client is shown. Server memory only. */
+    private @Nullable WorkKind workKind;
+    /** AUD2: ticks until its next work sound (0: not counting). Server memory only. */
+    private int workSoundIn;
 
     public VillageResident(EntityType<? extends VillageResident> type, Level level) {
         super(type, level);
@@ -270,8 +275,14 @@ public class VillageResident extends Sailor {
      * generic {@code work} plays.
      */
     public void showPose(byte pose, @Nullable WorkKind kind) {
+        workKind = (pose & POSE_MASK) == POSE_WORK ? kind : null;
         int code = VillagerConfig.STATION_ANIMATIONS.get() ? WorkKind.code(kind) : 0;
         entityData.set(DATA_POSE, (byte) ((pose & POSE_MASK) | (code << POSE_BITS)));
+    }
+
+    /** AUD2, server: the kind of the station it works at now (null: not working, or a station without a kind). */
+    public @Nullable WorkKind workKind() {
+        return isWorking() ? workKind : null;
     }
 
     /** Whether it lies in bed (synced). */
@@ -307,6 +318,7 @@ public class VillageResident extends Sailor {
     public void tick() {
         super.tick();
         if (!level().isClientSide && !Float.isNaN(heldYaw)) applyHeldYaw(false);
+        if (!level().isClientSide) workSoundIn = ResidentVoice.workTick(this, workSoundIn);
     }
 
     /**
@@ -346,6 +358,57 @@ public class VillageResident extends Sailor {
         hireOffer = null;
     }
 
+    // --- voice (AUD2) -------------------------------------------------------------------------------------------
+
+    /** Its hum ({@link ResidentVoice}); asleep it keeps quiet, and so it does while its voice has no file yet. */
+    @Override
+    protected @Nullable SoundEvent getAmbientSound() {
+        return isAsleep() ? null : heard(ResidentVoice.audible(this, ResidentVoice.Voice.HUM));
+    }
+
+    @Override
+    protected @Nullable SoundEvent getHurtSound(DamageSource source) {
+        return heard(ResidentVoice.audible(this, ResidentVoice.Voice.HURT));
+    }
+
+    @Override
+    protected @Nullable SoundEvent getDeathSound() {
+        return heard(ResidentVoice.audible(this, ResidentVoice.Voice.DEATH));
+    }
+
+    // the sailor's (vanilla villager) sounds, used only through the overrides above
+    @Override
+    protected SoundEvent ambientSound() {
+        return ResidentVoice.event(this, ResidentVoice.Voice.HUM);
+    }
+
+    @Override
+    protected SoundEvent hurtSound() {
+        return ResidentVoice.event(this, ResidentVoice.Voice.HURT);
+    }
+
+    @Override
+    protected SoundEvent deathSound() {
+        return ResidentVoice.event(this, ResidentVoice.Voice.DEATH);
+    }
+
+    private @Nullable SoundEvent heard(@Nullable SoundEvent event) {
+        if (event != null) ResidentVoice.heard(this, event);
+        return event;
+    }
+
+    /** {@code mobs.villagers.voice_volume} with the voices on. */
+    @Override
+    protected float getSoundVolume() {
+        return ResidentVoice.enabled() ? ResidentVoice.volume() : super.getSoundVolume();
+    }
+
+    /** With the voices on a child speaks higher (it is no vanilla baby, whose pitch rises by itself). */
+    @Override
+    public float getVoicePitch() {
+        return ResidentVoice.enabled() ? ResidentVoice.pitch(role().isChild(), getRandom()) : super.getVoicePitch();
+    }
+
     // --- death and removal --------------------------------------------------------------------------------------
 
     @Override
@@ -358,6 +421,7 @@ public class VillageResident extends Sailor {
     @Override
     public void remove(RemovalReason reason) {
         if (!level().isClientSide && reason == RemovalReason.DISCARDED && !dead) Residents.onLost(this);
+        if (!level().isClientSide) ResidentVoice.forget(getUUID());
         super.remove(reason);
     }
 

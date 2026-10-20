@@ -26,10 +26,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * "Ratline nets" (PND4, docs/almanac.md "Scenes"; ship/rigging RL2, RL3, RL4 and RL5, design.md §4.8), on the schematic
- * {@code assets/pirates_n_ships/ponder/ratline_nets.nbt} ({@code art/structures/ponder/ratline_nets.py}: a deck, bow
- * north, a railing along the port edge at x 0, y 1, with three railing latches (RL5: iron eye bolts on its cap, each its
- * own block over the rail) at z 2, 4 and 6, the mast at x 4, z 4 up to y 6 with a mast hoop on its west face at [3, 6, 4] and the
- * crow's nest on top at [4, 7, 4]).
+ * {@code assets/pirates_n_ships/ponder/ratline_nets.nbt} ({@code art/structures/ponder/ratline_nets.py}, PND6b: a small
+ * vessel of the ship set afloat, bow north, deck on y 5, our bulwark along every deck edge on y 6; three railing latches
+ * (RL5: iron eye bolts on the port bulwark's cap rail, each its own block over it) at z 4, 6 and 8, her mast at x 6,
+ * z 6 up to y 11 with a mast hoop on its west face at [5, 11, 6] and the crow's nest on top at [6, 12, 6]).
  *
  * <p>A net is strung the way {@code RatlineNetItem} strings it: the latch appears on the rail (its section is shown when
  * the net is used), both fittings' block entities learn the link ({@link NetFittingBlockEntity#setNet}, the latch as
@@ -41,11 +41,13 @@ import net.minecraft.world.phys.Vec3;
  */
 final class RatlineNetsScene {
 
-    static final BlockPos HOOP = new BlockPos(3, 6, 4);
-    static final BlockPos NEST = new BlockPos(4, 7, 4);
+    static final BlockPos HOOP = new BlockPos(5, 11, 6);
+    static final BlockPos NEST = new BlockPos(6, 12, 6);
     /** The latches over the rail: the first net's, then the two that fan into the same hoop. */
-    static final BlockPos PLATE = new BlockPos(0, 2, 4);
-    static final List<BlockPos> FAN = List.of(new BlockPos(0, 2, 2), PLATE, new BlockPos(0, 2, 6));
+    static final BlockPos PLATE = new BlockPos(3, 7, 6);
+    static final List<BlockPos> FAN = List.of(new BlockPos(3, 7, 4), PLATE, new BlockPos(3, 7, 8));
+    /** Where the climber starts on deck, inboard of the bulwark (free deck: the schematic test checks). */
+    static final Vec3 DECK = new Vec3(4.5, 6.0, 6.5);
     /** The rail's latched edge (port, west). */
     static final Direction EDGE = Direction.WEST;
     /** The default {@code rigging.net_max_spread}: neighbouring chainplates closer than this fan into one net. */
@@ -90,10 +92,10 @@ final class RatlineNetsScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.RATLINE_NETS, Nets.TITLE);
-        scene.configureBasePlate(0, 0, 9);
-        // the nest stands eight blocks over the deck: a smaller, lower view keeps it and its texts on the screen (PND3)
-        scene.scaleSceneView(0.8f);
-        scene.setSceneOffsetY(-2.5f);
+        scene.configureBasePlate(0, 0, 13);
+        // the nest stands seven blocks over the deck: a smaller, lower view keeps it and its texts on the screen (PND3)
+        scene.scaleSceneView(0.55f);
+        scene.setSceneOffsetY(-3f);
         scene.showBasePlate();
         scene.idle(10);
 
@@ -138,8 +140,8 @@ final class RatlineNetsScene {
         scene.idle(65);
 
         // the climb, and off the top into the nest
-        Vec3 deck = util.vector().of(2.5, 1.0, 4.5);
-        Vec3 foot = new Vec3(0.9, 2.0, 4.5);
+        Vec3 deck = DECK;
+        Vec3 foot = new Vec3(PLATE.getX() + 0.9, PLATE.getY(), PLATE.getZ() + 0.5);
         Vec3 top = new Vec3(b.x - 0.2, b.y - 0.2, b.z);
         Vec3 lift = new Vec3(b.x - 0.2, HOOP.getY() + 1 + EXIT_LIFT, b.z);
         Vec3 floor = new Vec3(NEST.getX() + 0.5, NEST.getY() + CrowsNestBlock.FLOOR_HEIGHT / 16.0, NEST.getZ() + 0.5);

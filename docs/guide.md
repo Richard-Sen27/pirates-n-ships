@@ -265,6 +265,15 @@ faster.
   and heels her, and a narrow, short hull heels and pitches more than a long, wide one. The heeling force of sails is
   scaled down to 25% (`sailing_runtime.sail_heel_factor`). With the auto-ballast off, a heavy stern castle sits the
   ship stern down. No tipping figures have been measured since the ballast came in.
+- **Trim under sail and heel in a turn.** Sails press the bow down only a little: their pitching moment is applied at
+  5% (`sailing_runtime.sail_pitch_factor`, 1 = the full physical moment), capped at `stability.max_pitch_torque_per_mass`
+  (0.6) and eased off toward `stability.max_pitch_degrees` (3°), and the hull's righting moment along its length is on
+  (`stability.pitch_righting_factor` 0.3, capped at `stability.max_pitch_metacentric_height` 6; it grows with the
+  length, so a long ship trims least; 0 = off). Before the strongest wind every shipped ship trims within a degree of level
+  (the cutter used to dive 16 to 24°, the brig 8°). A hard turn heels
+  a ship through `sailing_runtime.turn_heel_factor` (0.1) up to `stability.max_turn_heel_degrees` (8°), on top of the
+  sails' own heel; the rate of turn does not change with these. Waves, cargo, flood water and a gybe still trim and
+  heel a ship as before.
 - A ship only floats on water that is under its own hull. A ship in a dry dock next to the sea stays put.
 
 ---
@@ -427,7 +436,8 @@ if the ship stops making headway with its sails set he tells you it is stuck. Se
 Wind on the side of a sail pushes the ship over. A hull rights itself: the wider and the shallower it is, the stiffer
 it stands. The starter sloop leans about 2° in a moderate beam wind and about 5° in a strong one, and comes back
 upright a second or two after you furl. Sails spill their wind as the heel nears 25°, so even a storm will not lay a
-ship on its side under sail alone. Cargo stowed to one side and water in the hold still make a ship list; pump it out
+ship on its side under sail alone. Along the length a hull is far stiffer: full sail dips the bow a degree or so,
+and a hard turn leans her over a little more. Cargo stowed to one side and water in the hold still make a ship list; pump it out
 and trim the load. Server config `stability`.
 
 A ship floats level as you built it: the shipwright ballasts it, so a tall stern castle or a heavy gun deck on one side
@@ -1250,6 +1260,18 @@ Client settings `wave_effects.surface` (on by default), `surface_near_radius`, `
 `surface_full_depth` and `surface_underside`. With a mod that replaces Minecraft's chunk renderer (Sodium, Embeddium,
 Iris, Oculus, VulkanMod) the surface turns itself off and the water stays flat as before; the waves still rock the
 ships.
+
+Posts, pier piles, wrecks, buoys and lily pads standing alone in the sea don't flatten the waves: in a trough the post
+stands out of the water, in a crest the water climbs its sides (client setting `wave_effects.obstacle_ring`, 2: groups of
+blocks up to five wide count; 0 treats every block as shore). At a beach the crests wash up to three blocks up the
+sand and drain back in the troughs, leaving a darker wet band that dries in about three seconds (`shore_runup_blocks`,
+`shore_runup_strength`, `runup_rise`, `wet_fade_ticks`; part of the moving surface, so off where it is off). In
+calm and moderate seas a thin line of foam laps up the waterline and back; in rough and stormy seas the bigger crests
+break with foam and spray and throw water up quay walls and cliffs (`shore_break`, `shore_break_min_height`,
+`shore_break_density`). You hear the shore from up to 48 blocks: lapping waves in calm and moderate seas, surf and now
+and then a breaking wave in rough and stormy ones, from the nearest stretches of waterline and silent with your head
+under water (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
+still to come, so a rough shore is quiet for now).
 
 ### Sea hazards
 In a thunderstorm at sea a waterspout can form 48 to 96 blocks from you: a turning column of spray up to 24 blocks
@@ -2186,8 +2208,8 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `rigging` | Ratlines on/off; ratline nets on/off, their longest length (32 blocks, up to 64) and flattest pitch, the climbing assist; how many nets one mast hoop holds and how far apart two neighbouring chainplates may be to be netted together; boarding nets along the rail on/off (`boarding_nets`), their longest length, how long they hold a boarder and the cutlass hits that cut one. |
 | `wind` | Wind strength range, how fast it changes, weather multipliers, gusts, regional variation, sync interval. |
 | `sailing` | Sail force, half-trim factor, rudder strength and turning authority (`rudder_force_factor`, `max_rudder_angle`), keel drag, roll and pitch damping; the boom (`booms`, `boom_min_wind_angle`, `boom_auto_trim`, `boom_hand_hold_ticks`, `gybe_force`); `sails` (yard gaps and lengths, stay length and drop, rope lines and sag, dyeing, banners and their minimum size). |
-| `sailing_runtime` | Sailing forces, steering and anchor on/off, sail heel factor, sails needing water, rudder steps, the anchor chain's length (`anchor_chain_length`), draft, scan interval. |
-| `stability` | Righting and heel: on/off, righting factor and damping, the heel at which sails spill, pitch righting, the auto-ballast (`auto_ballast`, on by default) and its cap. |
+| `sailing_runtime` | Sailing forces, steering and anchor on/off, sail heel factor, sail pitch factor, turn heel factor, sails needing water, rudder steps, the anchor chain's length (`anchor_chain_length`), draft, scan interval. |
+| `stability` | Righting and heel: on/off, righting factor and damping, the heel at which sails spill, pitch righting, the trim cap of the sails (`max_pitch_torque_per_mass`, `max_pitch_degrees`), the heel cap of a turn (`max_turn_heel_degrees`), the auto-ballast (`auto_ballast`, on by default) and its cap. |
 | `helm` | `wheel`: steering by turning the wheel (`drag_steering`), mouse and key rates, turns lock to lock, view lock, reach. |
 | `oars` | Rowing on/off (`enabled`), each rower's thrust, the bench bonus (1.25), the rowing speed limit (3 blocks a second), the yaw of unequal sides, when the crew ship oars under sail. |
 | `anchor_chain` | The anchor's fall and sink speed, raising speed, chain stiffness and damping, holding force, drag and scraping, heel, the sounds and their volumes. |
@@ -2210,7 +2232,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
 | `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`); STR11: `seafarer_village.towns`, `town_min_score`, `town_min_share`; STR10b: `town_must_outgrow`; STR13: `hills` (`stairs`, `terraces`, `terrace_cut`, `retaining_walls`); STR17: `biome_ground`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`; STR16: `basin_slope`, `basin_step`, `basin_floor_finish`; STR17: `apron_width`, `natural_water_only`, `pier_sea_run`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
-| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`, `day_rounds`, `day_round_speed`, `day_pause_ticks`, `day_shift_ticks`, `yield_distance`, `yield_ticks`), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
+| `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `voices`, `voice_volume`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`, `day_rounds`, `day_round_speed`, `day_pause_ticks`, `day_shift_ticks`, `yield_distance`, `yield_ticks`), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |
@@ -2226,7 +2248,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 
 | Section | What it controls |
 |---|---|
-| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` is declared but read by nothing yet. |
+| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast: `seagulls`, `seagull_volume`, `seagull_range`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
 | `ship_hud` | The ship HUD on/off, corners of the compass and the hull strip, margin, scale, speed unit. |
 | `helm_view` | The rudder angle line at the wheel. |
 | `dry_hull_view` | The flood water surface, hiding water plants inside dry hulls. |
@@ -2235,7 +2257,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `sail_visuals` | Cloth movement on/off, belly, flutter, segments, banner layers on sails. |
 | `flag_visuals` | The hoist animation, banners drawn upright. |
 | `wind_effects` | The wind streaks: on/off, density, minimum strength, radius, height, life, look (spread, jitter, wobble, puffs, opacity), gust boost. |
-| `wave_effects` | Camera sway (off by default), foam, spray, the moving water surface, the wake, how far vanilla boats tilt. |
+| `wave_effects` | Camera sway (off by default), foam, spray, the moving water surface, the wake, how far vanilla boats tilt, waves round posts and wrecks (`obstacle_ring`), the wash up the beach (`shore_runup_blocks`), breaking and lapping waves (`shore_break`), the shore sounds (`shore_sounds`). |
 | `hazard_visuals` | Particle density and sounds of waterspouts and whirlpools. |
 | `cannon_visuals` | The barrel's tilt animation. |
 | `boarding_view` | The boarding plank's placement preview (`preview`: the run outlined green, the cell in the way red). |

@@ -355,8 +355,12 @@
         },
         {
           "type": "text",
-          "color": "#9a1c14",
           "key": "pirates_n_ships.almanac.sailing.p14.text2"
+        },
+        {
+          "type": "text",
+          "color": "#9a1c14",
+          "key": "pirates_n_ships.almanac.sailing.p14.text3"
         }
       ]
     },

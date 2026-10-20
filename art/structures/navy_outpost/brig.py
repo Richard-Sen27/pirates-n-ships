@@ -64,8 +64,8 @@ p.fill(3, 0, 0, 5, 0, 0, "cobble")
 for x in (3, 5):
     p.fill(x, 1, 0, x, 2, 0, "bricks")
     p.put(x, 1, 0, "chiseled")
-p.put(3, TOP, 0, "minecraft:stone_brick_stairs[facing=west,half=top,shape=straight,waterlogged=false]")
-p.put(5, TOP, 0, "minecraft:stone_brick_stairs[facing=east,half=top,shape=straight,waterlogged=false]")
+p.put(3, TOP, 0, "minecraft:stone_brick_stairs[facing=east,half=top,shape=straight,waterlogged=false]")   # STR18: the high side
+p.put(5, TOP, 0, "minecraft:stone_brick_stairs[facing=west,half=top,shape=straight,waterlogged=false]")   # against the keystone
 p.put(4, TOP, 0, "chiseled")
 p.fill(3, ROOF, 0, 5, ROOF, 0, "brick_slab")
 p.put(4, TOP, Z0, "wool")
@@ -91,8 +91,8 @@ for x0 in (1, 5):
 table(p, 2, 1, 2)
 stool(p, 1, 1, 2, "west")
 p.loot_chest(7, 1, 2, "west", "navy_outpost/barracks")
-p.put(6, 1, 2, "minecraft:barrel[facing=up,open=false]")
-p.put(6, 2, 2, "lantern")
+p.put(5, 1, 3, "minecraft:barrel[facing=up,open=false]")      # STR18: off the cell the chest opens into (west)
+p.put(5, 2, 3, "lantern")
 p.put(7, 1, 3, "pirates_n_ships:cargo_crate")
 chain(p, 1, TOP, TOP, 3)
 p.put(4, TOP, 3, "lantern_hanging")

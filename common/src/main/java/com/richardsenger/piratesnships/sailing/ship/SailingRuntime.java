@@ -53,8 +53,14 @@ import org.joml.Vector3d;
  *       and not with the dry-volume lift in {@code HullRuntime} because this is where the hull's beam, length, height
  *       and draft (the plot box and the sea probes), its heel in the ship frame and the damping already are; the dry
  *       lift only knows compartment volumes.</li>
- *   <li><b>Heel cap</b>: the roll and pitch moment of sails and keel is scaled by {@code sail_heel_factor}, then limited
- *       by {@link RightingModel#limitHeel} ({@code stability.max_heel_torque_per_mass}, {@code max_heel_degrees}).</li>
+ *   <li><b>Heel and trim caps</b> (SH1, SH3): the roll moment is split ({@link RightingModel#splitRoll}) into the
+ *       sails' (with the keel's couple against their side force), scaled by {@code sail_heel_factor}, and the turn's
+ *       (the rest of the keel's and the rudder's), scaled by {@code turn_heel_factor}; both are limited by
+ *       {@link RightingModel#limitRoll} ({@code stability.max_heel_torque_per_mass}, {@code max_heel_degrees},
+ *       {@code max_turn_heel_degrees}). The pitch moment of sails and keel is scaled by {@code sail_pitch_factor} and
+ *       limited by {@link RightingModel#limitPitch} ({@code max_pitch_torque_per_mass}, {@code max_pitch_degrees}); the
+ *       drive's couple with Sable's water drag below the centre of mass is cancelled but for {@code sail_pitch_factor}
+ *       of it by moving the drive down toward the keel centre ({@link #DRIVE_DEPTH_SHARE}) for the pitch.</li>
  * </ul>
  */
 public final class SailingRuntime {
@@ -72,6 +78,13 @@ public final class SailingRuntime {
 
     /** A boomed sail (SAIL5): its head cleat, the sail (its clew is the boom) and the boom's sheet step. */
     public record Boomed(BlockPos head, TriangularSail sail, int sheet) { }
+
+    /**
+     * How far down toward the keel centre the drive is moved for its pitching moment (SH3, 0 = at the centre of mass, 1 =
+     * at the keel centre). Measured: at 1 the shipped hulls run 0.7 to 4 degrees bow up before the strongest wind, at 0
+     * the cutter 10 bow down; Sable's drag acts higher than the keel centre (a hollow hull's sides and the dry lift).
+     */
+    static final double DRIVE_DEPTH_SHARE = 0.7;
 
     private final UUID id;
     private final BowFrame bow;
@@ -476,9 +489,10 @@ public final class SailingRuntime {
      * ({@code sailing.anchor.AnchorPhysics}, force group {@code pirates_n_ships:anchor}).
      *
      * @param gravity magnitude of the level's gravity [blocks/s²], for the righting torque
+     * @param moments the fractions of the sails' heeling and pitching moment and of a turn's heeling moment applied
      */
     boolean physicsTick(ShipBody ship, double seaWorldY, double timeStep, long gameTime, double fullDraft, boolean sailsNeedWater,
-                        double heelFactor, boolean forcesEnabled, HullDampingModel.Params damping,
+                        MomentFactors moments, boolean forcesEnabled, HullDampingModel.Params damping,
                         RightingModel.Params stability, double gravity) {
         double mass = ship.mass();
         if (!(mass > 0.0) || !ship.centerOfMass(com)) {
@@ -537,13 +551,25 @@ public final class SailingRuntime {
             if (!forces.force().isFinite() || !forces.torque().isFinite()) {
                 return false;
             }
-            // Roll (ship z) and pitch (ship x) moments of sails and keel are scaled by heelFactor; yaw is kept. Minecraft
-            // hulls are hollow and unballasted, so the full sail moment plus the keel's heeling couple capsized the 5x4x5
-            // test hull within 2 s on a beam reach (spike 3 finding). The breakdown keeps the unscaled, physical values.
+            // Roll (ship z) and pitch (ship x) moments of sails and keel are scaled down; yaw is kept. Minecraft hulls are
+            // hollow and unballasted, so the full sail moment plus the keel's heeling couple capsized the 5x4x5 test hull
+            // within 2 s on a beam reach (spike 3 finding). The breakdown keeps the unscaled, physical values.
             // SH1: the scaled moments are then capped per mass and faded out toward stability.max_heel_degrees.
-            tx = RightingModel.limitHeel(forces.torque().x() * heelFactor, RightingModel.pitch(state), mass, stability);
+            // SH3: pitch has its own, much smaller budget (a real hull is tens of times stiffer along its length than
+            // across), and the heel of a turn (keel and rudder beyond the sails' side force) its own factor and angle.
+            RightingModel.RollSplit roll = RightingModel.splitRoll(forces);
+            // The drive is applied at the COM, and Sable's own water drag on the submerged blocks (which balances it at a
+            // steady speed) acts below it: an unscaled bow-down couple (sable-notes §9.0f, 35-46 degrees on a 5x5 hull).
+            // So the drive is moved down to the keel centre for the pitch, as the hull carries the sails' thrust, and only
+            // sail_pitch_factor of that couple is left (1 = physical). Only the sails' force is the drive: the keel's and
+            // the rudder's are drag themselves (with them, a ship pushed or towed through the water without sails, as the
+            // rope-swing hull held at 4 m/s, got the keel drag's couple almost in full and lost way to its trim).
+            double driveCouple = keelCenter.cross(forces.forceOf("sail"), tmp2).x * DRIVE_DEPTH_SHARE;
+            tx = RightingModel.limitPitch(forces.torque().x() * moments.pitch(), RightingModel.pitch(state), mass, stability)
+                    + (1.0 - moments.pitch()) * driveCouple;
             ty = forces.torque().y();
-            tz = RightingModel.limitHeel(forces.torque().z() * heelFactor, RightingModel.roll(state), mass, stability);
+            tz = RightingModel.limitRoll(roll.sail() * moments.heel(), roll.turn() * moments.turnHeel(), RightingModel.roll(state),
+                    mass, stability);
             impulse = bow.toPlot(forces.force(), tmp).mul(timeStep);
             f = d == null ? forces : ShipForceModel.withContribution(forces, d);
             f = r == null ? f : ShipForceModel.withContribution(f, r);
@@ -614,6 +640,16 @@ public final class SailingRuntime {
             instancesDirty = false;
         }
         return instances;
+    }
+
+    /**
+     * The fractions of the physical moments the substep applies (server config {@code sailing_runtime}): the sails'
+     * heeling moment ({@code sail_heel_factor}), the sails' and keel's pitching moment ({@code sail_pitch_factor}, SH3)
+     * and a turn's heeling moment ({@code turn_heel_factor}, SH3).
+     */
+    public record MomentFactors(double heel, double pitch, double turnHeel) {
+        /** The defaults the server config declares. */
+        public static final MomentFactors DEFAULTS = new MomentFactors(0.25, 0.05, 0.1);
     }
 
     /** Velocity of the center of mass in the ship frame (x port, z forward) [m/s], into {@code dest}. For tests and debug. */

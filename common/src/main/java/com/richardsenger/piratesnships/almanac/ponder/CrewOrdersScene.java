@@ -31,9 +31,10 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "Crew and orders" (PND2, docs/almanac.md "Scenes"; crew/hiring, the captain's whistle of station/winch and
  * station/order, the job board of station/jobs and the gunnery of combat/cannon/npc, design.md §7.1, §7.2), on the
- * schematic {@code assets/pirates_n_ships/ponder/crew_orders.nbt} ({@code art/structures/ponder/crew_orders.py}: a quay
- * with the harbor desk at [1, 4, 5], a ship alongside with a winch at [4, 4, 3], a cannon at [8, 4, 4] facing east, its
- * supply at [8, 4, 6] and the helm at [6, 4, 7]).
+ * schematic {@code assets/pirates_n_ships/ponder/crew_orders.nbt} ({@code art/structures/ponder/crew_orders.py},
+ * PND6b: a stone quay in the village palette with the harbor desk at [1, 6, 6], a small vessel of the ship set
+ * alongside, deck on y 5, with a winch at [4, 6, 4], a cannon at [8, 6, 5] facing east through a
+ * gun port, its supply at [8, 6, 7] and the helm at [6, 6, 9]).
  *
  * <p>The order wheel is drawn from the real menu: {@link WhistleOrder#entries()} with their icons, laid out round a
  * circle by {@link RadialLayout} (entry 0 at the top, the rest clockwise). Crew members walk to their stations and show
@@ -42,15 +43,22 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class CrewOrdersScene {
 
-    static final BlockPos DESK = new BlockPos(1, 4, 5);
-    static final BlockPos WINCH = new BlockPos(4, 4, 3);
-    static final BlockPos CANNON = new BlockPos(8, 4, 4);
-    static final BlockPos SUPPLY = new BlockPos(8, 4, 6);
-    static final BlockPos HELM = new BlockPos(6, 4, 7);
+    static final BlockPos DESK = new BlockPos(1, 6, 6);
+    static final BlockPos WINCH = new BlockPos(4, 6, 4);
+    static final BlockPos CANNON = new BlockPos(8, 6, 5);
+    static final BlockPos SUPPLY = new BlockPos(8, 6, 7);
+    static final BlockPos HELM = new BlockPos(6, 6, 9);
+    /** The deck spots the crew stand on and walk between (each one free, on the deck: the schematic test checks). */
+    static final Vec3 MASTER_SPOT = new Vec3(0.5, 6.0, 6.5);
+    static final Vec3 RECRUIT_SPOT = new Vec3(4.5, 6.0, 6.5);
+    static final Vec3 WINCH_SPOT = new Vec3(4.5, 6.0, 5.5);
+    static final Vec3 FREE_SPOT = new Vec3(5.5, 6.0, 7.5);
+    static final Vec3 GUN_SPOT = new Vec3(7.5, 6.0, 6.5);
+    static final Vec3 IDLE_SPOT = new Vec3(6.5, 6.0, 5.5);
     /** Default {@code cannons.npc.arc_degrees}. */
     static final double ARC = 15.0;
     /** The wheel's centre (in the air above the ship) and radius, in blocks. */
-    static final Vec3 WHEEL = new Vec3(6.5, 7.6, 5.5);
+    static final Vec3 WHEEL = new Vec3(6.5, 10.6, 6.5);
     static final double WHEEL_RADIUS = 2.3;
 
     private CrewOrdersScene() {
@@ -66,9 +74,9 @@ final class CrewOrdersScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.CREW_ORDERS, Orders.TITLE);
-        scene.configureBasePlate(0, 0, 11);
+        scene.configureBasePlate(0, 0, 13);
         // the order wheel floats above the ship: a smaller, lower view keeps it and its icons on the screen (PND3)
-        scene.scaleSceneView(0.8f);
+        scene.scaleSceneView(0.6f);
         scene.setSceneOffsetY(-2.5f);
         scene.showBasePlate();
         scene.idle(10);
@@ -78,7 +86,7 @@ final class CrewOrdersScene {
         // hiring at the harbor desk
         scene.world().createEntity(level -> {
             HarborMaster m = new HarborMaster(MobContent.HARBOR_MASTER.get(), level);
-            SceneKit.place(m, new Vec3(0.5, 4.0, 5.5), SceneKit.yaw(1, 0));
+            SceneKit.place(m, MASTER_SPOT, SceneKit.yaw(1, 0));
             return m;
         });
         scene.idle(10);
@@ -89,7 +97,7 @@ final class CrewOrdersScene {
                 .attachKeyFrame();
         scene.idle(75);
 
-        Vec3 recruitSpot = new Vec3(4.5, 4.0, 5.5);
+        Vec3 recruitSpot = RECRUIT_SPOT;
         AtomicReference<CrewMember> recruit = new AtomicReference<>();
         scene.world().createEntity(level -> crew(level, recruitSpot, SceneKit.yaw(-1, 0), recruit));
         ParticleEmitter poof = scene.effects().simpleParticleEmitter(ParticleTypes.POOF, Vec3.ZERO);
@@ -101,7 +109,7 @@ final class CrewOrdersScene {
 
         // the order wheel
         ItemStack whistle = SceneKit.item("captains_whistle");
-        scene.overlay().showControls(new Vec3(6.5, 5.6, 5.5), Pointing.DOWN, 25).rightClick().withItem(whistle);
+        scene.overlay().showControls(new Vec3(6.5, 8.6, 6.5), Pointing.DOWN, 25).rightClick().withItem(whistle);
         scene.idle(15);
         List<WhistleOrder> entries = WhistleOrder.entries();
         for (int i = 0; i < entries.size(); i++) {
@@ -118,7 +126,7 @@ final class CrewOrdersScene {
         scene.idle(22);
         scene.overlay().showControls(util.vector().topOf(WINCH), Pointing.DOWN, 20).rightClick().withItem(whistle);
         scene.idle(10);
-        Vec3 winchSpot = new Vec3(4.5, 4.0, 4.5);
+        Vec3 winchSpot = WINCH_SPOT;
         SceneKit.walk(scene, recruit, recruitSpot, winchSpot, 25);
         say(scene.overlay().showText(60), Orders.ASSIGN)
                 .pointAt(util.vector().topOf(WINCH))
@@ -140,14 +148,14 @@ final class CrewOrdersScene {
         scene.idle(15);
 
         // the job board: a free hand takes the unmanned cannon by himself
-        Vec3 freeSpot = new Vec3(5.5, 4.0, 6.5);
-        Vec3 gunSpot = new Vec3(7.5, 4.0, 5.5);
+        Vec3 freeSpot = FREE_SPOT;
+        Vec3 gunSpot = GUN_SPOT;
         AtomicReference<CrewMember> gunner = new AtomicReference<>();
         scene.world().createEntity(level -> crew(level, freeSpot, SceneKit.yaw(0, -1), gunner));
         scene.idle(10);
         order(scene, WhistleOrder.LOAD);
         SceneKit.walk(scene, gunner, freeSpot, gunSpot, 22);
-        scene.overlay().showOutline(PonderPalette.GREEN, "gun", util.select().fromTo(7, 4, 4, 8, 4, 4), 70);
+        scene.overlay().showOutline(PonderPalette.GREEN, "gun", util.select().fromTo(CANNON.west(), CANNON), 70);
         scene.overlay().showOutline(PonderPalette.WHITE, "supply", util.select().position(SUPPLY), 70);
         say(scene.overlay().showText(70), Orders.JOBS)
                 .colored(PonderPalette.GREEN)
@@ -156,7 +164,7 @@ final class CrewOrdersScene {
                 .attachKeyFrame();
         scene.idle(23);
         SceneKit.once(scene, s -> {
-            face(gunner.get(), gunSpot, util.vector().centerOf(7, 4, 4));
+            face(gunner.get(), gunSpot, util.vector().centerOf(CANNON.west()));
             SceneSync.stationPose(gunner.get(), CrewPose.CANNON_LOAD);
         });
         SceneKit.focus(scene, gunSpot.add(0, 1.0, 0));
@@ -184,10 +192,10 @@ final class CrewOrdersScene {
         // release crew
         order(scene, WhistleOrder.RELEASE);
         SceneKit.once(scene, s -> SceneSync.stationPose(gunner.get(), null));
-        SceneKit.walk(scene, gunner, gunSpot, new Vec3(6.5, 4.0, 5.5), 15);
-        SceneKit.walk(scene, recruit, winchSpot, new Vec3(4.5, 4.0, 5.5), 15);
+        SceneKit.walk(scene, gunner, gunSpot, IDLE_SPOT, 15);
+        SceneKit.walk(scene, recruit, winchSpot, RECRUIT_SPOT, 15);
         say(scene.overlay().showText(60), Orders.RELEASE)
-                .pointAt(new Vec3(5.5, 5.8, 5.5))
+                .pointAt(new Vec3(5.5, 7.8, 5.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(65);

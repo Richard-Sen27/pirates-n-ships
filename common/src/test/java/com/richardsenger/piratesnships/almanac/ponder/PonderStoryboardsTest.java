@@ -208,11 +208,11 @@ class PonderStoryboardsTest {
 
     @Test
     void thePlankIsTheRunTheRuleLaysForThisGap() {
-        // clicked on the top of our gunwale, facing east (her side); her hull hauled alongside stands at x 6..9, its
-        // gunwale on y 3; the rest is open water. BRD4's rule with the default settings lays a level two-cell board
-        // resting on her rail (both rails are on y 3).
+        // PND6b: clicked on the top of our deck edge at the gangway gap, facing east (her side); her boat hauled alongside
+        // stands at x 7..11, floor y 3 to deck y 5, her gangway gap facing ours; the rest is open water. BRD4's rule with
+        // the default settings lays a level two-cell board resting on her deck edge (both decks are on y 5).
         PlankRun.Start start = PlankRun.start(BoardingScene.GUNWALE, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.EAST);
-        int herRailX = 9 - BoardingScene.HAUL;
+        int herRailX = BoardingScene.THEIRS.cx() - BoardingScene.THEIRS.hw()[4] - BoardingScene.HAUL;
         PlankRun.Probe probe = new PlankRun.Probe() {
             @Override
             public boolean free(int i, int dy) {
@@ -227,7 +227,7 @@ class PonderStoryboardsTest {
             @Override
             public PlankRun.Ground ground(int i, int dy) {
                 net.minecraft.core.BlockPos cell = start.cell(i, dy);
-                boolean hers = cell.getX() >= herRailX && cell.getX() <= herRailX + 3 && cell.getY() >= 1 && cell.getY() <= 3;
+                boolean hers = cell.getX() >= herRailX && cell.getX() <= herRailX + 4 && cell.getY() >= 3 && cell.getY() <= 5;
                 return hers ? PlankRun.Ground.STURDY : PlankRun.Ground.NONE;
             }
         };
@@ -277,9 +277,10 @@ class PonderStoryboardsTest {
         assertEquals(2, GalleyAndProvisionsScene.mealSpots().size());
         // the sleeper lies on the canvas where foot and head meet, along the hammock
         Vec3 bunk = HammocksAndRestScene.bunk(HammocksAndRestScene.FEET.get(0));
-        assertEquals(3.0, bunk.x, 1e-9);
-        assertEquals(2.5, bunk.z, 1e-9);
-        assertTrue(bunk.y > 1.0 && bunk.y < 1.5, "on the canvas");
+        net.minecraft.core.BlockPos foot = HammocksAndRestScene.FEET.get(0);
+        assertEquals(foot.getX() + 1.0, bunk.x, 1e-9);
+        assertEquals(foot.getZ() + 0.5, bunk.z, 1e-9);
+        assertTrue(bunk.y > foot.getY() && bunk.y < foot.getY() + 0.5, "on the canvas");
     }
 
     @Test
@@ -304,9 +305,9 @@ class PonderStoryboardsTest {
     @Test
     void theRatlineNetsAreTheOnesTheRulesString() {
         com.richardsenger.piratesnships.ship.rigging.RatlineNetRules.Point hub = RatlineNetsScene.hoopRing();
-        // MastHoopBlock#ring facing west: 0.3 off the mast's west face (x 4), half way up the hoop's block
-        assertEquals(3.7, hub.x(), 1e-9);
-        assertEquals(6.5, hub.y(), 1e-9);
+        // MastHoopBlock#ring facing west: 0.3 off the mast's west face (x 6), half way up the hoop's block
+        assertEquals(5.7, hub.x(), 1e-9);
+        assertEquals(11.5, hub.y(), 1e-9);
         double maxLength = com.richardsenger.piratesnships.ship.rigging.RiggingConfig.NET_MAX_LENGTH.get();
         double minPitch = com.richardsenger.piratesnships.ship.rigging.RiggingConfig.NET_MIN_PITCH.get();
         for (net.minecraft.core.BlockPos plate : RatlineNetsScene.FAN) {

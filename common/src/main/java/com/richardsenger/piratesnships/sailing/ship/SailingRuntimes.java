@@ -319,7 +319,7 @@ public final class SailingRuntimes {
         }
         double fullDraft = SailingConfig.FULL_DRAFT.get();
         boolean needWater = SailingConfig.SAILS_NEED_WATER.get();
-        double heel = SailingConfig.SAIL_HEEL_FACTOR.get();
+        SailingRuntime.MomentFactors heel = SailingConfig.momentFactors();
         long now = level.getGameTime();
         for (SailingRuntime rt : m.values()) {
             if (rt.windTime() == Long.MIN_VALUE) {

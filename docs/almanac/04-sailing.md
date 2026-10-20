@@ -70,7 +70,7 @@ Hold right-click on the {item:pirates_n_ships:helm}**helm** to take the wheel, t
 The line above your hotbar shows the rudder angle. The rudder bites only while she moves through the water, and works the other way round when she goes astern.
 
 ## Keeping her upright
-Wind on the sails heels her over and the hull rights itself; near her limit the sails spill their wind. A wide, shallow hull stands stiffest.
+Wind on the sails heels her over and the hull rights itself; near her limit the sails spill their wind. A wide, shallow hull stands stiffest. Along her length she is far stiffer: under full sail the bow dips a degree or two at most, and a hard turn only leans her over a little.
 
 She is ballasted as you built her. What you load later can make her list: trim the cargo and pump her dry, as [[pirates_n_ships:trade|Cargo and trade]] explains.
 
@@ -108,6 +108,8 @@ It goes where the ship goes, but let her drift along the quay and it breaks. Sne
 
 ## Waves and weather
 Fair weather brings a low swell, rain rough seas, a thunderstorm high crests. A small boat rides them far more than a big one.
+
+At the shore the crests run up the sand and drain back, leaving it dark and wet. In calm water they lap; in rough seas they break white on the beach and throw spray up quay walls and cliffs. Listen for the surf.
 
 >! In rough seas every open hatch or low rim near the waterline takes water. Close your hatches and man a pump before a storm.
 

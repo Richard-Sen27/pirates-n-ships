@@ -90,8 +90,10 @@ public final class SeaSurface {
         ClientEvents.RENDER_AFTER_TRANSLUCENT.register(SeaSurface::render);
         ClientEvents.CLIENT_DISCONNECT.register(mc -> {
             CELLS.clear();
+            MESHER.clearWet();
             pointTime = Double.NaN;
         });
+        ShoreEffects.init(); // WAV8: breaking and lapping waves, the shore's sounds
     }
 
     /** Whether the surface is on in the current level. */
@@ -185,13 +187,19 @@ public final class SeaSurface {
 
         SurfaceLod.Layout layout = SurfaceLod.layout(cam.x, cam.z, HazardConfig.SURFACE_NEAR_RADIUS.get(),
                 HazardConfig.SURFACE_MID_RADIUS.get(), HazardConfig.SURFACE_FAR_CELL.get(), mc.options.getEffectiveRenderDistance() * 16);
-        CELLS.update(level, seaLevel, layout, cam.x, cam.z, level.getGameTime());
+        SeaSurfaceCells.Shape shape = new SeaSurfaceCells.Shape(HazardConfig.OBSTACLE_RING.get(),
+                HazardConfig.SHORE_RUNUP_BLOCKS.get(), HazardConfig.RUNUP_RISE.get());
+        CELLS.update(level, seaLevel, layout, cam.x, cam.z, level.getGameTime(), shape);
         double baseY = SurfaceRules.stillTop(seaLevel);
         double reach = field.maxHeight() + 0.5;
         CELLS.setDryTest(dryTest(level, baseY, layout.near().outer()));
 
+        // WAV8: the wash up the beach, whitened while the crests break
+        double whiten = HazardConfig.SHORE_BREAK.get() && ShoreRules.breaks(ClientWaves.state()) ? 0.8 : 0.0;
+        ShoreRules.Runup runup = new ShoreRules.Runup(shape.runupBlocks(), HazardConfig.SHORE_RUNUP_STRENGTH.get(),
+                shape.runupRise(), HazardConfig.WET_FADE_TICKS.get(), time, whiten);
         SurfaceMesher.Params params = new SurfaceMesher.Params(baseY, fullDepth,
-                HazardConfig.SURFACE_UNDERSIDE.get() && cam.y < baseY + reach, Mth.floor(cam.x), Mth.floor(cam.z));
+                HazardConfig.SURFACE_UNDERSIDE.get() && cam.y < baseY + reach, Mth.floor(cam.x), Mth.floor(cam.z), runup);
         float shade = level.getShade(Direction.UP, true);
         SurfaceMesher.Visibility vis = (x0, z0, x1, z1) -> frustum.isVisible(new AABB(x0, baseY - reach, z0, x1, baseY + reach, z1));
 
@@ -200,12 +208,21 @@ public final class SeaSurface {
         }
         BufferBuilder out = new BufferBuilder(bytes, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         double cx = cam.x, cy = cam.y, cz = cam.z;
-        SurfaceMesher.Stats stats = MESHER.build(layout, CELLS, WAVES, params, vis, (x, vy, z, rgb, u, v, light, up) ->
+        SurfaceMesher.Stats stats = MESHER.build(layout, CELLS, WAVES, params, vis, new SurfaceMesher.Sink() {
+            @Override
+            public void vertex(double x, double vy, double z, int rgb, float u, float v, int light, boolean up) {
+                vertex(x, vy, z, rgb, 255, u, v, light, up);
+            }
+
+            @Override
+            public void vertex(double x, double vy, double z, int rgb, int alpha, float u, float v, int light, boolean up) {
                 out.addVertex((float) (x - cx), (float) (vy - cy), (float) (z - cz))
-                        .setColor((int) (((rgb >> 16) & 255) * shade), (int) (((rgb >> 8) & 255) * shade), (int) ((rgb & 255) * shade), 255)
+                        .setColor((int) (((rgb >> 16) & 255) * shade), (int) (((rgb >> 8) & 255) * shade), (int) ((rgb & 255) * shade), alpha)
                         .setUv(u, v)
                         .setLight(light)
-                        .setNormal(0.0f, up ? 1.0f : -1.0f, 0.0f));
+                        .setNormal(0.0f, up ? 1.0f : -1.0f, 0.0f);
+            }
+        });
         MeshData mesh = out.build();
         if (mesh != null) {
             int frame = FRAME.bindable(mc);

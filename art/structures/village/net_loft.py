@@ -66,6 +66,7 @@ for x, z in ((1, 2), (1, 3), (5, 5)):
     p.put(x, FLOOR + 1, z, "net")
 p.loot_chest(5, FLOOR + 1, 2, "west", "village/shipwright")
 p.put(1, FLOOR + 1, 5, "minecraft:barrel[facing=up,open=false]")
+p.fill(X0 + 1, TOP + 1, 4, X1 - 1, TOP + 1, 4, "beam_x")   # STR18: a tie beam for the lantern to hang from
 p.put(3, TOP, 4, "lantern_hanging")
 lantern_post(p, 6, 1, 0)
 

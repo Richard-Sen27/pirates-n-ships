@@ -105,11 +105,13 @@ def trim_band(piece, x0, z0, x1, z1, y, only=("render",), wood="spruce"):
                 piece.put(x, y, z, f"minecraft:stripped_{wood}_log[axis=z]")
 
 
-def window(piece, x, y, z, out, height=1, shutters=True, sill=True, lintel=True):
+def window(piece, x, y, z, out, height=1, shutters=True, sill=True, lintel=True, sill_out=False):
     """A framed window in the wall at (x, y, z): ``height`` panes, a stripped oak lintel above, spruce trapdoor shutters
     folded open against the wall either side and a spruce slab sill under it, both outside the wall. Where the outside
     is beyond the piece's box, the sill becomes an upside-down stair set into the wall (cobblestone in a plinth, spruce
-    in render; its open bottom quarter outside, a shadow under the sill) and the shutters are left out."""
+    in render; its open bottom quarter outside, a shadow under the sill) and the shutters are left out. ``sill_out``
+    turns that stair round, its high side outside (STR18: where nothing stands behind the inside of the sill, a stair must
+    not face into the room)."""
     dx, dz = OFFSET[out]
     along = ALONG[out]
     for dy in range(height):
@@ -125,7 +127,7 @@ def window(piece, x, y, z, out, height=1, shutters=True, sill=True, lintel=True)
             below = piece.get(x, y - 1, z)
             stone = {"plinth": "cobblestone", "plinth_mossy": "cobblestone", "cobble": "cobblestone",
                      "bricks": "stone_brick"}.get(below, "spruce")
-            piece.put(x, y - 1, z, f"minecraft:{stone}_stairs[facing={OPPOSITE[out]},half=top]")
+            piece.put(x, y - 1, z, f"minecraft:{stone}_stairs[facing={out if sill_out else OPPOSITE[out]},half=top]")
     if shutters and outside:
         sides = ((-1, 0), (1, 0)) if along == "x" else ((0, -1), (0, 1))
         for sx, sz in sides:
@@ -300,9 +302,15 @@ def tree(piece, x, y, z, height=3, crown=2, salt=0):
         piece.put(x, top + 1, z, "leaves")
 
 
-def bench(piece, x, y, z, faces):
-    """A spruce stair bench whose sitter looks toward ``faces`` (the stair's back is on the other side)."""
+def bench(piece, x, y, z, faces, back=False):
+    """A spruce stair bench whose sitter looks toward ``faces`` (the stair's back is on the other side). With ``back``
+    a spruce slab stands behind it as the backrest, when that cell is free (STR18: a stair bench needs something at its
+    back)."""
     piece.put(x, y, z, stairs_state("spruce", OPPOSITE[faces]))
+    if back:
+        dx, dz = {"north": (0, 1), "south": (0, -1), "east": (-1, 0), "west": (1, 0)}[faces]
+        if piece.inside(x + dx, y, z + dz) and piece.get(x + dx, y, z + dz) is None:
+            piece.put(x + dx, y, z + dz, "slab")
 
 
 def flower(piece, x, y, z, salt=0):

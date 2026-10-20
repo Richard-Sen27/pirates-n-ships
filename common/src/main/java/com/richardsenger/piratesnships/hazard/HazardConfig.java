@@ -109,6 +109,29 @@ public final class HazardConfig {
             "Water depth in blocks from which the surface moves with the full wave height; shallower water moves less, one block deep not at all, so waves never cut into a beach");
     public static final ConfigValue<Boolean> SURFACE_UNDERSIDE = WAVE_EFFECTS.bool("surface_underside", true,
             "Also draw the moving surface from below, so it shows when you look up from under water");
+    // The surface at obstacles and the shore, the shore's sounds (WAV8, hazards.waves.client.surface)
+    public static final ConfigValue<Integer> OBSTACLE_RING = WAVE_EFFECTS.intRange("obstacle_ring", 2, 0, 4,
+            "Blocks standing alone in the sea (posts, piles, wrecks, buoys, lily pads) up to twice this plus one blocks wide don't flatten the waves: the water rises and sinks round them. 0 = every block counts as shore");
+    public static final ConfigValue<Integer> SHORE_RUNUP_BLOCKS = WAVE_EFFECTS.intRange("shore_runup_blocks", 3, 0, 6,
+            "How many blocks up a beach the crests wash before they drain back (0 = the water stops at the waterline)");
+    public static final ConfigValue<Double> SHORE_RUNUP_STRENGTH = WAVE_EFFECTS.doubleRange("shore_runup_strength", 0.5, 0.0, 1.5,
+            "Share of the open sea's crest height that washes up the beach at the waterline; it falls off up the beach and on steeper ground");
+    public static final ConfigValue<Double> RUNUP_RISE = WAVE_EFFECTS.doubleRange("runup_rise", 1.5, 0.0, 2.0,
+            "Highest ground in blocks above the still water that the crests still wash over");
+    public static final ConfigValue<Integer> WET_FADE_TICKS = WAVE_EFFECTS.intRange("wet_fade_ticks", 60, 0, 400,
+            "Ticks the sand stays darker after a crest washed over it (0 = no wet sand)");
+    public static final ConfigValue<Boolean> SHORE_BREAK = WAVE_EFFECTS.bool("shore_break", true,
+            "Waves arriving at the shore: in rough and stormy seas they break with foam and spray, splashing up quay walls and cliffs; in calm ones a thin line of foam laps up and back");
+    public static final ConfigValue<Double> SHORE_BREAK_MIN_HEIGHT = WAVE_EFFECTS.doubleRange("shore_break_min_height", 0.4, 0.0, 3.0,
+            "Crest height in blocks from which a wave breaks at the shore in a rough or stormy sea; lower crests lap");
+    public static final ConfigValue<Double> SHORE_BREAK_DENSITY = WAVE_EFFECTS.doubleRange("shore_break_density", 1.0, 0.0, 5.0,
+            "How much foam and spray a breaking or lapping wave throws (1 = normal, 0 = none)");
+    public static final ConfigValue<Boolean> SHORE_SOUNDS = WAVE_EFFECTS.bool("shore_sounds", true,
+            "The sea is heard at the shore: lapping waves in calm and moderate seas, surf and breaking waves in rough and stormy ones");
+    public static final ConfigValue<Double> SHORE_SOUND_VOLUME = WAVE_EFFECTS.doubleRange("shore_sound_volume", 0.8, 0.0, 1.0,
+            "Volume of the shore sounds (on top of the ambient volume slider)");
+    public static final ConfigValue<Integer> SHORE_SOUND_POINTS = WAVE_EFFECTS.intRange("shore_sound_points", 4, 1, 8,
+            "Places along the nearest shore the shore sounds come from");
     public static final ConfigValue<Double> BOAT_TILT_DEGREES = WAVE_EFFECTS.doubleRange("boat_tilt_degrees", 8.0, 0.0, 20.0,
             "Vanilla boats on the waves tilt along the slope of the sea by up to this many degrees (0 = no tilt; the rider stays upright)");
 

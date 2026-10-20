@@ -24,6 +24,8 @@ public final class SiteSearch {
     public static final int WINDOW = 128;
     /** Two extension sections of 12 blocks ({@link PierExtensions#MAX_SECTIONS}). */
     public static final int EXTENSION_REACH = PierExtensions.MAX_SECTIONS * 12;
+    /** WG7b: how far an outpost's layout reaches from its start in practice (layout dumps: about 64, plus a piece). */
+    public static final int OUTPOST_REACH = 72;
     /** Spare blocks inside the window. */
     public static final int MARGIN = 8;
 

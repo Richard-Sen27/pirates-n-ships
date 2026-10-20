@@ -20,8 +20,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "Mooring" (PND1, docs/almanac.md "Scenes"; the mooring ring and the grapple's tie-off of combat/grapple,
  * design.md §8.3), on the schematic {@code assets/pirates_n_ships/ponder/mooring.nbt}
- * ({@code art/structures/ponder/mooring.py}: a stone quay x 0..2 with a ring at [2, 4, 4], the sea east of it, a small
- * ship x 6..8 lying off the quay with its own ring at [6, 4, 4]).
+ * ({@code art/structures/ponder/mooring.py}, PND6a: a stone quay x 0..2 with a ring on its edge at [2, 6, 6], the sea
+ * east of it, a small vessel of the ship set, hull x 6..12, lying off the quay with her own ring at the gangway,
+ * [6, 6, 6]; her section is her cells exactly, {@link #SHIP}).
  *
  * <p>The ship comes alongside (its section moved one block toward the quay: an element transform, not Sable) and
  * counts as moored within the port's reach ({@code crew.hiring.ship_radius}, 32 blocks: what "moored at a port"
@@ -31,18 +32,24 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class MooringScene {
 
+    /** The vessel of the set ({@code mooring.py}). */
+    static final SetShip SHIP = SetShip.standard(9, 1);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
+
     private MooringScene() {
     }
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.MOORING, Mooring.TITLE);
-        scene.configureBasePlate(0, 0, 9);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos quayRing = util.grid().at(2, 4, 4);
-        BlockPos shipRing = util.grid().at(6, 4, 4);
-        Selection ship = util.select().fromTo(6, 1, 1, 8, 4, 7);
+        BlockPos quayRing = util.grid().at(2, 6, 6);
+        BlockPos shipRing = util.grid().at(6, 6, 6);
+        Selection ship = SHIP.cells(util);
         scene.world().showSection(util.select().layersFrom(1).substract(ship), Direction.DOWN);
         scene.idle(10);
         ElementLink<WorldSectionElement> shipLink = scene.world().showIndependentSection(ship, Direction.DOWN);
@@ -51,22 +58,22 @@ final class MooringScene {
         // coming alongside: the ship's section moves one block in toward the quay
         scene.world().moveSection(shipLink, util.vector().of(-1, 0, 0), 40);
         say(scene.overlay().showText(45), Mooring.ALONGSIDE)
-                .pointAt(util.vector().topOf(6, 3, 4))
+                .pointAt(util.vector().topOf(8, 5, 6))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(50);
 
         // within the port's reach she counts as moored
-        scene.overlay().showOutline(PonderPalette.GREEN, "port", util.select().fromTo(0, 1, 0, 2, 3, 8), 70);
-        SceneKit.arrow(scene, PonderPalette.GREEN, util.vector().of(2.0, 4.6, 7.5), util.vector().of(5.0, 4.6, 7.5), 70);
+        scene.overlay().showOutline(PonderPalette.GREEN, "port", util.select().fromTo(0, 1, 0, 2, 5, 12), 70);
+        SceneKit.arrow(scene, PonderPalette.GREEN, util.vector().of(2.0, 6.6, 9.5), util.vector().of(5.0, 6.6, 9.5), 70);
         say(scene.overlay().showText(70), Mooring.PORT)
                 .colored(PonderPalette.GREEN)
-                .pointAt(util.vector().of(3.5, 4.6, 7.5))
+                .pointAt(util.vector().of(3.5, 6.6, 9.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(75);
 
-        Vec3 ring = util.vector().of(5.5, 4.15, 4.5);
+        Vec3 ring = util.vector().of(5.5, 6.15, 6.5);
         BlockPos movedRing = shipRing.west();
         scene.overlay().showOutline(PonderPalette.WHITE, "rings", util.select().position(quayRing), 60);
         say(scene.overlay().showText(60), Mooring.RINGS)
@@ -75,9 +82,9 @@ final class MooringScene {
         scene.idle(65);
 
         // a grappling line: the hook flies from the deck onto the quay
-        Vec3 deck = util.vector().of(6.5, 5.4, 4.5);
-        Vec3 bite = util.vector().of(1.4, 4.05, 4.5);
-        scene.overlay().showControls(util.vector().topOf(6, 3, 5), Pointing.DOWN, 25).rightClick()
+        Vec3 deck = util.vector().of(7.5, 7.4, 6.5);
+        Vec3 bite = util.vector().of(1.4, 6.05, 6.5);
+        scene.overlay().showControls(util.vector().topOf(7, 5, 7), Pointing.DOWN, 25).rightClick()
                 .withItem(SceneKit.item("grappling_hook"));
         scene.idle(10);
         AtomicReference<ItemEntity> hook = new AtomicReference<>();

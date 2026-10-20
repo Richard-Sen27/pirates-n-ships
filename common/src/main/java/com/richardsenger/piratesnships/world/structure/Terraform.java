@@ -52,6 +52,14 @@ public final class Terraform {
                 WorldConfig.TERRAFORM_MAX_CUT.get(), WorldConfig.TERRAFORM_MAX_FILL_DEPTH.get());
     }
 
+    /**
+     * STR13: the rows above its foundation a pad's ring column may stand before it is cut level as a terrace
+     * ({@code world.structures.hills.terrace_cut}); -1 with {@code terraces} off.
+     */
+    public static int terraceCut() {
+        return WorldConfig.HILLS_TERRACES.get() ? WorldConfig.HILLS_TERRACE_CUT.get() : -1;
+    }
+
     /** Whether piece {@code i} of a port gets a pad (see the class comment). */
     public static boolean padded(List<StructurePiece> pieces, int i) {
         StructurePiece piece = pieces.get(i);
@@ -163,7 +171,7 @@ public final class Terraform {
         if (ring > 0 && !natural) return 0;
         // cut
         if (ring > 0) {
-            int[] rows = TerraformRules.cutRows(ring, foundation, top, box.maxY(), rules);
+            int[] rows = TerraformRules.cutRows(ring, foundation, top, box.maxY(), rules, terraceCut());
             for (int y = rows[0]; y <= rows[1]; y++) {
                 if (!foreign.test(at.set(x, y, z))) changed += cut(level, at);
             }
@@ -195,6 +203,60 @@ public final class Terraform {
             level.setBlock(at.set(x, top, z), Blocks.DIRT.defaultBlockState(), Block.UPDATE_CLIENTS);
         }
         return changed;
+    }
+
+    /**
+     * STR13: steps from a building's door down into its street ({@link HillRules#doorSteps}): a building on a trail whose
+     * foundation stands two to four rows above the trail's row at the joint gets one to three stairs of the set's stone
+     * in the trail's cells from the joint inward, each a row lower, solid under them down to the trail's row and two free
+     * rows over them. Run by {@code PortStructure.afterPlace} after the door clearing and the slabs. Returns the steps laid.
+     */
+    public static int doorSteps(WorldGenLevel level, BoundingBox chunk, List<StructurePiece> pieces, StructureTemplateManager templates,
+                                com.richardsenger.piratesnships.trade.market.PortKind kind) {
+        int laid = 0;
+        List<LandFilter.Node> nodes = null;
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!padded(pieces, i) || !pieces.get(i).getBoundingBox().inflatedBy(HillRules.MAX_DOOR_STEPS + 1).intersects(chunk)) continue;
+            if (nodes == null) nodes = PortStructure.landNodes(pieces);
+            int p = nodes.get(i).parent();
+            if (p < 1 || !TrailSlabs.isTrail(pieces.get(p)) || !(pieces.get(p) instanceof PoolElementStructurePiece street)) continue;
+            PoolElementStructurePiece building = (PoolElementStructurePiece) pieces.get(i);
+            var up = building.getJunctions().get(0);
+            net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate.StructureBlockInfo joint =
+                    WallRuns.jigsawAt(street, templates, up.getSourceX(), up.getSourceZ());
+            if (joint == null) continue;
+            int foundation = building.getBoundingBox().minY();
+            int steps = HillRules.doorSteps(foundation, joint.pos().getY() - 1);
+            if (steps == 0) continue;
+            net.minecraft.core.Direction toDoor = net.minecraft.world.level.block.JigsawBlock.getFrontFacing(joint.state());
+            if (toDoor.getAxis().isVertical()) continue;
+            int streetRow = joint.pos().getY() - 1;
+            BlockState stair = stairFor(kind).setValue(net.minecraft.world.level.block.StairBlock.FACING, toDoor);
+            BlockState fill = kind == com.richardsenger.piratesnships.trade.market.PortKind.PIRATE_ISLAND
+                    ? Blocks.COBBLESTONE.defaultBlockState() : Blocks.STONE_BRICKS.defaultBlockState();
+            BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+            for (int k = 1; k <= steps; k++) {
+                BlockPos cell = joint.pos().relative(toDoor.getOpposite(), k - 1);
+                if (!street.getBoundingBox().isInside(cell.atY(street.getBoundingBox().minY()))) break;
+                if (cell.getX() < chunk.minX() || cell.getX() > chunk.maxX() || cell.getZ() < chunk.minZ() || cell.getZ() > chunk.maxZ()) continue;
+                int row = foundation - k;
+                for (int y = streetRow + 1; y < row; y++) level.setBlock(at.set(cell.getX(), y, cell.getZ()), fill, Block.UPDATE_CLIENTS);
+                level.setBlock(at.set(cell.getX(), row, cell.getZ()), stair, Block.UPDATE_CLIENTS);
+                for (int y = row + 1; y <= row + 2; y++) {
+                    if (!level.getBlockState(at.set(cell.getX(), y, cell.getZ())).isAir()) {
+                        level.setBlock(at, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
+                    }
+                }
+                laid++;
+            }
+        }
+        return laid;
+    }
+
+    /** The set's stone stairs (cobblestone on the island, stone bricks elsewhere), bottom half. */
+    private static BlockState stairFor(com.richardsenger.piratesnships.trade.market.PortKind kind) {
+        return kind == com.richardsenger.piratesnships.trade.market.PortKind.PIRATE_ISLAND
+                ? Blocks.COBBLESTONE_STAIRS.defaultBlockState() : Blocks.STONE_BRICK_STAIRS.defaultBlockState();
     }
 
     /** Clears one natural block (and the upper half of a tall plant on it); 1 if it went. */

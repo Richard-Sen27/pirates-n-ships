@@ -23,8 +23,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "Steering at the helm" (PND1, docs/almanac.md "Scenes"; sailing/helm and the helmsman's course of station/helm,
  * design.md §5.3), on the schematic {@code assets/pirates_n_ships/ponder/steering.nbt}
- * ({@code art/structures/ponder/steering.py}: a small boat x 4..6, z 4..9 lying on the sea, bow north, the helm at
- * [5, 4, 8] facing south).
+ * ({@code art/structures/ponder/steering.py}, PND6a: a small boat of the ship set, x 4..8, z 2..10 with her bowsprit
+ * on z 1 and her transom fittings on z 11, lying on the sea, bow north, her deck on y 5, the helm at [6, 6, 8] facing
+ * south).
  *
  * <p>The wheel turns through the helm's real block entity ({@link HelmBlockEntity#setWheel}, the angle its renderer
  * draws), and the rudder line shows {@link WheelMath#rudderAngle} of that wheel with the default locks (1.5 turns lock
@@ -33,6 +34,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  * ship lengths across). About 36 seconds.
  */
 final class SteeringScene {
+
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.75f;
 
     /** The default lock of the wheel ({@code helm.wheel.turns_lock_to_lock} 1.5) and the largest rudder angle (35°). */
     static final double LOCK = WheelMath.lockAngle(1.5);
@@ -43,15 +47,16 @@ final class SteeringScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.STEERING, Steering.TITLE);
-        scene.configureBasePlate(0, 0, 11);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         // a little lower than the default, so the helmsman and the clicks on him stay on the screen (PND3)
         scene.setSceneOffsetY(-0.5f);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos helm = util.grid().at(5, 4, 8);
-        Selection boat = util.select().fromTo(4, 2, 4, 6, 4, 9);
-        scene.world().showSection(util.select().layer(1), Direction.DOWN);
+        BlockPos helm = util.grid().at(6, 6, 8);
+        Selection boat = util.select().fromTo(4, 3, 1, 8, 6, 11);
+        scene.world().showSection(util.select().fromTo(0, 1, 0, 12, 2, 12), Direction.DOWN);
         scene.idle(10);
         ElementLink<WorldSectionElement> boatLink = scene.world().showIndependentSection(boat, Direction.DOWN);
         scene.idle(20);
@@ -74,7 +79,7 @@ final class SteeringScene {
 
         // the rudder follows: drawn as seen from above at deck height, where the watcher (from the north-west, ahead of
         // the bow) sees it over the boat, not at the waterline behind her stern
-        Vec3 stern = util.vector().of(5.5, 4.05, 10.0);
+        Vec3 stern = util.vector().of(6.5, 6.05, 11.0);
         scene.overlay().showLine(PonderPalette.WHITE, stern, rudderTip(stern, 0), 120);
         scene.overlay().showBigLine(PonderPalette.RED, stern, rudderTip(stern, WheelMath.rudderAngle(LOCK, LOCK, MAX_RUDDER)), 120);
         say(scene.overlay().showText(60), Steering.RUDDER)
@@ -95,7 +100,7 @@ final class SteeringScene {
         scene.idle(20);
 
         // a helmsman holds a course
-        Vec3 spot = util.vector().of(5.5, 4.0, 9.45);
+        Vec3 spot = util.vector().of(6.5, 6.0, 9.45);
         ElementLink<EntityElement> sailor = scene.world().createEntity(level -> {
             CrewMember c = new CrewMember(StationContent.CREW_MEMBER.get(), level);
             SceneKit.place(c, spot, SceneKit.yaw(0, -1));
@@ -114,9 +119,9 @@ final class SteeringScene {
                 .attachKeyFrame();
         scene.idle(65);
 
-        Vec3 mark = util.vector().of(1.5, 2.05, 0.5);
+        Vec3 mark = util.vector().of(2.5, 3.05, 0.5);
         cross(scene, PonderPalette.GREEN, mark, 90);
-        scene.overlay().showLine(PonderPalette.GREEN, util.vector().of(5.5, 2.05, 4.0), mark, 90);
+        scene.overlay().showLine(PonderPalette.GREEN, util.vector().of(6.5, 3.05, 1.0), mark, 90);
         turnWheel(scene, helm, 0, -LOCK / 3, 20);
         say(scene.overlay().showText(75), Steering.COURSE)
                 .colored(PonderPalette.GREEN)
@@ -134,12 +139,12 @@ final class SteeringScene {
         // hard over: the turning circle
         turnWheel(scene, helm, 0, LOCK, 15);
         scene.idle(15);
-        Vec3 centre = util.vector().of(8.5, 2.05, 7.0);
+        Vec3 centre = util.vector().of(9.5, 3.05, 7.0);
         SceneKit.path(scene, PonderPalette.WHITE, SceneKit.arc(centre, 3.0, 180, 320, 14), 110);
-        scene.world().configureCenterOfRotation(boatLink, util.vector().of(8.5, 2.5, 7.0));
+        scene.world().configureCenterOfRotation(boatLink, util.vector().of(9.5, 3.5, 7.0));
         scene.world().rotateSection(boatLink, 0, -60, 0, 100);
         say(scene.overlay().showText(100), Steering.CIRCLE)
-                .pointAt(SceneKit.arc(centre, 3.0, 250, 250, 1).get(0))
+                .pointAt(SceneKit.arc(centre, 3.0, 300, 300, 1).get(0))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(105);

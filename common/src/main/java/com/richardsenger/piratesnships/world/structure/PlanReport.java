@@ -23,6 +23,8 @@ public final class PlanReport {
         TRAIL, LAND, CORNERS, WALL, CHILD,
         /** STR10: a building whose box overlaps another's after the levelling. */
         OVERLAP,
+        /** STR13: kept as a stair piece; the side pieces it has no connector for are lost against it. */
+        STAIRS,
         /** STR12a: a lighthouse beside one nearer the sea (a port keeps one). */
         LIGHTHOUSE
     }
@@ -45,6 +47,8 @@ public final class PlanReport {
     public int shifted;
     public int swapped;
     public int rerooted;
+    /** STR13: trail pieces laid as stair pieces. */
+    public int stairs;
     /** Children lost, by the reason their dropped ancestor was dropped for (indexed by {@link Reason#ordinal}). */
     public final int[] childrenOf = new int[Reason.values().length];
     /** The pieces dropped for a reason of their own, with how many pieces hung from them (for the tests' logs). */
@@ -69,6 +73,8 @@ public final class PlanReport {
             case WALL -> wall++;
             case CHILD -> children++;
             case OVERLAP -> overlap++;
+            case STAIRS -> {
+            }
             case LIGHTHOUSE -> lighthouse++;
         }
     }
@@ -99,8 +105,8 @@ public final class PlanReport {
         return "STR9: " + kind.getSerializedName() + (town ? " (STR11 town)" : "") + " at " + x + " " + z + ": planned " + planned + ", kept " + kept
                 + ", dropped: trail " + trail + " (bed off its ground), land " + land + " (samples over water), corners " + corners
                 + " (a building's corner over water), wall " + wall + " (run over water), children of dropped " + children + " (of trail " + childrenOf[0] + ", land " + childrenOf[1]
-                + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + "), overlap " + overlap + " (of " + childrenOf[5] + "), lighthouse " + lighthouse + " (one is kept)"
-                + "; saved: ramps " + ramps + ", shifted " + shifted + ", swapped " + swapped + ", rerooted " + rerooted
+                + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + ", stairs " + childrenOf[6] + "), overlap " + overlap + " (of " + childrenOf[5] + "), lighthouse " + lighthouse + " (one is kept)"
+                + "; saved: ramps " + ramps + ", shifted " + shifted + ", swapped " + swapped + ", rerooted " + rerooted + ", stairs " + stairs
                 + (site == null ? "" : "; STR10 site score " + com.richardsenger.piratesnships.core.text.Num.two(site.score())
                         + " offset " + site.dx() + " " + site.dz() + " (sea " + com.richardsenger.piratesnships.core.text.Num.two(site.seaRun())
                         + ", berth " + com.richardsenger.piratesnships.core.text.Num.two(site.berth())

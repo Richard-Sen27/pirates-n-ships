@@ -16,9 +16,11 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 
 /**
  * "Assembling a ship" (PND1, docs/almanac.md "Scenes"; ship/assembly, design.md §4.1), on the schematic
- * {@code assets/pirates_n_ships/ponder/ship_assembly.nbt} ({@code art/structures/ponder/ship_assembly.py}: a box hull
- * x 2..6, z 1..7 floating in the sea on y 1..2, its deck on y 3, the helm at [4, 4, 6] facing south, a cargo barrel to
- * place aboard at [4, 4, 3]).
+ * {@code assets/pirates_n_ships/ponder/ship_assembly.nbt} ({@code art/structures/ponder/ship_assembly.py}, PND6a: a
+ * small vessel of the ship set, hull x 3..9, z 1..11, afloat in a sea up to y 4, her deck on y 5 and the bulwark on
+ * y 6, the helm at [6, 6, 9] facing south, a cargo barrel to place aboard at [6, 6, 3]).
+ *
+ * <p>The ship's section is her cells exactly ({@link SetShip}), never the sea round her, so nothing but the ship rolls.
  *
  * <p>The hull fades in, the helm is placed, and using it turns the hull into one section that rolls on the water: the
  * scene moves it with Ponder's element transforms, not with Sable. The barrel placed afterwards is glued onto that
@@ -27,22 +29,29 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class ShipAssemblyScene {
 
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
+
     private ShipAssemblyScene() {
     }
 
+    /** The vessel of the set ({@code ship_assembly.py}). */
+    static final SetShip SHIP = SetShip.standard(6, 1);
+
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.SHIP_ASSEMBLY, Assembly.TITLE);
-        scene.configureBasePlate(0, 0, 9);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
 
-        BlockPos helm = util.grid().at(4, 4, 6);
-        BlockPos barrel = util.grid().at(4, 4, 3);
-        Selection hullBox = util.select().fromTo(2, 1, 1, 6, 4, 7);
+        BlockPos helm = util.grid().at(6, 6, 9);
+        BlockPos barrel = util.grid().at(6, 6, 3);
+        Selection hullBox = SHIP.cells(util);
         Selection sea = util.select().layersFrom(1).substract(hullBox);
         Selection hull = hullBox.copy().substract(util.select().position(helm)).substract(util.select().position(barrel));
         Selection ship = hullBox.copy().substract(util.select().position(barrel));
-        Vec3 deck = util.vector().topOf(4, 3, 4);
+        Vec3 deck = util.vector().topOf(6, 5, 8);
 
         scene.world().showSection(sea, Direction.DOWN);
         scene.idle(10);
@@ -57,17 +66,17 @@ final class ShipAssemblyScene {
         scene.idle(70);
 
         say(scene.overlay().showText(70), Assembly.GAP)
-                .pointAt(util.vector().topOf(1, 2, 4))
+                .pointAt(util.vector().topOf(1, 4, 4))
                 .placeNearTarget();
         scene.idle(70);
 
         // the helm
-        scene.overlay().showControls(util.vector().topOf(4, 3, 6), Pointing.DOWN, 40).rightClick()
+        scene.overlay().showControls(util.vector().topOf(6, 5, 9), Pointing.DOWN, 40).rightClick()
                 .withItem(SceneKit.item("helm"));
         scene.idle(10);
         scene.world().showSection(util.select().position(helm), Direction.DOWN);
         scene.idle(15);
-        SceneKit.arrow(scene, PonderPalette.WHITE, util.vector().of(4.5, 5.4, 7.2), util.vector().of(4.5, 5.4, 3.6), 70);
+        SceneKit.arrow(scene, PonderPalette.WHITE, util.vector().of(6.5, 7.4, 10.2), util.vector().of(6.5, 7.4, 6.6), 70);
         say(scene.overlay().showText(70), Assembly.HELM)
                 .pointAt(util.vector().centerOf(helm))
                 .placeNearTarget()
@@ -78,7 +87,7 @@ final class ShipAssemblyScene {
         scene.overlay().showControls(util.vector().topOf(helm), Pointing.DOWN, 30).rightClick();
         scene.idle(10);
         ElementLink<WorldSectionElement> shipLink = scene.world().makeSectionIndependent(ship);
-        scene.world().configureCenterOfRotation(shipLink, util.vector().of(4.5, 3.0, 4.5));
+        scene.world().configureCenterOfRotation(shipLink, util.vector().of(6.5, 4.0, 6.5));
         scene.overlay().showOutline(PonderPalette.GREEN, "ship", ship, 70);
         say(scene.overlay().showText(70), Assembly.USE)
                 .colored(PonderPalette.GREEN)
@@ -104,7 +113,7 @@ final class ShipAssemblyScene {
         scene.idle(24);
 
         // a block placed aboard joins her
-        scene.overlay().showControls(util.vector().topOf(4, 3, 3), Pointing.DOWN, 30).rightClick()
+        scene.overlay().showControls(util.vector().topOf(6, 5, 3), Pointing.DOWN, 30).rightClick()
                 .withItem(SceneKit.item("cargo_barrel"));
         scene.idle(10);
         scene.world().glueBlockOnto(barrel, Direction.DOWN, shipLink);

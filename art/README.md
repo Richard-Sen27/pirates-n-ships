@@ -4744,6 +4744,65 @@ python3 tools/render_generated_structure.py /tmp/str10/str10_*.schem /tmp/str10/
     --out art/renders/structures/str10
 ```
 
+### Hills used, not flattened (STR13)
+The human, 2026-10-19 (a street ending against a cut face): "if the village is crossing ways with a steeper 'hill',
+instead of removing that hill, it should use it". design.md §10.1 "Hills used, not flattened"; rules in
+`world/structure/HillRules`.
+
+**Pieces** (`_trail_stairs.py`, called by `village/_streets.stairs`, `pirate_island/_trails.stairs`,
+`navy_outpost/_court.stairs`): `village/street_stairs_{2,3,4}`, `pirate_island/path_stairs_{2,3,4}`,
+`navy_outpost/lane_stairs_{2,3,4}`, 7×7 and `rise + 5` high. The in connector on row 0 at the north end, the out
+connector on row `rise` at the south end; the crown's rows follow `step_row` (= `HillRules.stepRow`: a landing at both
+ends, one row a block between), stairs blocks facing up the slope on each riser of the 3-wide crown, kerbs at the step's
+height, a retaining wall of the set's stone on x 0 and x 6 one block above the steps, every column solid from row 0
+(the bed processor lays row 0 on the bed row, fills under it and, for a stair, cuts as much higher as its blocks stand),
+a lamp on the west wall at the top. Village: cobbled crown, stone brick steps and walls (some mossy, some cracked);
+island: cobbles and trodden dirt, cobblestone steps, cobblestone and mossy cobblestone walls, a lantern on a driftwood
+stake; outpost: gravel, cobbles and andesite, stone brick steps, polished andesite kerbs, stone brick walls, an iron
+lantern post. Their pools (`*/streets_stairs`, `paths_stairs`, `lanes_stairs`) are read only by the planner; the jigsaw
+never draws them. `StructurePiecesTest.stairPiecesRiseStepByStep` checks every piece against the planner's rows.
+
+**The planner** (`PortStructure.level`, after STR9's straights): in jigsaw order, a trail piece hanging from a trail or
+the start whose ground stands 2+ rows off its parent's joint under its centre and 3+ at its far end (same way) becomes a
+stair of `|far gap| − 1` rows, 2 to 4 (the last row is the slab step to the next piece); a dead end takes the whole gap
+beyond its far side (3+ rows, at most 4). The stair hangs on the same connector, by its low end (climbing) or turned
+round by its high end (falling). The old piece's child in line with the far end hangs on from the stair's far connector,
+moved back along the axis with everything below it when the old piece was longer (a long street) and nothing kept stands
+in the way, else no stair; the side pieces (buildings, decorations) go, at most two when the levelling would have kept
+the old piece as a ramp (`MAX_STAIR_LOSS`). Above 4 rows the next piece becomes a stair again (a chain). A trail's way on
+with nothing hanging from it whose ground beyond stands 2+ rows off gets a stair hung on it (`TrailStairs.extend`,
+chaining up the hill); where no stair fits, `TrailEnds` cuts a ramp three blocks wide beyond it, a row a block up the
+slope, so no street stops at a face.
+
+**Terraces** (`TerraformRules.cutRows(..., terraceCut)`): a pad's ring column standing more than `terrace_cut` (2) and
+at most `max_cut` (4) rows above the foundation is cut level with it, not stepped a row a ring; the face behind gets a
+wall. A building stands at most 4 rows above its street (`TrailLevels.solve(..., maxAbove)`), and one 2 to 4 rows above
+gets 1 to 3 stairs of the set's stone (`Terraform.doorSteps`) from its joint into the street, solid under them, two free
+rows over them.
+
+**Retaining walls** (`RetainingWalls`, per chunk after the door clearing): a worked column is a trail's bed column
+(floor from its template: the solid column's top, the bed row in the margin; from the plan, so a neighbour chunk is
+known), a pad's ring column (its cut target or its ground), a door's cleared approach (the row under the sill) or a
+ramp column; the lowest of these wins. A natural column outside every piece's box standing 2+ rows over a worked
+neighbour's floor is walled from that floor up, at most `max_cut` rows: stone bricks (25 % mossy, 15 % cracked; on a cold
+shore cracked instead of mossy), the island cobblestone (35 % mossy; stone on a cold shore); on a mild shore vines hang
+on the face in the worked column's air.
+
+**Renders** (`renders/structures/str13/`, `_top` and `_iso`): `HillGameTests` places the ports on the bumpy coast with
+a hill rising six rows over ten blocks across it, 22 blocks inland: `str13_seafarer_village_{7,1234,5150}` (4, 4 and 5
+stair pieces since STR12a's shore connector reshuffled the layouts), `str13_pirate_island_11` (5), `str13_navy_outpost_2024`
+(3), and `str13_off_seafarer_village_7` with `hills.*` off (no stairs, about 130 bare cut faces, 4 doors not reached by
+steps of a block). The walker climbs ladders (the net loft's, through the hatch in its landing). To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HillGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str13
+python3 tools/render_generated_structure.py /tmp/str13/str13_*.schem --out art/renders/structures/str13
+```
+
+Known: the hill test coast is regular (one ridge); on real terrain a crossroads or fork that meets a hill keeps its
+ramp (only straights and ends become stairs); a stair has no side connectors, so a hill street has fewer houses.
+
 ### A town tier (STR11)
 The human, 2026-10-19: "actually living cities/villages, meaning it could be also beneficiary to get more structures".
 design.md §10.1 "Port sites by pattern and terraforming". Village pieces in the ST4a palette under the standing look rule
@@ -4890,3 +4949,60 @@ painters in `seafarer_skins.js` (`SF.VILLAGER_LOOKS`, `base.shortHair`/`base.wom
 The Crew tab's candidates take their look from their id (`crew.hiring.CandidateLooks`): an island pirate's kind and a
 village sailor's look are rolled from the id, the name is made by it, and the hire dresses the recruit in the same
 sheet. Saved villagers keep their names. A new woman's look needs a row here and in `VillagerOutfit.woman`.
+
+## Ponder sets (PND6a)
+
+The human, 2026-10-19: "the ponder structures right now often look horrible, sometimes some directions and so on aren't
+even properly done". The Ponder scenes get real sets: a piece of ship or harbour that is whole from every side and from
+above, because Ponder lets the watcher drag the view round. PND6a built the library and redid the eight ship-mechanic
+scenes (`ship_assembly`, `sails_and_winch`, `steering`, `anchor_and_capstan`, `pumps_and_flooding`, `hull_repair`,
+`mooring`, `cargo_and_weight`); PND6b redoes the other fifteen on it.
+
+**The set library** (`art/structures/ponder/_ship.py`, a helper, not a piece). `vessel(p, cx, bow, length, beam, keel,
+floor, deck)` is a small vessel in the shipped sloop's hull language (`art/schematics/starter_sloop.py`): a keel of
+stripped dark oak along the centre line, a dark oak floor one block narrower than the sides (the sloop's rocker), dark
+oak sides round the hold with the wale (stripped dark oak along the side, across at bow and stern) on the row under the
+deck, a spruce deck inside a dark oak sheer strake, our dark oak bulwark with its cap rail on every deck edge cell with
+the stanchions `RailingRules.posts` gives (`bulwark(gaps=...)` leaves a gangway), the stem post rising through the
+bulwark row as the stem head with a spruce bowsprit forward of it, and a transom with three joined name boards and a
+rudder post. The profile fines in over `beam` rows at the bow and is one narrower at the transom (`profile`). Parts:
+`mast` (spruce, stepped on the floor, its yards one block forward by the yard rule), `hatch` (trapdoors flush with the
+deck in a slab coaming), `gun_port`, `stern_windows`, `bulkhead`, `frames`, `below_deck`/`hold_set` (the holds of the
+pump scenes: a clear pump compartment between bulkheads, a fore hold and an after hold with cargo, frames and a
+lantern), `coil`, `lantern_on_mast`. `sea_round` fills the sea round the hull and leaves the hold dry; `_sea.py`'s
+`sea_floor(p, seed, top, keep)` lays a sandy seabed with gravel and clay patches, rocks, short and tall seagrass and the
+odd kelp from a fixed seed (the build is deterministic), never in the `keep` boxes (under a ship that moves, a chain's
+column, a quay). The standard vessel is seven wide and eleven long, keel y 1, floor y 2, hold y 3..4, deck y 5, sea to
+y 4, in a 13-block square set; the steering boat (five wide, floor y 3 on a sea of two rows) lies on the water so that
+her turning circle leaves no hole. The Java twin `almanac/ponder/SetShip` gives a scene that moves its ship her cells
+exactly (`SetShipTest` reads the schematics and keeps the two in step).
+
+**The cutaway pattern.** The watcher-side walls and the deck are real blocks: at rest the set is whole. When the action
+is inside (the pump compartment), the storyboard opens the set with `SceneKit.cutaway(scene, selection)` just before
+(Ponder's `hideSection` fade, then the cut cells set to air, so the sea or the flood beside them draws a clean water
+face like a cross-section) and closes it with `SceneKit.restore(scene, cut)` when the action is over (`restoreBlocks`,
+then a fade back in). The cut takes the camera's side: Ponder's default camera looks from the north-west, so the deck
+over the action, the bulkhead forward of it and the port side with the sea beside it. Both steps leave a marker in the
+schedule (`SceneKit.Hidden`, `SceneKit.Restored`) that `SceneViewTest` replays, so the occlusion check knows which
+blocks are out of the picture at which moment.
+
+**The support rule** (`tools/check_structures.py`, every structure of the mod: world pieces, ship templates, Ponder
+scenes). Every attached block rests on a block that can hold it and every directional block faces the way it should,
+modelled on each block's own `canSurvive` without a registry (a block's faces are judged from its name): ladders, wall
+torches, wall signs, banners and heads, buttons, levers, lanterns, bells and trapdoors on what holds them; a door's and
+a bed's two halves match; a chest does not open into a whole block; a stair's back faces a block, or the next step of a
+stair or a roof course, or it stands in a row (a pew, a bench) or as a chair at a table; plants stand on something;
+our ship's lanterns, cleats, bells, mooring rings, chainplates, mast hoops, railing latches, ratlines, rope coils, the
+crow's nest, booms, swivel guns, name boards and figureheads on what their `canSurvive` asks for; our hammocks' and sea
+cots' halves match; a cannon's rear half stands behind its muzzle and the muzzle does not face a whole block; the
+helm's helmsman and the sail winch's crank have two free rows; the stations stand on something. A support cell outside
+the template's box is not judged, and in a world piece an empty cell on the foundation row is the ground. It runs in
+the build (`SchemToStructureTest`). The 23 Ponder scenes and the ship templates have no finding; the world's structure
+pieces had 69 when the rule landed (floating lanterns, ladders on iron bars or fences, chests opening into barrels,
+free-standing stairs), listed in `tools/support_baseline.txt` for the STR packages that own them: counted, not failed;
+a finding not listed fails the build, and a listed one that is gone is named so its line can go
+(`python3 tools/check_structures.py --support-report` lists them all).
+
+**Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
+far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
+faces of a set can be judged.

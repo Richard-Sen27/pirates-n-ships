@@ -32,9 +32,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "The anchor and the capstan" (PND1, docs/almanac.md "Scenes"; station/capstan and sailing/anchor, design.md §5.3
  * and §6 CAP2), on the schematic {@code assets/pirates_n_ships/ponder/anchor_and_capstan.nbt}
- * ({@code art/structures/ponder/anchor_and_capstan.py}: a ship's waist x 1..5, z 1..7 floating in a sea four blocks
- * deep, its deck on y 5, the capstan at [2, 6, 4], to port of the centre line, so the anchor hangs to port, on the
- * side the default camera looks at from the north-west, PND3).
+ * ({@code art/structures/ponder/anchor_and_capstan.py}, PND6a: a small vessel of the ship set, hull x 3..9, z 1..11,
+ * afloat in a sea four blocks deep, her deck on y 5, the capstan at [5, 6, 6], to port of the centre line, so the
+ * anchor hangs to port, on the side the default camera looks at from the north-west, PND3).
  *
  * <p>The anchor is the game's {@link AnchorEntity}, drawn stowed by its own renderer, hanging where {@link HullSide}
  * puts the hawse for this hull ({@link #HAWSE}); it falls at the default sink speed (4 blocks/s) and comes up at the
@@ -45,9 +45,11 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class AnchorAndCapstanScene {
 
-    static final BlockPos CAPSTAN = new BlockPos(2, 6, 4);
-    /** The hull's blocks, as the anchor rule sees the ship (x 1..5, y 3..5, z 1..7 of the schematic). */
-    static final int X0 = 1, X1 = 5, Y0 = 3, Y1 = 5, Z0 = 1, Z1 = 7;
+    static final BlockPos CAPSTAN = new BlockPos(5, 6, 6);
+    /** The vessel of the set ({@code anchor_and_capstan.py}). */
+    static final SetShip SHIP = SetShip.standard(6, 1);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
     /** Default {@code crew_stations.capstan.turn_degrees_per_tick} and {@code walk_radius}. */
     static final double TURN_RATE = 6.0;
     static final double WALK_RADIUS = 1.1;
@@ -64,9 +66,10 @@ final class AnchorAndCapstanScene {
 
     /** {@link HullSide#find} for the scene's hull, bow north (as the game does it from the capstan, AnchorEntities). */
     static Vec3 hawse() {
+        // the hull as the anchor rule sees the ship: her plan, from the floor up to the bulwark row
         HullSide.Placement p = HullSide.find(0, -1, 8, (dx, dy, dz) -> {
             int x = CAPSTAN.getX() + dx, y = CAPSTAN.getY() + dy, z = CAPSTAN.getZ() + dz;
-            return x >= X0 && x <= X1 && y >= Y0 && y <= Y1 && z >= Z0 && z <= Z1;
+            return SHIP.inside(x, z) && y >= SHIP.floor() && y <= SHIP.rail();
         });
         double[] o = p.hawseOffset();
         return new Vec3(CAPSTAN.getX() + o[0], CAPSTAN.getY() + o[1], CAPSTAN.getZ() + o[2]);
@@ -79,7 +82,8 @@ final class AnchorAndCapstanScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.ANCHOR_AND_CAPSTAN, Anchor.TITLE);
-        scene.configureBasePlate(0, 0, 9);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
 
@@ -122,7 +126,7 @@ final class AnchorAndCapstanScene {
         scene.idle(65);
 
         // holding: the wind pushes, the chain holds
-        SceneKit.arrow(scene, PonderPalette.WHITE, util.vector().of(3.5, 7.5, 0.0), util.vector().of(3.5, 7.5, 2.0), 70);
+        SceneKit.arrow(scene, PonderPalette.WHITE, util.vector().of(6.5, 8.0, -0.5), util.vector().of(6.5, 8.0, 1.5), 70);
         scene.overlay().showBigLine(PonderPalette.GREEN, resting.add(0, 2, 0), HAWSE, 70);
         say(scene.overlay().showText(70), Anchor.HOLD)
                 .colored(PonderPalette.GREEN)

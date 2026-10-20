@@ -282,3 +282,48 @@ Setup: `./gradlew :neoforge:runClient` (then `./gradlew :fabric:runClient`), a c
    one cannon, one cargo barrel and so on, **not one entry per wood**; clicking the oak railing opens its scenes.
 9. **The Almanac** still opens each scene with its "Show me" buttons (try the railings and the cannon ones).
    Send `latest.log` if anything in Ponder fails to open.
+
+# PND6a: real sets for the eight ship scenes
+
+The eight ship-mechanic scenes now play on a small vessel in the shipped sloop's hull language (dark oak sides with a
+wale under the deck, a spruce deck, our dark oak bulwark with its cap rail, a stem head and bowsprit forward, a transom
+with name boards and a rudder post aft) afloat in shallow sea over a sandy seabed with rocks, seagrass and kelp; the
+mooring scene has a stone quay with a ladder, a lantern on a post and barrels. Where the action is below deck (pumps and
+flooding, patching a breach) the set opens on the watcher's side through Ponder's own fade (deck, forward bulkhead, port
+side and the sea beside it) and closes again at the end. Headless: `SceneViewTest` checks every text, click and focus
+point against the set at each moment (a point behind a wall that is not cut at that time fails, and a test proves the
+pump scene fails without its cut); `SetShipTest` checks that a moving ship's section is exactly her blocks;
+`tools/check_structures.py` checks every attached and directional block. What only a client shows: the looks, the fades,
+the scale, the text placement in a real window.
+
+Setup: `./gradlew :neoforge:runClient`, any world, a 1920×1080 window at GUI scale 3 (also try GUI scale 2). Open each
+scene through its item's Ponder key (hold W) or the Almanac's "Show me". In each, let it play once at the default view,
+then drag the view all the way round (and look from below and above) at rest and again while the action is on.
+
+1. **Assembling a Ship** (helm). Check: a whole small ship in a calm sea, the deck, hatch with its coaming, two rope
+   coils, name boards on the transom; from every side the hull is closed (no missing walls, no hole in the sea). When
+   she becomes one ship only the ship rolls (no square of water rolls with her), and the barrel placed aboard rolls with
+   her.
+2. **Steering at the Helm** (helm). Check: a small boat on the water with bowsprit and rudder post; the helmsman stands
+   behind the helm on the deck; on the turning circle the whole boat turns and the sea under her stays whole.
+3. **Sails and the Sail Winch** (sail winch). Check: the mast stands through the deck on the ship, both yards one block
+   forward of it, the lantern on the mast's after face; the cloth hoists between the yards; the winch on deck, crank to
+   the stern, is in view past the sail; the wind arrow beside the sail.
+4. **The Anchor and the Capstan** (capstan). Check: the capstan on deck to port, the anchor hanging outside the port
+   side just under the deck, the chain running down beside the hull to the seabed (nothing growing in its way), the hand
+   walking round the drum on free deck.
+5. **Pumps and Flooding** (bilge pump). Check: at rest the ship is whole from every side. Before the first line the
+   deck over the middle hold, the forward bulkhead and the port side with the sea beside it fade away: the compartment
+   with the pump is open to the view, the cut sea shows a clean water face. The breach (starboard, below the waterline)
+   sprays inward, the flood rises in two rows, the patch closes the hole, the hold drains. At the end the cut fades back
+   in and the ship is whole again. Drag the view while it is open: the opening is only on the near side.
+6. **Patching a Breach** (hull patch). Check: as in 5, the set opens at the start; the flood on the compartment floor,
+   the hole in the starboard side, the click aimed at the plank above the hole, the patch filling it; the set closes at
+   the end.
+7. **Mooring** (mooring ring). Check: the quay is whole (ladder down its face, lantern on a post, barrels, mossy bricks
+   at the waterline), the ship comes in one block alongside with nothing left behind in the sea, the quay's ring and the
+   ship's ring at her gangway gap, the line from the deck to the hook on the quay.
+8. **Cargo and Weight** (cargo crate). Check: the crates appear right aft either side of the helmsman's place and
+   amidships; trimmed by the stern the ship tilts as one piece (no water tilting with her); restowed she levels.
+9. **Everywhere:** every text box on the screen, nothing floating (lanterns, coils, name boards, the ring, the ladder all
+   on something), every helm with room behind it. Send screenshots of anything that looks wrong from any side.

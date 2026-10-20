@@ -384,6 +384,41 @@ class SchemToStructureTest {
         assertTrue(log[0].contains("an entity block without a block entity in a generated structure"), log[0]);
     }
 
+    // ------------------------------------------------------------------ support rule (PND6a)
+
+    /** The tiny schematic with {@code state} at [2, 0, 1], converted; check_structures.py's exit code and output. */
+    private int support(String name, String state, String[] log) throws Exception {
+        Path out = tmp.resolve("support_" + name);
+        convert(out, v2With(name, state, null, null));
+        return run(log, "tools/check_structures.py", out.resolve(name + ".nbt").toString());
+    }
+
+    /** A wall torch whose wall (west of it) is air hangs on nothing: refused. */
+    @Test
+    void aWallTorchOnNothingIsReported() throws Exception {
+        String[] log = new String[1];
+        assertEquals(1, support("torch", "minecraft:wall_torch[facing=east]", log), log[0]);
+        assertTrue(log[0].contains("[2, 0, 1] minecraft:wall_torch[facing=east]: hangs on nothing that holds it"), log[0]);
+    }
+
+    /** Our ship's lantern hung under the stone above it is held; a support outside the box is not judged. */
+    @Test
+    void aLanternUnderStoneIsHeld() throws Exception {
+        String[] log = new String[1];
+        assertEquals(0, support("lantern", "pirates_n_ships:ship_lantern[face=ceiling,facing=north,waterlogged=false]", log),
+                log[0]);
+        assertEquals(0, support("torch_out", "minecraft:wall_torch[facing=west]", log), log[0]);
+    }
+
+    /** A stair standing alone with nothing at its back, no step behind it and no table before it faces the wrong way. */
+    @Test
+    void aStairWithNothingAtItsBackIsReported() throws Exception {
+        String[] log = new String[1];
+        assertEquals(1, support("stair", "minecraft:oak_stairs[facing=west,half=bottom,shape=straight,waterlogged=false]",
+                log), log[0]);
+        assertTrue(log[0].contains("its back faces nothing"), log[0]);
+    }
+
     /** The checker's vanilla table is vanilla's registry: every entity block and the block entity its states create. */
     @Test
     void vanillaTableMatchesTheRegistry() throws Exception {

@@ -12,7 +12,8 @@ For every source (files starting with ``_`` are helpers, not pieces):
    blocks outside the size, a window without a wall) fails the run;
 3. ``GET /api/session/export.schem?version=2`` -> ``art/schematics/structures/<group>/<piece>.schem`` (Sponge v2) and
    ``GET /api/session/preview.png`` -> ``art/renders/structures/<group>/<piece>.png`` (the lab's isometric render,
-   seen from the south-east, flat block colours);
+   seen from the south-east, flat block colours; a Ponder scene also gets ``<piece>_nw.png``, the same build seen from
+   the north-west, the side the default Ponder camera shows);
 4. ``tools/schem_to_structure.py`` -> ``common/src/main/resources/data/pirates_n_ships/structure/<group>/<piece>.nbt``
    (the ``ponder`` group, Ponder scene schematics: ``assets/pirates_n_ships/ponder/<piece>.nbt``).
 
@@ -185,6 +186,11 @@ def build(lab: Lab, source: Path, views: Path | None) -> list[str]:
     nbt_state = "unchanged" if before == nbt_path.read_bytes() else ("updated" if before is not None else "new")
     print(f"{group}/{piece}: {result['blockCount']} blocks; schem {schem_state}, render {render_state}, "
           f"nbt {nbt_state}")
+    if group == schem_to_structure.PONDER_GROUP:
+        # PND6a: a Ponder set is judged from both sides; the default Ponder camera looks from the north-west, the lab's
+        # own render from the south-east, so the scene's render pair is <piece>.png (the far side) and <piece>_nw.png
+        lab.post("/api/session/build", mirrored(spec, "xz"))
+        write_if_changed(RENDERS / group / f"{piece}_nw.png", lab.get("/api/session/preview.png"))
     if views is not None:
         for axes, label in (("z", "ne"), ("x", "sw"), ("xz", "nw")):
             lab.post("/api/session/build", mirrored(spec, axes))

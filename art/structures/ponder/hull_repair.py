@@ -1,21 +1,20 @@
-"""Generates the Ponder scene "patching a breach" (PND1, docs/almanac.md "Scenes") and prints the BuildSpec as JSON.
+"""Generates the Ponder scene "patching a breach" (PND1, PND6a; docs/almanac.md "Scenes") and prints the BuildSpec.
 
-A 7x4x7 patch of sea: a sand seabed on y 0 (Ponder's base plate), sea water on y 1..2, and an open hull section in it
-(a spruce bottom on y 1, walls on y 2..3 round a 3x3 hold, no deck, so the hold can be seen). The east wall has a
-breach below the waterline at [5, 2, 3]: the block is gone and the sea stands in the hole, and the flood has already
-filled the hold's lowest row. The scene (almanac/ponder/HullRepairScene) puts the hull patch into the breach."""
-from _sea import WATER, Piece, hull, sea, seabed
+A 13x8x13 patch of shallow sea (sea water up to y 4) with the vessel of the hold scenes (art/structures/ponder/_ship.py
+``hold_set``, as in "pumps and flooding": hull x 3..9, z 1..11, the compartment x 4..8, z 5..7, rows y 3 and 4 between
+the bulkheads z 4 and z 8), here holed: the starboard plank [9, 3, 7] is gone and the sea stands in the hole, and the
+flood has already filled the compartment's lower row. The scene (almanac/ponder/HullRepairScene) opens the set on the
+watcher's side and puts the hull patch into the breach."""
+from _ship import WATER, Piece, hold_set
 
-W, H, D = 7, 4, 7
-BREACH = (5, 2, 3)
+W, H, D = 13, 8, 13
+BREACH = (9, 3, 7)
 
 p = Piece("ponder_hull_repair", "Ponder: Patching a Breach", (W, H, D), {})
-seabed(p)
-footprint = hull(p, 1, 1, 5, 5, bottom=1, wall_top=3)
-sea(p, 2, dry=[footprint])
+ship = hold_set(p, 23)
 p.put(*BREACH, WATER)  # the hole, open to the sea
-p.fill(2, 2, 2, 4, 2, 4, WATER)  # flood water in the hold
+p.fill(4, 3, 5, 8, 3, 7, WATER)  # flood water in the compartment's lower row
 
-p.emit("ponder scene: an open hull section on a patch of sea with a breach below the waterline and a flooded hold",
-       ["Hull x 1..5, z 1..5: bottom y 1, walls y 2..3. Sea water y 1..2 outside.",
-        f"Breach {list(BREACH)} (sea water); flood water in the hold on y 2."])
+p.emit("ponder scene: a small vessel afloat, holed below the waterline, her pump compartment half flooded",
+       ["Bow north. Hull x 3..9, z 1..11: floor y 2, hold y 3..4, deck y 5, bulwark y 6. Sea water y 1..4.",
+        f"Breach {list(BREACH)} (sea water); flood water in the compartment x 4..8, z 5..7 on y 3."])

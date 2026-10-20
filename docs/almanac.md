@@ -238,14 +238,14 @@ inside our jar (jar-in-jar on both loaders, docs/releasing.md); everything of ou
   | Scene id | Item (Ponder key) | Schematic size | Length | What it shows |
   |---|---|---|---|---|
   | `cannon_loading` (ALM4) | `cannon` | 7×3×7 | 30 s | The gun, loading powder and shot, aiming, firing, recoil. |
-  | `ship_assembly` (PND1) | `helm` | 9×5×9 | 40 s | A hull on the water, the helm placed, the connected blocks outlined as one ship that then rolls on the sea, terrain left out, a barrel placed aboard joining it, disassembly through the ship screen with the heading rounded to a quarter turn. |
-  | `steering` (PND1) | `helm` | 11×5×11 | 37 s | Taking the wheel, the wheel turning (the helm's block entity) and the rudder angle it gives (35° at three quarters of a turn), the rudder needing way, a helmsman assigned with the whistle steering for a course mark, then the boat sailing part of its turning circle to starboard (not to scale). |
-  | `sails_and_winch` (PND1) | `sail_winch` | 7×8×7 | 39 s | Mast, the two yards and the rule that pairs them, the cloth's area, the winch's cycle furled, half, full (the real cloth renderer hoisting), the wind arrow and the cloth drawing, reefing to half in a strong wind, trimming one sail at its yard, the crew at the winch. |
-  | `anchor_and_capstan` (PND1) | `capstan` | 9×7×9 | 39 s | The stowed anchor where the hull-side rule hangs it, letting go (falling at 4 blocks/s, the chain running out), holding in the wind, dragging, the too-deep refusal, weighing (2.5 blocks/s), then a crew member at the capstan on the whistle: the bars turning (the synced turning of CAP2) and the hand walking round the drum by the real `CapstanWalk`. |
-  | `pumps_and_flooding` (PND1) | `bilge_pump` | 9×5×9 | 34 s | A dry hold, a breach below the waterline, the flood rising row by row, the pump's handle working against the open breach, the hull patch closing it, the hold drained, the crew's "Man the pumps". |
-  | `hull_repair` (PND1) | `hull_patch` | 7×4×7 | 23 s | A breach, the recipe, aiming at the hole's edge from inside, the patch block closing it at once (no repair time), the water left inside, where a patch goes. |
-  | `mooring` (PND1) | `mooring_ring` | 9×5×9 | 32 s | Coming alongside a quay, counting as moored within a port's 32 blocks, a grappling line thrown onto the quay and tied off at the ship's ring to hold her, the same from the quay's ring, casting off, cleats. There is no separate mooring-rope mechanic. |
-  | `cargo_and_weight` (PND1) | `cargo_crate` | 9×6×11 | 32 s | The assembly ballast floating the empty ship level, crates placed aft and filling through their `load` states, the ship trimmed by the stern and lower, restowed amidships and level again (the ballast counts containers empty), a laden ship slower, the load levels. |
+  | `ship_assembly` (PND1) | `helm` | 13×8×13 | 40 s | A hull on the water, the helm placed, the connected blocks outlined as one ship that then rolls on the sea, terrain left out, a barrel placed aboard joining it, disassembly through the ship screen with the heading rounded to a quarter turn. |
+  | `steering` (PND1) | `helm` | 13×7×13 | 37 s | Taking the wheel, the wheel turning (the helm's block entity) and the rudder angle it gives (35° at three quarters of a turn), the rudder needing way, a helmsman assigned with the whistle steering for a course mark, then the boat sailing part of its turning circle to starboard (not to scale). |
+  | `sails_and_winch` (PND1) | `sail_winch` | 13×15×13 | 39 s | Mast, the two yards and the rule that pairs them, the cloth's area, the winch's cycle furled, half, full (the real cloth renderer hoisting), the wind arrow and the cloth drawing, reefing to half in a strong wind, trimming one sail at its yard, the crew at the winch. |
+  | `anchor_and_capstan` (PND1) | `capstan` | 13×8×13 | 39 s | The stowed anchor where the hull-side rule hangs it, letting go (falling at 4 blocks/s, the chain running out), holding in the wind, dragging, the too-deep refusal, weighing (2.5 blocks/s), then a crew member at the capstan on the whistle: the bars turning (the synced turning of CAP2) and the hand walking round the drum by the real `CapstanWalk`. |
+  | `pumps_and_flooding` (PND1) | `bilge_pump` | 13×8×13 | 34 s | A dry hold, a breach below the waterline, the flood rising row by row, the pump's handle working against the open breach, the hull patch closing it, the hold drained, the crew's "Man the pumps". |
+  | `hull_repair` (PND1) | `hull_patch` | 13×8×13 | 23 s | A breach, the recipe, aiming at the hole's edge from inside, the patch block closing it at once (no repair time), the water left inside, where a patch goes. |
+  | `mooring` (PND1) | `mooring_ring` | 13×9×13 | 32 s | Coming alongside a quay, counting as moored within a port's 32 blocks, a grappling line thrown onto the quay and tied off at the ship's ring to hold her, the same from the quay's ring, casting off, cleats. There is no separate mooring-rope mechanic. |
+  | `cargo_and_weight` (PND1) | `cargo_crate` | 13×8×13 | 32 s | The assembly ballast floating the empty ship level, crates placed aft and filling through their `load` states, the ship trimmed by the stern and lower, restowed amidships and level again (the ballast counts containers empty), a laden ship slower, the load levels. |
   | `crew_orders` (PND2) | `captains_whistle` | 11×5×11 | 38 s | Hiring at the harbor master's desk (the master behind it, the recruit appearing on the moored ship's deck), the order wheel drawn from the real `WhistleOrder` entries and icons in `RadialLayout`'s order, a hand assigned with the whistle walking to the winch and working it, a free hand taking the unmanned cannon from the job board on "Load!" (the gun's real `load` state, the load pose), "Fire at will" with the 15° arc and the aim pose, "Release crew", the ship screen at the helm. There is no "all hands" order in the game; the scene shows "Release crew" instead. |
   | `boarding` (PND2) | `boarding_plank` | 13×5×13 | 37 s | Open sea as the base plate, the grappling hook thrown onto a pirate ship under the Jolly Roger, the line hauling her alongside, the boarding plank laid from the top of our gunwale as the real two-cell run of `BoardingPlankBlock` states that `PlankRun` lays for this gap, crossing, a few exchanges with her pirates (their melee telegraph, your clicks, a hurt flash), the capture rule, piracy and prize money, the plank breaking when the hulls part. |
   | `flags_and_allegiance` (PND2) | `jolly_roger_flag` | 13×6×13 | 39 s | A two-block pole in a flag pedestal (FLG3; every click goes to the pedestal, which works the pole), the Jolly Roger hoisted through the real `FlagpoleMachine` (the cloth runs up the pole), which flag counts, a navy patrol whose soldier aims at the Jolly Roger, a navy flag hoisted as false colours (the soldier lowers his musket), being caught, a manned crow's nest on the navy side, striking the colours, a banner with patterns as a custom flag. |
@@ -254,6 +254,26 @@ inside our jar (jar-in-jar on both loaders, docs/releasing.md); everything of ou
   | `galley_and_provisions` (PND2) | `pantry` | 7×3×7 | 32 s | The pantry stocked, the water barrel filled by two buckets through its real fill levels, dawn's rations, two hands sitting down at the pantry's meal seats (`MealRules`) in the eating pose, hunger and thirst, rum, scurvy and the lime, spoilage. |
   | `hammocks_and_rest` (PND2) | `hammock` | 7×3×7 | 26 s | Two hammocks between fence posts, a bunk per hammock, two hands turning in at nightfall and lying where the hammock seat puts them (`HammockSeat.spot`, `SleepAxis`) in the sleep pose, dawn and the morale rule, duty at night, a player sleeping in a hammock, the sea cot. |
   | `swivel_gun` (PND2) | `swivel_gun` | 7×3×7 | 29 s | The gun on a fence post, powder and a cannonball through its real `load` states, the gun following the look through its block entity's yaw and elevation within 30° down and 45° up, firing from `SwivelRules.muzzle`, weaker than the cannon, chain shot and grapeshot refused, a hand firing it on the whistle. |
+- **Sets (PND6a).** A scene plays on a believable piece of ship or harbour that is whole from every side and from
+  above (Ponder lets the watcher drag the view round): the ship set library `art/structures/ponder/_ship.py` builds a
+  small vessel in the shipped sloop's hull language (keel, a floor one narrower than the sides, dark oak sides with the
+  wale under the deck, a spruce deck, our dark oak bulwark with its cap rail, stem head and bowsprit, a transom with name
+  boards and a rudder post) with its parts (mast and yards by the yard rule, hatch and coaming, gun port, stern windows,
+  bulkheads, frames, holds with cargo, coils, lanterns), and `_sea.py`'s `sea_floor` lays a sandy seabed with gravel,
+  rocks, seagrass and kelp. The eight PND1 scenes use it (PND6a); the other fifteen follow (PND6b). Every set is 13
+  blocks square, the view scaled (`scaleSceneView` 0.6 to 0.75) so set and text stay on the screen.
+- **Cutaways (PND6a).** The watcher-side walls and decks are real blocks. When the action is inside, the scene opens
+  the set with `SceneKit.cutaway(scene, selection)` (Ponder's `hideSection` fade, then the cells set to air so water
+  beside them draws a clean face) and closes it with `SceneKit.restore(scene, cut)` (`restoreBlocks` and a fade back in)
+  when the action is over: whole at rest, open while it matters. Both leave a marker in the schedule (`SceneKit.Hidden`,
+  `SceneKit.Restored`), so `SceneViewTest` knows which blocks are out of the picture at which moment: a point behind a
+  wall that is not cut at that time still fails, and `theCutawayIsWhatOpensTheHold` proves the pump scene fails without
+  its cut. A ship that moves (assembly, mooring, cargo) is her cells exactly (`SetShip`, the Java twin of `_ship.py`'s
+  vessel, kept in step by `SetShipTest`), never the sea round her.
+- **Supports (PND6a).** `tools/check_structures.py` checks every structure of the mod for attached blocks that hang on
+  nothing and directional blocks that face the wrong way (art/README.md "Ponder sets (PND6a)"); the Ponder sets have no
+  finding, the findings in the world's structures are listed in `tools/support_baseline.txt` for the packages that own
+  them.
 - **Opening one.** `AlmanacPonder.show(ResourceLocation id)` (client thread) opens exactly that scene for one of our
   scene ids, every scene of the item for an item id (ours and other mods'), and logs and ignores anything else
   (returns false, no crash). This is the hook the Almanac screen's "Show me" button calls (ALM3).
@@ -295,11 +315,14 @@ inside our jar (jar-in-jar on both loaders, docs/releasing.md); everything of ou
 ### Adding a scene
 
 1. **Schematic.** Write a BuildSpec generator `art/structures/ponder/<scene>.py` (pattern:
-   `art/structures/ponder/cannon_loading.py`; y 0 is the base plate Ponder fades in first, keep it a full square) and
+   `art/structures/ponder/ship_assembly.py` on the ship set `_ship.py`; y 0 is the base plate Ponder fades in first,
+   keep it a full square; every set whole from every side, cut open with `SceneKit.cutaway` only while the action is
+   inside) and
    run `python3 tools/build_structures.py ponder/<scene>`. The pipeline writes the schematic
-   (`art/schematics/structures/ponder/<scene>.schem`), a render (`art/renders/structures/ponder/<scene>.png`) and,
+   (`art/schematics/structures/ponder/<scene>.schem`), two renders (`art/renders/structures/ponder/<scene>.png` from
+   the south-east and `<scene>_nw.png` from the north-west, the default camera's side) and,
    for the `ponder` group, the NBT to `common/src/main/resources/assets/pirates_n_ships/ponder/<scene>.nbt`, where
-   Ponder loads it from. Commit all four.
+   Ponder loads it from. Commit them all.
 2. **Storyboard.** A class like `CannonLoadingScene` with `static void program(SceneBuilder, SceneBuildingUtil)`;
    its first call is `scene.title("<scene>", "<English title>")`, so the scene id is `pirates_n_ships:<scene>`.
 3. **Text.** Its lines and title as plain data (an enum implementing `SceneLine`, like those of `ShipSceneText` and `CrewSceneText`),

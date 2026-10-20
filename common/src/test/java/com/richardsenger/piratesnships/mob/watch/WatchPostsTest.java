@@ -189,7 +189,7 @@ class WatchPostsTest {
     void everyStreetPieceHasAWaypointOnItsCrown() {
         for (String name : List.of("street", "street_long", "street_bend_left", "street_bend_right", "street_fork_left",
                 "street_fork_right", "street_fork_dock_left", "street_fork_dock_right", "street_crossroads", "street_end",
-                "street_end_green", "street_end_loop", "street_square_market", "street_square_well", "street_square_fountain")) {
+                "street_end_green", "street_end_loop", "street_stairs_2", "street_stairs_3", "street_stairs_4", "street_square_market", "street_square_well", "street_square_fountain")) {
             assertTrue(WatchPosts.waypoint(piece(name, 0, 0, Rotation.NONE)).isPresent(), name);
         }
         assertTrue(WatchPosts.waypoint(piece("dock_head", 0, 0, Rotation.NONE)).isEmpty());

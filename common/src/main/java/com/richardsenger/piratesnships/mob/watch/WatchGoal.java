@@ -77,7 +77,7 @@ public class WatchGoal extends Goal {
     /** The floor of the walked way (the streets' crown, its steps, the footpaths): where a watchman does not step aside to. */
     private static final Set<Block> WAY_FLOORS = Set.of(Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.ANDESITE,
             Blocks.COBBLESTONE_SLAB, Blocks.MOSSY_COBBLESTONE_SLAB, Blocks.ANDESITE_SLAB, Blocks.COBBLESTONE_STAIRS,
-            Blocks.MOSSY_COBBLESTONE_STAIRS, Blocks.ANDESITE_STAIRS, Blocks.DIRT_PATH, Blocks.GRAVEL);
+            Blocks.MOSSY_COBBLESTONE_STAIRS, Blocks.ANDESITE_STAIRS, Blocks.STONE_BRICK_STAIRS, Blocks.DIRT_PATH, Blocks.GRAVEL);
 
     private final Sailor watchman;
     private WatchRegistry.@Nullable Located slot;

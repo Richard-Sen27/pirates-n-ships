@@ -114,6 +114,10 @@ public final class WatchPosts {
             Map.entry("street_end", new BlockPos(3, 1, 1)),
             Map.entry("street_end_green", new BlockPos(3, 1, 1)),
             Map.entry("street_end_loop", new BlockPos(5, 1, 2)),
+            // STR13: the stair streets' lower landing (row 0, z 1; every rise climbs from z 2 on)
+            Map.entry("street_stairs_2", new BlockPos(3, 1, 1)),
+            Map.entry("street_stairs_3", new BlockPos(3, 1, 1)),
+            Map.entry("street_stairs_4", new BlockPos(3, 1, 1)),
             Map.entry(MARKET_SQUARE, new BlockPos(7, 1, 4)),
             Map.entry(WELL_SQUARE, new BlockPos(7, 1, 4)),
             Map.entry(FOUNTAIN_SQUARE, new BlockPos(8, 1, 4)));

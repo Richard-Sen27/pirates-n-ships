@@ -1248,6 +1248,18 @@ Client settings `wave_effects.surface` (on by default), `surface_near_radius`, `
 Iris, Oculus, VulkanMod) the surface turns itself off and the water stays flat as before; the waves still rock the
 ships.
 
+Posts, pier piles, wrecks, buoys and lily pads standing alone in the sea don't flatten the waves: in a trough the post
+stands out of the water, in a crest the water climbs its sides (client setting `wave_effects.obstacle_ring`, 2: groups of
+blocks up to five wide count; 0 treats every block as shore). At a beach the crests wash up to three blocks up the
+sand and drain back in the troughs, leaving a darker wet band that dries in about three seconds (`shore_runup_blocks`,
+`shore_runup_strength`, `runup_rise`, `wet_fade_ticks`; part of the moving surface, so off where it is off). In
+calm and moderate seas a thin line of foam laps up the waterline and back; in rough and stormy seas the bigger crests
+break with foam and spray and throw water up quay walls and cliffs (`shore_break`, `shore_break_min_height`,
+`shore_break_density`). You hear the shore from up to 48 blocks: lapping waves in calm and moderate seas, surf and now
+and then a breaking wave in rough and stormy ones, from the nearest stretches of waterline and silent with your head
+under water (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
+still to come, so a rough shore is quiet for now).
+
 ### Sea hazards
 In a thunderstorm at sea a waterspout can form 48 to 96 blocks from you: a turning column of spray up to 24 blocks
 high with a low roar. Within 8 blocks of it you, your boat, loose items and light ships are pulled toward it and
@@ -2232,7 +2244,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `sail_visuals` | Cloth movement on/off, belly, flutter, segments, banner layers on sails. |
 | `flag_visuals` | The hoist animation, banners drawn upright. |
 | `wind_effects` | The wind streaks: on/off, density, minimum strength, radius, height, life, look (spread, jitter, wobble, puffs, opacity), gust boost. |
-| `wave_effects` | Camera sway (off by default), foam, spray, the moving water surface, the wake, how far vanilla boats tilt. |
+| `wave_effects` | Camera sway (off by default), foam, spray, the moving water surface, the wake, how far vanilla boats tilt, waves round posts and wrecks (`obstacle_ring`), the wash up the beach (`shore_runup_blocks`), breaking and lapping waves (`shore_break`), the shore sounds (`shore_sounds`). |
 | `hazard_visuals` | Particle density and sounds of waterspouts and whirlpools. |
 | `cannon_visuals` | The barrel's tilt animation. |
 | `boarding_view` | The boarding plank's placement preview (`preview`: the run outlined green, the cell in the way red). |

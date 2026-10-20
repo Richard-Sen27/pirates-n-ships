@@ -109,6 +109,8 @@ It goes where the ship goes, but let her drift along the quay and it breaks. Sne
 ## Waves and weather
 Fair weather brings a low swell, rain rough seas, a thunderstorm high crests. A small boat rides them far more than a big one.
 
+At the shore the crests run up the sand and drain back, leaving it dark and wet. In calm water they lap; in rough seas they break white on the beach and throw spray up quay walls and cliffs. Listen for the surf.
+
 >! In rough seas every open hatch or low rim near the waterline takes water. Close your hatches and man a pump before a storm.
 
 ## Ratlines

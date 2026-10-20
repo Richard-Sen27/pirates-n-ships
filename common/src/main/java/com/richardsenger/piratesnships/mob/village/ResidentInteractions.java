@@ -88,7 +88,7 @@ public final class ResidentInteractions {
     public static Talk talk(ServerPlayer player, VillageResident v) {
         if (shaken(v)) {
             say(player, Component.translatable(NOT_NOW, v.getDisplayName()).withStyle(ChatFormatting.RED));
-            v.playSound(SoundEvents.VILLAGER_NO, 1.0f, 1.0f);
+            ResidentVoice.say(v, ResidentVoice.Voice.NO, SoundEvents.VILLAGER_NO);
             return Talk.NOT_NOW;
         }
         if (v.isAsleep()) {
@@ -107,11 +107,11 @@ public final class ResidentInteractions {
                 return Talk.NOT_NOW;
             }
             say(player, Component.translatable(STALL_OPEN + stall.get().id(), v.getDisplayName()).withStyle(ChatFormatting.GRAY));
-            v.playSound(SoundEvents.VILLAGER_TRADE, 1.0f, 1.0f);
+            ResidentVoice.say(v, ResidentVoice.Voice.GREET, SoundEvents.VILLAGER_TRADE);
             return Talk.STALL;
         }
         say(player, Component.translatable(GREETING + v.role().id(), v.getDisplayName()).withStyle(ChatFormatting.GRAY));
-        v.playSound(SoundEvents.VILLAGER_AMBIENT, 1.0f, 1.0f);
+        ResidentVoice.say(v, ResidentVoice.Voice.GREET, SoundEvents.VILLAGER_AMBIENT);
         return Talk.GREETING;
     }
 
@@ -120,6 +120,7 @@ public final class ResidentInteractions {
         String name = v.getDisplayName().getString();
         if (v.role().isChild()) {
             say(player, Component.translatable(TOO_YOUNG, v.getDisplayName()));
+            refuse(v);
             return Talk.HIRE_REFUSED;
         }
         if (!Hiring.enabled()) {
@@ -128,11 +129,13 @@ public final class ResidentInteractions {
         }
         if (shaken(v) || v.isAsleep()) {
             say(player, Component.translatable(NOT_NOW, v.getDisplayName()).withStyle(ChatFormatting.RED));
+            if (!v.isAsleep()) refuse(v);
             return Talk.NOT_NOW;
         }
         Optional<Port> port = v.port() == null ? Optional.empty() : Hiring.port(player.server, v.port());
         if (port.isEmpty()) {
             say(player, Component.translatable(NO_VILLAGE, v.getDisplayName()));
+            refuse(v);
             return Talk.HIRE_REFUSED;
         }
         CandidateKind kind = CandidateKind.at(port.get().kind());
@@ -142,10 +145,13 @@ public final class ResidentInteractions {
             v.getLookControl().setLookAt(player);
             say(player, Component.translatable(HIRE_OFFER, v.getDisplayName(),
                     Component.translatable(roleKey(v.role())), fee).withStyle(ChatFormatting.GRAY));
+            if (ResidentVoice.enabled()) ResidentVoice.say(v, ResidentVoice.Voice.GREET);
             return Talk.HIRE_OFFER;
         }
         v.clearHireOffer();
         Hiring.Result r = hireNow(player, v, port.get(), new Candidate(v.getUUID(), name, kind, fee));
+        // a hired villager is gone at once; the sound still plays where it stood
+        if (ResidentVoice.enabled()) ResidentVoice.say(v, r.done() ? ResidentVoice.Voice.YES : ResidentVoice.Voice.NO);
         say(player, r.message());
         return r.done() ? Talk.HIRED : Talk.HIRE_REFUSED;
     }
@@ -168,6 +174,11 @@ public final class ResidentInteractions {
     /** The lang key of a role's name ("fishwife", "net mender", ...). */
     public static String roleKey(VillageRole role) {
         return KEY + "role." + role.id();
+    }
+
+    /** AUD2: a refusal's "no" in the villager's own voice (vanilla's villager was silent there: nothing with the voices off). */
+    private static void refuse(VillageResident v) {
+        if (ResidentVoice.enabled()) ResidentVoice.say(v, ResidentVoice.Voice.NO);
     }
 
     private static void say(ServerPlayer player, Component message) {

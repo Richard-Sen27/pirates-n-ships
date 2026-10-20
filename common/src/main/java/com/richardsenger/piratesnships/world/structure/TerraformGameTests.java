@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.structure;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.ConfigOverrides;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
@@ -276,19 +277,18 @@ public final class TerraformGameTests {
         PortTerrainGameTests.buildBumpyShore(helper, seaY, dx, dz);
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                if (lagoonDepth <= 0 || !inLagoon(ax - dx, az - dz)) continue;
-                for (int y = seaY - lagoonDepth - 2; y <= seaY + 8; y++) {
-                    BlockState state = y < seaY - lagoonDepth ? Blocks.STONE.defaultBlockState()
-                            : y == seaY - lagoonDepth ? Blocks.SAND.defaultBlockState()
-                            : y <= seaY ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
-                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        if (lagoonDepth <= 0) return;
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = new BlockPos(origin.getX(), seaY - lagoonDepth - 2, origin.getZ());
+        CoastBuilder.fill(level, from, SIZE, lagoonDepth + 11, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            if (!inLagoon(ax - dx, az - dz)) return null;
+            int y = from.getY() + ry;
+            return y < seaY - lagoonDepth ? Blocks.STONE.defaultBlockState()
+                    : y == seaY - lagoonDepth ? Blocks.SAND.defaultBlockState()
+                    : y <= seaY ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState();
+        });
     }
 
     // --- the way from the quay into the village (the human, 2026-10-19) ---------------------------------------
@@ -320,19 +320,18 @@ public final class TerraformGameTests {
         int dz = site.getZ() - planSite.getZ();
         // the beach: sand two rows deep on stone, the sea five deep
         BlockState sand = Blocks.SAND.defaultBlockState();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                int ax = origin.getX() + x;
-                int az = origin.getZ() + z;
-                int surface = risingBeach(seaY, ax - dx, az - dz);
-                boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
-                for (int y = origin.getY() + 1; y <= Math.max(seaY, surface); y++) {
-                    BlockState state = y > surface ? Blocks.WATER.defaultBlockState() : y > surface - 2 ? sand : Blocks.STONE.defaultBlockState();
-                    if (sea && (x == 0 || x == SIZE - 1 || z == 0) && y <= seaY) state = Blocks.STONE.defaultBlockState();
-                    level.setBlock(new BlockPos(ax, y, az), state, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        // TST3: written per chunk section, without a block update each (CoastBuilder); the same blocks
+        BlockPos from = origin.above();
+        CoastBuilder.fill(level, from, SIZE, CoastBuilder.TALL, SIZE, (x, ry, z) -> {
+            int ax = from.getX() + x;
+            int az = from.getZ() + z;
+            int y = from.getY() + ry;
+            int surface = risingBeach(seaY, ax - dx, az - dz);
+            if (y > Math.max(seaY, surface)) return null;
+            boolean sea = az - dz < PortSiteGameTests.PLAN_SHORE_Z;
+            if (sea && (x == 0 || x == SIZE - 1 || z == 0) && y <= seaY) return Blocks.STONE.defaultBlockState();
+            return y > surface ? Blocks.WATER.defaultBlockState() : y > surface - 2 ? sand : Blocks.STONE.defaultBlockState();
+        });
         ChunkGenerator gen = PortSiteGameTests.bumpyGenerator(level, (x, z) -> Math.max(seaY, risingBeach(seaY, x, z)) + 1);
         PortStructure.Terrain terrain = (x, z) -> risingBeach(seaY, x, z) + 1;
         List<StructurePiece> pieces = PortSiteGameTests.plan(helper, level, structure, gen, planSite, seaY, terrain, 7L).orElse(null);

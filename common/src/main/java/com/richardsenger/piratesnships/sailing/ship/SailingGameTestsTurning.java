@@ -21,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -81,15 +82,15 @@ public final class SailingGameTestsTurning {
         }
     }
 
-    /** The starter sloop, bow north, its stern near the south wall at {@code x}. */
-    private static SailingGameTestsHeel.Rig sloop(GameTestHelper h, int x) {
+    /** The template {@code id} (the starter sloop in the SH2 runs), bow north, its stern near the south wall at {@code x}. */
+    private static SailingGameTestsHeel.Rig ship(GameTestHelper h, ResourceLocation id, int x) {
         basin(h);
         BlockPos feet = h.absolutePos(new BlockPos(x, SEA_TOP + 1, SIZE - 2));
-        ShipTemplatePlacer.Result r = ShipTemplatePlacer.place(h.getLevel(), ShipTemplates.STARTER_SLOOP_ID, feet, Direction.NORTH,
+        ShipTemplatePlacer.Result r = ShipTemplatePlacer.place(h.getLevel(), id, feet, Direction.NORTH,
                 true, true, null);
         AssemblyResult a = r.assembly();
         if (a == null || a.shipId() == null) {
-            throw new AssertionError("sloop not placed and assembled: " + r.outcome() + " " + a);
+            throw new AssertionError(id + " not placed and assembled: " + r.outcome() + " " + a);
         }
         ShipTestCleanup.track(h, a.shipId());
         ShipBody ship = SableShips.byId(h.getLevel(), a.shipId());
@@ -146,7 +147,13 @@ public final class SailingGameTestsTurning {
      */
     static void run(GameTestHelper h, String label, double wind, SailTrim trim, double windowFrom, double windowTo, boolean to180,
                     Consumer<Turn> check) {
-        SailingGameTestsHeel.Rig r = sloop(h, SIZE - 22);
+        run(h, ShipTemplates.STARTER_SLOOP_ID, label, wind, trim, windowFrom, windowTo, to180, check);
+    }
+
+    /** As {@link #run(GameTestHelper, String, double, SailTrim, double, double, boolean, Consumer)} with the template {@code id}. */
+    static void run(GameTestHelper h, ResourceLocation id, String label, double wind, SailTrim trim, double windowFrom, double windowTo,
+                    boolean to180, Consumer<Turn> check) {
+        SailingGameTestsHeel.Rig r = ship(h, id, SIZE - 22);
         String dim = h.getLevel().dimension().location().toString();
         double len = length(r.runtime());
         double[] start = new double[6]; // x, z, heading, speed, heel before (sum), samples
@@ -325,5 +332,37 @@ public final class SailingGameTestsTurning {
                     "circle at half speed " + t.steadyDiameterLengths() + " L: " + t.row());
             h.succeed();
         });
+    }
+
+    // ------------------------------------------------------------------ heel in a turn (SH3)
+
+    /**
+     * SH3 (docs/design.md §5.2, "Trim under sail", heel in a turn): at full sail before a strong wind, helm hard over,
+     * the heel in the turn (against the heel just before it) stays within {@code stability.max_turn_heel_degrees}, and
+     * the steady circle between {@code from} and {@code to} degrees of turn (2 v / ω, in ship lengths) is within 5 % of
+     * {@code circleBefore}, measured before SH3 split the turn's heel from the sails' (the turning authority of SH2 is
+     * unchanged). The circle and not the rate: the rate grows with the speed (RudderModel), and the brig runs 5 % faster
+     * since SH3 took the bow out of the water (1.55 to 1.63 blocks/s, 1.62 to 1.73 deg/s, the circle 3.42 to 3.34 L).
+     */
+    private static void leansALittle(GameTestHelper h, ResourceLocation id, double from, double to, double circleBefore) {
+        run(h, id, id.getPath() + " turn", SailingGameTestsHeel.STRONG, SailTrim.FULL, from, to, false, t -> {
+            h.assertTrue(!t.capsized(), t.label() + ": capsized; " + t.row());
+            double max = SailingConfig.MAX_TURN_HEEL_DEGREES.get();
+            h.assertTrue(t.heelMax() <= max, t.label() + ": heeled " + t.heelMax() + " deg in the turn, past " + max + "; " + t.row());
+            double circle = t.steadyDiameterLengths();
+            h.assertTrue(Math.abs(circle - circleBefore) <= 0.05 * circleBefore, t.label() + ": steady circle " + circle
+                    + " L, before " + circleBefore + "; " + t.row());
+            h.succeed();
+        });
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = TIMEOUT, batch = "pirates_n_ships_sailing_turn_heel_sloop")
+    public static void theSloopLeansALittleInATurn(GameTestHelper h) {
+        leansALittle(h, ShipTemplates.STARTER_SLOOP_ID, 10.0, 40.0, 3.30); // before SH3: 1.54 deg/s at 1.28 m/s, heel 0.26
+    }
+
+    @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = TIMEOUT, batch = "pirates_n_ships_sailing_turn_heel_brig")
+    public static void theBrigLeansALittleInATurn(GameTestHelper h) {
+        leansALittle(h, ShipTemplates.BRIG_ID, 10.0, 40.0, 3.42); // before SH3: 1.62 deg/s at 1.55 m/s, heel 1.90
     }
 }

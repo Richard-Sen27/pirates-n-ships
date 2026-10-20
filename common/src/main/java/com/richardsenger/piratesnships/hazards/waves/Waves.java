@@ -20,6 +20,7 @@ public final class Waves {
 
     public static void registerContent() {
         ShipForces.registerWaves();
+        WaveSounds.init(); // WAV8
     }
 
     public static void registerPayloads() {
@@ -50,6 +51,7 @@ public final class Waves {
     }
 
     public static void lang(LangBuilder lang) {
+        WaveSounds.lang(lang); // WAV8
         lang.add(ShipForces.WAVES_KEY, "Waves")
                 .add(WaveCommands.KEY_INFO, "Sea: %s (heading for %s), waves up to %s blocks, coming from %s°")
                 .add(WaveCommands.KEY_OVERRIDE, "Sea: %s (held at %s by /pirates waves set), waves up to %s blocks, coming from %s°")

@@ -44,6 +44,7 @@ for z in range(4, 11):
     if z % 2:
         for x in (C - 2, C + 2):
             p.put(x, 3, z, "oak")
+p.put(C, 3, 3, "oak")                                   # STR18: a knee timber on the keel behind the cant stairs
 p.put(C - 1, 3, 3, stairs_state("oak", "east"))
 p.put(C + 1, 3, 3, stairs_state("oak", "west"))
 # staging along both sides: plank walks on fence posts, a ladder up
@@ -51,6 +52,7 @@ for x in (0, W - 1):
     for z in (3, 7, 11):
         p.fill(x, 1, z, x, 4, z, "fence")
     p.fill(x, 5, 3, x, 5, 11, "minecraft:spruce_slab[type=bottom]")
+p.fill(0, 1, 7, 0, 4, 7, "boards")                      # STR18: a plank post for the ladder to lean on, not a fence
 p.fill(1, 1, 7, 1, 4, 7, "minecraft:ladder[facing=east,waterlogged=false]")
 # the sheer legs at the stern: two legs leaning together, a hoist chain to a timber
 for x in (2, 8):

@@ -23,9 +23,10 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * "Loading and firing the cannon" (ALM4, docs/almanac.md "Scenes"; the cannon of design.md §8.2), on the schematic
- * {@code assets/pirates_n_ships/ponder/cannon_loading.nbt} ({@code art/structures/ponder/cannon_loading.py}: a 7x7 deck
- * patch, the bulwark on the north edge, the cannon's master at [3, 1, 1] facing north through the gun port, its rear at
- * [3, 1, 2], the powder barrel at [1, 1, 2] and the shot chest at [5, 1, 2]).
+ * {@code assets/pirates_n_ships/ponder/cannon_loading.nbt} ({@code art/structures/ponder/cannon_loading.py}, PND6b: a
+ * small vessel of the ship set afloat, bow north, deck on y 5; the cannon's master at [4, 6, 6] facing west through
+ * the bulwark gun port in her port side, its rear at [5, 6, 6], the powder barrel at [5, 6, 8] and the shot chest at
+ * [5, 6, 4], a twin gun to starboard).
  *
  * <p>The cannon steps through its real block states ({@link CannonBlock#LOAD}: empty, powder, loaded, empty again
  * after the shot; {@link CannonBlock#SHOT} ball), so the carriage model shows the rammer once powder is in, exactly as
@@ -34,22 +35,29 @@ import net.minecraft.world.phys.Vec3;
  */
 final class CannonLoadingScene {
 
+    /** The gun's master ({@code cannon_loading.py}): it fires to port, west. */
+    static final BlockPos MASTER = new BlockPos(4, 6, 6);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
+
     private CannonLoadingScene() {
     }
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CannonLoadingText.SCENE, CannonLoadingText.TITLE);
-        scene.configureBasePlate(0, 0, 7);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         scene.idle(15);
 
-        BlockPos master = util.grid().at(3, 1, 1);
-        Selection gun = util.select().fromTo(3, 1, 1, 3, 1, 2);
+        BlockPos master = MASTER;
+        Selection gun = util.select().fromTo(MASTER.getX(), MASTER.getY(), MASTER.getZ(), MASTER.getX() + 1, MASTER.getY(),
+                MASTER.getZ());
         Vec3 gunTop = util.vector().topOf(master);
         Vec3 muzzle = CannonRules.muzzle(master.getX(), master.getY(), master.getZ(),
-                CannonRules.muzzleDirection(0, -1, 0));
+                CannonRules.muzzleDirection(-1, 0, 0));
 
         // the gun
         say(scene.overlay().showOutlineWithText(gun, 70), Line.GUN)
@@ -116,11 +124,11 @@ final class CannonLoadingScene {
         scene.idle(70);
 
         // recoil: the push goes against the barrel, onto the ship
-        Vec3 breech = util.vector().centerOf(3, 1, 2);
-        scene.overlay().showBigLine(PonderPalette.RED, breech, breech.add(0, 0, 2.5), 60);
+        Vec3 breech = util.vector().centerOf(MASTER.east());
+        scene.overlay().showBigLine(PonderPalette.RED, breech, breech.add(2.5, 0, 0), 60);
         say(scene.overlay().showText(60), Line.RECOIL)
                 .colored(PonderPalette.RED)
-                .pointAt(breech.add(0, 0, 2.5))
+                .pointAt(breech.add(2.5, 0, 0))
                 .placeNearTarget();
         scene.idle(60);
         scene.markAsFinished();
@@ -137,22 +145,22 @@ final class CannonLoadingScene {
                 CannonRules.stepElevation(be.elevationStep(), CannonConfig.ELEVATION_STEPS.get(), up)));
     }
 
-    /** The shot: the barrel empties, flash, flame and smoke at the muzzle, and the ball leaves over the bow. */
+    /** The shot: the barrel empties, flash, flame and smoke at the muzzle, and the ball leaves to port (west). */
     private static void fire(SceneBuilder scene, SceneBuildingUtil util, BlockPos master, Vec3 muzzle) {
         scene.world().modifyBlock(master, s -> s.setValue(CannonBlock.LOAD, CannonLoad.EMPTY)
                 .setValue(CannonBlock.SHOT, ShotKind.BALL), false);
         ParticleEmitter flash = scene.effects().simpleParticleEmitter(ParticleTypes.FLASH, Vec3.ZERO);
-        ParticleEmitter flame = scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, util.vector().of(0, 0.02, -0.08));
+        ParticleEmitter flame = scene.effects().simpleParticleEmitter(ParticleTypes.FLAME, util.vector().of(-0.08, 0.02, 0));
         ParticleEmitter blast = scene.effects().simpleParticleEmitter(ParticleTypes.EXPLOSION, Vec3.ZERO);
         ParticleEmitter smoke = scene.effects().particleEmitterWithinBlockSpace(ParticleTypes.LARGE_SMOKE,
-                util.vector().of(0, 0.04, -0.03));
-        ParticleEmitter puff = scene.effects().simpleParticleEmitter(ParticleTypes.POOF, util.vector().of(0, 0.01, -0.12));
+                util.vector().of(-0.03, 0.04, 0));
+        ParticleEmitter puff = scene.effects().simpleParticleEmitter(ParticleTypes.POOF, util.vector().of(-0.12, 0.01, 0));
         scene.effects().emitParticles(muzzle, flash, 1, 1);
         scene.effects().emitParticles(muzzle, flame, 12, 1);
-        scene.effects().emitParticles(muzzle.add(0, 0, -0.5), blast, 1, 1);
+        scene.effects().emitParticles(muzzle.add(-0.5, 0, 0), blast, 1, 1);
         scene.effects().emitParticles(muzzle, puff, 16, 1);
         scene.effects().emitParticles(muzzle, smoke, 6, 6);
-        scene.world().createItemEntity(muzzle, util.vector().of(0, 0.08, -0.6),
+        scene.world().createItemEntity(muzzle, util.vector().of(-0.6, 0.08, 0),
                 SceneKit.item("cannonball"));
     }
 }

@@ -617,3 +617,47 @@ of steps 1 to 3.
   dismounting) may settle by a few hundredths of a block.
 - A boat that comes down a crest onto a beach collects fall distance like a boat dropping from a ledge; a very steep
   storm crest at a beach could in theory break it.
+
+## WAV8: the surface at obstacles, waves at the shore, the shore's sounds
+
+The rules are covered by JUnit (`ObstacleRuleTest`: a post, a pier of piles, a two- and a five-block wreck, a beach,
+a lily pad, an islet in a one-deep lagoon, an unloaded neighbour; `ShoreRulesTest`: run-up share and height, wet sand,
+break or lap per sea state, the waterline along a beach and round a corner, the spread of the sound points;
+`SurfaceMesherShoreTest`: the mesh over a post follows the sea, the run-up vertices, wash and wet quads at a beach).
+What only the game shows:
+
+1. **A post or a wreck in a storm.** `/pirates waves set storm`, build a 1×1 log post from the sea floor to two blocks
+   above the water in open sea (or go to a shipwreck), and watch it from a boat and from under water.
+   - **Expected:** in every trough the post stands out of the water with the surface sinking round it; in every crest
+     the water climbs its sides. No pile of flat water in the trough, no hole in the crest, no funnel seen from below.
+     The same for a row of pier piles, a two-block wreck and a lily pad over deep water (the lily pad stays at its
+     height, the water rises over it in a crest and sinks below it in a trough).
+2. **A beach in a storm.** Stand on a gentle sand beach.
+   - **Expected:** each crest washes a sheet of water up to about three blocks up the sand (less where the beach is
+     steep), whitish while it breaks, and drains back in the trough; the sand it covered stays darker for about three
+     seconds. Foam and splashes along the waterline when a big crest arrives. The surf sound and the breaking-wave
+     sound are still silent (their files are not downloaded yet; no warning in the log).
+3. **A calm bay.** `/pirates waves set calm`, the same beach.
+   - **Expected:** a thin line of foam laps up the waterline and back with each small wave, no spray; a quiet lapping
+     sound from the nearest stretch of shore, coming from its direction, fading as you walk inland (gone by about 48
+     blocks) and when you dive.
+4. **A quay wall in a storm.** Stand on a stone quay one block or more above the water.
+   - **Expected:** at the bigger crests water splashes up the wall's face (splashes and white puffs up to about a block
+     and a half). No wash sheet on top of the quay.
+5. **Turning things off.** Client config `wave_effects.shore_break = false`: no foam or spray at the shore;
+   `shore_sounds = false`: the lapping fades out; `shore_runup_blocks = 0`: the water stops at the waterline;
+   `obstacle_ring = 0`: posts pin the surface again (the old look).
+6. **With Sodium (or Embeddium, Iris).** Repeat steps 2 and 3.
+   - **Expected:** nothing breaks: the water stays flat (no run-up, no wet band), the foam at the waterline lies at
+     the still level, the lapping sound plays.
+7. **Fabric.** Repeat steps 1 to 3 with `./gradlew :fabric:runClient`.
+   - **Expected:** the same.
+
+### Known limits
+
+- A lily pad's own block keeps vanilla's flat water top under it, so in a deep trough a small flat square of water
+  may show under the pad.
+- The obstacle and run-up columns at a chunk's edge are settled when the chunk is read; a neighbour chunk that loads
+  later is taken into account at the next refresh (about a second near you, ten seconds farther away).
+- The surf loop and the breaking-wave one-shots wait for their recordings (see `docs/credits.md`, "Still to
+  download").

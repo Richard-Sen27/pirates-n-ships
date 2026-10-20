@@ -172,6 +172,7 @@ def sally_port(state):
     p.put(4, 3, 2, "minecraft:iron_bars[east=true,north=false,south=false,waterlogged=false,west=true]")
     gun(p, 4)                              # a gun over the passage, its embrasure above the keystone
     landward(p, 0, L - 1, ladder=7, skip=(), lantern=8)
+    p.clear(4, WALK - 1, HOARD_Z)          # STR18: the bracket over the passage's mouth had no wall behind it
     p.fill(3, 0, 5, 5, 0, 6, "andesite")
     lantern_post(p, 2, 1, 6, height=1)
     lantern_post(p, 6, 1, 6, height=1)

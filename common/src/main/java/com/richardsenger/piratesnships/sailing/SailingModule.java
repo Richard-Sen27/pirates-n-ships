@@ -157,6 +157,7 @@ public final class SailingModule implements ModModule {
                 com.richardsenger.piratesnships.sailing.ship.HelmHandoverGameTests.class,
                 com.richardsenger.piratesnships.sailing.anchor.AnchorPhysicsGameTests.class,
                 com.richardsenger.piratesnships.sailing.ship.SailingGameTestsTurning.class,
+                com.richardsenger.piratesnships.sailing.ship.SailingGameTestsTrim.class,
                 com.richardsenger.piratesnships.sailing.ship.ShipBowSyncGameTests.class,
                 com.richardsenger.piratesnships.sailing.ship.SailDyeGameTests.class,
                 com.richardsenger.piratesnships.sailing.ballast.BallastGameTests.class,

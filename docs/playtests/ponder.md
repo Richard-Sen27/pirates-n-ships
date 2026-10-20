@@ -327,3 +327,59 @@ then drag the view all the way round (and look from below and above) at rest and
    amidships; trimmed by the stern the ship tilts as one piece (no water tilting with her); restowed she levels.
 9. **Everywhere:** every text box on the screen, nothing floating (lanterns, coils, name boards, the ring, the ladder all
    on something), every helm with room behind it. Send screenshots of anything that looks wrong from any side.
+
+# PND6b: real sets for the other fifteen scenes
+
+The remaining scenes now play on the same ship set as the eight of PND6a: deck scenes on the small vessel afloat, the
+galley and the hammocks below her deck behind a cutaway, boarding and flags on two boats lying on the water, the crew
+orders and the ship's identity at a stone quay with the harbor master's desk, the railings at a pier, the oars on a
+cutter. Headless: `SceneViewTest` (every text, click and focus point visible at its moment, text on screen),
+`PonderSchematicsTest` (every block a storyboard works on where it expects it, free room for every crew spot),
+`tools/check_structures.py` (no support finding). What only a client shows: the looks, the fades, the scale, the text
+placement.
+
+Setup as for PND6a: `./gradlew :neoforge:runClient`, a 1920×1080 window at GUI scale 3 (also try 2). Open each scene
+through its item's Ponder key (hold W) or the Almanac's "Show me", let it play once, then drag the view all the way
+round (and from below and above) at rest and while the action is on.
+
+1. **Loading and Firing the Cannon** (cannon). Check: the gun stands on deck behind an open gun port in the port
+   bulwark, muzzle out over the sea; powder barrel and shot chest beside the breech; the flash, smoke and ball leave
+   to port (west), the recoil arrow points inboard; a twin gun to starboard.
+2. **The Swivel Gun** (swivel gun). Check: the gun on its post on the foredeck sweeps over the bow, not into the stem
+   head or bowsprit; the hand stands behind it on the deck.
+3. **Boarding** (boarding plank). Check: two boats on the water, gangway gaps facing; the pirate boat comes in three
+   blocks with nothing left behind in the sea; the plank lies level from our deck edge to hers; the boarder walks it
+   and steps onto her deck; the pirates stand on her deck, not in the bulwark.
+4. **Crew and Orders** (captain's whistle). Check: the quay whole (ladder, lantern on a post, barrels, crate, ring),
+   the harbor master behind his desk on the quay, the recruit appearing on deck by the gangway gap, the order wheel
+   above the ship fully on screen, the hand at the winch's crank, the gunner beside the gun, the ship screen click on
+   the helm.
+5. **Flags and Allegiance** (Jolly Roger flag). Check: our pole in its pedestal on the afterdeck, the cloth running up;
+   the patrol appears later whole with her flag; the soldier on her deck aims at our deck.
+6. **The Crow's Nest** (crow's nest). Check: the mast through the deck, its yard forward, the ratlines from the port
+   bulwark's cap up to the nest's rim (nothing floating), the lookout inside the nest, the scan circle round him.
+7. **The Ship's Bell** (ship's bell). Check: the deckhouse aft is whole (door, roof), the bell hangs on its forward
+   wall, the second bell on its post on the foredeck; both swing when rung.
+8. **The Galley and Provisions** (pantry). Check: at rest the ship is whole; then the deck, the forward part of the
+   hold and the port side with the sea beside it fade away and show the galley (pantry, water barrel, stores, lantern);
+   the two diners sit at the pantry, not in a wall; at the end the cut fades back in.
+9. **Hammocks and Rest** (hammock). Check: as 8, the berth opens: posts and hammocks appear, the two hands lie in their
+   hammocks (not through the posts), the sea cot by the after bulkhead; the set closes at the end.
+10. **Ratline Nets** (ratline net). Check: the latches sit on the port bulwark's cap rail, the hoop high on the mast
+    under the nest, the nets run from the rail to the hoop clear of anything, the climber climbs and steps into the
+    nest.
+11. **Railings and Bulwarks** (oak railing). Check: the port gunwale laid block by block with its posts moving, the
+    gate opening onto the pier and the gangway resting on it, the port gun firing out over the water, the bow bulwark
+    round the stem with the bow chaser's lid opening.
+12. **Her Name and Figurehead** (name board). Check: the boards appear on the port quarter facing the viewer and join;
+    the red dye click turns the whole row's name red (NAME4); the figurehead faces forward from the stem under the
+    bowsprit, not inside it; the quay with the desk across the water to starboard.
+13. **On Deck** (oak railing). Check: the railing along the port side meets the bulwark at both ends, the leaners stand
+    in it, the chainplates on its top, the net between them; the longboat lies on the water; the whistle icons stay on
+    screen.
+14. **Oars** (oar bench). Check: the cutter on the water, the railing to port, two benches to starboard, the standing
+    rower at the open stretch of side with his oar over it.
+15. **Triangular Sails** (cleat). Check: the stay from the head cleat to the tack cleat on the foredeck, the cloth
+    between, the boom from the mast sweeping over the deck without passing through the bulwark's cap, the gybe.
+16. **Everywhere:** every text box on screen, nothing floating, every directional block facing the right way. Send
+    screenshots of anything that looks wrong from any side.

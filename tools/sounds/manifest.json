@@ -339,6 +339,55 @@
       "author": "TBD",
       "url": "TBD",
       "license": "Pixabay Content License"
+    },
+    {
+      "source": "stereogenicstudio-beach-02-404144.mp3",
+      "target": "ambient/shore_lap.ogg",
+      "start": 30.0,
+      "duration": 32.0,
+      "loop": 3.0,
+      "kind": "effect",
+      "event": "shore.lap",
+      "title": "Beach 02",
+      "author": "stereogenicstudio",
+      "url": "https://pixabay.com/sound-effects/beach-02-404144/",
+      "license": "Pixabay Content License"
+    },
+    {
+      "source": "shore_surf.mp3",
+      "target": "ambient/shore_surf.ogg",
+      "pending": true,
+      "search": "\"ocean waves crashing\" or \"heavy surf\": a steady bed of big waves breaking on a beach, 30 to 60 s, no gulls, wind gusts or voices",
+      "kind": "effect",
+      "event": "shore.surf",
+      "title": "Heavy surf on a beach (loop)",
+      "author": "TBD",
+      "url": "TBD",
+      "license": "Pixabay Content License"
+    },
+    {
+      "source": "shore_break_1.mp3",
+      "target": "ambient/shore_break_1.ogg",
+      "pending": true,
+      "search": "\"wave crash\" or \"big wave hitting rocks\": one single wave breaking, 3 to 6 s, quick start, natural tail",
+      "kind": "effect",
+      "event": "shore.break",
+      "title": "A wave breaks on the shore",
+      "author": "TBD",
+      "url": "TBD",
+      "license": "Pixabay Content License"
+    },
+    {
+      "source": "shore_break_2.mp3",
+      "target": "ambient/shore_break_2.ogg",
+      "pending": true,
+      "search": "\"wave crash\" or \"sea wave splash\": a second single breaking wave, 3 to 6 s, unlike the first",
+      "kind": "effect",
+      "event": "shore.break",
+      "title": "A wave breaks on the shore",
+      "author": "TBD",
+      "url": "TBD",
+      "license": "Pixabay Content License"
     }
   ]
 }

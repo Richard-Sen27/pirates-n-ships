@@ -78,6 +78,7 @@ p.put(4, FLOOR2, 8, "minecraft:spruce_trapdoor[facing=north,half=top,open=true,p
 p.put(5, 3, 5, "lantern_hanging")
 for x, z in ((2, 3), (8, 6), (7, 3), (3, 7)):
     p.put(x, FLOOR2 + 1, z, "crate" if x % 2 else "cargo_barrel")
+p.fill(X0 + 1, TOP + 1, 5, X1 - 1, TOP + 1, 5, "beam_x")   # STR18: a tie beam for the lantern to hang from
 p.put(5, TOP, 5, "lantern_hanging")
 lantern_post(p, 2, 1, 0)
 lantern_post(p, 8, 1, 0)

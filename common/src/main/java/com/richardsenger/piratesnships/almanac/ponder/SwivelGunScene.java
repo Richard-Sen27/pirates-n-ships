@@ -25,8 +25,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 
 /**
  * "The swivel gun" (PND2, docs/almanac.md "Scenes"; combat/cannon {@link SwivelGunBlock}, design.md §8.2), on the
- * schematic {@code assets/pirates_n_ships/ponder/swivel_gun.nbt} ({@code art/structures/ponder/swivel_gun.py}: a fence
- * rail along the bow side, the gun on its middle post at [3, 2, 0], powder at [1, 1, 2] and shot at [5, 1, 2]).
+ * schematic {@code assets/pirates_n_ships/ponder/swivel_gun.nbt} ({@code art/structures/ponder/swivel_gun.py}, PND6b: a
+ * small vessel of the ship set afloat, bow north, deck on y 5; the gun on a fence post on her foredeck at [6, 7, 3],
+ * powder at [4, 6, 5] and shot at [8, 6, 5]).
  *
  * <p>The gun loads through its real {@link SwivelGunBlock#LOAD} states and turns through its block entity's aim
  * ({@link SwivelGunBlockEntity#setAim}, the yaw and elevation its renderer draws), within the default limits of 30°
@@ -35,7 +36,9 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class SwivelGunScene {
 
-    static final BlockPos GUN = new BlockPos(3, 2, 0);
+    static final BlockPos GUN = new BlockPos(6, 7, 3);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
     /** Default {@code cannons.swivel.min_elevation_degrees} and {@code max_elevation_degrees}. */
     static final double MIN_ELEVATION = -30.0;
     static final double MAX_ELEVATION = 45.0;
@@ -55,7 +58,8 @@ final class SwivelGunScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.SWIVEL_GUN, Swivel.TITLE);
-        scene.configureBasePlate(0, 0, 7);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         aim(scene, SWEEP[0][0], SWEEP[0][1]);
@@ -63,10 +67,10 @@ final class SwivelGunScene {
         scene.idle(15);
 
         Vec3 gunTop = util.vector().topOf(GUN);
-        scene.overlay().showOutline(PonderPalette.GREEN, "mount", util.select().fromTo(3, 1, 0, 3, 2, 0), 60);
+        scene.overlay().showOutline(PonderPalette.GREEN, "mount", util.select().fromTo(GUN.below(), GUN), 60);
         say(scene.overlay().showText(60), Swivel.MOUNT)
                 .colored(PonderPalette.GREEN)
-                .pointAt(util.vector().centerOf(3, 1, 0))
+                .pointAt(util.vector().centerOf(GUN.below()))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(65);
@@ -133,7 +137,7 @@ final class SwivelGunScene {
         scene.idle(60);
 
         // a hand at the gun
-        Vec3 spot = util.vector().of(3.5, 1.0, 1.5);
+        Vec3 spot = util.vector().of(GUN.getX() + 0.5, GUN.getY() - 1.0, GUN.getZ() + 1.5);
         AtomicReference<CrewMember> hand = new AtomicReference<>();
         scene.world().createEntity(level -> {
             CrewMember c = new CrewMember(StationContent.CREW_MEMBER.get(), level);

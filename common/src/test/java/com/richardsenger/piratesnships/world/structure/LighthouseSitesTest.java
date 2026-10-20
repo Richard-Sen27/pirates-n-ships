@@ -181,4 +181,28 @@ class LighthouseSitesTest {
             assertEquals(1, d, "each step to a side neighbour, at " + i);
         }
     }
+
+    /**
+     * FIXHEAD: the lamp posts depend on the route alone: one every {@link HeadlandPath#LAMP_EVERY} cells, beside its cell
+     * (a side neighbour, off the path), so the chunk that holds the post's column places it wherever the cell lies.
+     */
+    @Test
+    void theLampPostsStandBesideThePathEveryFewCells() {
+        List<int[]> cells = HeadlandPath.route(10, 10, 0, 1, 25, 40);
+        int posts = 0;
+        for (int i = 0; i < cells.size(); i++) {
+            int[] post = HeadlandPath.lampColumn(cells, i);
+            if (i == 0 || i % HeadlandPath.LAMP_EVERY != 0) {
+                assertEquals(null, post, "no post at cell " + i);
+                continue;
+            }
+            assertTrue(post != null, "a post at cell " + i);
+            posts++;
+            int[] cell = cells.get(i);
+            assertEquals(1, Math.abs(post[0] - cell[0]) + Math.abs(post[1] - cell[1]), "the post beside its cell " + i);
+            int[] next = cells.get(Math.min(cells.size() - 1, i + 1));
+            assertFalse(post[0] == next[0] && post[1] == next[1], "the post off the path at " + i);
+        }
+        assertEquals((cells.size() - 1) / HeadlandPath.LAMP_EVERY, posts);
+    }
 }

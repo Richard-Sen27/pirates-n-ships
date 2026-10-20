@@ -59,6 +59,8 @@ public final class PlanReport {
     public boolean town;
     /** STR12c: where the lighthouse went and why ({@link LighthousePlanner}); null when the plan had none to place. */
     public @org.jetbrains.annotations.Nullable LighthousePlanner.Result lighthouseSite;
+    /** STR15: the harbour front built ({@link HarbourPlanner}); null when the plan got none. */
+    public @org.jetbrains.annotations.Nullable HarbourPlanner.Result harbour;
 
     public PlanReport(PortKind kind, int x, int z) {
         this.kind = kind;
@@ -114,7 +116,8 @@ public final class PlanReport {
                         + ", berth " + com.richardsenger.piratesnships.core.text.Num.two(site.berth())
                         + ", land " + com.richardsenger.piratesnships.core.text.Num.two(site.land())
                         + ", flat " + com.richardsenger.piratesnships.core.text.Num.two(site.flat()) + ")")
-                + (lighthouseSite == null ? "" : "; STR12c lighthouse " + lighthouseSite);
+                + (lighthouseSite == null ? "" : "; STR12c lighthouse " + lighthouseSite)
+                + (harbour == null ? "" : "; STR15 " + harbour);
     }
 
     @Override

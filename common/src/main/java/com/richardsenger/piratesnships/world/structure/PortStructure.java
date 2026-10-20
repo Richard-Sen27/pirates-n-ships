@@ -12,6 +12,7 @@ import com.richardsenger.piratesnships.world.outpost.Garrison;
 import com.richardsenger.piratesnships.world.port.Port;
 import com.richardsenger.piratesnships.world.port.PortService;
 import com.richardsenger.piratesnships.world.port.TreasureSite;
+import com.richardsenger.piratesnships.world.village.HarbourTier;
 import com.richardsenger.piratesnships.world.village.ShoreFacing;
 import com.richardsenger.piratesnships.world.village.TownTier;
 import com.richardsenger.piratesnships.world.village.VillageLayout;
@@ -567,7 +568,7 @@ public final class PortStructure extends Structure {
         PlanReport report = new PlanReport(portKind, candidate.getX(), candidate.getZ());
         report.planned = pieces.size();
         List<StructurePiece> placed = arrange(context, pieces, seaSurface, terrain, report,
-                tier == null ? PoolAliasLookup.EMPTY : tier.lookup());
+                tier == null ? PoolAliasLookup.EMPTY : tier.lookup(), tier != null);
         // STR17: and every berth (the extensions' too) lies over the natural sea
         if (!inNaturalWater(placed, templates, terrain, seaSurface, edge, sea)) return Facing.onShelf();
         BlockPos at = stub.get().position();
@@ -596,7 +597,7 @@ public final class PortStructure extends Structure {
      * the rigid chain out of the beard's reach, the pier extended (STR7). {@code report} gets the counts.
      */
     private List<StructurePiece> arrange(GenerationContext context, List<StructurePiece> pieces, int seaSurface, Terrain terrain,
-                                         PlanReport report, PoolAliasLookup aliases) {
+                                         PlanReport report, PoolAliasLookup aliases, boolean town) {
         StructureTemplateManager templates = context.structureTemplateManager();
         net.minecraft.core.HolderGetter<StructureTemplatePool> pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<LandFilter.Node> nodes = landNodes(pieces);
@@ -648,6 +649,17 @@ public final class PortStructure extends Structure {
             report.planned += pieces.size() - before;
             report.lighthouseSite = lit.result();
         }
+        // STR15: the harbour front, quays along the shore with more piers, a mole and buildings, scaled with the tier
+        if (portKind == PortKind.SEAFARER_VILLAGE && WorldConfig.HARBOUR_ENABLED.get()) {
+            int before = pieces.size();
+            HarbourPlanner.Applied harbour = HarbourPlanner.apply(pieces, nodes, keep, why,
+                    harbourEnv(context, seaSurface, terrain, water, landWater, templates, pools, town, pieces.get(0)));
+            keep = harbour.keep();
+            why = harbour.why();
+            chain = java.util.Arrays.copyOf(chain, pieces.size());
+            report.planned += pieces.size() - before;
+            report.harbour = harbour.result();
+        }
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -689,6 +701,37 @@ public final class PortStructure extends Structure {
                 WorldConfig.LIGHTHOUSE_HEADLAND_MIN_RISE.get(), WorldConfig.STRUCTURE_MAX_TRAIL_STEP_ROWS.get(),
                 chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), SiteSearch.radiusCap(0) - LighthouseSites.HALF - 1);
     }
+
+    /**
+     * STR15: what {@link HarbourPlanner} reads: the tier ({@link HarbourTier}) from the plan's tier and the shore's straight
+     * run past the dock head ({@link SiteScore#shoreRun}), the real and the reclaimable sea, the plan's heights,
+     * {@code world.structures.seafarer_village.harbour.*}, STR17's natural-water rule and the reference window.
+     */
+    private HarbourPlanner.Env harbourEnv(GenerationContext context, int seaSurface, Terrain terrain, LandFilter.Water water,
+                                          LandFilter.Water landWater, StructureTemplateManager templates,
+                                          net.minecraft.core.HolderGetter<StructureTemplatePool> pools, boolean town, StructurePiece start) {
+        ChunkPos chunk = context.chunkPos();
+        long seed = LighthouseSites.seed(context.seed(), chunk.x, chunk.z);
+        Terrain heights = SiteSearch.cached(terrain);
+        int shoreRun = 0;
+        BlockPos anchor = anchorOf(start);
+        if (anchor != null && start instanceof PoolElementStructurePiece p) {
+            shoreRun = SiteScore.shoreRun(heights, seaSurface, anchor.getX(), anchor.getZ(), p.getRotation().rotate(Direction.NORTH),
+                    HARBOUR_SHORE_REACH);
+        }
+        HarbourTier.Params params = new HarbourTier.Params(WorldConfig.HARBOUR_VILLAGE_QUAY_CHANCE.get(),
+                WorldConfig.HARBOUR_VILLAGE_JETTY_CHANCE.get(), WorldConfig.HARBOUR_TOWN_MIN_RUNS.get(), WorldConfig.HARBOUR_TOWN_MAX_RUNS.get(),
+                WorldConfig.HARBOUR_TOWN_MIN_PIERS.get(), WorldConfig.HARBOUR_TOWN_MAX_PIERS.get(), WorldConfig.HARBOUR_TOWN_MIN_SEA_RUN.get(),
+                WorldConfig.HARBOUR_TOWN_MOLE.get(), WorldConfig.HARBOUR_TOWN_BUILDINGS.get());
+        HarbourTier tier = HarbourTier.of(seed, town, shoreRun, params);
+        return new HarbourPlanner.Env(templates, pools, water, landWater, heights::firstFree, seaSurface, seed, tier,
+                WorldConfig.HARBOUR_MAX_QUAY_DEPTH.get(), WorldConfig.HARBOUR_PIER_SPACING.get(), WorldConfig.TERRAFORM_MAX_CUT.get(),
+                openRun(), BerthBasins.depth(), basinCut(), WorldConfig.PORTS_SHIP_CLEARANCE.get(), chunk.getMiddleBlockX(),
+                chunk.getMiddleBlockZ());
+    }
+
+    /** STR15: how far along the shore either way the straight run is measured. */
+    static final int HARBOUR_SHORE_REACH = 48;
 
     /**
      * STR12a: the column of the start piece's shore anchor (its sea edge's anchor, {@link ShoreAnchor}) in the world, or

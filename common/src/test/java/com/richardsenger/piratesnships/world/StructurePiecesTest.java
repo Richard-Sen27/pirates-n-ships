@@ -89,7 +89,9 @@ class StructurePiecesTest {
                     "street_stairs_2", "street_stairs_3", "street_stairs_4",
                     // STR12c: the stone lighthouse, the shore path and its bends, the moles
                     "lighthouse_stone", "shore_path", "shore_path_bend_left", "shore_path_bend_right", "mole_8", "mole_11",
-                    "mole_14"),
+                    "mole_14",
+                    // STR15: the harbour front's quay runs, its piers and the boathouse
+                    "quay_run", "quay_crane", "quay_stairs", "quay_end", "pier_stone", "jetty_small", "boathouse"),
             withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
@@ -103,7 +105,7 @@ class StructurePiecesTest {
                     MOD + ":deco_in", List.of(MOD + ":deco_out", EMPTY, "rollable"))));
     private static final Set<String> BUILDINGS = Set.of("chapel", "fish_market", "house_fisher", "house_garden",
             "house_small", "house_tall", "inn", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
-            "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house");
+            "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house", "boathouse");
 
     /** STR11: the village's convention with the dock forks' connector (the customs house) and the pier extension's pair. */
     private static Map<String, List<String>> withDock(Map<String, List<String>> convention) {
@@ -112,6 +114,10 @@ class StructurePiecesTest {
         // STR12a: the dock head's shore connector and the lighthouse
         out.put(MOD + ":shore_out", List.of(MOD + ":shore_in", MOD + ":village/shore_buildings", "rollable"));
         out.put(MOD + ":shore_in", List.of(MOD + ":shore_out", EMPTY, "rollable"));
+        // STR15: the quay runs' connectors (read by the harbour planner only)
+        out.put(MOD + ":quay_run", List.of(MOD + ":quay_run", EMPTY, "aligned"));
+        out.put(MOD + ":quay_pier_out", List.of(MOD + ":pier_in", MOD + ":village/quay_piers", "aligned"));
+        out.put(MOD + ":quay_building_out", List.of(MOD + ":building_in", MOD + ":village/quay_buildings", "rollable"));
         return Map.copyOf(out);
     }
 
@@ -526,6 +532,54 @@ class StructurePiecesTest {
                 } else {
                     assertEquals(new BlockPos(2, 3, 0), j.pos(), "mole_" + length + ": shore_out at the tip");
                     assertEquals("north", j.front(), "mole_" + length + ": shore_out");
+                }
+            }
+        }
+    }
+
+    /**
+     * STR15: the quay runs hang either way along the shore (a quay_run connector on both side faces at row z 3, the dock
+     * head's shore connector's row, on the paving row 5); the plain run hangs a pier north at [3, 5, 0], every run a
+     * building south at [3, 5, 5]; the stone pier and the small jetty hang by pier_in with two berths at the sea row 4.
+     */
+    @Test
+    void harbourFrontPiecesConnectAlongTheShore() throws IOException {
+        Map<String, Integer> runs = Map.of("quay_run", 7, "quay_crane", 7, "quay_stairs", 7, "quay_end", 3);
+        for (Map.Entry<String, Integer> run : runs.entrySet()) {
+            String name = run.getKey();
+            int length = run.getValue();
+            List<Jigsaw> js = jigsaws(village(name));
+            Map<String, Integer> expected = name.equals("quay_run") ? Map.of("quay_run", 2, "quay_pier_out", 1, "quay_building_out", 1)
+                    : name.equals("quay_end") ? Map.of("quay_run", 2) : Map.of("quay_run", 2, "quay_building_out", 1);
+            assertEquals(expected, countNames(js), name);
+            for (Jigsaw j : js) {
+                assertEquals(5, j.pos().getY(), name + ": " + j.name() + " on the paving row");
+                if (j.name().endsWith("quay_run")) {
+                    assertEquals(3, j.pos().getZ(), name + ": side connector row");
+                    assertEquals(j.pos().getX() == 0 ? "west" : "east", j.front(), name + ": side connector");
+                    assertTrue(j.pos().getX() == 0 || j.pos().getX() == length - 1, name + ": side connector on a side face");
+                } else if (j.name().endsWith("quay_pier_out")) {
+                    assertEquals(new BlockPos(3, 5, 0), j.pos(), name + ": pier connector");
+                    assertEquals("north", j.front(), name);
+                } else {
+                    assertEquals(new BlockPos(3, 5, 5), j.pos(), name + ": building connector");
+                    assertEquals("south", j.front(), name);
+                }
+            }
+        }
+        Map<String, List<BlockPos>> piers = Map.of(
+                "pier_stone", List.of(new BlockPos(3, 5, 19), new BlockPos(0, 4, 9), new BlockPos(6, 4, 9)),
+                "jetty_small", List.of(new BlockPos(2, 5, 11), new BlockPos(0, 4, 6), new BlockPos(4, 4, 6)));
+        for (Map.Entry<String, List<BlockPos>> pier : piers.entrySet()) {
+            List<Jigsaw> js = jigsaws(village(pier.getKey()));
+            assertEquals(Map.of("pier_in", 1, "berth", 2), countNames(js), pier.getKey());
+            for (Jigsaw j : js) {
+                if (j.name().endsWith("pier_in")) {
+                    assertEquals(pier.getValue().get(0), j.pos(), pier.getKey() + ": pier_in");
+                    assertEquals("south", j.front(), pier.getKey());
+                } else {
+                    assertTrue(pier.getValue().subList(1, 3).contains(j.pos()), pier.getKey() + ": berth at " + j.pos());
+                    assertEquals("north", j.front(), pier.getKey() + ": berth bow");
                 }
             }
         }

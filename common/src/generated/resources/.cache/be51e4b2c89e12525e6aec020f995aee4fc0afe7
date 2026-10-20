@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-20T02:38:35.112988	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-20T12:33:01.613186	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -8919,6 +8919,9 @@ e9b7c446114b44b645f85557a4b87113abf05b12 data/pirates_n_ships/worldgen/template_
 826358b0eaded707c02c66ba0a174d6b958f1898 data/pirates_n_ships/worldgen/template_pool/village/moles.json
 596af8a230c5fa8d7bb4203bfed4f960ac8138da data/pirates_n_ships/worldgen/template_pool/village/pier.json
 3d93fefdd42b14f20552ca311e2f9ad3eed0423e data/pirates_n_ships/worldgen/template_pool/village/pier_extension.json
+e7f78110c4b6770abccc42b346687b6c3ea5c2e6 data/pirates_n_ships/worldgen/template_pool/village/quay_buildings.json
+025d09194f0b2ca4da15f1f52dc7a5b0f98a3599 data/pirates_n_ships/worldgen/template_pool/village/quay_piers.json
+03df72c79fa378c6c09fa5c7c85a596a5c36be78 data/pirates_n_ships/worldgen/template_pool/village/quay_runs.json
 cddc4092bf2d855609cb89c108d9d003d473526a data/pirates_n_ships/worldgen/template_pool/village/shore_buildings.json
 bbe133aaea0379dff3ed530e2d96f653280ccf14 data/pirates_n_ships/worldgen/template_pool/village/shore_paths.json
 2dacc0e10ff1a534919b3a1f5654da57b61755fe data/pirates_n_ships/worldgen/template_pool/village/start.json

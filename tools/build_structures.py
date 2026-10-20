@@ -3,6 +3,7 @@
 Usage:
     python3 tools/build_structures.py                         # every art/structures/<group>/<piece>.py
     python3 tools/build_structures.py village/tavern [...]    # some pieces (<group>/<piece>, or a path to the .py)
+    python3 tools/build_structures.py --textured              # then redraw the renders textured (REL9)
     python3 tools/build_structures.py --views DIR             # also render the piece seen from the other corners
 
 For every source (files starting with ``_`` are helpers, not pieces):
@@ -198,12 +199,33 @@ def build(lab: Lab, source: Path, views: Path | None) -> list[str]:
     return []
 
 
+def textured(sources: list[Path]) -> list[str]:
+    """REL9: replace the lab's flat renders of the built pieces by textured ones (tools/render_ponder.py)."""
+    python = ROOT / "tools" / ".venv" / "bin" / "python"
+    if not python.exists():
+        return ["--textured needs tools/.venv (art/README.md, 'Textured renders (REL8)')"]
+    script = str(ROOT / "tools" / "render_ponder.py")
+    failed = []
+    for source in sources:
+        group, piece = source.parent.name, source.stem
+        if group == schem_to_structure.PONDER_GROUP:
+            command = [str(python), script, "--only", piece]
+        else:
+            command = [str(python), script, "--pieces", group, "--only", piece]
+        if subprocess.run(command, check=False).returncode != 0:
+            failed.append(f"{group}/{piece}: textured render failed")
+    return failed
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("pieces", nargs="*", help="<group>/<piece> names or source paths (default: all)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("SCHEMATIC_LAB_PORT", DEFAULT_PORT)),
                         help="lab port (default: $SCHEMATIC_LAB_PORT, else 8766)")
     parser.add_argument("--lab-cmd", default=LAB_CMD, help="command that starts the lab (PORT is set for it)")
+    parser.add_argument("--textured", action="store_true",
+                        help="after the build, redraw the pieces' renders through the real block models and textures "
+                             "(tools/render_ponder.py, REL9; needs tools/.venv)")
     parser.add_argument("--views", type=Path, default=None,
                         help="also save renders from the north-east, south-west and north-west here (not committed)")
     args = parser.parse_args(argv)
@@ -217,6 +239,8 @@ def main(argv: list[str]) -> int:
             problems += build(lab, source, args.views)
     for problem in problems:
         print(problem, file=sys.stderr)
+    if args.textured and not problems:
+        problems += textured(sources)
     return 1 if problems else 0
 
 

@@ -57,6 +57,17 @@ public final class Terraform {
     }
 
     /**
+     * STR17: the rules of one pad: {@link #rules()}, except a headland lighthouse ({@link HeadlandPath#isHeadlandTower}),
+     * whose terraced stone pad keeps every configured step (its footpath leaves the door down the steps; capped, the bluff
+     * stood two blocks before the door).
+     */
+    public static TerraformRules.Rules rules(StructurePiece piece) {
+        TerraformRules.Rules capped = rules();
+        if (!HeadlandPath.isHeadlandTower(piece)) return capped;
+        return new TerraformRules.Rules(WorldConfig.TERRAFORM_APRON.get(), capped.maxFill(), capped.maxCut(), capped.maxFillDepth());
+    }
+
+    /**
      * STR17: the step rings round a pad's one-block apron for {@code apron} configured steps and an {@code apronWidth}
      * (the apron and its steps together, at least the apron itself): {@code min(apron, apronWidth - 1)}.
      */
@@ -91,11 +102,14 @@ public final class Terraform {
                             TerraformRules.Rules rules) {
         int changed = 0;
         // STR17: the ground of the land round the port (the biome and the nearest untouched column), one reader per chunk
-        PadGround ground = PadGround.enabled() ? new PadGround(level, chunkBox, pieces, rules.outerRing()) : null;
+        PadGround ground = PadGround.enabled()
+                ? new PadGround(level, chunkBox, pieces, Math.max(rules.outerRing(), 1 + WorldConfig.TERRAFORM_APRON.get())) : null;
         for (int i = 0; i < pieces.size(); i++) {
             if (!padded(pieces, i)) continue;
+            // STR17: a headland tower keeps its full terrace (rules(piece)); every other pad the rules given
+            TerraformRules.Rules own = HeadlandPath.isHeadlandTower(pieces.get(i)) ? rules(pieces.get(i)) : rules;
             // STR12a: a shore building stands beside the harbour like the start: it reclaims no water (the berths' room)
-            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, rules,
+            changed += pad(level, chunkBox, (PoolElementStructurePiece) pieces.get(i), pieces, templates, own,
                     i > 0 && !ShoreBuildings.isShoreBuilding(pieces.get(i)), ground);
         }
         return changed;

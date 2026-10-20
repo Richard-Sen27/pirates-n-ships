@@ -122,14 +122,15 @@ public final class RetainingWalls {
             }
         }
         if (!WorldConfig.TERRAFORM_ENABLED.get()) return out;
-        TerraformRules.Rules rules = Terraform.rules();
         int terraceCut = Terraform.terraceCut();
-        int reach = rules.outerRing();
         List<BoundingBox> boxes = new ArrayList<>();
         for (StructurePiece piece : pieces) boxes.add(piece.getBoundingBox());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
         for (int i = 0; i < pieces.size(); i++) {
             if (!Terraform.padded(pieces, i)) continue;
+            // STR17: each pad's own rules (a headland tower keeps its full stepped terrace)
+            TerraformRules.Rules rules = Terraform.rules(pieces.get(i));
+            int reach = rules.outerRing();
             BoundingBox box = pieces.get(i).getBoundingBox();
             if (!box.inflatedBy(reach).intersects(x0, z0, x1, z1)) continue;
             int foundation = box.minY();

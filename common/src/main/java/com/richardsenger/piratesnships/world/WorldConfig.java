@@ -160,6 +160,13 @@ public final class WorldConfig {
     public static final ConfigValue<Integer> TERRAFORM_MAX_PAD_STEP = TERRAFORM.intRange("max_pad_step", 4, 0, 16,
             "How far a building's floor may lie above or below the ground at its door to stay level with its street; beyond "
                     + "it the building is set this far from the ground");
+    /** STR21: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Integer> TERRAFORM_WALL_MAX_ROWS = TERRAFORM.intRange("wall_max_rows", 3, 2, 8,
+            "The most blocks a retaining wall stands; a taller cut face is held by a second wall further up the slope, "
+                    + "with a planted terrace between them");
+    public static final ConfigValue<Integer> TERRAFORM_TERRACE_DEPTH = TERRAFORM.intRange("terrace_depth", 2, 2, 6,
+            "How many blocks back from a retaining wall the next wall up the slope stands (the planted terrace between "
+                    + "them is one block less)");
 
     private static final ConfigSection HILLS = STRUCTURES.section("hills",
             "How new ports use the hills they are built on instead of cutting them away (read at placement)");
@@ -178,8 +185,9 @@ public final class WorldConfig {
     /** STR13: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Boolean> HILLS_RETAINING_WALLS = HILLS.bool("retaining_walls", true,
             "Where a street's bed or a building's pad is cut more than a block into the ground, the face is built as a wall "
-                    + "of the port's stone (mossy and hung with vines on mild shores), at most max_cut blocks high, instead of "
-                    + "bare earth (off = bare earth)");
+                    + "of the port's stone one block thick against the hill (mossy and hung with vines on mild shores), at most "
+                    + "wall_max_rows blocks high with planted terraces above a taller face, instead of bare earth (off = bare "
+                    + "earth)");
 
     private static final ConfigSection ISLAND = STRUCTURES.section("pirate_island", "Placement of pirate islands");
 

@@ -5006,3 +5006,36 @@ a finding not listed fails the build, and a listed one that is gone is named so 
 **Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
 far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
 faces of a set can be judged.
+
+## Ponder sets (PND6b)
+
+The other fifteen scenes on the set library of PND6a, every one whole from every side, its directional and attached
+blocks passing the support rule (`tools/check_structures.py`: no finding in the Ponder group), the storyboards' steps
+and timings kept and only their coordinates moved (the two cutaways add their fades, 15 ticks each).
+
+- **On the standard vessel** (hull x 3..9, z 1..11, deck y 5, sea to y 4): `cannon_loading` (the gun run out to port
+  through an open bulwark gun port, a twin to starboard, firing west), `swivel_gun` (on a fence post on the foredeck,
+  sweeping over the bow), `crows_nest` (mast to y 11 with a furled yard forward, ratlines from the port bulwark's cap),
+  `ships_bell` (a deckhouse aft with a door, the wall bell on its forward wall, the post bell on the foredeck),
+  `ratline_nets` (latches on the port bulwark's cap rail, a hoop and the nest on a mast to y 11), `triangular_sails`
+  (SAIL5's rig unchanged relative to the mast: head, clew and tack one block forward of a mast at z 8), `on_deck` (a
+  dark oak railing along the port side between the bulwarked bow and stern, a longboat lying on the water alongside).
+- **Below deck behind a cutaway**: `galley_and_provisions` and `hammocks_and_rest` play in a compartment between two
+  bulkheads (z 4 and z 9 or 10). `SceneKit.cutaway` opens the port side with the sea beside it, the forward bulkhead,
+  the fore hold and the deck over all of them (the default camera looks mostly from the north, so the cut reaches
+  forward to z 2), and `SceneKit.restore` closes it at the end.
+- **Two boats lying on the water** (as in the steering scene, beam 2): `boarding` (15 wide: gangway gaps facing at
+  z 6, the plank from our deck edge to hers, the pirate boat her cells exactly, `BoardingScene.THEIRS`) and
+  `flags_and_allegiance` (15 wide, our pole in a pedestal on the afterdeck, the navy patrol shown later as her cells
+  and her pole head).
+- **At a quay in the village palette** (stone bricks weathered at the waterline, a lantern on a spruce post, barrels,
+  a mooring ring, the harbor master's desk): `crew_orders` (the quay to port, a gangway gap in her bulwark facing the
+  desk; no mast, the order wheel floats where it would stand) and `ship_identity` (the quay to starboard across a strip
+  of water, the far side from the camera). `railings` keeps its stone pier (a vessel 13 long so the port gunwale holds
+  the whole railing family, the bow bulwark with a bow chaser behind its gun port).
+- **Oars on a cutter**: the boat of the steering scene with a dark oak railing to port amidships, a row of two oar
+  benches to starboard and an open stretch of side where a standing rower works his oar.
+
+Name boards: the vessel's transom carries its three name boards; `ship_identity` leaves the transom bare and puts the
+three boards it places on the port quarter, because a transom faces away from the default camera whichever way a ship
+lies once her bow faces it for the figurehead. Renders: `<scene>.png` and `<scene>_nw.png` for all fifteen.

@@ -25,22 +25,25 @@ import net.minecraft.world.phys.Vec3;
 /**
  * "Her name and figurehead" (PND4, docs/almanac.md "Scenes"; naming at the helm of ship/assembly, the name boards of
  * ship/decor NAME2, the figureheads and the captain's title of rpg/career HON1; design.md §4.8, §15), on the schematic
- * {@code assets/pirates_n_ships/ponder/ship_identity.nbt} ({@code art/structures/ponder/ship_identity.py}: a small ship,
- * bow north, her helm aft at [5, 4, 8], three name boards on her port side at x 2, y 3, z 4..6 facing west, a mermaid
- * figurehead on the bow at [5, 3, 1]).
+ * {@code assets/pirates_n_ships/ponder/ship_identity.nbt} ({@code art/structures/ponder/ship_identity.py}, PND6b: a
+ * small vessel of the ship set at a quay with the harbor master's desk, bow north, deck on y 5, her helm aft at
+ * [5, 6, 9], three name boards on her port quarter at x 1, y 5, z 8..10 facing west, a mermaid figurehead on the stem
+ * under the bowsprit at [5, 5, 0]).
  *
  * <p>The boards show what the server syncs to them ({@code NameplateBlockEntity}: the name, the board's index in its
  * row and the master's row length; {@link SceneSync}), and their {@code left}/{@code right} joins are set the way
  * {@code NameBoardRow} links a row: the viewer's left of a board facing west is north, so the master is the board at
- * z 4 and the name is drawn once, centred on the whole row and scaled to it. The title is {@link CareerTitles#shipName}
+ * z 8 and the name is drawn once, centred on the whole row and scaled to it. The title is {@link CareerTitles#shipName}
  * for a navy captain, the name {@code CareerShipTitles} stores when a captain names his ship. About 33 seconds.
  */
 final class ShipIdentityScene {
 
-    static final BlockPos HELM = new BlockPos(5, 4, 8);
+    static final BlockPos HELM = new BlockPos(5, 6, 9);
     /** The boards, master (the viewer's left) first. */
-    static final List<BlockPos> BOARDS = List.of(new BlockPos(2, 3, 4), new BlockPos(2, 3, 5), new BlockPos(2, 3, 6));
-    static final BlockPos FIGUREHEAD = new BlockPos(5, 3, 1);
+    static final List<BlockPos> BOARDS = List.of(new BlockPos(1, 5, 8), new BlockPos(1, 5, 9), new BlockPos(1, 5, 10));
+    static final BlockPos FIGUREHEAD = new BlockPos(5, 5, 0);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
     static final String NAME = "Black Gull";
     /** The name a navy captain who names her stores (HON1). */
     static final String TITLED = CareerTitles.shipName(Optional.of(CareerTitles.Title.CAPTAIN), NAME);
@@ -50,7 +53,8 @@ final class ShipIdentityScene {
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.SHIP_IDENTITY, Identity.TITLE);
-        scene.configureBasePlate(0, 0, 11);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
 
@@ -104,7 +108,7 @@ final class ShipIdentityScene {
         scene.idle(60);
 
         // the figurehead on the bow
-        Vec3 bow = util.vector().of(FIGUREHEAD.getX() + 0.5, FIGUREHEAD.getY() + 0.5, FIGUREHEAD.getZ() + 1.0);
+        Vec3 bow = util.vector().of(FIGUREHEAD.getX() + 0.2, FIGUREHEAD.getY() + 0.4, FIGUREHEAD.getZ() + 0.3);
         scene.overlay().showControls(bow, Pointing.DOWN, 15).rightClick().withItem(SceneKit.item("figurehead_mermaid"));
         scene.idle(8);
         scene.world().showSection(util.select().position(FIGUREHEAD), Direction.SOUTH);

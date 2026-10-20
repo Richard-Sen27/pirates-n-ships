@@ -23,10 +23,11 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * "Railings and bulwarks" (PND4, docs/almanac.md "Scenes"; ship/decor/railing RAIL1, RAIL3 and RAIL4, design.md §4.8),
- * on the schematic {@code assets/pirates_n_ships/ponder/railings.nbt} ({@code art/structures/ponder/railings.py}: a ship
- * at a pier, bow north; her port gunwale at x 3, y 4: the bow bulwark's corner at z 1, a railing at z 2 with a lantern
- * on its post, a gate at z 3, a railing at z 4, the railing port at z 5 with a cannon behind it, the run z 6..9 and a
- * swivel gun on z 7; the bow bulwark along z 1 with a gun port at [6, 4, 1] and a cannon behind it).
+ * on the schematic {@code assets/pirates_n_ships/ponder/railings.nbt} ({@code art/structures/ponder/railings.py}, PND6b:
+ * a vessel of the ship set at a pier, bow north, deck on y 5; her port gunwale at x 3, y 6: the bow bulwark's corner at
+ * z 4, a railing at z 5 with a lantern on its post, a gate at z 6, a railing at z 7, the railing port at z 8 with a
+ * cannon behind it, the run z 9..12 and a swivel gun on z 10; the bow bulwark round the stem with a gun port at
+ * [5, 6, 2] and the bow chaser behind it).
  *
  * <p>The posts are the railing's own derived states ({@code RailingRules.posts}, set here the way {@code updateShape}
  * sets them as each block arrives): an end post where a run stops, none where a port or a gate continues it, a corner
@@ -38,34 +39,44 @@ import net.minecraft.world.phys.Vec3;
 final class RailingsScene {
 
     static final int X = 3;
-    static final BlockPos GATE = new BlockPos(X, 4, 3);
-    static final BlockPos PORT = new BlockPos(X, 4, 5);
-    static final BlockPos LANTERN = new BlockPos(X, 5, 2);
-    static final BlockPos SWIVEL = new BlockPos(X, 5, 7);
-    static final BlockPos GUN_PORT = new BlockPos(6, 4, 1);
+    /** The gunwale's row (the deck is on y 5). */
+    static final int Y = 6;
+    static final BlockPos GATE = new BlockPos(X, Y, 6);
+    static final BlockPos PORT = new BlockPos(X, Y, 8);
+    static final BlockPos LANTERN = new BlockPos(X, Y + 1, 5);
+    static final BlockPos SWIVEL = new BlockPos(X, Y + 1, 10);
+    static final BlockPos GUN_PORT = new BlockPos(5, Y, 2);
     /** The gun at the railing port (master, rear) facing west, and the gun at the bow gun port facing north. */
-    static final BlockPos PORT_GUN = new BlockPos(4, 4, 5);
-    static final BlockPos BOW_GUN = new BlockPos(6, 4, 2);
+    static final BlockPos PORT_GUN = new BlockPos(4, Y, 8);
+    static final BlockPos BOW_GUN = new BlockPos(5, Y, 3);
     /** The run laid block by block, bow to stern. */
-    static final List<BlockPos> RUN = List.of(new BlockPos(X, 4, 6), new BlockPos(X, 4, 7), new BlockPos(X, 4, 8),
-            new BlockPos(X, 4, 9));
+    static final List<BlockPos> RUN = List.of(new BlockPos(X, Y, 9), new BlockPos(X, Y, 10), new BlockPos(X, Y, 11),
+            new BlockPos(X, Y, 12));
     /** The gangway's one cell, outboard of the gate, its board resting on the pier. */
-    static final BlockPos GANGWAY = new BlockPos(X - 1, 4, 3);
+    static final BlockPos GANGWAY = new BlockPos(X - 1, Y, 6);
+    /** The bow bulwark the scene shows last: round the stem from the port corner to the starboard bow, its gun port. */
+    static final List<BlockPos> BOW_BULWARK = List.of(new BlockPos(X, Y, 4), new BlockPos(4, Y, 3), GUN_PORT,
+            new BlockPos(7, Y, 2), new BlockPos(8, Y, 3), new BlockPos(9, Y, 4));
+    /** The set is 13 by 15 blocks: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.65f;
 
     private RailingsScene() {
     }
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(ShipSceneText.RAILINGS, Railings.TITLE);
-        scene.configureBasePlate(0, 0, 11);
-        scene.scaleSceneView(0.85f);
+        scene.configureBasePlate(0, 0, 15);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
 
-        Selection run = util.select().fromTo(X, 4, 6, X, 4, 9);
-        Selection bulwark = util.select().fromTo(X, 4, 1, 8, 4, 1);
-        Selection portGun = util.select().fromTo(4, 4, 5, 5, 4, 5);
-        Selection bowGun = util.select().fromTo(6, 4, 2, 6, 4, 3);
+        Selection run = util.select().fromTo(RUN.get(0), RUN.get(RUN.size() - 1));
+        Selection bulwark = util.select().position(BOW_BULWARK.get(0));
+        for (BlockPos p : BOW_BULWARK) {
+            bulwark = bulwark.add(util.select().position(p));
+        }
+        Selection portGun = util.select().fromTo(PORT_GUN, PORT_GUN.east());
+        Selection bowGun = util.select().fromTo(BOW_GUN, BOW_GUN.south());
         Selection later = run.copy().add(bulwark).add(portGun).add(bowGun).add(util.select().position(PORT))
                 .add(util.select().position(LANTERN)).add(util.select().position(SWIVEL));
         // until the port stands at z 5, the railing at z 4 ends there: its end post
@@ -87,7 +98,7 @@ final class RailingsScene {
             scene.idle(i == 0 ? 10 : 8);
         }
         say(scene.overlay().showText(60), Railings.RUN)
-                .pointAt(util.vector().of(X + 0.15, 5.05, 9.85))
+                .pointAt(util.vector().of(X + 0.15, Y + 1.05, RUN.get(RUN.size() - 1).getZ() + 0.85))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(62);
@@ -99,7 +110,7 @@ final class RailingsScene {
         scene.idle(10);
         scene.world().modifyBlock(corner, s -> post(post(s, BlockStateProperties.SOUTH, true), RailingBlock.POST_SE, true), false);
         say(scene.overlay().showText(55), Railings.CORNER)
-                .pointAt(util.vector().of(X + 0.5, 5.0, 9.9))
+                .pointAt(util.vector().of(X + 0.5, Y + 1.0, RUN.get(RUN.size() - 1).getZ() + 0.9))
                 .placeNearTarget();
         scene.idle(58);
 
@@ -111,7 +122,7 @@ final class RailingsScene {
         scene.world().showSection(util.select().position(PORT), Direction.DOWN);
         scene.idle(10);
         say(scene.overlay().showText(55), Railings.PORT)
-                .pointAt(util.vector().of(X + 0.2, 4.4, 5.5))
+                .pointAt(util.vector().of(X + 0.2, Y + 0.4, PORT.getZ() + 0.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(58);
@@ -133,7 +144,7 @@ final class RailingsScene {
         scene.idle(8);
         scene.world().modifyBlock(GATE, s -> post(s, BlockStateProperties.OPEN, true), false);
         say(scene.overlay().showText(55), Railings.GATE)
-                .pointAt(util.vector().of(X + 0.2, 4.6, 3.5))
+                .pointAt(util.vector().of(X + 0.2, Y + 0.6, GATE.getZ() + 0.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(58);
@@ -142,7 +153,7 @@ final class RailingsScene {
         scene.idle(10);
         SceneKit.setLater(scene, util.select().position(GANGWAY), RailingsScene::gangway, false);
         say(scene.overlay().showText(55), Railings.PLANK)
-                .pointAt(util.vector().of(GANGWAY.getX() + 0.5, 4.1, GANGWAY.getZ() + 0.5))
+                .pointAt(util.vector().of(GANGWAY.getX() + 0.5, Y + 0.1, GANGWAY.getZ() + 0.5))
                 .placeNearTarget();
         scene.idle(58);
 
@@ -156,7 +167,7 @@ final class RailingsScene {
         scene.world().showSection(util.select().position(SWIVEL), Direction.DOWN);
         scene.idle(5);
         say(scene.overlay().showText(55), Railings.SWIVEL)
-                .pointAt(util.vector().of(X + 0.25, 5.6, SWIVEL.getZ() + 0.5))
+                .pointAt(util.vector().of(X + 0.25, Y + 1.6, SWIVEL.getZ() + 0.5))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(55);
@@ -165,7 +176,7 @@ final class RailingsScene {
         scene.world().showSection(bulwark, Direction.DOWN);
         scene.idle(10);
         say(scene.overlay().showText(55), Railings.BULWARK)
-                .pointAt(util.vector().of(4.5, 4.6, 1.1))
+                .pointAt(util.vector().of(4.5, Y + 0.6, 3.1))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(58);
@@ -174,7 +185,7 @@ final class RailingsScene {
         scene.world().modifyBlock(GUN_PORT, s -> post(s, BlockStateProperties.OPEN, true), false);
         say(scene.overlay().showText(60), Railings.LID)
                 .colored(PonderPalette.GREEN)
-                .pointAt(util.vector().of(GUN_PORT.getX() + 0.5, 4.6, GUN_PORT.getZ() + 0.1))
+                .pointAt(util.vector().of(GUN_PORT.getX() + 0.5, Y + 0.6, GUN_PORT.getZ() + 0.1))
                 .placeNearTarget();
         scene.idle(62);
         scene.markAsFinished();

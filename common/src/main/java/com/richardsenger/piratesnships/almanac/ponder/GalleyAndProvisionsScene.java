@@ -11,6 +11,7 @@ import net.createmod.catnip.math.Pointing;
 import net.createmod.ponder.api.PonderPalette;
 import net.createmod.ponder.api.scene.SceneBuilder;
 import net.createmod.ponder.api.scene.SceneBuildingUtil;
+import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.item.ItemStack;
@@ -25,9 +26,13 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
 /**
  * "The galley and provisions" (PND2, docs/almanac.md "Scenes"; crew/galley, the provision rules of crew/provisions
  * and the dawn upkeep of crew/upkeep, design.md §7.3, §7.4), on the schematic
- * {@code assets/pirates_n_ships/ponder/galley_and_provisions.nbt} ({@code art/structures/ponder/galley_and_provisions.py}:
- * the pantry at [5, 1, 3] facing west against a bulkhead on the east edge, the far side from the default camera
- * (PND3), an empty water barrel at [5, 1, 5]).
+ * {@code assets/pirates_n_ships/ponder/galley_and_provisions.nbt} ({@code art/structures/ponder/galley_and_provisions.py},
+ * PND6b: a small vessel of the ship set afloat, bow north, deck on y 5; below it the galley between bulkheads, x 4..8,
+ * z 5..8, rows y 3 and 4, the pantry at [8, 3, 6] facing west against the starboard side, the far side from the default
+ * camera (PND3), an empty water barrel at [8, 3, 8]).
+ *
+ * <p>The set opens on the watcher's side ({@link #cut}: the deck over the galley, the forward bulkhead and the port
+ * side with the sea beside it, {@link SceneKit#cutaway}) while the action is below, and closes again at the end.
  *
  * <p>The barrel fills through its real fill levels ({@link WaterBarrelRules#fillLevel} for the rations two water
  * buckets give, of the default 16). The meal seats are {@link MealRules#spotsAround} the pantry in the rule's order
@@ -36,8 +41,14 @@ import static com.richardsenger.piratesnships.almanac.ponder.SceneKit.say;
  */
 final class GalleyAndProvisionsScene {
 
-    static final BlockPos PANTRY = new BlockPos(5, 1, 3);
-    static final BlockPos BARREL = new BlockPos(5, 1, 5);
+    static final BlockPos PANTRY = new BlockPos(8, 3, 6);
+    static final BlockPos BARREL = new BlockPos(8, 3, 8);
+    /** A barrel of stores against the pantry's forward side: that seat is taken. */
+    static final BlockPos STORES = new BlockPos(8, 3, 5);
+    /** Where the diners wait before the meal (the middle of the galley, between their two starting places). */
+    static final Vec3 FROM = new Vec3(4.5, 3.0, 6.5);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.7f;
 
     private GalleyAndProvisionsScene() {
     }
@@ -45,7 +56,7 @@ final class GalleyAndProvisionsScene {
     /** The meal seats the crew takes: the free spots round the pantry, in {@link MealRules#spotsAround}'s order. */
     static List<BlockPos> mealSpots() {
         return MealRules.spotsAround(PANTRY).stream()
-                .filter(p -> p.getX() <= 5 && !p.equals(BARREL))
+                .filter(p -> p.getX() <= PANTRY.getX() && !p.equals(BARREL) && !p.equals(STORES))
                 .limit(2)
                 .toList();
     }
@@ -56,13 +67,27 @@ final class GalleyAndProvisionsScene {
         return WaterBarrelRules.fillLevel(buckets * d.waterBucketRations(), WaterBarrelRules.capacity(d));
     }
 
+    /**
+     * What the cutaway opens: the port side from the sea to the bulwark beside the galley and its bulkheads (x 0..3,
+     * z 4..9), the forward bulkhead and the fore hold with the deck over them (z 2..4) and the deck with its hatch over the galley (x 4..8,
+     * z 5..8).
+     */
+    static Selection cut(SceneBuildingUtil util) {
+        return util.select().fromTo(0, 1, 4, 3, 6, 9)
+                .add(util.select().fromTo(4, 3, 2, 8, 6, 4))
+                .add(util.select().fromTo(4, 5, 5, 8, 6, 8));
+    }
+
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.GALLEY_AND_PROVISIONS, Galley.TITLE);
-        scene.configureBasePlate(0, 0, 7);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
         scene.idle(15);
+        // the galley is below deck: the set opens on the watcher's side
+        SceneKit.Cut open = SceneKit.cutaway(scene, cut(util));
 
         // the pantry
         Vec3 pantryTop = util.vector().topOf(PANTRY);
@@ -99,7 +124,7 @@ final class GalleyAndProvisionsScene {
 
         // a meal: the free hands sit down round the pantry
         List<BlockPos> spots = mealSpots();
-        Vec3 from = util.vector().of(1.5, 1.0, 3.5);
+        Vec3 from = FROM;
         List<AtomicReference<CrewMember>> diners = List.of(new AtomicReference<>(), new AtomicReference<>());
         for (int i = 0; i < spots.size(); i++) {
             AtomicReference<CrewMember> ref = diners.get(i);
@@ -166,6 +191,7 @@ final class GalleyAndProvisionsScene {
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(70);
+        SceneKit.restore(scene, open);
         scene.markAsFinished();
     }
 }

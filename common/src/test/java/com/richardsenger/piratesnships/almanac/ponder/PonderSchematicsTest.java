@@ -81,26 +81,19 @@ class PonderSchematicsTest {
 
     @Test
     void cannonSceneHasItsBlocksWhereTheSceneExpectsThem() throws IOException {
+        size(CannonLoadingText.SCENE, 13, 8, 13);
         CompoundTag nbt = schematic(CannonLoadingText.SCENE);
-        StructureTemplate template = new StructureTemplate();
-        template.load(BuiltInRegistries.BLOCK.asLookup(), nbt);
-        assertEquals(7, template.getSize().getX());
-        assertEquals(3, template.getSize().getY());
-        assertEquals(7, template.getSize().getZ());
-
-        assertEquals(MOD + ":cannon[facing=north,load=empty,part=front,shot=ball,waterlogged=false]", stateAt(nbt, 3, 1, 1));
-        assertEquals(MOD + ":cannon[facing=north,load=empty,part=rear,shot=ball,waterlogged=false]", stateAt(nbt, 3, 1, 2));
-        assertEquals(MOD + ":cargo_barrel", stateAt(nbt, 1, 1, 2));
-        assertTrue(stateAt(nbt, 5, 1, 2).startsWith("minecraft:chest["), "the shot chest");
-        // the gun port: open in front of the muzzle, a lintel above
-        assertEquals(null, stateAt(nbt, 3, 1, 0));
-        assertTrue(stateAt(nbt, 3, 2, 0).startsWith("minecraft:spruce_slab[type=top"));
-        // the base plate (Ponder's showBasePlate: the 7x7 layer y 0) is whole
-        for (int x = 0; x < 7; x++) {
-            for (int z = 0; z < 7; z++) {
-                assertEquals("minecraft:spruce_planks", stateAt(nbt, x, 0, z), "deck at " + x + "," + z);
-            }
-        }
+        BlockPos master = CannonLoadingScene.MASTER;
+        assertEquals(MOD + ":cannon[facing=west,load=empty,part=front,shot=ball,waterlogged=false]", stateAt(nbt, master));
+        assertEquals(MOD + ":cannon[facing=west,load=empty,part=rear,shot=ball,waterlogged=false]", stateAt(nbt, master.east()));
+        assertEquals(MOD + ":cargo_barrel", stateAt(nbt, 5, 6, 8));
+        assertTrue(stateAt(nbt, 5, 6, 4).startsWith("minecraft:chest["), "the shot chest");
+        // PND6b: the gun port in the port bulwark, open in front of the muzzle, the sea beyond it
+        assertEquals(MOD + ":dark_oak_bulwark_port[facing=west,open=true,propped=false,waterlogged=false]",
+                stateAt(nbt, master.west()));
+        assertEquals("minecraft:dark_oak_planks", stateAt(nbt, master.west().below()), "the sheer strake under the port");
+        assertEquals(null, stateAt(nbt, master.west(2)), "nothing outboard of the port");
+        assertEquals("minecraft:spruce_planks", stateAt(nbt, master.below()), "the deck under the gun");
     }
 
     /**
@@ -196,6 +189,27 @@ class PonderSchematicsTest {
         assertEquals("minecraft:dark_oak_planks", stateAt(mooring, 6, 5, 6), "the deck edge under the ship's ring");
         assertEquals("minecraft:dark_oak_planks", stateAt(mooring, 12, 3, 6), "the ship lies at the east edge");
 
+        // SAIL5 on the set of PND6b: the rig one block forward of the mast, the stay's drop 5 and the tack 4 forward
+        size(ShipSceneText.TRIANGULAR_SAILS, 13, 14, 13);
+        CompoundTag tri = schematic(ShipSceneText.TRIANGULAR_SAILS);
+        int tx = TriangularSailsScene.MAST_X;
+        int deck = TriangularSailsScene.DECK;
+        int rig = TriangularSailsScene.RIG_Z;
+        assertEquals(TriangularSailsScene.MAST_Z - 1, rig, "the column in front of the mast");
+        assertEquals(MOD + ":cleat[face=wall,facing=north,trim=furled,waterlogged=false]", stateAt(tri, tx, deck + 6, rig), "the head");
+        assertEquals(MOD + ":cleat[face=wall,facing=north,trim=furled,waterlogged=false]", stateAt(tri, tx, deck + 1, rig), "the clew");
+        assertEquals(MOD + ":cleat[face=floor,facing=north,trim=furled,waterlogged=false]", stateAt(tri, tx, deck, rig - 4), "the tack");
+        assertEquals("minecraft:spruce_planks", stateAt(tri, tx, deck - 1, rig - 4), "the deck under the tack");
+        for (int y = 3; y <= deck + 7; y++) {
+            assertEquals("minecraft:spruce_log[axis=y]", stateAt(tri, tx, y, TriangularSailsScene.MAST_Z), "mast " + y);
+        }
+        for (int z = rig - 3; z < rig; z++) {
+            for (int y = deck + 1; y <= deck + 5; y++) {
+                assertEquals(null, stateAt(tri, tx, y, z), "the sail's plane is clear at y " + y + ", z " + z);
+            }
+        }
+        assertNoYardInTheMastColumn(tri, tx, TriangularSailsScene.MAST_Z);
+
         size(ShipSceneText.CARGO_AND_WEIGHT, 13, 8, 13);
         CompoundTag cargo = schematic(ShipSceneText.CARGO_AND_WEIGHT);
         for (int[] c : new int[][] {{4, 6, 10}, {8, 6, 10}, {5, 6, 6}, {7, 6, 6}}) {
@@ -206,36 +220,55 @@ class PonderSchematicsTest {
     /** PND2: the blocks each crew scene's storyboard works on stand where it expects them. */
     @Test
     void crewScenesHaveTheirBlocksWhereTheScenesExpectThem() throws IOException {
-        size(CrewSceneText.CREW_ORDERS, 11, 5, 11);
+        size(CrewSceneText.CREW_ORDERS, 13, 8, 13);
         CompoundTag orders = schematic(CrewSceneText.CREW_ORDERS);
         assertEquals(MOD + ":harbor_desk[facing=east,waterlogged=false]", stateAt(orders, CrewOrdersScene.DESK));
         assertEquals(MOD + ":sail_winch[facing=south]", stateAt(orders, CrewOrdersScene.WINCH));
         assertTrue(stateAt(orders, CrewOrdersScene.CANNON).startsWith(MOD + ":cannon[facing=east,load=empty,part=front"));
         assertTrue(stateAt(orders, CrewOrdersScene.CANNON.west()).startsWith(MOD + ":cannon[facing=east,load=empty,part=rear"));
+        assertTrue(stateAt(orders, CrewOrdersScene.CANNON.east()).startsWith(MOD + ":dark_oak_bulwark_port[facing=east"), "its port");
         assertEquals(MOD + ":cargo_barrel", stateAt(orders, CrewOrdersScene.SUPPLY), "the gun's supply");
         assertTrue(stateAt(orders, CrewOrdersScene.HELM).startsWith(MOD + ":helm[facing=south"));
-        assertEquals("minecraft:stone_bricks", stateAt(orders, 0, 3, 5), "the quay, level with the deck");
-        assertEquals(null, stateAt(orders, 0, 4, 5), "the harbor master's spot behind the desk");
-        for (int[] c : new int[][] {{4, 4, 5}, {4, 4, 4}, {5, 4, 6}, {7, 4, 5}, {6, 4, 5}}) {
-            assertEquals(null, stateAt(orders, c[0], c[1], c[2]), "deck spot " + c[0] + "," + c[2] + " is free to stand on");
-            assertEquals("minecraft:spruce_planks", stateAt(orders, c[0], c[1] - 1, c[2]), "deck under " + c[0] + "," + c[2]);
+        assertEquals("minecraft:stone_bricks", stateAt(orders, 0, 5, 6), "the quay, level with the deck");
+        assertEquals(null, stateAt(orders, BlockPos.containing(CrewOrdersScene.MASTER_SPOT)), "the harbor master's spot behind the desk");
+        assertEquals(BlockPos.containing(CrewOrdersScene.WINCH_SPOT), CrewOrdersScene.WINCH.south(), "the hand at the crank");
+        for (net.minecraft.world.phys.Vec3 at : new net.minecraft.world.phys.Vec3[]{CrewOrdersScene.RECRUIT_SPOT,
+                CrewOrdersScene.WINCH_SPOT, CrewOrdersScene.FREE_SPOT, CrewOrdersScene.GUN_SPOT, CrewOrdersScene.IDLE_SPOT,
+                new net.minecraft.world.phys.Vec3(6.5, 6.0, 7.5), new net.minecraft.world.phys.Vec3(7.5, 6.0, 7.5)}) {
+            BlockPos c = BlockPos.containing(at);
+            assertEquals(null, stateAt(orders, c), "deck spot " + c.getX() + "," + c.getZ() + " is free to stand on");
+            assertEquals(null, stateAt(orders, c.above()), "headroom at " + c.getX() + "," + c.getZ());
+            assertEquals("minecraft:spruce_planks", stateAt(orders, c.below()), "deck under " + c.getX() + "," + c.getZ());
         }
 
-        size(CrewSceneText.BOARDING, 13, 5, 13);
+        size(CrewSceneText.BOARDING, 15, 8, 13);
         CompoundTag boarding = schematic(CrewSceneText.BOARDING);
-        assertEquals("minecraft:spruce_planks", stateAt(boarding, BoardingScene.GUNWALE), "our gunwale");
+        assertEquals("minecraft:dark_oak_planks", stateAt(boarding, BoardingScene.GUNWALE), "our deck edge at the gangway");
+        assertEquals(null, stateAt(boarding, BoardingScene.GUNWALE.above()), "our gangway gap");
         for (BlockPos cell : BoardingScene.RUN) {
             assertEquals(null, stateAt(boarding, cell), "the plank's cell " + cell + " is free");
             assertEquals(null, stateAt(boarding, cell.below()), "nothing under " + cell + " until she comes alongside");
         }
-        // her west gunwale, hauled three blocks west, ends under the run's tip
+        // her deck edge at her gangway, hauled three blocks west, ends under the run's tip
         BlockPos tipRail = BoardingScene.RUN.get(1).below().east(BoardingScene.HAUL);
-        assertEquals("minecraft:spruce_planks", stateAt(boarding, tipRail), "her gunwale before the haul");
-        assertEquals(null, stateAt(boarding, tipRail.west()), "the sea west of her");
+        assertEquals("minecraft:dark_oak_planks", stateAt(boarding, tipRail), "her deck edge before the haul");
+        assertEquals(null, stateAt(boarding, tipRail.above()), "her gangway gap");
+        assertEquals(null, stateAt(boarding, tipRail.west()), "the open water west of her");
         assertTrue(stateAt(boarding, BoardingScene.THEIR_POLE).startsWith(MOD + ":flagpole[facing=north,flag=jolly_roger"));
-        assertTrue(stateAt(boarding, 0, 0, 0).startsWith("minecraft:water"), "open sea as the base plate");
+        for (int x = 0; x < 15; x++) {
+            for (int z = 0; z < 13; z++) {
+                String sea = stateAt(boarding, x, 3, z);
+                assertTrue(sea == null || !sea.startsWith("minecraft:water"), "the boats lie on the sea, not in it");
+            }
+        }
+        // the boarder's way: free headroom along it
+        for (net.minecraft.world.phys.Vec3 at : BoardingScene.BOARDER_PATH) {
+            BlockPos feet = BlockPos.containing(at);
+            assertEquals(null, stateAt(boarding, feet), "room for the boarder at " + at);
+            assertEquals(null, stateAt(boarding, feet.above()), "headroom for the boarder at " + at);
+        }
 
-        size(CrewSceneText.FLAGS_AND_ALLEGIANCE, 13, 6, 13);
+        size(CrewSceneText.FLAGS_AND_ALLEGIANCE, 15, 9, 13);
         CompoundTag flags = schematic(CrewSceneText.FLAGS_AND_ALLEGIANCE);
         assertTrue(stateAt(flags, FlagsAndAllegianceScene.OUR_HEAD).startsWith(MOD + ":flagpole[facing=north,flag=none,part=top"));
         // FLG3: on a pedestal the lowest pole block shows the middle part (the pedestal carries the cleat)
@@ -243,87 +276,129 @@ class PonderSchematicsTest {
         assertEquals(MOD + ":flag_pedestal[pole=true,waterlogged=false]", stateAt(flags, FlagsAndAllegianceScene.PEDESTAL));
         assertEquals(FlagsAndAllegianceScene.PEDESTAL, FlagsAndAllegianceScene.OUR_HEAD.below(2));
         assertTrue(stateAt(flags, FlagsAndAllegianceScene.NAVY_HEAD).startsWith(MOD + ":flagpole[facing=north,flag=navy,part=top"));
-        assertEquals("minecraft:spruce_planks", stateAt(flags, 9, 2, 5), "the patrol's deck under her soldier");
+        assertEquals("minecraft:spruce_planks", stateAt(flags, 10, 5, 5), "the patrol's deck under her soldier");
+        assertEquals(null, stateAt(flags, 10, 6, 5), "room for her soldier");
+        assertEquals("minecraft:spruce_planks", stateAt(flags, FlagsAndAllegianceScene.PEDESTAL.below()), "our deck under the pedestal");
+        assertTrue(FlagsAndAllegianceScene.NAVY.positions().contains(FlagsAndAllegianceScene.NAVY_HEAD.below()), "her pole's foot is hers");
+        for (BlockPos p : FlagsAndAllegianceScene.OURS.positions()) {
+            assertTrue(!FlagsAndAllegianceScene.NAVY.positions().contains(p), "the two boats share " + p);
+        }
 
-        size(CrewSceneText.CROWS_NEST, 7, 9, 7);
+        size(CrewSceneText.CROWS_NEST, 13, 14, 13);
         CompoundTag nest = schematic(CrewSceneText.CROWS_NEST);
         assertEquals(MOD + ":crows_nest[pole=false,waterlogged=false]", stateAt(nest, CrowsNestScene.NEST));
         assertTrue(stateAt(nest, CrowsNestScene.POLE).startsWith(MOD + ":flagpole[facing=north,flag=none,part=top"),
                 "FLG3: a one-block pole on a footing shows the top part");
         assertEquals(CrowsNestScene.NEST.above(), CrowsNestScene.POLE);
-        for (int y = 1; y <= 6; y++) {
-            assertEquals("minecraft:oak_log[axis=y]", stateAt(nest, 3, y, 3), "mast " + y);
+        for (int y = 3; y < CrowsNestScene.NEST.getY(); y++) {
+            assertEquals("minecraft:spruce_log[axis=y]", stateAt(nest, 6, y, 6), "mast " + y);
         }
-        // PND3: the ratlines on the mast's port side (west), the side the default camera sees
-        assertEquals(MOD + ":ratlines[facing=east,kind=slope,waterlogged=false]", stateAt(nest, 0, 1, 3));
-        assertEquals(MOD + ":ratlines[facing=west,kind=wall,waterlogged=false]", stateAt(nest, 2, 7, 3), "the net on the nest");
+        assertNoYardInTheMastColumn(nest, 6, 6);
+        // PND3: the ratlines on the mast's port side (west), the side the default camera sees, from the bulwark's cap
+        assertEquals(MOD + ":ratlines[facing=east,kind=slope,waterlogged=false]", stateAt(nest, 3, 7, 6));
+        assertTrue(stateAt(nest, 3, 6, 6).startsWith(MOD + ":dark_oak_bulwark["), "the lowest link rests on the bulwark");
+        assertEquals(MOD + ":ratlines[facing=west,kind=wall,waterlogged=false]", stateAt(nest, 5, 12, 6), "the net on the nest");
+        BlockPos deckSpot = BlockPos.containing(CrowsNestScene.DECK_SPOT);
+        assertEquals(null, stateAt(nest, deckSpot), "the lookout's deck spot is free");
+        assertEquals("minecraft:spruce_planks", stateAt(nest, deckSpot.below()), "the deck under him");
 
-        size(CrewSceneText.SHIPS_BELL, 5, 4, 5);
+        size(CrewSceneText.SHIPS_BELL, 13, 9, 13);
         CompoundTag bell = schematic(CrewSceneText.SHIPS_BELL);
         assertEquals(MOD + ":ships_bell[face=wall,facing=north,ringing=false,waterlogged=false]", stateAt(bell, ShipsBellScene.WALL_BELL));
         assertEquals(MOD + ":ships_bell[face=floor,facing=north,ringing=false,waterlogged=false]", stateAt(bell, ShipsBellScene.POST_BELL));
         assertTrue(stateAt(bell, ShipsBellScene.POST_BELL.below()).startsWith("minecraft:spruce_fence"), "the post");
-        assertEquals("minecraft:spruce_planks", stateAt(bell, ShipsBellScene.WALL_BELL.south()), "the wall behind the bracket");
+        assertEquals("minecraft:dark_oak_planks", stateAt(bell, ShipsBellScene.WALL_BELL.south()), "the wall behind the bracket");
+        assertEquals(null, stateAt(bell, ShipsBellScene.WALL_BELL.north()), "room in front of the wall bell");
+        assertEquals("minecraft:spruce_planks", stateAt(bell, ShipsBellScene.POST_BELL.below(2)), "the deck under the post");
 
-        size(CrewSceneText.GALLEY_AND_PROVISIONS, 7, 3, 7);
+        size(CrewSceneText.GALLEY_AND_PROVISIONS, 13, 8, 13);
         CompoundTag galley = schematic(CrewSceneText.GALLEY_AND_PROVISIONS);
         assertEquals(MOD + ":pantry[facing=west,load=0]", stateAt(galley, GalleyAndProvisionsScene.PANTRY));
         assertEquals(MOD + ":water_barrel[fill=0,load=0]", stateAt(galley, GalleyAndProvisionsScene.BARREL));
         for (BlockPos spot : GalleyAndProvisionsScene.mealSpots()) {
             assertEquals(null, stateAt(galley, spot), "the meal seat " + spot + " is free");
+            assertEquals(null, stateAt(galley, spot.above()), "headroom over the meal seat " + spot);
+            assertEquals("minecraft:dark_oak_planks", stateAt(galley, spot.below()), "the hold's floor under " + spot);
+        }
+        assertEquals(2, GalleyAndProvisionsScene.mealSpots().size());
+        // the galley is below deck: the deck over it and a dry hold
+        assertEquals("minecraft:spruce_planks", stateAt(galley, 5, 5, 6), "the deck over the galley");
+        BlockPos from = BlockPos.containing(GalleyAndProvisionsScene.FROM);
+        for (int dz = -1; dz <= 1; dz++) {
+            assertEquals(null, stateAt(galley, from.offset(0, 0, dz)), "room for the diners at " + from.offset(0, 0, dz));
+            assertEquals(null, stateAt(galley, from.offset(0, 1, dz)), "headroom for the diners at " + from.offset(0, 0, dz));
         }
 
-        size(CrewSceneText.HAMMOCKS_AND_REST, 7, 3, 7);
+        size(CrewSceneText.HAMMOCKS_AND_REST, 13, 8, 13);
         CompoundTag rest = schematic(CrewSceneText.HAMMOCKS_AND_REST);
         for (BlockPos foot : HammocksAndRestScene.FEET) {
             assertEquals(MOD + ":hammock[facing=east,part=foot,waterlogged=false]", stateAt(rest, foot));
             assertEquals(MOD + ":hammock[facing=east,part=head,waterlogged=false]", stateAt(rest, foot.east()));
             assertTrue(stateAt(rest, foot.west()).startsWith("minecraft:spruce_fence"), "the support west of " + foot);
             assertTrue(stateAt(rest, foot.east(2)).startsWith("minecraft:spruce_fence"), "the support east of " + foot);
+            assertEquals(null, stateAt(rest, foot.above()), "room over the hammock at " + foot);
+            // the hand waiting beside his hammock, east of the posts
+            BlockPos start = BlockPos.containing(HammocksAndRestScene.START_X, foot.getY(), foot.getZ() + 0.5);
+            assertEquals(null, stateAt(rest, start), "the hand's place at " + start);
+            assertEquals(null, stateAt(rest, start.above()), "headroom at " + start);
         }
         assertTrue(stateAt(rest, HammocksAndRestScene.COT).startsWith(MOD + ":sea_cot[facing=east,occupied=false,part=foot"));
         assertTrue(stateAt(rest, HammocksAndRestScene.COT.east()).startsWith(MOD + ":sea_cot[facing=east,occupied=false,part=head"));
 
-        size(CrewSceneText.SWIVEL_GUN, 7, 3, 7);
+        size(CrewSceneText.SWIVEL_GUN, 13, 8, 13);
         CompoundTag swivel = schematic(CrewSceneText.SWIVEL_GUN);
         assertEquals(MOD + ":swivel_gun[load=empty,piece=yoke,waterlogged=false]", stateAt(swivel, SwivelGunScene.GUN));
         assertTrue(stateAt(swivel, SwivelGunScene.GUN.below()).startsWith("minecraft:spruce_fence"), "the mount");
+        assertEquals("minecraft:spruce_planks", stateAt(swivel, SwivelGunScene.GUN.below(2)), "the deck under the post");
+        for (int y = SwivelGunScene.GUN.getY() - 1; y <= SwivelGunScene.GUN.getY(); y++) {
+            assertEquals(null, stateAt(swivel, SwivelGunScene.GUN.getX(), y, SwivelGunScene.GUN.getZ() + 1),
+                    "room for the hand behind the gun at y " + y);
+        }
 
-        size(CrewSceneText.OARS, 9, 5, 9); // OAR1
+        size(CrewSceneText.OARS, 13, 8, 13); // OAR1, PND6b
         CompoundTag oars = schematic(CrewSceneText.OARS);
-        assertEquals(MOD + ":oak_oar_bench[facing=east]", stateAt(oars, OarsScene.BENCH), "the bench, thole pin to starboard");
+        assertEquals(MOD + ":dark_oak_oar_bench[facing=east]", stateAt(oars, OarsScene.BENCH), "the bench, thole pin to starboard");
+        assertEquals(MOD + ":dark_oak_oar_bench[facing=east]", stateAt(oars, OarsScene.BENCH.north()), "the row's other bench");
         assertTrue(stateAt(oars, OarsScene.HELM).startsWith(MOD + ":helm[facing=south"), "the helm: bow north");
-        for (int z = 2; z <= 6; z++) {
-            assertTrue(stateAt(oars, 2, 4, z).startsWith(MOD + ":oak_railing["), "the port railing at z " + z);
-            assertTrue(stateAt(oars, 2, 4, z).contains("west=true"), "railed on its outboard edge at z " + z);
+        for (int z = 4; z <= 8; z++) {
+            assertTrue(stateAt(oars, 4, 6, z).startsWith(MOD + ":dark_oak_railing["), "the port railing at z " + z);
+            assertTrue(stateAt(oars, 4, 6, z).contains("west=true"), "railed on its outboard edge at z " + z);
         }
         for (net.minecraft.world.phys.Vec3 spot : new net.minecraft.world.phys.Vec3[]{OarsScene.PORT_SPOT, OarsScene.STARBOARD_SPOT, OarsScene.START[0], OarsScene.START[1], OarsScene.START[2]}) {
             String at = stateAt(oars, BlockPos.containing(spot));
             assertTrue(at == null || at.equals("minecraft:air"), "room for a hand at " + spot + ": " + at);
+            assertEquals(null, stateAt(oars, BlockPos.containing(spot).above()), "headroom at " + spot);
         }
         assertTrue(stateAt(oars, BlockPos.containing(OarsScene.PORT_SPOT).below()).startsWith("minecraft:spruce_planks"), "the deck");
+        assertEquals("minecraft:dark_oak_planks", stateAt(oars, BlockPos.containing(OarsScene.STARBOARD_SPOT).below()),
+                "the deck edge at the open side");
+        assertEquals(null, stateAt(oars, BlockPos.containing(OarsScene.STARBOARD_SPOT).east()), "nothing outboard of the open side");
     }
 
     /** PND4: the blocks each new scene's storyboard works on stand where it expects them. */
     @Test
     void pnd4ScenesHaveTheirBlocksWhereTheScenesExpectThem() throws IOException {
-        size(ShipSceneText.RATLINE_NETS, 9, 9, 9);
+        size(ShipSceneText.RATLINE_NETS, 13, 13, 13);
         CompoundTag nets = schematic(ShipSceneText.RATLINE_NETS);
         for (BlockPos plate : RatlineNetsScene.FAN) {
             // RL5: the latch's net end over the rail (the scene sets the railing's latch when it strings the net)
             assertEquals(MOD + ":railing_latch[facing=west,waterlogged=false]", stateAt(nets, plate));
-            assertTrue(stateAt(nets, plate.below()).startsWith(MOD + ":oak_railing["), "the rail under " + plate);
+            assertTrue(stateAt(nets, plate.below()).startsWith(MOD + ":dark_oak_bulwark["), "the bulwark's rail under " + plate);
             assertTrue(stateAt(nets, plate.below()).contains("west=true"), "the rail under " + plate + " is railed on the latch's edge");
         }
         assertEquals(MOD + ":mast_hoop[facing=west,waterlogged=false]", stateAt(nets, RatlineNetsScene.HOOP));
-        assertEquals("minecraft:oak_log[axis=y]", stateAt(nets, RatlineNetsScene.HOOP.east()), "the hoop's mast");
+        assertEquals("minecraft:spruce_log[axis=y]", stateAt(nets, RatlineNetsScene.HOOP.east()), "the hoop's mast");
         assertEquals(MOD + ":crows_nest[pole=false,waterlogged=false]", stateAt(nets, RatlineNetsScene.NEST));
         assertEquals(RatlineNetsScene.HOOP.east().above(), RatlineNetsScene.NEST, "the nest one block over the hoop (RL3)");
-        for (int y = 1; y <= RatlineNetsScene.HOOP.getY(); y++) {
-            assertEquals("minecraft:oak_log[axis=y]", stateAt(nets, 4, y, 4), "mast " + y);
+        for (int y = 3; y <= RatlineNetsScene.HOOP.getY(); y++) {
+            assertEquals("minecraft:spruce_log[axis=y]", stateAt(nets, 6, y, 6), "mast " + y);
         }
         // the yard rule: a mast in a scene carries its yards one block forward, never in its own column; this rig has none
-        assertNoYardInTheMastColumn(nets, 4, 4);
+        assertNoYardInTheMastColumn(nets, 6, 6);
+        BlockPos climber = BlockPos.containing(RatlineNetsScene.DECK);
+        assertEquals(null, stateAt(nets, climber), "the climber's deck spot");
+        assertEquals(null, stateAt(nets, climber.above()), "headroom at the climber's deck spot");
+        assertEquals("minecraft:spruce_planks", stateAt(nets, climber.below()), "the deck under the climber");
         // every strand's line runs through free cells (RatlineNetItem refuses a blocked line)
         for (BlockPos plate : RatlineNetsScene.FAN) {
             for (var cell : com.richardsenger.piratesnships.ship.rigging.RatlineNetRules.netCells(
@@ -335,7 +410,7 @@ class PonderSchematicsTest {
             }
         }
 
-        size(ShipSceneText.RAILINGS, 11, 7, 11);
+        size(ShipSceneText.RAILINGS, 13, 9, 15);
         CompoundTag rails = schematic(ShipSceneText.RAILINGS);
         assertTrue(stateAt(rails, RailingsScene.GATE).startsWith(MOD + ":oak_railing_gate[facing=west,hinge=left,open=false"));
         assertEquals(MOD + ":oak_railing_port[facing=west,waterlogged=false]", stateAt(rails, RailingsScene.PORT));
@@ -345,8 +420,12 @@ class PonderSchematicsTest {
         assertTrue(stateAt(rails, RailingsScene.BOW_GUN.south()).startsWith(MOD + ":cannon[facing=north,load=empty,part=rear"));
         assertEquals(RailingsScene.GUN_PORT, RailingsScene.BOW_GUN.north(), "the bow gun stands inboard of its gun port");
         assertEquals(RailingsScene.PORT, RailingsScene.PORT_GUN.west(), "the port gun stands inboard of the railing port");
-        assertEquals(MOD + ":oak_bulwark_port[facing=north,open=false,propped=false,waterlogged=false]",
+        assertEquals(MOD + ":dark_oak_bulwark_port[facing=north,open=false,propped=false,waterlogged=false]",
                 stateAt(rails, RailingsScene.GUN_PORT));
+        for (BlockPos p : RailingsScene.BOW_BULWARK) {
+            assertTrue(stateAt(rails, p).startsWith(MOD + ":dark_oak_bulwark"), "the bow bulwark at " + p);
+        }
+        assertEquals("minecraft:spruce_planks", stateAt(rails, RailingsScene.BOW_GUN.below()), "the deck under the bow chaser");
         assertEquals("minecraft:lantern[hanging=false,waterlogged=false]", stateAt(rails, RailingsScene.LANTERN));
         assertTrue(stateAt(rails, RailingsScene.LANTERN.below()).contains("post_nw=true"), "the lantern stands on a post");
         assertEquals(MOD + ":swivel_gun[load=empty,mount=west,piece=yoke,waterlogged=false]", stateAt(rails, RailingsScene.SWIVEL));
@@ -357,33 +436,42 @@ class PonderSchematicsTest {
         assertEquals(null, stateAt(rails, RailingsScene.GANGWAY), "the gangway's cell is free");
         assertEquals("minecraft:stone_bricks", stateAt(rails, RailingsScene.GANGWAY.west().below()), "the pier under its tip");
 
-        size(ShipSceneText.SHIP_IDENTITY, 11, 6, 11);
+        size(ShipSceneText.SHIP_IDENTITY, 13, 9, 13);
         CompoundTag identity = schematic(ShipSceneText.SHIP_IDENTITY);
         assertTrue(stateAt(identity, ShipIdentityScene.HELM).startsWith(MOD + ":helm[facing=south"));
         for (BlockPos b : ShipIdentityScene.BOARDS) {
             assertEquals(MOD + ":nameplate[facing=west,left=false,right=false,waterlogged=false]", stateAt(identity, b));
-            assertEquals("minecraft:spruce_planks", stateAt(identity, b.east()), "the hull behind the board at " + b);
+            assertEquals("minecraft:dark_oak_planks", stateAt(identity, b.east()), "the hull behind the board at " + b);
+            assertEquals(null, stateAt(identity, b.west()), "the water's air in front of the board at " + b);
         }
         // the master is the board on the viewer's left (NameBoardRow: facing west, the left is north)
         assertEquals(net.minecraft.core.Direction.NORTH,
                 com.richardsenger.piratesnships.ship.decor.NameBoardRow.left(net.minecraft.core.Direction.WEST));
         assertEquals(ShipIdentityScene.BOARDS.get(1).north(), ShipIdentityScene.BOARDS.get(0));
         assertEquals(MOD + ":figurehead_mermaid[facing=north]", stateAt(identity, ShipIdentityScene.FIGUREHEAD));
-        assertEquals("minecraft:spruce_planks", stateAt(identity, ShipIdentityScene.FIGUREHEAD.south()), "the bow block");
+        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", stateAt(identity, ShipIdentityScene.FIGUREHEAD.south()), "the stem");
+        assertTrue(stateAt(identity, 5, 6, 0).startsWith("minecraft:spruce_log"), "the bowsprit over the figurehead");
+        assertTrue(stateAt(identity, 11, 6, 6).startsWith(MOD + ":harbor_desk[facing=west"), "the harbor master's desk on the quay");
+        assertEquals(null, stateAt(identity, 5, 6, 10), "the helmsman's place");
 
-        size(CrewSceneText.ON_DECK, 11, 7, 11);
+        size(CrewSceneText.ON_DECK, 13, 9, 13);
         CompoundTag deck = schematic(CrewSceneText.ON_DECK);
         for (BlockPos plate : new BlockPos[]{OnDeckScene.NET_A, OnDeckScene.NET_B}) {
             assertEquals(MOD + ":chainplate[face=floor,facing=north,waterlogged=false]", stateAt(deck, plate));
-            assertTrue(stateAt(deck, plate.below()).startsWith(MOD + ":oak_railing["), "the rail under " + plate);
+            assertTrue(stateAt(deck, plate.below()).startsWith(MOD + ":dark_oak_railing["), "the rail under " + plate);
         }
         for (BlockPos cell : OnDeckScene.LEAN_CELLS) {
-            assertTrue(stateAt(deck, cell).contains("west=true"), "the leaner's railing at " + cell);
-            assertEquals("minecraft:spruce_planks", stateAt(deck, cell.below()), "the deck under " + cell);
+            assertTrue(stateAt(deck, cell).startsWith(MOD + ":dark_oak_railing[") && stateAt(deck, cell).contains("west=true"),
+                    "the leaner's railing at " + cell);
+            assertEquals("minecraft:dark_oak_planks", stateAt(deck, cell.below()), "the deck edge under " + cell);
             assertEquals(null, stateAt(deck, cell.above()), "headroom over " + cell);
         }
         assertEquals("minecraft:spruce_planks", stateAt(deck, BlockPos.containing(OnDeckScene.BOAT).below()), "the longboat");
-        assertEquals(null, stateAt(deck, BlockPos.containing(OnDeckScene.DECK)), "room on deck for the hand");
+        assertEquals("minecraft:spruce_planks", stateAt(deck, BlockPos.containing(OnDeckScene.DOWN).below()), "the longboat");
+        for (net.minecraft.world.phys.Vec3 at : new net.minecraft.world.phys.Vec3[]{OnDeckScene.DECK, OnDeckScene.ABOARD}) {
+            assertEquals(null, stateAt(deck, BlockPos.containing(at)), "room on deck at " + at);
+            assertEquals(null, stateAt(deck, BlockPos.containing(at).above()), "headroom on deck at " + at);
+        }
     }
 
     /** No yard stands in the mast's own column (the yard rule, design.md §3.4). */

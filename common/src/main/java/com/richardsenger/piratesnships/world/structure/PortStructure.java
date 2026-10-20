@@ -313,7 +313,11 @@ public final class PortStructure extends Structure {
         if (placement.isEmpty()) return Optional.empty();
         Terrain cached = SiteSearch.cached(terrain);
         List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached);
-        List<SiteCandidate> best = SiteSearch.best(ranked, WorldConfig.SITE_SEARCH_MIN_SCORE.get(), WorldConfig.SITE_SEARCH_CANDIDATES.get());
+        // WG7b: vanilla keeps a start only when its biome (read at the stub's position) is one of the structure's; the points
+        // whose biome is not are left out first, so the best points that can be built are the ones planned
+        List<SiteCandidate> inBiome = ranked.stream().filter(site -> validStartBiome(context, site.x(), seaSurface + STUB_RISE, site.z())).toList();
+        List<SiteCandidate> best = SiteSearch.best(inBiome.isEmpty() ? ranked : inBiome, WorldConfig.SITE_SEARCH_MIN_SCORE.get(),
+                WorldConfig.SITE_SEARCH_CANDIDATES.get());
         if (best.isEmpty()) {
             if (REJECTED_SITES.add(siteKey(context.chunkPos()))) {
                 Constants.LOG.info("STR10: {}{} site at {} {} rejected: its best point scores {} (min_score {})", portKind.getSerializedName(),
@@ -325,14 +329,34 @@ public final class PortStructure extends Structure {
         }
         for (SiteCandidate site : best) {
             Optional<GenerationStub> stub = plan(context, new BlockPos(site.x(), seaSurface, site.z()), seaSurface, cached, depth, site);
+            if (stub.isPresent() && !validStartBiome(context, stub.get().position().getX(), stub.get().position().getY(),
+                    stub.get().position().getZ())) {
+                continue;
+            }
             if (stub.isPresent()) return stub;
         }
         return Optional.empty();
     }
 
+    /** Blocks the start of a port stands above the sea surface block (the stub's y, where vanilla reads the biome). */
+    static final int STUB_RISE = 2;
+
+    /**
+     * WG7b: whether the generation's biome rule ({@code context.validBiome()}, vanilla's {@code biomes()::contains}) accepts
+     * the biome at ({@code x}, {@code y}, {@code z}), the way vanilla checks a structure start at the stub's position.
+     */
+    private static boolean validStartBiome(GenerationContext context, int x, int y, int z) {
+        var source = context.chunkGenerator().getBiomeSource();
+        Holder<Biome> biome = source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y),
+                net.minecraft.core.QuartPos.fromBlock(z), context.randomState().sampler());
+        return context.validBiome().test(biome);
+    }
+
     /** STR10: every point round {@code middle} scored for this kind, best first (also {@code /pirates world site score}). */
     public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain) {
-        int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(maxDistanceFromCenter));
+        // WG7b: the outpost's layout reaches 64 blocks in practice, though it may reach 96: its window is sized to that reach
+        int reach = portKind == PortKind.NAVY_OUTPOST ? Math.min(maxDistanceFromCenter, SiteSearch.OUTPOST_REACH) : maxDistanceFromCenter;
+        int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(reach));
         return SiteSearch.rank(terrain, seaSurface, middle.getX(), middle.getZ(), radius, WorldConfig.SITE_SEARCH_STEP.get(),
                 siteParams(config));
     }
@@ -346,7 +370,41 @@ public final class PortStructure extends Structure {
         int fillDepth = WorldConfig.TERRAFORM_ENABLED.get() ? WorldConfig.TERRAFORM_MAX_FILL_DEPTH.get() : 0;
         return new SiteScore.Params(config.maxDistanceFromWater().get(), config.maxShoreHeight().get(),
                 PIER_LENGTH + SiteSearch.EXTENSION_REACH + WorldConfig.PORTS_SHIP_CLEARANCE.get(), WorldConfig.PORTS_BERTH_DEPTH.get(),
-                maxDistanceFromCenter * 3 / 8, maxDistanceFromCenter / 2, fillDepth);
+                maxDistanceFromCenter * 3 / 8, maxDistanceFromCenter / 2, fillDepth, openRun(), BerthBasins.depth(), basinCut());
+    }
+
+    /** STR17: the open run a dock head must face ({@code pier_sea_run}), or -1 with {@code natural_water_only} off. */
+    static int openRun() {
+        return WorldConfig.PORTS_NATURAL_WATER_ONLY.get() ? WorldConfig.PORTS_PIER_SEA_RUN.get() : -1;
+    }
+
+    /**
+     * STR17: how far a natural floor may lie above the berths' floor ({@code max_basin_cut}); the same with the
+     * terraforming off, so switching it off never turns a site down (the rule keeps harbours out of dry land and shelves,
+     * the berths' depth stays the carve's and the pier extension's business).
+     */
+    static int basinCut() {
+        return WorldConfig.TERRAFORM_MAX_BASIN_CUT.get();
+    }
+
+    /**
+     * STR17: whether a planned side keeps its harbour in natural water: the run from its shore's last land column
+     * ({@code edge}) toward {@code sea} is open ({@link NaturalWater#openRun}) and every berth of the plan lies over the
+     * natural sea (water at the surface: a berth on the beach would be dug out of dry land; the berths at the dock head may
+     * be shallow, the carve deepens them). Always with {@code natural_water_only} off.
+     */
+    static boolean inNaturalWater(List<StructurePiece> pieces, StructureTemplateManager templates, Terrain terrain, int seaSurface,
+                                  BlockPos edge, Direction sea) {
+        int run = openRun();
+        if (run < 0) return true;
+        int depth = BerthBasins.depth();
+        int cut = basinCut();
+        if (!NaturalWater.openRun(terrain, seaSurface, edge.getX(), edge.getZ(), sea, run, depth, cut)) return false;
+        for (BerthBasins.Moored m : BerthBasins.berths(pieces, templates)) {
+            BlockPos at = m.berth().pos();
+            if (NaturalWater.waterRows(terrain.firstFree(at.getX(), at.getZ()), seaSurface) == 0) return false;
+        }
+        return true;
     }
 
     /** The village pier's length (its template is 20 long), the base of the sea run a site is scored on. */
@@ -437,6 +495,7 @@ public final class PortStructure extends Structure {
         double minShare = tier != null ? WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SHARE.get()
                 : resite ? WorldConfig.STRUCTURE_MIN_PORT_SHARE.get() : 0.0;
         boolean pierRejected = false;
+        boolean shelf = false;
         PlanReport small = null;
         // STR8: the best side first (WG1's choice); a side whose pier would not stand in the sea gives way to the next
         for (ShoreFacing.Shore shore : piersInWater || resite ? shores : shores.subList(0, 1)) {
@@ -448,6 +507,7 @@ public final class PortStructure extends Structure {
                 continue;
             }
             pierRejected |= result.pierRejected();
+            shelf |= result.shelf();
             if (result.stop()) break;
         }
         if (tier != null) {
@@ -460,6 +520,9 @@ public final class PortStructure extends Structure {
                     portKind.getSerializedName(), cold ? " (cold)" : "", cx, cz, small.kept, small.planned, REJECTED_SITES.size());
         } else if (pierRejected && REJECTED_SITES.add(siteKey(context.chunkPos()))) {
             Constants.LOG.info("STR8: {}{} site at {} {} rejected: no side puts its pier over the sea ({} sites rejected so far)",
+                    portKind.getSerializedName(), cold ? " (cold)" : "", cx, cz, REJECTED_SITES.size());
+        } else if (shelf && REJECTED_SITES.add(siteKey(context.chunkPos()))) {
+            Constants.LOG.info("STR17: {}{} site at {} {} rejected: no side faces open natural water ({} sites rejected so far)",
                     portKind.getSerializedName(), cold ? " (cold)" : "", cx, cz, REJECTED_SITES.size());
         }
         return null;
@@ -474,9 +537,19 @@ public final class PortStructure extends Structure {
 
     /** The outcome of planning one side: the stub, or why not (the pier on land; {@code stop}: no other side is tried). */
     private record Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop,
-                          @org.jetbrains.annotations.Nullable PlanReport report) {
+                          @org.jetbrains.annotations.Nullable PlanReport report, boolean shelf) {
         Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop) {
-            this(stub, pierRejected, stop, null);
+            this(stub, pierRejected, stop, null, false);
+        }
+
+        Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop,
+               @org.jetbrains.annotations.Nullable PlanReport report) {
+            this(stub, pierRejected, stop, report, false);
+        }
+
+        /** STR17: the side's harbour would not lie in natural water. */
+        static Facing onShelf() {
+            return new Facing(null, false, false, null, true);
         }
     }
 
@@ -489,6 +562,11 @@ public final class PortStructure extends Structure {
         BlockPos probe = shoreAnchor.groundProbe(edge, sea);
         int ground = terrain.firstFree(probe.getX(), probe.getZ()) - 1;
         if (ground - seaSurface > config.maxShoreHeight().get()) return new Facing(null, false, false);
+        // STR17: the dock head faces pier_sea_run blocks of open natural water, or the side is not planned
+        int run = openRun();
+        if (run >= 0 && !NaturalWater.openRun(terrain, seaSurface, edge.getX(), edge.getZ(), sea, run, BerthBasins.depth(), basinCut())) {
+            return Facing.onShelf();
+        }
 
         BlockPos origin = shoreAnchor.startOrigin(edge, rotation);
         // addPieces puts the start piece's y 0 at pos.y - groundLevelDelta (1 for single pool elements)
@@ -514,6 +592,8 @@ public final class PortStructure extends Structure {
         report.planned = pieces.size();
         List<StructurePiece> placed = arrange(context, pieces, seaSurface, terrain, report,
                 tier == null ? PoolAliasLookup.EMPTY : tier.lookup());
+        // STR17: and every berth (the extensions' too) lies over the natural sea
+        if (!inNaturalWater(placed, templates, terrain, seaSurface, edge, sea)) return Facing.onShelf();
         BlockPos at = stub.get().position();
         return new Facing(new GenerationStub(at, builder -> placed.forEach(builder::addPiece)), false, false, report);
     }

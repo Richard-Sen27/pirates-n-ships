@@ -39,9 +39,11 @@ public final class OutpostData {
      * this many chunks of a seafarer village's placement chunk (vanilla's {@code exclusion_zone}). Both reach about 64
      * blocks (4 chunks) from their start chunk in the layout dumps, so 8 chunks keeps the starts at least 9 chunks
      * (144 blocks) apart, more than the two can reach toward each other; it costs the outposts about a third of their
-     * possible sites (17 by 17 chunks of every 30 by 30 village grid cell).
+     * possible sites (17 by 17 chunks of every 30 by 30 village grid cell). WG7: the village grid shrank to 14 chunks, where
+     * 8 would exclude 289 of every 196 chunks (nearly every site), so the radius scales with the grid; WG7b: 3 (7 by 7 chunks, a quarter of a cell) now that the
+     * outposts search a radius: starts at least 4 chunks (64 blocks) apart.
      */
-    public static final int VILLAGE_EXCLUSION_CHUNKS = 8;
+    public static final int VILLAGE_EXCLUSION_CHUNKS = 3;
     /** STR4: seven deep, so a run has room along the shore, round its angles and down the flank. */
     public static final int SIZE = 7;
     /**

@@ -1062,8 +1062,12 @@ under `ship_hud`: on/off, `compass_corner` and `hull_corner` (put both in one co
 `ships.ship_status_hud`.
 
 ### Cargo weight
-What you carry weighs the ship down. Crates, cargo barrels, pantries and water barrels get heavier as they fill: a full
-crate weighs as much as forty planks. Chests and other vanilla containers press down where they stand, so a heavy
+What you carry weighs the ship down. Crates, cargo barrels, pantries and water barrels get heavier as they fill: a crate
+full of iron weighs as much as twenty-three planks. Weight goes by the stack: a full stack of most items weighs 16 units
+whatever its size (`cargo_trade.weight_per_stack`), a full stack of **heavy cargo** (ingots, ore, raw metal, metal
+blocks, anvils, iron bars, chains, cannonballs: the item tag `pirates_n_ships:heavy_cargo`) 64 units
+(`heavy_weight_per_stack`), and trade goods weigh their own kind's weight per item (sugar 0.25, iron 1). A ship can
+carry `load_levels.capacity_per_block` (5.1) units for every block of her. Chests and other vanilla containers press down where they stand, so a heavy
 chest in the bow trims the ship by the bow. Spread heavy cargo and keep it low and central. The
 [ship screen](#ship-screen) shows the load: Light, Laden, Heavily laden or Overloaded (`/pirates ship info` shows the
 numbers); the rudder line at the wheel and the HUD do not. A laden ship
@@ -1674,20 +1678,22 @@ the chest while sitting on it: get off first, then use it. Server config `sea_ch
 ## 7. Cargo and trade
 
 ### Cargo crate and cargo barrel
-Bulk containers that hold **one kind of item** in large amounts.
+Containers with slots like a small chest's. Use one to open its screen (titled with the block's name) and move stacks
+in and out as in a chest; shift-click works.
 
 | | Holds |
 |---|---|
-| Cargo Crate | 32 stacks of the item (2048 sugar, 512 rum) |
-| Cargo Barrel | 1536 items, whatever the stack size (better for rum and other small stacks) |
+| Cargo Crate | 9 slots (server config `cargo_trade.containers.crate_slots`, 1 to 27) |
+| Cargo Barrel | 9 slots (`barrel_slots`, 1 to 27) |
 
-- **Use it with a stack:** puts the stack in.
-- **Use it with an empty hand:** takes one stack out.
-- **Sneak-use with an empty hand:** puts in everything of that kind from your inventory.
-- The action bar shows what it holds. Items that don't stack (tools, filled crates) are refused.
-- Plundered and clean goods of the same item never mix in one container.
-- A broken container keeps its content in the item, like a shulker box.
-- Hoppers work, and other mods' pipes can connect to it and to the pantry.
+- Any item fits, plundered goods beside clean ones (each keeps its mark; a market sells plunder only as plunder).
+  `cargo_trade.containers.accepts` = `TRADE_GOODS_ONLY` limits the slots to trade goods.
+- A container never holds more than a vanilla chest of the same size: nine slots of sugar are 576 sugar.
+- Breaking one spills its contents like a chest; the crate or barrel itself drops empty.
+- Hoppers fill and empty it, other mods' pipes connect to it and to the pantry, and a comparator reads how full it is.
+- **Older worlds:** a crate or barrel that held up to 2,048 items of one kind in bulk keeps every item. What fits fills
+  its slots; the rest waits out of sight and moves into the slots as you empty them, and it all drops if you break the
+  crate. An old filled crate item unpacks the same way when placed, and cannot be put into another crate.
 
 ### Doubloons
 The gold doubloon is the currency. It has no recipe: it comes from trade, contracts and quests, bounties and
@@ -2096,8 +2102,8 @@ on by default; vanilla weapons are untouched):
 | Flag Pedestal | 1 log over 1 wooden slab (gives 2) | A plinth carved from a log that a flagpole stands in; the pole's foot with its cleat. See [Flags](#5-flags). |
 | Pantry | 8 planks, 1 wheat | Food store with spoilage. See [Provisions](#6-provisions). |
 | Water Barrel | 6 planks, 4 iron nuggets, 1 water bucket | Holds 16 rations of water. Crafted full. |
-| Cargo Crate | 4 planks, 4 sticks | Bulk container for 32 stacks of one item. |
-| Cargo Barrel | 6 planks, 4 iron nuggets | Bulk container for 1536 items of one kind. |
+| Cargo Crate | 4 planks, 4 sticks | Container with 9 slots. |
+| Cargo Barrel | 6 planks, 4 iron nuggets | Container with 9 slots. |
 | Brig Bars | 4 iron bars, 2 planks (gives 6) | Bars for cells. |
 | Brig Door | 4 iron ingots, 2 iron bars | Lockable door for cells. |
 | Notice Board | 4 planks, 2 paper | Lists every bounty and places new ones for doubloons. |

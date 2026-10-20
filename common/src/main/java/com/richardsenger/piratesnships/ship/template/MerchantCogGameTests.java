@@ -372,11 +372,11 @@ public final class MerchantCogGameTests {
                 containers++;
                 if (box.count() <= 0) continue;
                 filled++;
-                held.merge(box.heldKind().getItem().toString(), box.count(), Integer::sum);
+                for (ItemStack s : box.contents()) held.merge(s.getItem().toString(), s.getCount(), Integer::sum);
             }
             int total = held.values().stream().mapToInt(Integer::intValue).sum();
             Constants.LOG.info("[SHIP4b] convoy on the cog: {} containers, {} filled, cargo {}", containers, filled, held);
-            h.assertTrue(total == 96 && held.size() == 2 && filled >= 2, "cargo aboard " + held + " in " + filled + " containers");
+            h.assertTrue(total == 96 && held.size() == 2 && filled >= 1, "cargo aboard " + held + " in " + filled + " containers");
             List<LivingEntity> fighters = VoyageCrew.alive(level, ship[0], v.id(), VoyageCrew.FIGHTER_TAG);
             h.assertTrue(!fighters.isEmpty() && fighters.stream().allMatch(f -> f instanceof Sailor), "armed sailors " + fighters);
             Voyages.end(server, v.id(), VoyageEnd.CANCELLED);

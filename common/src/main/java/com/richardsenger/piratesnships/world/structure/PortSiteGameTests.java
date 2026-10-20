@@ -114,10 +114,13 @@ public final class PortSiteGameTests {
             String kind = key.location().getPath();
             // the fault: WG1's pick without the rule, the pier ends on the sandbar
             ConfigOverrides.Handle<Boolean> off = ConfigOverrides.apply(WorldConfig.STRUCTURE_PIERS_END_IN_WATER, false);
+            // STR17's open-water rule would turn the sandbar side down as well; this half shows the pier rule alone
+            ConfigOverrides.Handle<Boolean> anyWater = ConfigOverrides.apply(WorldConfig.PORTS_NATURAL_WATER_ONLY, false);
             List<StructurePiece> before;
             try {
                 before = plan(helper, level, structure, beach, site, seaY, sandbar, 7L).orElseThrow();
             } finally {
+                anyWater.restore();
                 off.restore();
             }
             helper.assertTrue(!PierExtensions.endsInWater(before, level.getStructureManager(), sandbar, seaY),
@@ -133,6 +136,57 @@ public final class PortSiteGameTests {
             helper.assertTrue(plan(helper, level, structure, beach, site, seaY, barred, 7L).isEmpty(),
                     kind + ": a site whose every side puts the pier on land is rejected");
         }
+    }
+
+    // --- STR17: piers only in natural water ---------------------------------------------------------------------
+
+    /**
+     * STR17 (the human, 2026-10-20: a pier in a channel carved along the shore, a berth pool dug into the beach): a straight
+     * coast whose sea is one row deep for 60 blocks out (a shelf) gets no port, neither at the chunk's middle nor anywhere
+     * the search looks; the same coast with deep water keeps its site. {@link #withoutTheRuleTheShelfTakesAPort}: with
+     * {@code natural_water_only} off the shelf takes one (the old rules dug the harbour out of the shelf).
+     */
+    @ModGameTest(timeoutTicks = 600)
+    public static void aShelfInFrontOfTheShoreGivesNoPort(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int seaY = seaY(helper);
+        BlockPos middle = shelfMiddle(seaY);
+        PortStructure structure = structure(level, VillageKeys.SEAFARER_VILLAGE);
+        Structure.GenerationContext context = shelfContext(level, seaY);
+        helper.assertTrue(structure.plan(context, middle, seaY, shelf(seaY), structure.maxDepth()).isEmpty(),
+                "the shelf at the chunk's middle gives no port");
+        helper.assertTrue(structure.search(context, middle, seaY, shelf(seaY), structure.maxDepth()).isEmpty(),
+                "no point of the shelf coast gives a port");
+        PortStructure.Terrain deep = (x, z) -> z >= PLAN_SHORE_Z ? seaY + 2 : seaY - 6;
+        helper.assertTrue(structure.search(context, middle, seaY, deep, structure.maxDepth()).isPresent(),
+                "the deep coast keeps its site");
+        helper.succeed();
+    }
+
+    @ModGameTest(timeoutTicks = 600)
+    public static void withoutTheRuleTheShelfTakesAPort(GameTestHelper helper) {
+        ConfigOverrides.during(helper, WorldConfig.PORTS_NATURAL_WATER_ONLY, false);
+        ServerLevel level = helper.getLevel();
+        int seaY = seaY(helper);
+        PortStructure structure = structure(level, VillageKeys.SEAFARER_VILLAGE);
+        helper.assertTrue(structure.plan(shelfContext(level, seaY), shelfMiddle(seaY), seaY, shelf(seaY), structure.maxDepth()).isPresent(),
+                "without the rule the shelf takes a port");
+        helper.succeed();
+    }
+
+    private static BlockPos shelfMiddle(int seaY) {
+        return new BlockPos(PLAN_X + 8, seaY, PLAN_SHORE_Z + 8);
+    }
+
+    /** A straight coast, flat land two above the sea, the sea one row deep for 60 blocks out, then seven. */
+    private static PortStructure.Terrain shelf(int seaY) {
+        return (x, z) -> z >= PLAN_SHORE_Z ? seaY + 2 : z >= PLAN_SHORE_Z - 60 ? seaY : seaY - 6;
+    }
+
+    private static Structure.GenerationContext shelfContext(ServerLevel level, int seaY) {
+        ChunkGenerator gen = bumpyGenerator(level, (x, z) -> z < PLAN_SHORE_Z ? seaY + 1 : seaY + 2);
+        return new Structure.GenerationContext(level.registryAccess(), gen, gen.getBiomeSource(),
+                level.getChunkSource().randomState(), level.getStructureManager(), 1234L, new ChunkPos(shelfMiddle(seaY)), level, b -> true);
     }
 
     // --- 4. no piece over water ---------------------------------------------------------------------------------

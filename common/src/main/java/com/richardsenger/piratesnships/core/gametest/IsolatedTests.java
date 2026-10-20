@@ -27,6 +27,7 @@ final class IsolatedTests {
 
     private static final Map<String, String> CLASSES = new HashMap<>();
     private static final Map<String, String> METHODS = new HashMap<>();
+    private static final Map<String, String> SLOW = new HashMap<>();
 
     private IsolatedTests() {
     }
@@ -57,8 +58,28 @@ final class IsolatedTests {
         return Collections.unmodifiableMap(METHODS);
     }
 
+    /**
+     * TST3, the slow lane: the tests whose batch takes more than a minute of an idle machine's suite however they are
+     * batched (CPU on the server thread in one tick), {@code class#method} to the reason. Each also keeps its declared
+     * batch (it is listed above, or {@link OverrideScan} keeps it), so its time is its own; {@code tools/gametest_batches.py}
+     * reads this list ({@code slow(...)} entries) and reports these batches apart from the rest, and flags any other batch
+     * over a minute. The suite runs them as before.
+     */
+    static Map<String, String> slow() {
+        return Collections.unmodifiableMap(SLOW);
+    }
+
+    /** {@link #slow} for one test, or null. */
+    static @Nullable String slowReason(String className, String method) {
+        return SLOW.get(className + "#" + method);
+    }
+
     private static void c(String className, String reason) {
         CLASSES.put(className, reason);
+    }
+
+    private static void slow(String className, String reason, String... methods) {
+        for (String method : methods) SLOW.put(className + "#" + method, reason);
     }
 
     private static void m(String className, String reason, String... methods) {
@@ -350,6 +371,16 @@ final class IsolatedTests {
         c("world.village.LighthouseGameTests", "Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
         m("world.village.VillageLayoutGameTests", "Placed tests build villages, register ports, spawn harbor master",
                 "villagePlaced1", "villagePlaced2", "villagePlaced3");
+        // TST3: the slow lane (see slow()); each keeps its own batch so its minutes stay its own
+        m("world.structure.RealCoastGameTests", "Plans every smoke-seed port site on the overworld noise: minutes of one tick's CPU",
+                "smokeSeedPortsKeepTheirPieces", "smokeSeedSitesSearch");
+        slow("world.structure.RealCoastGameTests", "147 sites planned twice (STR8 and STR9 rules) on the seed's noise; "
+                + "about 28,000 noise cells sampled once each (SeedTerrain)", "smokeSeedPortsKeepTheirPieces");
+        slow("world.structure.RealCoastGameTests", "36 site searches (a scored lattice of 49 points each) and plans on the seed's "
+                + "noise; about 23,000 noise cells sampled once each (SeedTerrain)", "smokeSeedSitesSearch");
+        // TST3: the town placements (STR11) had joined the world module's batch
+        m("world.village.VillageLayoutGameTests", "Placed tests build towns on 224 beaches, register ports, place every resident",
+                "townPlaced1", "townPlaced2", "townPlaced3");
         c("worldsim.captain.CaptainVoyageGameTests", "Materializes captain voyages and ships, bounties, captain registry");
         c("worldsim.faction.FactionGameTests", "Global per-world faction state; javadoc says each test needs its own batch");
         c("worldsim.materialize.ArmedShipGameTests", "Materializes armed ships and patrols with crews");

@@ -10,21 +10,12 @@ import com.richardsenger.piratesnships.world.island.IslandKeys;
 import com.richardsenger.piratesnships.world.outpost.OutpostKeys;
 import com.richardsenger.piratesnships.world.village.VillageKeys;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestGenerator;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.TestFunction;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterList;
-import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
 import net.minecraft.world.level.levelgen.Heightmap;
-import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
-import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
-import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 
 import java.util.Collection;
@@ -71,16 +62,19 @@ public final class RealCoastGameTests {
 
     @ModGameTest(timeoutTicks = 6000, batch = "pirates_n_ships_config_world_resite")
     public static void smokeSeedPortsKeepTheirPieces(GameTestHelper helper) {
+        // STR17: the chunk middles of the smoke run, planned as they are; the open-water rule would turn about half of them
+        // down (the search moves those ports, smokeSeedSitesSearch), which is not what this test measures
+        ConfigOverrides.during(helper, WorldConfig.PORTS_NATURAL_WATER_ONLY, false);
         ServerLevel level = helper.getLevel();
-        // STR8's rules alone (resite_pieces off), then STR9's: the same jigsaw on the same coasts
-        Map<PortKind, PlanReport> str8;
-        ConfigOverrides.Handle<Boolean> off = ConfigOverrides.apply(WorldConfig.STRUCTURE_RESITE_PIECES, false);
-        try {
-            str8 = measure(level, "STR8");
-        } finally {
-            off.restore();
-        }
-        Map<PortKind, PlanReport> str9 = measure(level, "STR9");
+        // STR8's rules alone (resite_pieces off), then STR9's: the same jigsaw on the same coasts. TST3: both are planned
+        // site by site on one cached terrain, so each column's noise is sampled once for the two
+        long t0 = System.nanoTime();
+        SeedTerrain seed = SeedTerrain.of(level, SEED);
+        Map<String, Map<PortKind, PlanReport>> reports = measure(level, seed, "STR8", "STR9");
+        Map<PortKind, PlanReport> str8 = reports.get("STR8");
+        Map<PortKind, PlanReport> str9 = reports.get("STR9");
+        Constants.LOG.info("TST3 real coast: {} plans in {} ms, {}",
+                2 * SITES.values().stream().mapToInt(s -> s.length).sum(), (System.nanoTime() - t0) / 1_000_000, seed.generator.stats());
         StringBuilder failures = new StringBuilder();
         for (PortKind kind : SITES.keySet()) {
             PlanReport before = str8.get(kind);
@@ -102,6 +96,37 @@ public final class RealCoastGameTests {
         helper.succeed();
     }
 
+    /**
+     * TST3: the cached seed terrain ({@link SeedTerrain}, a noise cell sampled at once) answers every column exactly as
+     * the noise generator's own {@code getBaseHeight} does, for both heightmaps the planning reads: a 16 by 16 patch at
+     * the first village site (a coast) and one at the second island site (negative x and z), cell edges inside both.
+     */
+    @ModGameTest(timeoutTicks = 600)
+    public static void seedTerrainMatchesTheNoise(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        SeedTerrain seed = SeedTerrain.of(level, SEED);
+        StringBuilder failures = new StringBuilder();
+        int checked = 0;
+        for (int[] site : new int[][] {RealCoastSites.VILLAGES[0], RealCoastSites.ISLANDS[1]}) {
+            for (int x = site[0] - 6; x < site[0] + 10; x++) {
+                for (int z = site[1] - 6; z < site[1] + 10; z++) {
+                    for (Heightmap.Types type : new Heightmap.Types[] {Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG}) {
+                        int cached = seed.generator.getBaseHeight(x, z, type, level, seed.random);
+                        int plain = seed.generator.uncachedBaseHeight(x, z, type, level, seed.random);
+                        checked++;
+                        if (cached != plain && failures.length() < 400) {
+                            failures.append(type.getSerializedName()).append(" at ").append(x).append(' ').append(z).append(": ")
+                                    .append(cached).append(" not ").append(plain).append("; ");
+                        }
+                    }
+                }
+            }
+        }
+        Constants.LOG.info("TST3 seed terrain: {} columns checked, {}", checked, seed.generator.stats());
+        helper.assertTrue(failures.isEmpty(), failures.toString());
+        helper.succeed();
+    }
+
     /** STR10: the sites per kind the search is compared on (the search reads a few thousand noise columns per site). */
     static final int SEARCH_SITES = 12;
 
@@ -113,14 +138,10 @@ public final class RealCoastGameTests {
     @ModGameTest(timeoutTicks = 6000, batch = "pirates_n_ships_real_coast_search")
     public static void smokeSeedSitesSearch(GameTestHelper helper) {
         ServerLevel level = helper.getLevel();
-        var registries = level.registryAccess();
-        Holder<MultiNoiseBiomeSourceParameterList> preset = registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
-        MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(preset);
-        Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, noise);
-        RandomState random = RandomState.create(noise.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
-        int seaSurface = generator.getSeaLevel() - 1;
+        // TST3: the chunk's middle and the search read the same columns: one cached terrain per site
+        long start = System.nanoTime();
+        SeedTerrain seed = SeedTerrain.of(level, SEED);
+        int seaSurface = seed.seaSurface;
         StringBuilder failures = new StringBuilder();
         for (Map.Entry<PortKind, int[][]> entry : SITES.entrySet()) {
             PortKind kind = entry.getKey();
@@ -131,9 +152,9 @@ public final class RealCoastGameTests {
             int[][] sites = entry.getValue();
             for (int s = 0; s < Math.min(SEARCH_SITES, sites.length); s++) {
                 BlockPos candidate = new BlockPos(sites[s][0], seaSurface, sites[s][1]);
-                Structure.GenerationContext context = new Structure.GenerationContext(registries, generator, biomes, random,
-                        level.getStructureManager(), SEED, new ChunkPos(candidate), level, b -> true);
-                PortStructure.Terrain terrain = (x, z) -> generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
+                Structure.GenerationContext context = seed.context(level, candidate);
+                PortStructure.Terrain terrain = seed.terrain(level);
+                seed.forget();
                 for (PortStructure structure : structures(level, kind)) {
                     var plain = structure.plan(context, candidate, seaSurface, terrain, structure.maxDepth());
                     if (plain.isPresent()) {
@@ -159,52 +180,68 @@ public final class RealCoastGameTests {
             if (searched * 4 < middle * 3) failures.append(kind.getSerializedName()).append(": search ").append(searched)
                     .append(" ports, middle ").append(middle).append("; ");
         }
+        Constants.LOG.info("TST3 real coast search: {} ms, {}", (System.nanoTime() - start) / 1_000_000, seed.generator.stats());
         helper.assertTrue(failures.isEmpty(), failures.toString());
         helper.succeed();
     }
 
-    /** Every site of every kind planned on the seed's noise; per kind the sum of the reports ({@code x}: the sites that plan). */
-    static Map<PortKind, PlanReport> measure(ServerLevel level, String label) {
-        var registries = level.registryAccess();
-        Holder<MultiNoiseBiomeSourceParameterList> preset = registries.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST)
-                .getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD);
-        MultiNoiseBiomeSource biomes = MultiNoiseBiomeSource.createFromPreset(preset);
-        Holder<NoiseGeneratorSettings> noise = registries.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD);
-        NoiseBasedChunkGenerator generator = new NoiseBasedChunkGenerator(biomes, noise);
-        RandomState random = RandomState.create(noise.value(), registries.lookupOrThrow(Registries.NOISE), SEED);
-        int seaSurface = generator.getSeaLevel() - 1;
-        Map<PortKind, PlanReport> out = new EnumMap<>(PortKind.class);
+    /**
+     * Every site of every kind planned on the seed's noise once per label ({@code STR8}: with STR8's rules alone,
+     * {@code resite_pieces} off; any other: as configured); per label and kind the sum of the reports ({@code x}: the
+     * sites that plan). TST3: the labels are planned site by site on one cached terrain, forgotten before the next site,
+     * so a column's noise is sampled once for every label.
+     */
+    static Map<String, Map<PortKind, PlanReport>> measure(ServerLevel level, SeedTerrain seed, String... labels) {
+        int seaSurface = seed.seaSurface;
+        Map<String, Map<PortKind, PlanReport>> out = new java.util.LinkedHashMap<>();
+        for (String label : labels) out.put(label, new EnumMap<>(PortKind.class));
         for (Map.Entry<PortKind, int[][]> entry : SITES.entrySet()) {
             PortKind kind = entry.getKey();
             List<PortStructure> structures = structures(level, kind);
-            int sites = 0;
-            PlanReport sum = new PlanReport(kind, 0, 0);
+            int[] sites = new int[labels.length];
+            PlanReport[] sums = new PlanReport[labels.length];
+            for (int l = 0; l < labels.length; l++) sums[l] = new PlanReport(kind, 0, 0);
             for (int[] site : entry.getValue()) {
                 BlockPos candidate = new BlockPos(site[0], seaSurface, site[1]);
-                Structure.GenerationContext context = new Structure.GenerationContext(registries, generator, biomes, random,
-                        level.getStructureManager(), SEED, new ChunkPos(candidate), level, b -> true);
-                PortStructure.Terrain terrain = (x, z) -> generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);
-                PlanReport report = null;
-                for (PortStructure structure : structures) {
-                    if (structure.plan(context, candidate, seaSurface, terrain, structure.maxDepth()).isPresent()) {
-                        report = PlanReport.latest(kind).orElse(null);
-                        break;
+                Structure.GenerationContext context = seed.context(level, candidate);
+                PortStructure.Terrain terrain = seed.terrain(level);
+                seed.forget();
+                for (int l = 0; l < labels.length; l++) {
+                    PlanReport report = planSite(structures, context, candidate, seaSurface, terrain, kind, labels[l]);
+                    if (report == null) {
+                        Constants.LOG.info("{} real coast: {} at {} {}: no port", labels[l], kind.getSerializedName(), site[0], site[1]);
+                        continue;
                     }
+                    Constants.LOG.info("{} real coast: {} roots {}", labels[l], report.line(), report.roots);
+                    sites[l]++;
+                    add(sums[l], report);
                 }
-                if (report == null) {
-                    Constants.LOG.info("{} real coast: {} at {} {}: no port", label, kind.getSerializedName(), site[0], site[1]);
-                    continue;
-                }
-                Constants.LOG.info("{} real coast: {} roots {}", label, report.line(), report.roots);
-                sites++;
-                add(sum, report);
             }
-            PlanReport counted = new PlanReport(kind, sites, 0);
-            add(counted, sum);
-            Constants.LOG.info("{} real coast {}: {} sites; {}", label, kind.getSerializedName(), sites, counted.line());
-            out.put(kind, counted);
+            for (int l = 0; l < labels.length; l++) {
+                PlanReport counted = new PlanReport(kind, sites[l], 0);
+                add(counted, sums[l]);
+                Constants.LOG.info("{} real coast {}: {} sites; {}", labels[l], kind.getSerializedName(), sites[l], counted.line());
+                out.get(labels[l]).put(kind, counted);
+            }
         }
+        seed.forget();
         return out;
+    }
+
+    /** The report of the first of {@code structures} (warm, cold) that plans at {@code candidate}, or null. */
+    private static PlanReport planSite(List<PortStructure> structures, Structure.GenerationContext context, BlockPos candidate,
+                                       int seaSurface, PortStructure.Terrain terrain, PortKind kind, String label) {
+        ConfigOverrides.Handle<Boolean> off = "STR8".equals(label) ? ConfigOverrides.apply(WorldConfig.STRUCTURE_RESITE_PIECES, false) : null;
+        try {
+            for (PortStructure structure : structures) {
+                if (structure.plan(context, candidate, seaSurface, terrain, structure.maxDepth()).isPresent()) {
+                    return PlanReport.latest(kind).orElse(null);
+                }
+            }
+            return null;
+        } finally {
+            if (off != null) off.restore();
+        }
     }
 
     private static void add(PlanReport sum, PlanReport r) {

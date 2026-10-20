@@ -69,12 +69,15 @@ Click the deck where the **front** of the carriage should stand, by the rail: th
 {spotlight3d:block:cannon}
 {recipe:cannon}
 
-> A cannon cannot turn sideways. Lay your ship so her broadside bears.
+> A cannon turns only 30° either way. Lay your ship so her broadside bears.
 
 ## Working the gun
 1. **Load:** gunpowder first, then a {item:pirates_n_ships:cannonball}**cannonball**.
 2. **Aim:** sneak and use it with an empty hand. The upper half raises the barrel, the lower half lowers it.
-3. **Fire:** use it with an empty hand.
+3. **Train:** use its rear with an empty hand on the left or right side and it turns that way. Hold sprint for three steps at once; sneak and use the rear to turn it straight out again.
+4. **Fire:** use its front with an empty hand.
+
+The barrel will not rise or fall to an angle whose shot would strike your own hull, nor turn into a block beside it.
 
 {recipe:cannonball}
 
@@ -90,6 +93,8 @@ A gun stands fast when a bulwark, gun port or railing is right in front of its m
 
 ## Gun ports
 Use a gun port's lid to close it over the gun behind it: the gun runs in and cannot fire. Open it and the gun runs out again.
+
+Stack two gun ports and they make one port two blocks high: a raised gun fires clear of the wall above it.
 
 In a storm the crew closes the ports once. Open them whenever you like: by hand, with the whistle's **Gun ports**, or with **Fire!** and **Fire at will**.
 

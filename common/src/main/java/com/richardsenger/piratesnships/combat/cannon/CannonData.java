@@ -83,6 +83,11 @@ public final class CannonData {
                     case ALREADY_LASHED -> "The gun is already lashed";
                     case UNLASHED -> "Lashing cast off";
                     case NOT_LASHED -> "No rope on this gun";
+                    case TRAINED_LEFT -> "Trained %s° to the left";
+                    case TRAINED_RIGHT -> "Trained %s° to the right";
+                    case CENTRED -> "Trained straight out";
+                    case TRAVERSE_LIMIT -> "The gun cannot turn further";
+                    case SHOT_BLOCKED -> "The shot would hit the hull";
                 });
             }
             // CAN4a: the captain's gun port order (whistle and helm screen)

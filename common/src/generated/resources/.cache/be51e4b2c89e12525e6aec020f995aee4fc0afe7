@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-20T15:07:00.835913	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-20T17:14:39.727883	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -2966,7 +2966,7 @@ de832da0947b48be3196fc8adbc8af5ede548a77 data/pirates_n_ships/advancement/world/
 d561026a19ed6ec3074c7530ab1097a9a954493e data/pirates_n_ships/advancement/world/treasure.json
 4d07694fa4b6aba718213105c98226868d6a98ed data/pirates_n_ships/advancement/world/wreck.json
 8c9e7b09ab54649f0bd28cf5de40349481d7f315 data/pirates_n_ships/almanac/chapters/charts.json
-3506d761b8de0b8dd8dc0ed608f8a0682654167c data/pirates_n_ships/almanac/chapters/combat.json
+76974bd35ba0090a9a2dae86ea6833d87e968153 data/pirates_n_ships/almanac/chapters/combat.json
 eafd15de8d6b14ddedeb7790e0d8e3802d16ea19 data/pirates_n_ships/almanac/chapters/crew.json
 e687c9288eb6192d8f1a0cf388d833e246f31fb1 data/pirates_n_ships/almanac/chapters/first_ship.json
 e45e7f89e720a9e95cc5ef81d086aa0017f8c2cc data/pirates_n_ships/almanac/chapters/flags.json

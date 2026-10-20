@@ -1,0 +1,356 @@
+{
+	"credit": "Made with Blockbench, source art/models/railing.bbmodel",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"planks": "minecraft:block/oak_planks",
+		"iron": "minecraft:block/anvil",
+		"particle": "#planks"
+	},
+	"elements": [
+		{
+			"name": "lid",
+			"from": [
+				2,
+				12.95,
+				-14
+			],
+			"to": [
+				14,
+				13.95,
+				0
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						2.05,
+						14,
+						3.05
+					],
+					"texture": "#planks"
+				},
+				"east": {
+					"uv": [
+						0,
+						2.05,
+						14,
+						3.05
+					],
+					"texture": "#planks"
+				},
+				"south": {
+					"uv": [
+						2,
+						2.05,
+						14,
+						3.05
+					],
+					"texture": "#planks"
+				},
+				"west": {
+					"uv": [
+						0,
+						2.05,
+						14,
+						3.05
+					],
+					"texture": "#planks"
+				},
+				"up": {
+					"uv": [
+						2,
+						0,
+						14,
+						14
+					],
+					"texture": "#planks"
+				},
+				"down": {
+					"uv": [
+						2,
+						0,
+						14,
+						14
+					],
+					"texture": "#planks"
+				}
+			}
+		},
+		{
+			"name": "strap_0",
+			"from": [
+				4.5,
+				13.95,
+				-13
+			],
+			"to": [
+				5.5,
+				14.45,
+				-1
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.5,
+						1.55,
+						5.5,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.55,
+						12,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						4.5,
+						1.55,
+						5.5,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.55,
+						12,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						4.5,
+						0,
+						5.5,
+						12
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						4.5,
+						0,
+						5.5,
+						12
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "knuckle_0",
+			"from": [
+				4.25,
+				13.7,
+				-0.5
+			],
+			"to": [
+				5.75,
+				14.7,
+				0.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.25,
+						1.3,
+						5.75,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.3,
+						1,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						4.25,
+						1.3,
+						5.75,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.3,
+						1,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						4.25,
+						0,
+						5.75,
+						1
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						4.25,
+						0,
+						5.75,
+						1
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "strap_1",
+			"from": [
+				10.5,
+				13.95,
+				-13
+			],
+			"to": [
+				11.5,
+				14.45,
+				-1
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						1.55,
+						11.5,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.55,
+						12,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						10.5,
+						1.55,
+						11.5,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.55,
+						12,
+						2.05
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						10.5,
+						0,
+						11.5,
+						12
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						0,
+						11.5,
+						12
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "knuckle_1",
+			"from": [
+				10.25,
+				13.7,
+				-0.5
+			],
+			"to": [
+				11.75,
+				14.7,
+				0.5
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						10.25,
+						1.3,
+						11.75,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.3,
+						1,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						10.25,
+						1.3,
+						11.75,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.3,
+						1,
+						2.3
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						10.25,
+						0,
+						11.75,
+						1
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						10.25,
+						0,
+						11.75,
+						1
+					],
+					"texture": "#iron"
+				}
+			}
+		}
+	]
+}

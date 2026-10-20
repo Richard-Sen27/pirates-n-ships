@@ -264,7 +264,18 @@ public final class BrigGameTests {
         h.assertTrue(latches == 6 && held == 6, "latches " + latches + ", holding a net " + held);
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CannonBlock && CannonBlock.isMaster(s)) == 8, "guns");
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CrowsNestBlock) == 1, "no nest");
-        h.succeed();
+        // CAN4b: once their ropes have settled, every gun is held by its two-high port alone
+        h.runAfterDelay(3, () -> {
+            for (BlockPos p : ship.plotBlocks()) {
+                if (!CannonBlock.isMaster(level.getBlockState(p))) continue;
+                h.assertTrue(com.richardsenger.piratesnships.combat.cannon.CannonWheels.heldByItsPort(level, p),
+                        "the gun at " + p + " is not held by its port alone");
+                h.assertTrue(level.getBlockState(p.relative(level.getBlockState(p).getValue(CannonBlock.FACING)).above())
+                        .getBlock() instanceof com.richardsenger.piratesnships.ship.decor.railing.BulwarkPortBlock,
+                        "the port of the gun at " + p + " is one block high");
+            }
+            h.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ afloat

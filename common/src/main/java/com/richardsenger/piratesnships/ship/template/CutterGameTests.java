@@ -235,6 +235,13 @@ public final class CutterGameTests {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
             h.assertTrue(rt != null && rt.sailCount() == 2 && rt.boomedSails().size() == 1,
                     "sails " + (rt == null ? "-" : rt.sailPositions()));
+            // CAN4b: both guns are held by their gun ports alone, no rope on them
+            for (BlockPos p : ship.plotBlocks()) {
+                if (CannonBlock.isMaster(level.getBlockState(p))) {
+                    h.assertTrue(com.richardsenger.piratesnships.combat.cannon.CannonWheels.heldByItsPort(level, p),
+                            "the gun at " + p + " is not held by its port alone");
+                }
+            }
             h.succeed();
         });
     }

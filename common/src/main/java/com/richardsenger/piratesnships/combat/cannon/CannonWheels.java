@@ -71,11 +71,23 @@ public final class CannonWheels {
         return CannonCarriage.lashed(be.roped(), breeching(level, master, state.getValue(CannonBlock.FACING)));
     }
 
+    /**
+     * CAN4b: whether the gun at {@code master} is held by the block in front of its muzzle alone, with no rope on it
+     * (a template gun behind its port, once its rope has settled).
+     */
+    public static boolean heldByItsPort(BlockGetter level, BlockPos master) {
+        BlockState state = level.getBlockState(master);
+        if (!CannonBlock.isMaster(state) || !(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return false;
+        return !be.ropePending() && !be.roped() && breeching(level, master, state.getValue(CannonBlock.FACING));
+    }
+
     // ---- the ticker ------------------------------------------------------------------------------------------------
 
     /** The master's server tick: every {@code roll_interval} ticks a loose gun aboard a ship is re-lashed or rolls. */
     static void serverTick(net.minecraft.world.level.Level l, BlockPos pos, BlockState state, CannonBlockEntity be) {
         if (!(l instanceof ServerLevel level) || !state.getValue(CannonBlock.PART).isMaster()) return;
+        // CAN4b: a gun that came without data (a structure) needs no rope where its port, bulwark or railing holds it
+        if (be.ropePending()) be.settleRope(breeching(level, pos, state.getValue(CannonBlock.FACING)));
         if (++be.rollClock < CannonConfig.ROLL_INTERVAL.get()) return;
         be.rollClock = 0;
         if (!CannonConfig.ENABLED.get() || !CannonConfig.LOOSE_GUNS.get()) return;

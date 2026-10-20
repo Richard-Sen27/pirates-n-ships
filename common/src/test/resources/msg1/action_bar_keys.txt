@@ -61,6 +61,11 @@ message.pirates_n_ships.cannon.lashed
 message.pirates_n_ships.cannon.already_lashed
 message.pirates_n_ships.cannon.unlashed
 message.pirates_n_ships.cannon.not_lashed
+message.pirates_n_ships.cannon.trained_left
+message.pirates_n_ships.cannon.trained_right
+message.pirates_n_ships.cannon.centred
+message.pirates_n_ships.cannon.traverse_limit
+message.pirates_n_ships.cannon.shot_blocked
 message.pirates_n_ships.captain.duel.busy
 message.pirates_n_ships.captain.duel.disabled
 message.pirates_n_ships.captain.duel.exempt

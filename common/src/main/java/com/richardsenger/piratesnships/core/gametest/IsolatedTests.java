@@ -103,6 +103,8 @@ final class IsolatedTests {
                 "gangwayFromAPierBreaksWhenTheShipHeavesPastBreakRise",
                 "gangwayBetweenDocksIsPlainBlocksAndCrewWalkIt", "crewWalkAStraightBoardTwoUpOverSix");
         c("combat.boarding.order.BoardingOrderGameTests", "Every test assembles ships; AI crew, husks and pirates fight");
+        m("combat.cannon.CannonCarriageGameTests", "One test holds an assembled hull's heel, one holds a dimension-wide storm",
+                "aHeeledDeckRollsALooseGunToTheRail", "aStormShutsThePortsAndTheCaptainOpensThem");
         c("combat.cannon.CannonCrewGameTests", "Every test assembles a floating hull with crew and fires cannonballs");
         m("combat.cannon.CannonFollowUpGameTests", "One test changes the mobGriefing rule, hull tests use ships, a bouncing ball flies out",
                 "withoutMobGriefingThePlankSurvives", "aPlankShotOutOfAHullDropsAPlankBesideTheShip",

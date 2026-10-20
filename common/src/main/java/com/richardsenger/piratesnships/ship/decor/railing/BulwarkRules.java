@@ -22,8 +22,8 @@ import java.util.Set;
  * <p><b>Gun port.</b> The bulwark with a notch {@link #OPENING_LEFT}..{@link #OPENING_RIGHT} (10 px) wide from the sill
  * ({@link #SILL_TOP}, 4 px) up through the cap: a carriage cannon's barrel crosses the wall 12 px (−5°) to 22 px (20°)
  * above the deck, so a port with a lintel at the cap would sit across the barrel at every elevation but the lowest. A
- * lid hinged at the notch's top closes it; it stands open while a carriage cannon stands inboard facing the port, or
- * while a player has propped it open ({@link #lidOpen}).
+ * lid hinged at the notch's top closes it; with a carriage cannon inboard facing the port it stands open unless shut
+ * over the gun (CAN4a), otherwise while a player has propped it open ({@link #lidOpen}).
  */
 public final class BulwarkRules {
 
@@ -82,11 +82,12 @@ public final class BulwarkRules {
     // ------------------------------------------------------------------ the lid
 
     /**
-     * Whether the gun port's lid stands open: always while a carriage cannon stands in the block inboard of the port
-     * with its muzzle toward it ({@code cannonInboard}), otherwise as a player left it ({@code propped}).
+     * Whether the gun port's lid stands open: while a carriage cannon stands in the block inboard of the port with its
+     * muzzle toward it ({@code cannonInboard}), unless the lid is shut over the gun ({@code shut}, CAN4a: a gun that
+     * arrives finds it open); otherwise as a player left it ({@code propped}).
      */
-    public static boolean lidOpen(boolean cannonInboard, boolean propped) {
-        return cannonInboard || propped;
+    public static boolean lidOpen(boolean cannonInboard, boolean propped, boolean shut) {
+        return cannonInboard ? !shut : propped;
     }
 
     /**

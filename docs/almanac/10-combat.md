@@ -81,6 +81,18 @@ Click the deck where the **front** of the carriage should stand, by the rail: th
 ## Shot and holes
 The barrel needs five seconds to cool. A ball smashes the wood it strikes, and a hole below the waterline lets the sea in. Hit square; a grazing ball glances off.
 
+## Guns on wheels
+Each shot throws the carriage back. The gun must run out to its port before it fires again: four seconds, under two with a gunner at it.
+
+A gun stands fast when a bulwark, gun port or railing is right in front of its muzzle, or when you use a {item:pirates_n_ships:rope}**rope** on it. Sneak and use its rear with an empty hand to take the rope back.
+
+>! A loose gun rolls when the deck heels or when it fires. It crushes whoever is in its way and goes over an open side.
+
+## Gun ports
+Use a gun port's lid to close it over the gun behind it: the gun runs in and cannot fire. Open it and the gun runs out again.
+
+In a storm the crew closes the ports once. Open them whenever you like: by hand, with the whistle's **Gun ports**, or with **Fire!** and **Fire at will**.
+
 ## Chain shot and grapeshot
 Both load like a ball, after the powder. {item:pirates_n_ships:chain_shot}**Chain shot** breaks no hull but tears sails, cuts ropes and breaks ratlines. Torn cloth mends slowly by itself.
 {recipe:chain_shot}

@@ -204,3 +204,40 @@ blocks apart, ratlines on the mast, a rope line or a stay between two cleats, an
 11. **Toggles:** `cannons.chain_shot.enabled = false` (or `grapeshot.enabled`): the gun answers "This shot is
     disabled on this server" and keeps the powder; `chain_shot.rigging_damage = false`: chain shot tears and cuts
     nothing; `cannon_block_damage = false` or `mobGriefing` off: ratlines survive, cloth and ropes still tear.
+
+## CAN4a: guns on wheels and gun port lids
+
+Covered headlessly: the run-out timing and refusal, lashing by gun port, railing and rope (and casting it off), a
+loose gun rolling one block at a time and stopping at a block, hurting and pushing a pig, going over an edge, a lid
+shut over a gun by hand (gun refuses, opens, runs out, fires), a heeled hull rolling a loose gun to the rail while a
+lashed one stays, a storm shutting the port once and the gunnery and the port order opening it in the storm. What only
+a client shows: the carriage jumping back and running out, the lighting of the carriage (now drawn with the barrel),
+and the feel of loose guns at sea. Setup: a ship with bulwark gun ports, a gun behind one port, a second gun on an open
+stretch of deck, gunpowder, balls, rope, a whistle, a crew member.
+
+1. **Recoil and run-out:** fire the gun behind the port. Expected: the whole gun (carriage, quoin, barrel) jumps back
+   about half a block and rolls forward to the port over 4 seconds; loading it at once and firing within those 4 s
+   says "The gun has not run out". With a gunner at the gun, "Fire!" waits for the run-out and the run-out takes about
+   1.5 s. The ship heels a little with each shot of a broadside, never alarmingly (`cannons.recoil_impulse`).
+2. **Lighting:** the carriage looks as it did before (same textures, no darker or missing faces), on land and aboard.
+3. **Lashing:** the gun behind the port never rolls. Place the second gun with nothing in front of its muzzle: it is
+   loose. Use a rope on it: "The gun is lashed", one rope gone. Sneak-use its rear half with an empty hand: "Lashing
+   cast off", the rope comes back. Sneak-use its front still aims.
+4. **Loose gun, heel:** with the loose gun across the ship (barrel toward a side), sail so she heels more than 6°
+   toward the gun's muzzle or rear (or hold `/pirates waves set rough`). Expected: the gun rolls one block every half
+   second to the lee side and stops at the rail or the first block; a crew member or mob standing in its way takes
+   4 damage and is shoved aside. Fire a loose gun on a level deck: it rolls back a block or two.
+5. **Overboard:** a loose gun at an open deck edge (no rail) rolls over: both halves vanish with a splash and a cannon
+   item floats in the sea (`cannons.loose_drops_item = false`: nothing drops).
+6. **Crew re-lashing:** put rope in a chest within 4 blocks of the loose gun and post a gunner at it: the gun is lashed
+   within half a second, one rope gone from the chest.
+7. **Gun port lid:** use the lid of the port in front of the lashed gun with an empty hand. Expected: the lid shuts, the
+   gun slides back half a block, firing says "The gun port is closed". Use the lid again: it opens, the gun rolls out
+   over 4 s and then fires.
+8. **Storm:** `/pirates waves set storm`. Expected: every port of the ship shuts once, the guns run in. Open one by
+   hand: it stays open while the storm lasts (the crew never re-closes it). Whistle **Gun ports**: "The crew closes
+   the gun ports"; again: "The crew opens the gun ports"; with no gun behind any port: "No gun stands behind a gun
+   port". Shut them again and blow **Fire at will** (with a hostile ship near) or **Fire!** at a manned gun: the
+   ports open and the guns fire, in the storm. `cannons.ports_close_in_storm = false`: the storm leaves them alone.
+9. **Toggles:** `cannons.loose_guns = false`: no gun ever rolls. `cannons.runout_ticks = 0`: the gun fires again as soon
+   as it is loaded (and is drawn run out at once).

@@ -2,6 +2,7 @@ package com.richardsenger.piratesnships.station.order;
 
 import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.combat.boarding.order.BoardingParties;
+import com.richardsenger.piratesnships.combat.cannon.GunPorts;
 import com.richardsenger.piratesnships.combat.cannon.npc.Gunnery;
 import com.richardsenger.piratesnships.crew.npc.CrewStations;
 import com.richardsenger.piratesnships.platform.Services;
@@ -39,6 +40,10 @@ public final class WhistleOrders {
 
     static final String KEY = "message." + Constants.MOD_ID + ".whistle.";
     public static final String KEY_RELEASED_ALL = KEY + "released_all";
+    /** CAN4a: what the gun port order did. */
+    public static final String KEY_PORTS_CLOSED = KEY + "ports_closed";
+    public static final String KEY_PORTS_OPENED = KEY + "ports_opened";
+    public static final String KEY_NO_PORTS = KEY + "no_ports";
 
     public enum Outcome {
         /** Issued to the ship's crew; {@link Result#crew()} tells how many act on it. */
@@ -122,6 +127,16 @@ public final class WhistleOrders {
             // OAR1: one toggle, Row or Ship oars by the ship's state; no job board, the rowing service seats the crew
             Rowing.Outcome o = Rowing.toggle(level, ship);
             return new Issued(new Result(Outcome.ISSUED, o.rowers(), 0), o.message());
+        }
+        if (order == WhistleOrder.PORTS) {
+            // CAN4a: the gun ports shut or open at the captain's word, in any weather; the rowers keep rowing
+            GunPorts.Toggle t = GunPorts.toggle(level, ship);
+            return new Issued(new Result(t == GunPorts.Toggle.NO_PORTS ? Outcome.REFUSED : Outcome.ISSUED, 0, 0),
+                    Component.translatable(switch (t) {
+                        case CLOSED -> KEY_PORTS_CLOSED;
+                        case OPENED -> KEY_PORTS_OPENED;
+                        case NO_PORTS -> KEY_NO_PORTS;
+                    }));
         }
         Rowing.stop(level, ship.id()); // OAR1: any other order ends the rowing, so the rowers are free for it
         if (order.followsBoarding()) {

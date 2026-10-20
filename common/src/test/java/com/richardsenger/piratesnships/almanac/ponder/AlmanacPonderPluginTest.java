@@ -66,9 +66,13 @@ class AlmanacPonderPluginTest {
                     "the Ponder key of " + item + " plays its scene");
         }
         // PND5: the helm's own scenes first, then the ones that show it (PND6a: the ship sets carry a helm aft)
-        assertEquals(List.of(AlmanacScenes.SHIP_ASSEMBLY, AlmanacScenes.STEERING, AlmanacScenes.PUMPS_AND_FLOODING,
-                        AlmanacScenes.HULL_REPAIR, AlmanacScenes.MOORING, AlmanacScenes.CARGO_AND_WEIGHT,
-                        AlmanacScenes.CREW_ORDERS, AlmanacScenes.OARS, AlmanacScenes.SHIP_IDENTITY),
+        // (PND6b: and so do the crew and deck scenes' sets)
+        assertEquals(List.of(AlmanacScenes.SHIP_ASSEMBLY, AlmanacScenes.STEERING, AlmanacScenes.CANNON_LOADING,
+                        AlmanacScenes.TRIANGULAR_SAILS, AlmanacScenes.PUMPS_AND_FLOODING, AlmanacScenes.HULL_REPAIR,
+                        AlmanacScenes.MOORING, AlmanacScenes.CARGO_AND_WEIGHT, AlmanacScenes.CREW_ORDERS,
+                        AlmanacScenes.BOARDING, AlmanacScenes.FLAGS_AND_ALLEGIANCE, AlmanacScenes.CROWS_NEST,
+                        AlmanacScenes.GALLEY_AND_PROVISIONS, AlmanacScenes.SWIVEL_GUN, AlmanacScenes.OARS,
+                        AlmanacScenes.RATLINE_NETS, AlmanacScenes.RAILINGS, AlmanacScenes.SHIP_IDENTITY, AlmanacScenes.ON_DECK),
                 schematicsOf(registry, AlmanacScenes.HELM_ITEM), "the helm's scenes in order");
     }
 

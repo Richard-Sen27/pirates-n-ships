@@ -369,6 +369,7 @@ public final class ShipSceneText {
         BOARD("A name board fixed on her side shows her name"),
         ROW("Boards side by side join: the name grows across the row"),
         READ("The longer the row, the larger the letters and the farther they read"),
+        DYE("Use a dye on a board to paint the name; glow ink makes it glow"),
         FIGUREHEAD("A figurehead hangs on the bow block you click and looks toward you"),
         RANK("A captain with a rank puts his title in front when he names her"),
         RECIPE("Any sign and a gold nugget make three name boards");

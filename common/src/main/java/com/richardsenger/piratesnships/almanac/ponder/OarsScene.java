@@ -20,8 +20,9 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * "Oars" (OAR1, docs/almanac.md "Scenes"; sailing/oars, design.md §5.3b), on the schematic
- * {@code assets/pirates_n_ships/ponder/oars.nbt} ({@code art/structures/ponder/oars.py}: a small ship in a calm, bow
- * north, a railing along the port edge, an oar bench on the starboard edge at [6, 4, 3] facing east, the helm aft).
+ * {@code assets/pirates_n_ships/ponder/oars.nbt} ({@code art/structures/ponder/oars.py}, PND6b: a cutter of the ship
+ * set lying on a calm sea, bow north, deck on y 5, a railing along her port side amidships, a row of oar benches on the
+ * starboard edge, the one in use at [8, 6, 5] facing east, an open stretch of side aft of them, the helm aft).
  *
  * <p>The crew walk to their places as {@code Rowing} sends them (the rail on either side in turn, the bench) and show
  * the poses the server syncs ({@link SceneSync}): {@link CrewPose#ROW_STANDING} at the rail, {@link CrewPose#ROW_SEATED}
@@ -29,23 +30,26 @@ import net.minecraft.world.phys.Vec3;
  */
 final class OarsScene {
 
-    static final BlockPos BENCH = new BlockPos(6, 4, 3);
-    static final BlockPos HELM = new BlockPos(4, 4, 7);
-    /** The rowers' places: inboard of the port railing, at the starboard edge, on the bench. */
-    static final Vec3 PORT_SPOT = new Vec3(3.5, 4.0, 4.5);
-    static final Vec3 STARBOARD_SPOT = new Vec3(6.5, 4.0, 5.5);
-    static final Vec3 BENCH_SPOT = new Vec3(6.5, 4.0, 3.5);
+    static final BlockPos BENCH = new BlockPos(8, 6, 5);
+    static final BlockPos HELM = new BlockPos(6, 6, 8);
+    /** The rowers' places: inboard of the port railing, at the open starboard edge, on the bench. */
+    static final Vec3 PORT_SPOT = new Vec3(5.5, 6.0, 6.5);
+    static final Vec3 STARBOARD_SPOT = new Vec3(8.5, 6.0, 7.5);
+    static final Vec3 BENCH_SPOT = new Vec3(8.5, 6.0, 5.5);
     /** Where the hands stand before the order. */
-    static final Vec3[] START = {new Vec3(4.5, 4.0, 3.5), new Vec3(4.5, 4.0, 5.5), new Vec3(4.5, 4.0, 2.5)};
+    static final Vec3[] START = {new Vec3(6.5, 6.0, 5.5), new Vec3(6.5, 6.0, 7.5), new Vec3(6.5, 6.0, 4.5)};
     /** The whistle in the air above the deck. */
-    static final Vec3 WHISTLE = new Vec3(4.5, 6.2, 4.5);
+    static final Vec3 WHISTLE = new Vec3(6.5, 8.2, 6.5);
+    /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
+    static final float SCALE = 0.75f;
 
     private OarsScene() {
     }
 
     static void program(SceneBuilder scene, SceneBuildingUtil util) {
         scene.title(CrewSceneText.OARS, Oars.TITLE);
-        scene.configureBasePlate(0, 0, 9);
+        scene.configureBasePlate(0, 0, 13);
+        scene.scaleSceneView(SCALE);
         scene.showBasePlate();
         scene.idle(10);
         scene.world().showSection(util.select().layersFrom(1), Direction.DOWN);
@@ -74,7 +78,7 @@ final class OarsScene {
         scene.idle(35);
 
         // at the rail, the sides in turn
-        scene.overlay().showOutline(PonderPalette.WHITE, "rail", util.select().fromTo(2, 4, 2, 2, 4, 6), 70);
+        scene.overlay().showOutline(PonderPalette.WHITE, "rail", util.select().fromTo(4, 6, 4, 4, 6, 8), 70);
         SceneKit.focus(scene, PORT_SPOT.add(0, 1.0, 0));
         say(scene.overlay().showText(70), Oars.RAIL)
                 .pointAt(PORT_SPOT.add(0, 1.8, 0))
@@ -83,10 +87,10 @@ final class OarsScene {
         scene.idle(75);
 
         // the push along the bow
-        SceneKit.arrow(scene, PonderPalette.GREEN, new Vec3(4.5, 4.4, 6.0), new Vec3(4.5, 4.4, 1.0), 75);
+        SceneKit.arrow(scene, PonderPalette.GREEN, new Vec3(6.5, 6.4, 8.0), new Vec3(6.5, 6.4, 3.0), 75);
         say(scene.overlay().showText(70), Oars.PUSH)
                 .colored(PonderPalette.GREEN)
-                .pointAt(new Vec3(4.5, 4.4, 2.0))
+                .pointAt(new Vec3(6.5, 6.4, 4.0))
                 .placeNearTarget()
                 .attachKeyFrame();
         scene.idle(80);

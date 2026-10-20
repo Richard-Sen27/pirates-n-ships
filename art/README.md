@@ -4874,7 +4874,8 @@ outside the pieces on the hill fixtures, before and after: village 7 about 460 �
 island 11 about 809 → 396, outpost 2024 about 352 → 337 (before: the after count plus the blocks the dumps lost).
 
 **Renders** (`renders/structures/str21/`, textured): `before_*` from STR13's walls, `after_*` from STR21's, through the
-hill fixtures' dumps:
+hill fixtures' dumps (village 7, 1234, island 11; renamed `before_`/`after_` and scaled to 1200 and 700 pixels wide,
+256 colours, to keep them small):
 
 ```sh
 ./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HillGameTests -Ppirates_n_ships.layout.dir=/tmp/str21

@@ -256,3 +256,19 @@ Renders: `art/renders/flag_pedestal.png`, `art/renders/crows_nest_pole.png`.
    take it down. Expected: you get the red Jolly Roger back with its field and tooltip, not a plain one.
 7. **Navy and merchant.** Repeat 2 and 4 with a navy flag and a blue banner with a border, and a merchant flag with
    a black banner. Expected: the white cross, resp. the red stripe, over the banner's colour and patterns.
+
+## NAME4: dyeable name boards
+
+1. **Dye.** Hang a row of three name boards on an assembled, named ship. Right-click one board with red dye.
+   Expected: the dye sound, the dye is used up (not in creative), the name across all three boards turns red (a dark red,
+   as unlit sign text). Another dye changes it again; the same dye again does nothing and is kept.
+2. **Glow ink.** Use a glow ink sac. Expected: the name glows at full brightness with a dark outline; at night, from 30
+   blocks away it is as readable as by day.
+3. **Ink sac.** Use an ink sac. Expected: the glow goes, the colour stays. Use another: the plain dark brown paint returns.
+4. **Honeycomb.** Dye a board, then use honeycomb. Expected: wax sound and particles; dyes, glow ink and ink sacs no
+   longer do anything on the row.
+5. **Extending.** Dye a row, break an end board and place it again, then add a board at the left end. Expected: the whole
+   row keeps its colour.
+6. **Wreck and config.** Split a dyed ship's stern off: the wreck's board reads "Wreck of ..." in the same colour. With
+   `ship_identity.name_board_dyeable` off, dyes do nothing on boards.
+7. **Old world.** Open a world saved before this change. Expected: its boards show the plain paint.

@@ -96,7 +96,7 @@ Only pieces of the same ship join, of up to 200 blocks each.
 ## Fittings
 show_me: ship_identity | Show me: her name and figurehead
 illustration: figurehead_mermaid
-A {item:pirates_n_ships:nameplate}**name board** (two planks and a gold nugget make three) fixed on her side shows her name once she is launched and named; boards side by side join, and the name grows across the row.
+A {item:pirates_n_ships:nameplate}**name board** (two planks and a gold nugget make three) fixed on her side shows her name once she is launched and named; boards side by side join, and the name grows across the row. Use a dye on a board and the whole row's lettering takes that colour, as on a sign; glow ink makes it glow, an ink sac takes the glow away and, used once more, brings back the plain paint. Honeycomb waxes the lettering for good: a waxed board takes no more dye and cannot be unwaxed.
 
 {recipe:nameplate}
 

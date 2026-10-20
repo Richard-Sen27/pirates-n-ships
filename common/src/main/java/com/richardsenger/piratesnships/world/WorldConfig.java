@@ -246,6 +246,30 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> SEAFARER_VILLAGE_TOWN_MUST_OUTGROW = VILLAGE.bool("town_must_outgrow", true,
             "A town is kept only when it keeps at least as many pieces as the village planned on the same site "
                     + "(off = a town that keeps its share is kept even when smaller)");
+    private static final ConfigSection LIGHTHOUSE = VILLAGE.section("lighthouse",
+            "Where the lighthouse of a new village stands and which tower it is (read at placement); the four weights are "
+                    + "drawn against each other, so with all but quay_weight at 0 every lighthouse stands beside the quay");
+    /** STR12c: read by {@code world.structure.LighthousePlanner} in {@code PortStructure.plan}. */
+    public static final ConfigValue<Integer> LIGHTHOUSE_QUAY_WEIGHT = LIGHTHOUSE.intRange("quay_weight", 2, 0, 100,
+            "How often the lighthouse stands right beside the quay");
+    public static final ConfigValue<Integer> LIGHTHOUSE_SHORE_WEIGHT = LIGHTHOUSE.intRange("shore_weight", 3, 0, 100,
+            "How often the lighthouse stands at the end of a short cobbled path along the shore, 8 to 24 blocks from the "
+                    + "quay");
+    public static final ConfigValue<Integer> LIGHTHOUSE_MOLE_WEIGHT = LIGHTHOUSE.intRange("mole_weight", 2, 0, 100,
+            "How often the lighthouse stands on the tip of a stone mole reaching into the sea beside the harbour (where "
+                    + "the moored ships leave room for one; otherwise along the shore)");
+    public static final ConfigValue<Integer> LIGHTHOUSE_HEADLAND_WEIGHT = LIGHTHOUSE.intRange("headland_weight", 3, 0, 100,
+            "How often the lighthouse stands on the highest point of the coast near the village with a footpath to it "
+                    + "(where the coast has one; otherwise along the shore)");
+    public static final ConfigValue<Integer> LIGHTHOUSE_HEADLAND_SEARCH = LIGHTHOUSE.intRange("headland_search", 48, 8, 80,
+            "How far (blocks) from the quay a headland for the lighthouse is looked for");
+    public static final ConfigValue<Integer> LIGHTHOUSE_HEADLAND_MIN_RISE = LIGHTHOUSE.intRange("headland_min_rise", 3, 1, 32,
+            "How many blocks above the sea a headland must rise to carry the lighthouse");
+    public static final ConfigValue<Integer> LIGHTHOUSE_STONE_WEIGHT = LIGHTHOUSE.intRange("stone_weight", 30, 0, 100,
+            "Chance in a hundred that a lighthouse beside the quay or along the shore is the round stone tower instead of "
+                    + "the timber beacon");
+    public static final ConfigValue<Integer> LIGHTHOUSE_STONE_COLD_WEIGHT = LIGHTHOUSE.intRange("stone_cold_weight", 75, 0, 100,
+            "Chance in a hundred that a lighthouse on a cold shore, on a mole or on a headland is the round stone tower");
     public static final PortPlacement SEAFARER_VILLAGE_PLACEMENT = new PortPlacement(SEAFARER_VILLAGE_ENABLED,
             SEAFARER_VILLAGE.frequency(), SEAFARER_VILLAGE.spacing(), SEAFARER_VILLAGE_SEPARATION, SEAFARER_VILLAGE_SHORE_PROBE,
             SEAFARER_VILLAGE_MAX_DISTANCE_FROM_WATER, SEAFARER_VILLAGE_MAX_SHORE_HEIGHT, SEAFARER_VILLAGE_COLD_FREQUENCY);
@@ -320,6 +344,15 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> PORTS_CARVE_BERTHS = PORTS.bool("carve_berths", true,
             "New ports deepen the sea floor beside their berths to berth_depth under the largest ship's keel, over her "
                     + "footprint and clearance (only ground under the sea surface; the beach and the buildings stay)");
+    /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
+            "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "
+                    + "the beach and the quays slope down into it (0 = straight-sided basins dug to one depth)");
+    public static final ConfigValue<Integer> PORTS_BASIN_STEP = PORTS.intRange("basin_step", 1, 1, 4,
+            "The most rows the deepened harbour floor drops from one block to the next on its slopes");
+    public static final ConfigValue<Boolean> PORTS_BASIN_FLOOR_FINISH = PORTS.bool("basin_floor_finish", true,
+            "The deepened harbour floor gets the sand or gravel of the sea floor around it and its seagrass and kelp back "
+                    + "(off = the bare ground left by the digging)");
 
     private static final ConfigSection TREASURE_MAPS = S.section("treasure_maps",
             "Treasure maps: blank maps bind to a pirate island's buried treasure and lead the way there");

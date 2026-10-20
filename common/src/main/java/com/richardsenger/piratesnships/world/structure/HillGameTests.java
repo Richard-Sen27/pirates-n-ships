@@ -142,7 +142,9 @@ public final class HillGameTests {
         PortStructure structure = PortSiteGameTests.structure(level, key);
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         int seaY = origin.getY() + SEA_Y;
-        BlockPos site = new BlockPos(origin.getX() + PortTerrainGameTests.SITE_X, seaY, origin.getZ() + PortTerrainGameTests.SITE_Z);
+        // the site's chunk phase is fixed (x on a chunk's first column), so a run does not depend on the test's grid slot
+        int siteX = origin.getX() + PortTerrainGameTests.SITE_X;
+        BlockPos site = new BlockPos(siteX + Math.floorMod(-siteX, 16), seaY, origin.getZ() + PortTerrainGameTests.SITE_Z);
         BlockPos planSite = new BlockPos(PortSiteGameTests.PLAN_X, seaY, PortSiteGameTests.PLAN_SHORE_Z + 9);
         int dx = site.getX() - planSite.getX();
         int dz = site.getZ() - planSite.getZ();

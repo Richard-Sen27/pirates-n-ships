@@ -206,3 +206,98 @@ lines with `STR11 town`), `/tp` to each.
 5. **The log.** Each village's `STR9:` log line ends its drop counts with `lighthouse 0 (one is kept)`.
    - **Expected:** 0 everywhere with the mod's own pools; a number only with a datapack that puts towers back into the
      buildings pool.
+
+## MOB7b: the watch keeps the street clear and walks by day
+
+Fresh world (new seed), creative. Find a village and a town (`/locate structure pirates_n_ships:seafarer_village`; towns
+log `STR11 town`), `/time set 6000` (noon), `/pirates village watch` on the quay lists the watch.
+
+1. **The dock head by day.** Stand on the quay of a town (four watchmen) and look at the street leaving it inland.
+   - **Expected:** two watchmen flank the street where it leaves the quay: one on the paving by the stacked cargo, one
+     beside the lantern post, both looking up the street. The street itself (three cobbled blocks wide) is free; nobody
+     stands in a row across it.
+2. **The others walk.** Follow the other two for a minute.
+   - **Expected:** they stroll the streets at a walk (slower than at night), each on his own, and stop for about ten
+     seconds beside a square (at its edge, under the market's awning or by the well's bench), then walk on. They never
+     stand still in the middle of a street.
+3. **They swap.** `/time add 6000` and look again (or wait a quarter day).
+   - **Expected:** different watchmen now stand at the dock head; one of the two who stood before is walking. Over a
+     day each watchman both stands and walks. In a village (two watchmen) one stands at the dock head, the other walks.
+4. **Step aside.** Walk straight up to a standing watchman and stop right in front of him.
+   - **Expected:** within about three seconds he steps a block to the side (off the cobbles where he can), waits there
+     while you stay, and goes back to his place a few seconds after you have left. He never steps into water or through
+     a door. Do the same with a villager walking past: he makes way for them too.
+5. **Passing on the street.** Walk towards a walking watchman along a street.
+   - **Expected:** he moves over to his right to let you pass and then carries on.
+6. **Never a wall.** Check two or three towns at different hours of the day.
+   - **Expected:** a town's four never form a row across a street or a square's mouth.
+7. **Night unchanged.** `/time set 14000`.
+   - **Expected:** the watch leaves the posts and walks the streets in pairs with lanterns, pausing at the lamp posts,
+     as before; at dawn (`/time set 23500`) they return to the day duty.
+8. **Day rounds off.** Set `mobs.village_watch.day_rounds = false`, `/time set 6000`.
+   - **Expected:** one watchman stands at each post all day (a town of four: both dock head posts and one post of each
+     square, or both posts of the first square); none in the street.
+
+## STR16: natural berth basins
+
+Fresh world (new seed), creative, night vision helps (`/effect give @s night_vision 9999`). Find a seafarer village
+(`/locate structure pirates_n_ships:seafarer_village`) and a navy outpost (`/locate structure
+pirates_n_ships:navy_outpost`); on a sandy or gravelly shore if you can.
+
+1. **Along the village pier.** Swim under the pier from the beach out to its end and back along the other side.
+   - **Expected:** the beach in front of the dock head keeps its natural gentle slope under the water; the bottom then
+     drops a block at a time down to the berths, is deepest beside the pier and in front of its end, and rises a block
+     at a time again away from it to the natural floor. No vertical wall of sand or stone anywhere round the basin, no
+     flat rectangular pit.
+2. **The floor.** Look at the deepened floor.
+   - **Expected:** sand (or gravel, clay, whatever the sea floor round the village is), never bare stone or dirt; seagrass
+     on it about as thick as on the floor round it, kelp on the slopes where the sea round has kelp, none right beside
+     the berths. No sand falls when you swim past (it rests on sandstone or stone).
+3. **Piles and pillars.** Look at every pile of the pier and its extension sections, then the navy outpost's quay.
+   - **Expected:** each pile reaches the floor in its own wood, its cobblestone footing on the floor; the quay's stone
+     pillars every four blocks stand on the bowl, none hangs in the water, none ends in a long cobblestone shaft.
+4. **The shore edge.** Swim along the dock head's quay edge and round any building standing over the water.
+   - **Expected:** the ground under them slopes down into the basin; no straight drop of several blocks from the quay's
+     foot to the basin floor, except where a berth or the water in front of the pier comes right up to it (there the
+     full depth is kept so a ship fits; report how often and how ugly such a step is).
+5. **A ship still fits.** At the shipwright order the brig (or `/pirates port spot pirates_n_ships:brig`).
+   - **Expected:** she is delivered at a berth (the chat names it), afloat, not aground and not across the pier.
+6. **Config.** In the server config set `world.ports.basin_slope` to 0 and `basin_floor_finish` to false, find a new
+   village in fresh chunks.
+   - **Expected:** the old straight-sided basin with a bare floor (for comparison); set them back afterwards.
+
+## STR12c: where the lighthouse stands
+
+Fresh world (new seed), creative. Find a dozen villages (`/locate structure pirates_n_ships:seafarer_village`, `/tp`,
+then fly along the coast to the next); each village's `STR9:` log line ends with `; STR12c lighthouse <placement>,
+<design>` (and `(rolled <placement>)` when it fell back). Note the seed and coordinates of one village per placement.
+
+1. **By the quay.** A village whose log says `quay`.
+   - **Expected:** the tower beside the quay as before (STR12a): east of the harbor master's hut, its front flush with
+     the quay's sea edge, its door onto the paving.
+2. **Along the shore.** A village whose log says `shore, ... N shore path pieces`.
+   - **Expected:** from the quay's east side a cobbled path 5 wide runs along the waterline (a low stone brick wall on
+     the sea side, a lamp post on the land side of each piece), bending where the coast bends, 8 to 24 blocks long; the
+     tower stands at its end with its door toward the path, on land (its corners not over water), on its own pad.
+3. **On the mole.** A village whose log says `mole, mole <length>` (14, 11 or 8).
+   - **Expected:** a solid stone breakwater (stone bricks with a cobbled walkway between low parapets, a lamp post and
+     mooring rings) runs straight out to sea, usually after one or two pieces of shore path, well clear of the pier's
+     berths (no moored or arriving ship touches it); the tower (mostly the stone one) stands on its tip over the water,
+     its door onto the walkway. Dive under: the mole and the tower's plinth are solid stone down to the sea floor, no
+     water gap, no piles.
+4. **On a headland.** A village on a hilly coast whose log says `headland`.
+   - **Expected:** the tower (mostly the stone one) stands on the highest point of the shore near the village, at least
+     3 blocks above the sea, on a levelled pad with retaining walls where the hill was cut; a cobbled footpath (cobbles,
+     gravel, dirt path) with lamp posts every 8 blocks leads from its door down to the nearest street. Walk it: no
+     unclimbable step of more than one block (report where there is one: the footpath follows the ground, it is not
+     levelled).
+5. **The stone tower.** Find a village on a cold shore (snowy beach, frozen ocean).
+   - **Expected:** most of them have the round stone tower: a battered plinth, a tapering shaft, an iron-railed gallery,
+     the same lantern room; the door opens, the ladder inside leads through the hatch onto the gallery.
+6. **The lamplighter.** At each of the four, `/time set 12500` and wait by the tower.
+   - **Expected:** the lamplighter (peaked cap) comes from the tower at dusk and walks his lamp round, including the
+     path's, the mole's or the footpath's lamp posts; he goes back to the tower.
+7. **Never two.** In every village you visit: at most one tower, never one among the houses.
+8. **Config.** Set `world.structures.seafarer_village.lighthouse.quay_weight = 1` and the other three weights to 0,
+   restart, fly to new coast.
+   - **Expected:** every new village has its tower by the quay again (the log says `quay`).

@@ -174,7 +174,7 @@ public final class VillageLayoutGameTests {
                     + PLAN_SHORE_Z + ")");
             helper.assertValueEqual(layout.named("dock_head").size(), 1, "seed " + seed + ": one dock head");
             helper.assertTrue(layout.pieces().get(0).name().equals("dock_head"), "seed " + seed + ": the dock head is the start");
-            assertOneLighthouseAtTheQuay(helper, layout, seed, true);
+            assertOneLighthouse(helper, layout, seed, true, seaY);
             Long same = sequences.put(layout.sequence(), seed);
             helper.assertTrue(same == null, "seeds " + same + " and " + seed + " give the same piece sequence");
         }
@@ -286,7 +286,7 @@ public final class VillageLayoutGameTests {
             // a town that starts with a dock fork has its customs house beside it, near the quay
             boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
             if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
-            assertOneLighthouseAtTheQuay(helper, layout, seed, true);
+            assertOneLighthouse(helper, layout, seed, true, seaY);
         }
         // STR10b: the town hall at weight 2 (it is large and fits in about a quarter of the scanned towns: at least two of
         // the three test towns) and the fountain square at 4 (every test town has two squares)
@@ -298,19 +298,22 @@ public final class VillageLayoutGameTests {
     // ------------------------------------------------------------------ STR12a: one lighthouse, by the water
 
     /**
-     * STR12a: at most one lighthouse, and the one there is touches the dock head's box (it hangs from its shore
-     * connector, its door toward the quay); {@code required}: on the flat test beach the tower always fits.
+     * STR12a, STR12c: at most one lighthouse (either design), and the one there stands where one of the four placements
+     * puts it ({@link LighthouseGameTests#placementOf}): beside the dock head level with the quay, at the end of a shore
+     * path on its bed row, on a mole's tip level with the quay, or alone on a headland at least {@code headland_min_rise}
+     * above the sea surface {@code seaY}; {@code required}: on the flat test beach a tower always fits.
      */
-    static void assertOneLighthouseAtTheQuay(GameTestHelper helper, StructureLayout layout, long seed, boolean required) {
-        List<StructureLayout.Piece> towers = layout.named("lighthouse");
+    static com.richardsenger.piratesnships.world.structure.LighthouseSites.Placement assertOneLighthouse(GameTestHelper helper,
+            StructureLayout layout, long seed, boolean required, int seaY) {
+        List<StructureLayout.Piece> towers = LighthouseGameTests.towers(layout);
         helper.assertTrue(towers.size() <= 1, "seed " + seed + ": " + towers.size() + " lighthouses, at most one");
-        if (required) helper.assertValueEqual(towers.size(), 1, "seed " + seed + ": the lighthouse beside the quay");
-        if (towers.isEmpty()) return;
-        BoundingBox dock = layout.named("dock_head").get(0).box();
-        BoundingBox tower = towers.get(0).box();
-        helper.assertTrue(tower.intersects(dock.inflatedBy(1)) && !tower.intersects(dock), "seed " + seed + ": the lighthouse "
-                + tower + " stands beside the dock head " + dock);
-        helper.assertValueEqual(tower.minY(), dock.minY(), "seed " + seed + ": the lighthouse's foundation is level with the quay");
+        if (required) helper.assertValueEqual(towers.size(), 1, "seed " + seed + ": the village's lighthouse");
+        if (towers.isEmpty()) return null;
+        com.richardsenger.piratesnships.world.structure.LighthouseSites.Placement placement =
+                LighthouseGameTests.placementOf(layout, towers.get(0), seaY);
+        helper.assertTrue(placement != null, "seed " + seed + ": the lighthouse " + towers.get(0).box()
+                + " stands by the quay, at a shore path's end, on a mole's tip or on a headland");
+        return placement;
     }
 
     /**
@@ -327,7 +330,7 @@ public final class VillageLayoutGameTests {
         List<StructurePiece> pieces = planVillage(helper, level, seaY, seed);
         int at = -1;
         for (int i = 0; i < pieces.size(); i++) {
-            if (com.richardsenger.piratesnships.world.structure.ShoreBuildings.LIGHTHOUSE.equals(
+            if (com.richardsenger.piratesnships.world.structure.ShoreBuildings.isLighthouse(
                     com.richardsenger.piratesnships.world.structure.ShoreBuildings.name(pieces.get(i)))) at = i;
         }
         helper.assertTrue(at > 0, "seed " + seed + ": a lighthouse to copy");
@@ -487,7 +490,7 @@ public final class VillageLayoutGameTests {
         }
         StructureStart start = new StructureStart(village, new ChunkPos(site), 0, new PiecesContainer(pieces));
         StructureLayout layout = StructureLayout.of(pieces);
-        assertOneLighthouseAtTheQuay(helper, layout, seed, true);
+        assertOneLighthouse(helper, layout, seed, true, seaY);
         clearCeiling(helper, size);
         place(level, start);
 
@@ -568,9 +571,18 @@ public final class VillageLayoutGameTests {
      * town tier reads it; null plans without a site, a village).
      */
     static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score) {
+        return planVillage(helper, level, seaY, seed, score, (x, z) -> z < PLAN_SHORE_Z ? seaY - 4 : seaY + 2);
+    }
+
+    /**
+     * STR12c: as {@link #planVillage(GameTestHelper, ServerLevel, int, long, Double)} on the plan's {@code terrain} (its
+     * columns' first free rows at the plan's site, {@link #PLAN_X} and the shore at {@link #PLAN_SHORE_Z}); the streets'
+     * ground stays the flat beach's.
+     */
+    static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score,
+                                            PortStructure.Terrain terrain) {
         PortStructure village = village(level);
         BlockPos site = new BlockPos(PLAN_X, seaY, PLAN_SHORE_Z + SITE_Z - SHORE_Z);
-        PortStructure.Terrain terrain = (x, z) -> z < PLAN_SHORE_Z ? seaY - 4 : seaY + 2;
         ChunkGenerator beach = StructureLayoutGameTests.beachGenerator(helper, level, seaY + 2);
         Structure.GenerationContext context = new Structure.GenerationContext(level.registryAccess(), beach, beach.getBiomeSource(),
                 level.getChunkSource().randomState(), level.getStructureManager(), seed, new ChunkPos(site), level, b -> true);
@@ -611,7 +623,7 @@ public final class VillageLayoutGameTests {
      * The test's beach: stone under the sea (rows 1..4), water up to the sea surface, sand up to one above it on the
      * land side of {@link #SHORE_Z}, a stone rim round the sea keeps the water in.
      */
-    private static void buildBeach(GameTestHelper helper, int size) {
+    static void buildBeach(GameTestHelper helper, int size) {
         ServerLevel level = helper.getLevel();
         BlockState stone = Blocks.STONE.defaultBlockState();
         BlockState water = Blocks.WATER.defaultBlockState();
@@ -629,7 +641,7 @@ public final class VillageLayoutGameTests {
     }
 
     /** Takes away the GameTest's barrier ceiling (vanilla's gravity processor would lay the streets on it). */
-    private static void clearCeiling(GameTestHelper helper, int size) {
+    static void clearCeiling(GameTestHelper helper, int size) {
         ServerLevel level = helper.getLevel();
         BlockState air = Blocks.AIR.defaultBlockState();
         for (int x = -1; x <= size; x++) {
@@ -643,7 +655,7 @@ public final class VillageLayoutGameTests {
     }
 
     /** Places every chunk of {@code start}, as {@code /place structure} does. */
-    private static void place(ServerLevel level, StructureStart start) {
+    static void place(ServerLevel level, StructureStart start) {
         BoundingBox box = start.getBoundingBox();
         ChunkPos min = new ChunkPos(SectionPos.blockToSectionCoord(box.minX()), SectionPos.blockToSectionCoord(box.minZ()));
         ChunkPos max = new ChunkPos(SectionPos.blockToSectionCoord(box.maxX()), SectionPos.blockToSectionCoord(box.maxZ()));
@@ -657,7 +669,7 @@ public final class VillageLayoutGameTests {
         return Path.of(System.getProperty(StructureLayoutGameTests.DIR_PROPERTY, "structure-layouts"));
     }
 
-    private static void clearDumps(String prefix) {
+    static void clearDumps(String prefix) {
         if (!Files.isDirectory(dir())) return;
         try (var files = Files.list(dir())) {
             for (Path f : files.filter(f -> f.getFileName().toString().startsWith(prefix)).toList()) Files.delete(f);

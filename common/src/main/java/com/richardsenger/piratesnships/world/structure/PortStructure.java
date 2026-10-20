@@ -86,7 +86,7 @@ import java.util.Optional;
  *     join the pad to the terrain the beard left, within {@code max_fill} and {@code max_cut}. Trails lay their own pads
  *     ({@link TrailBedProcessor}); the doors' approaches are cleared last ({@link DoorClearing}). A building keeps its
  *     street's row within {@code max_pad_step} of the ground at its door ({@link TrailLevels}). The harbour basin
- *     reaches in front of the pier ({@link BerthBasins#carveFronts}).</li>
+ *     reaches in front of the pier ({@link BerthBasins#fronts}), one bowl sloping to the natural floor (STR16, {@link BasinProfile}).</li>
  *     <li><b>Town (STR11).</b> A structure with a {@code town} ({@link TownTier}, the seafarer village) plans a searched
  *     site whose score reaches {@code town_min_score} as a town first: deeper, wider, with the town's pools through
  *     {@link TownTier#lookup}; when the town keeps less than {@code town_min_share} of its pieces the site is planned
@@ -581,6 +581,17 @@ public final class PortStructure extends Structure {
         // STR12a: one lighthouse, the one nearest the sea
         BlockPos anchor = anchorOf(pieces.get(0));
         if (anchor != null) PlanRepair.oneLighthouse(pieces, nodes, keep, why, anchor.getX(), anchor.getZ());
+        // STR12c: the lighthouse where its roll puts it (by the quay, along a shore path, on a mole, on a headland)
+        if (portKind == PortKind.SEAFARER_VILLAGE) {
+            int before = pieces.size();
+            LighthousePlanner.Applied lit = LighthousePlanner.apply(pieces, nodes, keep, why,
+                    lighthouseEnv(context, seaSurface, terrain, water, templates, pools));
+            keep = lit.keep();
+            why = lit.why();
+            chain = java.util.Arrays.copyOf(chain, pieces.size());
+            report.planned += pieces.size() - before;
+            report.lighthouseSite = lit.result();
+        }
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -602,6 +613,25 @@ public final class PortStructure extends Structure {
             placed.addAll(PierExtensions.extend(templates, extensionPool.get(), placed, terrain, seaSurface, BerthBasins.depth()));
         }
         return placed;
+    }
+
+    /**
+     * STR12c: what {@link LighthousePlanner} reads: the real sea ({@code water}), the plan's heights for a headland, the
+     * levelling's surface rows for a shore path, the village's roll seed (the world seed and the chunk), the cold shore,
+     * {@code world.structures.seafarer_village.lighthouse.*} and the reference window round the chunk's middle.
+     */
+    private LighthousePlanner.Env lighthouseEnv(GenerationContext context, int seaSurface, Terrain terrain, LandFilter.Water water,
+                                                StructureTemplateManager templates,
+                                                net.minecraft.core.HolderGetter<StructureTemplatePool> pools) {
+        LighthouseSites.Weights weights = new LighthouseSites.Weights(WorldConfig.LIGHTHOUSE_QUAY_WEIGHT.get(),
+                WorldConfig.LIGHTHOUSE_SHORE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_MOLE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_HEADLAND_WEIGHT.get(),
+                WorldConfig.LIGHTHOUSE_STONE_WEIGHT.get(), WorldConfig.LIGHTHOUSE_STONE_COLD_WEIGHT.get());
+        Terrain heights = SiteSearch.cached(terrain);
+        ChunkPos chunk = context.chunkPos();
+        return new LighthousePlanner.Env(templates, pools, water, heights::firstFree, (x, z) -> surfaceRow(context, x, z), seaSurface,
+                LighthouseSites.seed(context.seed(), chunk.x, chunk.z), cold, weights, WorldConfig.LIGHTHOUSE_HEADLAND_SEARCH.get(),
+                WorldConfig.LIGHTHOUSE_HEADLAND_MIN_RISE.get(), WorldConfig.STRUCTURE_MAX_TRAIL_STEP_ROWS.get(),
+                chunk.getMiddleBlockX(), chunk.getMiddleBlockZ(), SiteSearch.radiusCap(0) - LighthouseSites.HALF - 1);
     }
 
     /**
@@ -1072,13 +1102,16 @@ public final class PortStructure extends Structure {
         if (terraform) Terraform.apply(level, chunkBox, pieces.pieces(), server.getStructureManager(), Terraform.rules());
         // STR7: deep water at the berths (before the port reads its berths: they do not change, the water does)
         if (WorldConfig.PORTS_CARVE_BERTHS.get()) {
-            BerthBasins.carve(level, chunkBox, pieces.pieces(), server.getStructureManager());
-            // STR10: and in front of the pier, jetty or quay, where arriving ships are put
-            if (terraform) BerthBasins.carveFronts(level, chunkBox, pieces.pieces(), server.getStructureManager(),
+            // STR10: and with the terraforming in front of the pier, jetty or quay, where arriving ships are put; STR16:
+            // one bowl round both, sloping to the natural floor and the shore, its floor finished
+            BerthBasins.carve(level, chunkBox, pieces.pieces(), server.getStructureManager(), terraform,
                     WorldConfig.TERRAFORM_MAX_BASIN_CUT.get());
         }
         // PIER1: the piles and pillars reach the (carved) floor
         if (WorldConfig.STRUCTURE_PILES_TO_FLOOR.get()) PileFootings.extend(level, chunkBox, pieces.pieces());
+        // STR12c: the lighthouse's mole stands on the floor, solid; a headland's tower gets its footpath to the village
+        MoleFootings.extend(level, chunkBox, pieces.pieces());
+        HeadlandPath.lay(level, chunkBox, pieces.pieces());
         Port port = PortService.portOf(server, generator, pieces, portKind);
         PortService.report(server, port);
         PortService.intersection(chunkBox, port.box()).ifPresent(area -> PortService.bindDesks(level, area, port.id()));

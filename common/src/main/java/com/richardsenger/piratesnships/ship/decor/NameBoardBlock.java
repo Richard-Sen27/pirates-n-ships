@@ -7,6 +7,13 @@ import com.richardsenger.piratesnships.core.block.Waterlogging;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.ItemInteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
@@ -179,6 +186,33 @@ public class NameBoardBlock extends HorizontalDirectionalBlock implements Entity
     @Override
     protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         if (level.getBlockEntity(pos) instanceof NameplateBlockEntity be) be.relinkRow();
+    }
+
+    /**
+     * Dye, glow ink, an ink sac or honeycomb on any board paints the whole row, as on a sign (NAME4): the item is used up
+     * outside creative, the sign's sounds play, a waxed row takes no more. Anyone may, as anyone may name a ship.
+     */
+    @Override
+    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
+                                              InteractionHand hand, BlockHitResult hit) {
+        if (!NameBoardPaint.paints(stack.getItem()) || !ShipIdentityConfig.NAME_BOARD_DYEABLE.get() || !player.getAbilities().mayBuild) {
+            return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        }
+        if (!(level.getBlockEntity(pos) instanceof NameplateBlockEntity be)) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        NameBoardPaint.Applied applied = be.paint().use(stack.getItem());
+        if (applied == null) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+        if (level instanceof ServerLevel) {
+            be.paintRow(applied.paint());
+            level.playSound(null, pos, switch (applied.sound()) {
+                case DYE -> SoundEvents.DYE_USE;
+                case GLOW_INK -> SoundEvents.GLOW_INK_SAC_USE;
+                case INK -> SoundEvents.INK_SAC_USE;
+                case WAX -> SoundEvents.HONEYCOMB_WAX_ON;
+            }, SoundSource.BLOCKS, 1.0F, 1.0F);
+            if (applied.sound() == NameBoardPaint.Sound.WAX) level.levelEvent(null, 3003, pos, 0); // the wax-on particles
+            if (!player.getAbilities().instabuild) stack.shrink(1);
+        }
+        return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
     @Override

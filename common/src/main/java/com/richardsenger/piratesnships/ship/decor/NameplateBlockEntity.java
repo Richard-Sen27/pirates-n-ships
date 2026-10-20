@@ -14,6 +14,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -50,6 +51,8 @@ public class NameplateBlockEntity extends BlockEntity {
     private static final String TAG_ROW_LENGTH = "row_length";
 
     private String text = "";
+    /** The row's paint (NAME4): meaningful on the master, copied to every board of the row on relinking. */
+    private NameBoardPaint paint = NameBoardPaint.PLAIN;
     /** The text is the name of the ship this board's wreck piece broke off from. */
     private boolean wreckOf;
     /** Look the name up on the next server tick (after load, placement or a move between world and plot). */
@@ -71,6 +74,35 @@ public class NameplateBlockEntity extends BlockEntity {
     /** True when the board reads "Wreck of" {@link #text()}. */
     public boolean wreckOf() {
         return wreckOf;
+    }
+
+    /** The paint of this board's row: the master's. */
+    public NameBoardPaint paint() {
+        if (rowIndex != 0 && level != null && level.getBlockEntity(masterPos()) instanceof NameplateBlockEntity master) {
+            return master.paint;
+        }
+        return paint;
+    }
+
+    /** Sets the paint of every board of this board's row (server side) and syncs them. */
+    public void paintRow(NameBoardPaint next) {
+        NameBoardRow.Place place = place();
+        if (level == null || place == null) {
+            setPaint(next);
+            return;
+        }
+        Direction right = NameBoardRow.right(getBlockState().getValue(NameBoardBlock.FACING));
+        BlockPos master = new BlockPos(place.masterX(), place.masterY(), place.masterZ());
+        for (int i = 0; i < place.length(); i++) {
+            if (level.getBlockEntity(master.relative(right, i)) instanceof NameplateBlockEntity be) be.setPaint(next);
+        }
+        setPaint(next);
+    }
+
+    private void setPaint(NameBoardPaint next) {
+        if (next.equals(paint)) return;
+        paint = next;
+        changed();
     }
 
     /** The line as drawn: the name, or {@link NameplateText#KEY_WRECK_OF} with it. */
@@ -129,10 +161,16 @@ public class NameplateBlockEntity extends BlockEntity {
         Direction right = NameBoardRow.right(getBlockState().getValue(NameBoardBlock.FACING));
         BlockPos master = new BlockPos(place.masterX(), place.masterY(), place.masterZ());
         NameBoardRow.Lookup lookup = block.lookup(level);
+        // the row keeps its paint: the master's, or when the master is new the first painted board's
+        NameBoardPaint rowPaint = level.getBlockEntity(master) instanceof NameplateBlockEntity m ? m.paint : NameBoardPaint.PLAIN;
+        for (int i = 0; i < place.length() && rowPaint.isPlain(); i++) {
+            if (level.getBlockEntity(master.relative(right, i)) instanceof NameplateBlockEntity be && !be.paint.isPlain()) rowPaint = be.paint;
+        }
         for (int i = 0; i < place.length(); i++) {
             BlockPos p = master.relative(right, i);
             if (level.getBlockEntity(p) instanceof NameplateBlockEntity be) {
                 be.apply(NameBoardRow.find(lookup, p.getX(), p.getY(), p.getZ()));
+                be.setPaint(rowPaint);
             }
         }
     }
@@ -176,6 +214,9 @@ public class NameplateBlockEntity extends BlockEntity {
         super.saveAdditional(tag, registries);
         if (!text.isEmpty()) tag.putString(TAG_TEXT, text);
         if (wreckOf) tag.putBoolean(TAG_WRECK_OF, true);
+        if (paint.ink() != null) tag.putString(NameBoardPaint.TAG_INK, paint.ink().getName());
+        if (paint.glowing()) tag.putBoolean(NameBoardPaint.TAG_GLOWING, true);
+        if (paint.waxed()) tag.putBoolean(NameBoardPaint.TAG_WAXED, true);
         tag.putInt(TAG_ROW_INDEX, rowIndex);
         tag.putInt(TAG_ROW_LENGTH, rowLength);
     }
@@ -185,6 +226,9 @@ public class NameplateBlockEntity extends BlockEntity {
         super.loadAdditional(tag, registries);
         text = NameplateText.clean(tag.getString(TAG_TEXT));
         wreckOf = tag.getBoolean(TAG_WRECK_OF);
+        // an older board has no paint: the plain one
+        paint = new NameBoardPaint(DyeColor.byName(tag.getString(NameBoardPaint.TAG_INK), null),
+                tag.getBoolean(NameBoardPaint.TAG_GLOWING), tag.getBoolean(NameBoardPaint.TAG_WAXED));
         // a G8 nameplate has no row yet: a board on its own until the first refresh
         rowIndex = Math.max(0, tag.getInt(TAG_ROW_INDEX));
         rowLength = tag.contains(TAG_ROW_LENGTH) ? Math.max(1, tag.getInt(TAG_ROW_LENGTH)) : 1;

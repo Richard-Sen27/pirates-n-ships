@@ -22,8 +22,14 @@ public final class ShoreBuildings {
 
     /** The lighthouse's template (its last path segment, {@link StructureLayout#templateName}). */
     public static final String LIGHTHOUSE = "lighthouse";
-    /** The templates that hang from a start piece's shore connector. */
-    public static final Set<String> PIECES = Set.of(LIGHTHOUSE);
+    /** STR12c: the round stone tower, the lighthouse's second design. */
+    public static final String LIGHTHOUSE_STONE = "lighthouse_stone";
+    /** The lighthouse templates (every design). */
+    public static final Set<String> LIGHTHOUSES = Set.of(LIGHTHOUSE, LIGHTHOUSE_STONE);
+    /** The templates that hang from a start piece's shore connector (or, STR12c, stand where the planner puts them). */
+    public static final Set<String> PIECES = LIGHTHOUSES;
+    /** STR12c: the stone mole's templates ({@code mole_<length>}). */
+    public static final String MOLE_PREFIX = "mole_";
 
     private ShoreBuildings() {
     }
@@ -34,15 +40,41 @@ public final class ShoreBuildings {
     }
 
     /**
-     * Whether {@code piece} is a shore building: a rigid piece of {@link #PIECES} hung from a rigid parent (the dock head;
-     * one hung from a street is an ordinary building, {@code PortStructure.sinksIntoTerrain}).
+     * Whether {@code piece} is a shore building: a rigid piece of {@link #PIECES}. STR12a counted only one hung from a
+     * rigid parent (the dock head); STR12c's tower also stands at the end of a shore path, on a mole's tip or on its own
+     * on a headland, and the lighthouse is in no buildings pool any more.
      */
     public static boolean isShoreBuilding(StructurePiece piece) {
         if (!(piece instanceof PoolElementStructurePiece p) || p.getElement().getProjection() != StructureTemplatePool.Projection.RIGID) {
             return false;
         }
-        if (!PIECES.contains(name(piece))) return false;
-        return p.getJunctions().isEmpty() || p.getJunctions().get(0).getDestProjection() == StructureTemplatePool.Projection.RIGID;
+        return PIECES.contains(name(piece));
+    }
+
+    /** STR12c: whether {@code name} is a lighthouse template (either design). */
+    public static boolean isLighthouse(String name) {
+        return LIGHTHOUSES.contains(name);
+    }
+
+    /** STR12c: whether {@code piece} is a stone mole. */
+    public static boolean isMole(StructurePiece piece) {
+        return name(piece).startsWith(MOLE_PREFIX);
+    }
+
+    /**
+     * STR12c: whether shore building {@code piece} stands on a mole's tip: its box touches a mole's box of
+     * {@code pieces} and its foundation lies within the mole's rows (it hangs from the mole's tip connector, over the
+     * water). Such a tower gets no pad: the mole's footings ({@link MoleFootings}) carry it down to the sea floor.
+     */
+    public static boolean onMole(StructurePiece piece, List<StructurePiece> pieces) {
+        if (!isShoreBuilding(piece)) return false;
+        BoundingBox box = piece.getBoundingBox();
+        for (StructurePiece other : pieces) {
+            if (other == piece || !isMole(other)) continue;
+            BoundingBox mole = other.getBoundingBox();
+            if (mole.inflatedBy(1).intersects(box) && box.minY() >= mole.minY() && box.minY() <= mole.maxY()) return true;
+        }
+        return false;
     }
 
     /**

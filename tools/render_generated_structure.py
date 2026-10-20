@@ -4,6 +4,7 @@ a structure's layout without starting the game.
 Usage:
     python3 tools/render_generated_structure.py DUMP.schem [DUMP.schem ...] --out DIR [--name NAME]
                                                 [--scale 8] [--iso-scale 9] [--iso local|lab] [--port 8766]
+                                                [--textured [--mc-jar JAR]]
 
 ``DUMP.schem`` is the Sponge v2 schematic ``StructureLayoutGameTests`` writes for a placed structure (the structure's
 bounding box and 8 blocks round it, ``world/structure/RegionSchematic``), e.g. ``pirate_island_11.schem``. For each
@@ -19,9 +20,16 @@ dump it writes ``DIR/<NAME or the dump's stem>_top.png`` and ``_iso.png``:
   lab on ``--port`` like ``tools/build_structures.py`` when none answers there; the lab's preview draws whole cubes in
   its own colour table, which paints most stairs, slabs and wool of a camp blue, so it is only a cross-check. Only
   exposed blocks go into the view (a block with air beside or above it), so the buried sand and the sea under its
-  surface stay out.
+  surface stay out. ``--drain`` leaves the water out of the iso view (the sea floor shows: STR16's harbour basins), and
+  ``--crop X0 Z0 X1 Z1`` keeps only those columns of the dump in it (a cut through a basin).
 
-Standard library only. ``art/README.md`` ("Natural layout (STR2)") says how to regenerate the committed renders.
+``--textured`` (REL8) draws both views through the real block models and textures instead (``tools/mc_render.py``:
+vanilla's from the Minecraft client jar, ours from the mod's assets, the game's face shading and smooth-lighting
+occlusion): the iso view as the south-east view of the exposed blocks at ``--iso-scale`` pixels per vertical block
+edge, the top view straight down at ``--scale`` pixels per block (an orthographic camera at 90 degrees elevation).
+It needs the tools venv with numpy and Pillow (``tools/.venv/bin/python``, see ``tools/mc_render.py``); without
+``--textured`` the tool stays standard library only. ``art/README.md`` ("Natural layout (STR2)", "Textured renders
+(REL8)") says how to regenerate the committed renders.
 """
 from __future__ import annotations
 
@@ -160,16 +168,45 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--port", type=int, default=int(os.environ.get("SCHEMATIC_LAB_PORT", 8766)),
                         help="lab port (default: $SCHEMATIC_LAB_PORT, else 8766)")
     parser.add_argument("--lab-cmd", default=None, help="command that starts the lab (default: build_structures')")
+    parser.add_argument("--drain", action="store_true",
+                        help="iso view only: leave the water out, so the sea floor (a harbour basin, STR16) shows")
+    parser.add_argument("--crop", type=int, nargs=4, metavar=("X0", "Z0", "X1", "Z1"), default=None,
+                        help="iso view only: keep the columns X0..X1, Z0..Z1 of the dump (inclusive), e.g. a cut through a basin")
+    parser.add_argument("--textured", action="store_true",
+                        help="draw both views with the real block models and textures (tools/mc_render.py)")
+    parser.add_argument("--mc-jar", default=None, help="Minecraft 1.21.1 client jar for --textured (default: auto)")
     args = parser.parse_args(argv)
     args.out.mkdir(parents=True, exist_ok=True)
     names = args.name or [d.stem for d in args.dumps]
     if len(names) != len(args.dumps):
         parser.error("give one --name per dump")
+    if args.textured:
+        import mc_render  # noqa: E402  (same folder; needs the tools venv)
+        assets = mc_render.Assets(args.mc_jar)
+        for dump, title in zip(args.dumps, names):
+            states, size = load(dump)
+            shown = exposed(states)
+            for view, camera in (("top", mc_render.Camera(args.scale, azimuth=0.0, elevation=90.0)),
+                                 ("iso", mc_render.Camera(args.iso_scale))):
+                scene = mc_render.Scene(assets)
+                scene.add_blocks(shown, size)
+                img, _ = scene.render(camera)
+                img.save(args.out / f"{title}_{view}.png", optimize=True)
+            mc_render.report(assets)
+            print(f"{dump.name}: {size[0]}x{size[1]}x{size[2]}, {len(shown)} exposed blocks -> {title}_top.png, "
+                  f"{title}_iso.png (textured)")
+        return 0
     loaded = []
     for dump, title in zip(args.dumps, names):
         states, size = load(dump)
         (args.out / f"{title}_top.png").write_bytes(top_down(states, size, args.scale))
         print(f"{dump.name}: {size[0]}x{size[1]}x{size[2]}, {len(states)} blocks -> {title}_top.png")
+        if args.drain:
+            states = {pos: st for pos, st in states.items() if name(st) != WATER}
+        if args.crop:
+            x0, z0, x1, z1 = args.crop
+            states = {(x - x0, y, z - z0): st for (x, y, z), st in states.items() if x0 <= x <= x1 and z0 <= z <= z1}
+            size = (x1 - x0 + 1, size[1], z1 - z0 + 1)
         loaded.append((title, exposed(states), size))
     if args.iso == "local":
         for title, states, size in loaded:

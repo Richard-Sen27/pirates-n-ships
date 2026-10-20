@@ -6,20 +6,23 @@ Usage:
     tools/.venv/bin/python tools/store_banners.py --check    rebuild into memory and fail when a committed PNG differs
     tools/.venv/bin/python tools/store_banners.py --only hero,coast
 
-Needs Pillow, which the system Python lacks: make the venv once with
+Needs Pillow and numpy, which the system Python lacks: make the venv once with
     python3 -m venv tools/.venv
-    tools/.venv/bin/pip install pillow
-(`tools/.venv/` is git-ignored).
+    tools/.venv/bin/pip install -r tools/requirements.txt
+(`tools/.venv/` is git-ignored), and the Minecraft 1.21.1 client jar, which one Gradle build of the project caches
+(`--mc-jar` names another; tools/mc_render.py lists where it looks). Byte-exact `--check` holds for the pinned
+Pillow and numpy versions of tools/requirements.txt.
 
 Every banner is 1280x400 (the hero 1280x640) and is made of four layers:
 
 1. **The picture.** When the human's screenshot `docs/release/screenshots/<shot>.png` exists (the names are the
    README's "Screenshots" list, mapped per banner in BANNERS below), it is used. Otherwise the banner's stand-in is
-   built from what the repository has: a ship schematic from `art/schematics/` drawn by the shape-aware isometric
-   renderer of `tools/iso_render.py` (with sails between yard pairs, a painted sky and sea, foam at the waterline),
-   the land of an isometric structure render lifted off its slab and set into the same painted sea, a GUI render on
-   a painted plank table, or render sprites keyed off their flat backdrop. No stand-in shows a source image's
-   backdrop or its straight edges (`render`, a plain crop, is only for pictures without a backdrop).
+   built from what the repository has: a ship schematic from `art/schematics/` drawn through the game's real block
+   models and textures by `tools/mc_render.py` (REL8; with sail cloth between yard pairs on the sail texture, a
+   painted sky and sea, foam at the waterline), a port's camp from a region dump under `art/schematics/regions/`
+   reshaped into an island and drawn the same way, its water textured near the beach and fading into the painted
+   sea, a GUI render on a painted plank table, or render sprites keyed off their flat backdrop. No stand-in shows a
+   source image's backdrop or its straight edges (`render`, a plain crop, is only for pictures without a backdrop).
 2. **A cover crop** to the banner's size round the spec's focus point (fractions of the picture).
 3. **The grade:** a light warm tint towards the Almanac's leather and parchment, a vignette, and a darker band on the
    title's side so the title reads on any picture.
@@ -40,6 +43,7 @@ import sys
 from pathlib import Path
 
 try:
+    import numpy as np
     from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 except ImportError:  # pragma: no cover - the docstring says how to get it
     sys.exit("Pillow is missing: python3 -m venv tools/.venv && tools/.venv/bin/pip install pillow, "
@@ -48,7 +52,8 @@ except ImportError:  # pragma: no cover - the docstring says how to get it
 sys.dont_write_bytecode = True
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-import iso_render  # noqa: E402  (same folder; shapes, colours, turning)
+import iso_render  # noqa: E402  (same folder; turning block states)
+import mc_render  # noqa: E402  (same folder; the block-model renderer)
 from schem_to_structure import read_nbt, read_schematic  # noqa: E402
 
 OUT = ROOT / "docs/release/images"
@@ -56,6 +61,8 @@ SHOTS = ROOT / "docs/release/screenshots"
 FONT = ROOT / "art/fonts/IMFeENsc28P.ttf"
 SCHEMATICS = ROOT / "art/schematics"
 RENDERS = ROOT / "art/renders"
+REGIONS = ROOT / "art/schematics/regions"
+SUPERSAMPLE = 2
 
 # The Almanac's colours (textures/item/palette.png).
 BONE = (228, 218, 188)
@@ -65,15 +72,21 @@ BRASS_DARK = (134, 94, 34)
 LEATHER_DARK = (78, 44, 24)
 INK = (26, 24, 28)
 
-# Colours for the mod's own blocks, which tools/iso_render.py does not know (it hashes unknown names).
-MOD_COLOURS = {
-    "yard": "5a3e22", "railing": "3c2a14", "bulwark": "3c2a14", "nameplate": "4a3018", "stern_window": "6a5030",
-    "helm": "7a5836", "capstan": "6a4a2a", "sail_winch": "6a4a2a", "bilge_pump": "5a4a3a", "chart_table": "7a5836",
-    "pantry": "7a5836", "water_barrel": "7a5836", "ship_lantern": "f0b040", "ships_bell": "c6963a",
-    "figurehead": "c6963a", "flag_pedestal": "4a3018", "crows_nest": "5a3e22", "mast_hoop": "5a3e22",
-    "railing_latch": "42424a", "swivel_gun": "303030", "cobbled_deepslate": "4a4a50", "rope_coil": "b89c6a",
-}
-SAIL = (226, 214, 186)
+# The cloth's tint: white is the undyed canvas of textures/block/sail_cloth.png, as the game draws an undyed sail.
+SAIL = (255, 255, 255)
+SAIL_TEXTURE = "pirates_n_ships:block/sail_cloth"
+SAIL_FOOT_TEXTURE = "pirates_n_ships:block/sail_cloth_foot"
+_ASSETS = []
+
+
+def assets():
+    """The block models and textures (tools/mc_render.py): the vanilla client jar plus our assets, loaded once."""
+    if not _ASSETS:
+        _ASSETS.append(mc_render.Assets(MC_JAR[0] if MC_JAR else None))
+    return _ASSETS[0]
+
+
+MC_JAR = []
 
 
 # --------------------------------------------------------------------------------------------------- the spec
@@ -102,12 +115,15 @@ def sprites(backdrop, items):
     return {"kind": "sprites", "backdrop": backdrop, "items": items}
 
 
-def island(path, centre=(0.62, 0.62), height=0.95, seed=1):
-    """The land of an isometric structure render (art/renders/structures/*_iso.png) lifted out of its slab: the
-    render's flat sea, the slab's cut sides and the backdrop are masked away, and the land is set into the banner's
-    own painted sea at `centre` (fractions of the scene), `height` its height as a fraction of the scene's, with a
-    foam ring along the new shore."""
-    return {"kind": "island", "path": path, "centre": centre, "height": height, "seed": seed}
+def island(region, view=0, scale=10, centre=(0.62, 0.62), height=0.95, land=6.0, shallows=5.0, sea=12.0, seed=1):
+    """A port's camp as an island: `region` is a region dump under art/schematics/regions (the structure on its flat
+    test beach, tools/render_generated_structure.py's input), drawn through the block models from corner `view` at
+    `scale`. The beach is cut back to `land` blocks (plus a ragged, seeded wobble) round the camp's own blocks and
+    slopes down under the water over `shallows` blocks; the sea is drawn as textured water that fades into the
+    banner's own painted sea over `sea` blocks, with foam along the shore. The scene is set at `centre` (fractions of
+    the scene), `height` the island picture's height as a fraction of the scene's."""
+    return {"kind": "island", "region": region, "view": view, "scale": scale, "centre": centre, "height": height,
+            "land": land, "shallows": shallows, "sea": sea, "seed": seed}
 
 
 def table_book(path, centre=(0.36, 0.52), height=0.86, tilt=-3.0):
@@ -144,7 +160,8 @@ BANNERS = [
                      ship_x=0.64, smoke=((0.62, 0.55, 40), (0.66, 0.50, 50), (0.70, 0.57, 35)), seed=6),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "coast", "title": "The Coast", "size": (1280, 400), "shot": "harbour-village",
-     "picture": island("structures/pirate_island_smoke_iso.png", centre=(0.64, 0.56), height=0.92, seed=8),
+     "picture": island("pirate_island_11.schem", view=0, scale=12, land=4, centre=(0.64, 0.62), height=0.8,
+                       seed=8),
      "focus": (0.5, 0.5), "zoom": 1.0, "side": "left"},
     {"name": "almanac", "title": "The Captain's Almanac", "size": (1280, 400), "shot": "almanac-open",
      "picture": table_book("captains_almanac_screen.png", centre=(0.225, 0.5), height=0.72, tilt=-4.0),
@@ -153,32 +170,6 @@ BANNERS = [
 
 
 # --------------------------------------------------------------------------------------------------- ship scenes
-
-def mod_colour(state):
-    name = state.split(":", 1)[-1].split("[", 1)[0]
-    for key in sorted(MOD_COLOURS, key=len, reverse=True):
-        if key in name and (state.startswith("pirates_n_ships:") or key == "cobbled_deepslate"):
-            hexa = MOD_COLOURS[key]
-            return tuple(int(hexa[i:i + 2], 16) for i in (0, 2, 4))
-    return iso_render.colour(state)
-
-
-def mod_shape(state, along):
-    """Boxes in sixteenths: iso_render's shapes, plus slim spars, railings and small fittings for our blocks."""
-    name = state.split(":", 1)[-1].split("[", 1)[0]
-    p = iso_render.props(state)
-    if name == "yard":
-        return [(0, 16, 6, 10, 6, 10)] if p.get("axis", "x") == "x" else [(6, 10, 6, 10, 0, 16)]
-    if "railing" in name and "latch" not in name:
-        sides = {"north": (0, 16, 0, 2), "south": (0, 16, 14, 16), "west": (0, 2, 0, 16), "east": (14, 16, 0, 16)}
-        boxes = [(x0, x1, 0, 14, z0, z1) for side, (x0, x1, z0, z1) in sides.items() if p.get(side) == "true"]
-        return boxes or [(6, 10, 0, 14, 6, 10)]
-    if name in ("ship_lantern", "ships_bell", "railing_latch", "rope_coil"):
-        return [(5, 11, 0, 8, 5, 11)]
-    if name == "flagpole":
-        return [(7, 9, 0, 16, 7, 9)]
-    return iso_render.shape(state, along)
-
 
 def load_states(schem):
     data = read_schematic(read_nbt((SCHEMATICS / f"{schem}.schem").read_bytes()))
@@ -199,37 +190,44 @@ def turn(states, size, k):
     return out
 
 
-def sail_boxes(states, colour):
-    """Cloth between every two yard rows that share a line (a square sail is set between two yards), bellied out."""
+def add_sails(scene, blocks, tint, offset=(0, 0, 0)):
+    """Cloth between every two yard rows that share a line (a square sail is set between two yards), bellied out, on
+    the game's sail texture (one copy per block, the frayed foot on the bottom block), both faces drawn."""
     rows = {}
-    for (x, y, z), state in states.items():
+    for (x, y, z), state in blocks.items():
         if state.split("[", 1)[0] == "pirates_n_ships:yard":
             axis = iso_render.props(state).get("axis", "x")
             line = (axis, z if axis == "x" else x)
             rows.setdefault(line, {}).setdefault(y, set()).add(x if axis == "x" else z)
-    boxes = []
-    for (axis, fixed), levels in rows.items():
+    ox, oy, oz = offset
+    for (axis, fixed), levels in sorted(rows.items()):
         ys = sorted(levels)
         for low, high in zip(ys, ys[1:]):
-            span = levels[low] & levels[high]
+            span = sorted(levels[low] & levels[high])
             if not span:
                 continue
-            for y in range(low, high):
-                t = (y + 0.5 - low) / (high - low)
-                belly = 0.45 * math.sin(math.pi * t)
-                y0, y1 = y + (0.6 if y == low else 0), y + 1 + (-0.4 if y == high - 1 else 0)
-                shade = tuple(int(c * (0.92 + 0.08 * math.sin(math.pi * t))) for c in colour)
+            top, bottom = high + 0.5, low + 0.5
+            steps = 2 * (high - low)
+            for i in range(steps):
+                yt, yb = top - i * 0.5, top - (i + 1) * 0.5
+                bt = 0.45 * math.sin(math.pi * (yt - bottom) / (top - bottom))
+                bb = 0.45 * math.sin(math.pi * (yb - bottom) / (top - bottom))
+                texture = SAIL_FOOT_TEXTURE if i >= steps - 2 else SAIL_TEXTURE
+                v0 = (i % 2) * 8
                 for a in span:
                     if axis == "x":
-                        boxes.append((a, a + 1, y0, y1, fixed + 0.5 + belly, fixed + 0.6 + belly, shade))
+                        pts = ((a, yt, fixed + 0.5 + bt), (a + 1, yt, fixed + 0.5 + bt),
+                               (a + 1, yb, fixed + 0.5 + bb), (a, yb, fixed + 0.5 + bb))
                     else:
-                        boxes.append((fixed + 0.5 + belly, fixed + 0.6 + belly, y0, y1, a, a + 1, shade))
-    return boxes
+                        pts = ((fixed + 0.5 + bt, yt, a + 1), (fixed + 0.5 + bt, yt, a),
+                               (fixed + 0.5 + bb, yb, a), (fixed + 0.5 + bb, yb, a + 1))
+                    scene.add_quad([(px + ox, py + oy, pz + oz) for px, py, pz in pts], texture,
+                                   uv=(0, v0, 16, v0 + 8), tint=tint)
 
 
-def flood_boxes(states, level):
+def flood_cells(states, level):
     """Water in the hold: air cells up to `level` between the hull's sides on both axes."""
-    boxes = []
+    cells = {}
     solid = set(states)
     xs = sorted({p[0] for p in solid})
     zs = sorted({p[2] for p in solid})
@@ -243,22 +241,8 @@ def flood_boxes(states, level):
                     continue
                 col = [zz for zz in zs if (x, y, zz) in solid]
                 if col and min(col) < z < max(col):
-                    top = y + (0.8 if y == level else 1)
-                    boxes.append((x, x + 1, y, top, z, z + 1, (52, 104, 168)))
-    return boxes
-
-
-def block_boxes(blocks, waterline, cut, offset=(0, 0)):
-    boxes = []
-    for (x, y, z), state in blocks.items():
-        if y < waterline or (cut is not None and y > cut):
-            continue
-        along = "x" if (x - 1, y, z) in blocks or (x + 1, y, z) in blocks else "z"
-        rgb = mod_colour(state)
-        for x0, x1, y0, y1, z0, z1 in mod_shape(state, along):
-            boxes.append((x + x0 / 16 + offset[0], x + x1 / 16 + offset[0], y + y0 / 16, y + y1 / 16,
-                          z + z0 / 16 + offset[1], z + z1 / 16 + offset[1], rgb))
-    return boxes
+                    cells[(x, y, z)] = "minecraft:water"
+    return cells
 
 
 def sky_and_sea(width, height, horizon, seed):
@@ -284,33 +268,6 @@ def sky_and_sea(width, height, horizon, seed):
     return img
 
 
-def draw_boxes(boxes, scale, light=True):
-    """Painter's order isometric view (iso_render's projection and face shading) into an RGBA image, and the pixel
-    position of the world origin, so callers can place foam and smoke."""
-    hw, hh, vh = scale * 0.866, scale * 0.5, scale
-
-    def proj(x, y, z):
-        return (x - z) * hw, (x + z) * hh - y * vh
-
-    corners = [proj(b[i], b[j], b[m]) for b in boxes for i in (0, 1) for j in (2, 3) for m in (4, 5)]
-    minx, miny = min(c[0] for c in corners) - 4, min(c[1] for c in corners) - 4
-    width = int(max(c[0] for c in corners) + 4 - minx) + 1
-    height = int(max(c[1] for c in corners) + 4 - miny) + 1
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    draw = ImageDraw.Draw(img)
-
-    def poly(points, rgb):
-        draw.polygon([(px - minx, py - miny) for px, py in points], fill=rgb + (255,))
-
-    boxes = sorted(boxes, key=lambda b: (b[1] + b[5] + b[3], b[0] + b[4] + b[2]))
-    for x0, x1, y0, y1, z0, z1, rgb in boxes:
-        shade = lambda f: tuple(min(255, int(c * f)) for c in rgb)  # noqa: E731
-        poly([proj(x0, y0, z1), proj(x1, y0, z1), proj(x1, y1, z1), proj(x0, y1, z1)], shade(0.8))
-        poly([proj(x1, y0, z0), proj(x1, y0, z1), proj(x1, y1, z1), proj(x1, y1, z0)], shade(0.62))
-        poly([proj(x0, y1, z0), proj(x1, y1, z0), proj(x1, y1, z1), proj(x0, y1, z1)], shade(1.0 if light else 0.9))
-    return img, (lambda x, y, z: (proj(x, y, z)[0] - minx, proj(x, y, z)[1] - miny))
-
-
 def paste_shadow(canvas, alpha, colour, blur, at):
     """A blurred shadow of `alpha` in `colour` composited onto `canvas` with its top left at `at`. The layer is
     padded before blurring, so the blur never stops at the source's box in a straight edge."""
@@ -334,21 +291,27 @@ def composite_at(canvas, layer, x, y):
 def build_ship(spec, aspect):
     states, size = load_states(spec["schem"])
     blocks = turn(states, size, spec["view"])
-    boxes = block_boxes(blocks, spec["waterline"], spec["cut"])
+    waterline, top = spec["waterline"], spec["cut"]
+
+    def keep(pos, state):
+        return pos[1] >= waterline and (top is None or pos[1] <= top)
+
+    scene = mc_render.Scene(assets())
+    scene.add_blocks(states, size, turn=spec["view"], keep=keep)
     if spec["sails"] and spec["cut"] is None:
-        boxes += sail_boxes(blocks, spec["sail_colour"])
+        add_sails(scene, blocks, spec["sail_colour"])
     if spec["flood"] is not None:
-        boxes += flood_boxes({p: s for p, s in blocks.items() if p[1] >= spec["waterline"]}, spec["flood"])
-    footprint = [p for p in blocks if p[1] == spec["waterline"]]
+        scene.add_blocks(flood_cells({p: s for p, s in blocks.items() if p[1] >= waterline}, spec["flood"]))
+    footprint = [p for p in blocks if p[1] == waterline]
     if spec["second"]:
         other, dx, dz, quarter = spec["second"]
         o_states, o_size = load_states(other)
-        o_blocks = turn(o_states, o_size, (spec["view"] + quarter) % 4)
-        boxes += block_boxes(o_blocks, spec["waterline"], None, (dx, dz))
-        boxes += [(b[0] + dx, b[1] + dx, b[2], b[3], b[4] + dz, b[5] + dz, b[6])
-                  for b in sail_boxes(o_blocks, spec["sail_colour"])]
-        footprint += [(p[0] + dx, p[1], p[2] + dz) for p in o_blocks if p[1] == spec["waterline"]]
-    ship_img, at = draw_boxes(boxes, spec["scale"])
+        k = (spec["view"] + quarter) % 4
+        o_blocks = turn(o_states, o_size, k)
+        scene.add_blocks(o_states, o_size, turn=k, offset=(dx, 0, dz), keep=lambda p, s: p[1] >= waterline)
+        add_sails(scene, o_blocks, spec["sail_colour"], (dx, 0, dz))
+        footprint += [(p[0] + dx, p[1], p[2] + dz) for p in o_blocks if p[1] == waterline]
+    ship_img, at = scene.render(mc_render.Camera(spec["scale"]), ss=SUPERSAMPLE)
     if spec["heel"]:
         # Heel the ship alone (the sea stays level) about her waterline's middle.
         before = ship_img.size
@@ -443,84 +406,128 @@ def build_picture(spec, size):
     raise ValueError(f"unknown picture kind {spec['kind']}")
 
 
-def land_layer(img):
-    """The land of an isometric slab render as RGBA. The slab is a hexagon on a flat backdrop: its top face is the
-    render's sea with the land on it, its two front faces the cut sides. Everything below the top face's two front
-    edges goes (the cut sides), and so do the backdrop and the sea; the land fades out over the last pixels before
-    those edges so no straight cut shows."""
-    img = img.convert("RGB")
-    w, h = img.size
-    px = img.load()
-    bg = px[2, 2]
+TERRAIN = {"minecraft:sand", "minecraft:sandstone", "minecraft:stone", "minecraft:dirt", "minecraft:grass_block",
+           "minecraft:bedrock", "minecraft:barrier", "minecraft:water", "minecraft:air", "minecraft:snow",
+           "minecraft:cave_air", "minecraft:red_sand", "minecraft:gravel_beach"}
 
-    def solid(x, y):
-        r, g, b = px[x, y]
-        return abs(r - bg[0]) + abs(g - bg[1]) + abs(b - bg[2]) > 12
 
-    cols = [x for x in range(w) if any(solid(x, y) for y in range(0, h, 2))]
-    minx, maxx = cols[0] + 2, cols[-1] - 2
+def shape_island(states, size, spec):
+    """The region reshaped into an island: (states, kept land columns, the distance of every column to that land, the
+    sea's surface y). Land columns farther than `land` (with a wobble) from the camp's own blocks are lowered under
+    the sea along a slope, the old sea floor is raised to the same slope, and the water goes (it is drawn as quads)."""
+    name = lambda st: st.split("[", 1)[0]  # noqa: E731
+    sx, _, sz = size
+    surface = max((p[1] for p, st in states.items() if name(st) == "minecraft:water"), default=0)
+    top = {}
+    core = set()
+    for (x, y, z), st in states.items():
+        n = name(st)
+        if n in ("minecraft:air", "minecraft:cave_air", "minecraft:water", "minecraft:barrier"):
+            continue
+        if n not in TERRAIN and y >= surface:
+            core.add((x, z))
+        if n in TERRAIN and y > top.get((x, z), -1):
+            top[(x, z)] = y
+    grid = np.array([(x, z) for x in range(sx) for z in range(sz)], dtype=float)
 
-    def extent(x):
-        ys = [y for y in range(h) if solid(x, y)]
-        return ys[0], ys[-1]
+    def distance(cells):
+        pts = np.array(sorted(cells), dtype=float)
+        out = np.full(len(grid), 1e9)
+        for i in range(0, len(pts), 512):
+            d = np.sqrt(((grid[:, None, :] - pts[None, i:i + 512, :]) ** 2).sum(axis=2)).min(axis=1)
+            out = np.minimum(out, d)
+        return {(int(x), int(z)): float(d) for (x, z), d in zip(grid, out)}
 
-    left_top, left_bot = extent(minx)
-    right_top, right_bot = extent(maxx)
-    bottom = max(y for y in range(h) if any(solid(x, y) for x in range(minx, maxx, 3)))
-    bottom_xs = [x for x in range(minx, maxx) if solid(x, bottom)]
-    front_x = sum(bottom_xs) / len(bottom_xs)
-    front_y = bottom - (left_bot - left_top)
+    to_core = distance(core)
+    rng = random.Random(spec["seed"])
+    phases = [rng.uniform(0, 2 * math.pi) for _ in range(6)]
 
-    def edge(x):
-        if x <= front_x:
-            return left_top + (front_y - left_top) * (x - minx) / max(1.0, front_x - minx)
-        return front_y + (right_top - front_y) * (x - front_x) / max(1.0, maxx - front_x)
+    def wobble(x, z):
+        return (1.6 * math.sin(x / 7.0 + phases[0]) + 1.3 * math.sin(z / 5.5 + phases[1])
+                + 0.9 * math.sin((x + z) / 3.7 + phases[2]) + 0.6 * math.sin((x - z) / 2.9 + phases[3]))
 
-    # The cut is pulled back by a ragged, deterministic amount and faded, so the land ends like a shore.
-    fade = max(8.0, h * 0.05)
-    alpha = Image.new("L", img.size, 0)
-    apx = alpha.load()
-    for x in range(minx, maxx + 1):
-        t = x / w * 2 * math.pi
-        ragged = h * (0.035 + 0.012 * math.sin(3 * t + 0.7) + 0.008 * math.sin(7 * t + 2.1)
-                      + 0.005 * math.sin(17 * t + 4.3))
-        limit = edge(x) - ragged
-        for y in range(0, min(h, int(limit) + 1)):
-            r, g, b = px[x, y]
-            if not solid(x, y) or (b > r + 50 and b > g + 25):  # backdrop or the render's sea
-                continue
-            apx[x, y] = int(255 * min(1.0, (limit - y) / fade))
-    alpha = alpha.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
-    out = img.convert("RGBA")
-    out.putalpha(alpha)
-    return out.crop(alpha.getbbox())
+    # A column is beach when its sand stands above the sea (a building's floor may replace the top sand block).
+    land = {c for c, d in to_core.items() if top.get(c, -1) >= surface and d <= spec["land"] + wobble(*c)}
+    to_land = distance(land)
+    out = {}
+    for (x, y, z), st in states.items():
+        n = name(st)
+        if n in ("minecraft:water", "minecraft:air", "minecraft:cave_air"):
+            continue
+        if (x, z) not in land and n in TERRAIN:
+            continue  # rebuilt below
+        out[(x, y, z)] = st
+    for (x, z), d in to_land.items():
+        if (x, z) in land:
+            continue
+        slope = surface - 1 - min(5, int(max(0.0, d - 1) / (spec["shallows"] / 4)))
+        for y in range(max(0, surface - 7), slope + 1):
+            out.setdefault((x, y, z), "minecraft:sand")
+    return out, land, to_land, surface
 
 
 def build_island(spec, aspect):
-    land = land_layer(Image.open(RENDERS / spec["path"]))
-    height = int(land.height / spec["height"])
+    states, size = mc_render.load_schem(REGIONS / spec["region"])
+    shaped, land, to_land, surface = shape_island(states, size, spec)
+    shallows, sea = spec["shallows"], spec["sea"]
+    view = spec["view"]
+
+    def built(state):
+        return state.split("[", 1)[0] not in TERRAIN
+
+    def keep(pos, state):
+        x, y, z = pos
+        return y >= surface - 6 and ((x, z) in land or built(state) or to_land[(x, z)] <= shallows + 1)
+
+    def fade(pos, state):
+        """Under water the floor fades with depth and with distance from the beach, as the game's water fog does."""
+        x, y, z = pos
+        depth = 0.62 ** max(0, surface - y)
+        if (x, z) in land or built(state):
+            return depth
+        return depth * max(0.0, min(1.0, (shallows + 1 - to_land[(x, z)]) / (shallows * 0.6)))
+
+    scene = mc_render.Scene(assets())
+    scene.add_blocks(shaped, size, turn=view, keep=keep, fade=fade)
+    water = assets().texture("minecraft:block/water_still")
+    level = surface + 14.2 / 16
+    shore = []
+    for (x, z), d in sorted(to_land.items()):
+        if (x, z) in land or d > sea or (x, surface, z) in shaped:
+            continue
+        tx, _, tz = mc_render.turn_pos((x, surface, z), size, view)
+        # fades out with the distance from the beach and before the region's straight edge
+        edge = min(x, size[0] - 1 - x, z, size[2] - 1 - z)
+        opacity = max(0.0, min(1.0, 1.15 - d / sea)) * max(0.0, min(1.0, edge / 10))
+        if opacity <= 0:
+            continue
+        scene.add_quad(((tx, level, tz), (tx + 1, level, tz), (tx + 1, level, tz + 1), (tx, level, tz + 1)), water,
+                       tint=mc_render.WATER, both=False, translucent=True, alpha=opacity)
+        if d <= 1.5:
+            shore.append((tx + 0.5, level, tz + 0.5))
+    picture, at = scene.render(mc_render.Camera(spec["scale"]), ss=SUPERSAMPLE)
+
+    height = int(picture.height / spec["height"])
     width = int(height * aspect)
-    scene = sky_and_sea(width, height, int(height * 0.24), spec["seed"]).convert("RGBA")
-    # Pad the land so the foam ring can grow past its box without a straight cut.
-    pad = 24
-    padded = Image.new("RGBA", (land.width + 2 * pad, land.height + 2 * pad), (0, 0, 0, 0))
-    padded.paste(land, (pad, pad))
-    land = padded
-    x = int(spec["centre"][0] * width - land.width / 2)
-    y = int(spec["centre"][1] * height - land.height / 2)
-    # Foam where the beach meets the painted sea: sand-coloured land, grown a little, minus the land itself.
-    r, g, b = land.convert("RGB").split()
-    beach = ImageChops.multiply(ImageChops.multiply(r.point(lambda v: 255 if v > 170 else 0),
-                                                    ImageChops.subtract(r, b).point(lambda v: 255 if v > 25 else 0)),
-                                land.getchannel("A").point(lambda a: 255 if a > 128 else 0))
-    grown = beach.filter(ImageFilter.MaxFilter(15))
-    ring = ImageChops.subtract(grown, land.getchannel("A")).filter(ImageFilter.GaussianBlur(5))
-    foam = Image.new("RGBA", land.size, (232, 238, 236, 0))
-    foam.putalpha(ring.point(lambda v: v * 150 // 255))
-    paste_shadow(scene, land.getchannel("A").point(lambda a: a // 3), (6, 18, 28), 12, (x + 10, y + 14))
-    composite_at(scene, foam, x, y)
-    composite_at(scene, land, x, y)
-    return scene.convert("RGB")
+    x = int(spec["centre"][0] * width - picture.width / 2)
+    y = int(spec["centre"][1] * height - picture.height / 2)
+    # The horizon sits just above the island picture, so no drawn water stands against the sky.
+    horizon = max(40, y + picture.getchannel("A").getbbox()[1] - 4)
+    backdrop = sky_and_sea(width, height, horizon, spec["seed"]).convert("RGBA")
+    paste_shadow(backdrop, picture.getchannel("A").point(lambda a: a // 4), (6, 18, 28), 12, (x + 10, y + 14))
+    composite_at(backdrop, picture, x, y)
+    # Foam where the beach meets the water: soft white along the shore cells, under nothing but the sky.
+    foam = Image.new("RGBA", backdrop.size, (0, 0, 0, 0))
+    fdraw = ImageDraw.Draw(foam)
+    frng = random.Random(spec["seed"] * 31)
+    r = spec["scale"] * 0.9
+    for point in shore:
+        cx, cy = at(*point)
+        cx, cy = cx + x, cy + y
+        k = 0.8 + 0.5 * frng.random()
+        fdraw.ellipse([cx - r * 1.3 * k, cy - r * 0.5 * k, cx + r * 1.3 * k, cy + r * 0.5 * k], fill=(236, 240, 238, 90))
+    backdrop.alpha_composite(foam.filter(ImageFilter.GaussianBlur(spec["scale"] * 0.4)))
+    return backdrop.convert("RGB")
 
 
 def plank_table(size, seed=11):
@@ -670,7 +677,11 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--check", action="store_true", help="fail when a committed banner differs from a rebuild")
     parser.add_argument("--only", default="", help="comma-separated banner names")
+    parser.add_argument("--mc-jar", default=None, help="Minecraft 1.21.1 client jar (default: found in the Gradle "
+                                                       "caches, see tools/mc_render.py)")
     args = parser.parse_args(argv)
+    if args.mc_jar:
+        MC_JAR.append(args.mc_jar)
     only = {n.strip() for n in args.only.split(",") if n.strip()}
     OUT.mkdir(parents=True, exist_ok=True)
     stale = []
@@ -688,6 +699,8 @@ def main(argv):
             path.write_bytes(data)
             print(f"{path.relative_to(ROOT)}: {banner['size'][0]}x{banner['size'][1]}, {origin}, "
                   f"{len(data) // 1024} KiB")
+    if _ASSETS:
+        mc_render.report(_ASSETS[0])
     if stale:
         print(f"{len(stale)} banner(s) differ from the spec; run tools/.venv/bin/python tools/store_banners.py")
         return 1

@@ -207,11 +207,13 @@ class VillageDataTest {
             assertTrue(piece.contains("fork") || piece.contains("crossroads"), piece + " does not branch at the dock head");
         });
         for (String pool : List.of("streets", "streetheads", "terminators", "buildings", "decorations", "town_streets",
-                "town_streetheads", "town_buildings", "dock_buildings", "shore_buildings")) {
+                "town_streetheads", "town_buildings", "dock_buildings", "shore_buildings",
+                // STR12c: the lighthouse planner's pools; the shore path is laid like a street
+                "lighthouses", "shore_paths", "moles")) {
             JsonObject json = generated("worldgen/template_pool/village/" + pool).getAsJsonObject();
             for (JsonElement e : json.getAsJsonArray("elements")) {
                 JsonObject element = e.getAsJsonObject().getAsJsonObject("element");
-                boolean street = pool.contains("street") || pool.equals("terminators");
+                boolean street = pool.contains("street") || pool.equals("terminators") || pool.equals("shore_paths");
                 assertEquals(street ? "terrain_matching" : "rigid", element.get("projection").getAsString(), pool);
                 assertEquals(street ? VillageKeys.STREET_LEVEL_PROCESSORS.location().toString() : "pirates_n_ships:connections",
                         element.get("processors").getAsString(), pool);
@@ -235,7 +237,8 @@ class VillageDataTest {
                     generated("worldgen/structure/seafarer_village").getAsJsonObject().get("extension_pool").getAsString());
             for (Map<String, Integer> pool : List.of(streets, VillageData.BUILDINGS, VillageData.TERMINATORS, VillageData.DECORATIONS,
                     VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS,
-                    VillageData.STREETS_STAIRS, VillageData.SHORE_BUILDINGS)) {
+                    VillageData.STREETS_STAIRS, VillageData.SHORE_BUILDINGS, VillageData.LIGHTHOUSES, VillageData.SHORE_PATHS,
+                    VillageData.MOLES)) {
                 drawn.addAll(pool.keySet());
             }
             files.forEach(f -> {

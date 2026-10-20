@@ -95,10 +95,10 @@ class RightingModelTest {
     }
 
     @Test
-    void pitchIsOffByDefault() {
-        assertEquals(0.0, RightingModel.Params.DEFAULTS.pitchRightingFactor());
+    void pitchRightsTheTrimByDefault() {
+        // SH3: on by default (SH1 had it off)
         double pitch = RightingModel.compute(tilted(0, 6), SLOOP, G, RightingModel.Params.DEFAULTS).torque().dot(ShipFrame.PORT);
-        assertEquals(0.0, pitch, 1e-9);
+        assertTrue(pitch < 0, "a bow-down trim gets a bow-up moment: " + pitch);
         assertTrue(RightingModel.compute(tilted(6, 0), SLOOP, G, RightingModel.Params.DEFAULTS).torque().dot(ShipFrame.FORWARD) < 0);
     }
 
@@ -192,9 +192,9 @@ class RightingModelTest {
     }
 
     @Test
-    void theOldBehaviourComesBackWithThePitchLimitsAtTheHeelLimits() {
+    void withTheHeelLimitsThePitchIsCappedLikeTheHeelBelowTheFade() {
         RightingModel.Params old = new RightingModel.Params(true, 0.5, 1.0, 30, 4, 0.7, 3, 25, 3, 25, 25, 4);
-        for (double deg = -30; deg <= 30; deg += 2.5) {
+        for (double deg = -15; deg <= 15; deg += 2.5) {
             double a = Math.toRadians(deg);
             for (double t : new double[] {-5000, -400, 0, 300, 5000}) {
                 assertEquals(RightingModel.limitHeel(t, a, MASS, old), RightingModel.limitPitch(t, a, MASS, old), 1e-9);

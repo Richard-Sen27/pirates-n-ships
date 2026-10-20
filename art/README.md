@@ -4706,10 +4706,25 @@ tools/.venv/bin/python tools/render_generated_structure.py art/schematics/region
     --out /tmp/out --textured --scale 8 --iso-scale 16
 ```
 
-`render_generated_structure.py --textured` draws its top and iso views this way. The example
-`art/renders/structures/seafarer_village_7_textured_iso.png` and `_top.png` come from the second command (renamed, the iso view halved to 1875 by 1180 so the file stays near 2 MB);
-the other structure renders under `art/renders/structures/` are still the flat-coloured ones and can be redone the
-same way. `art/schematics/regions/` keeps the region dumps the store banners and that example read
+`render_generated_structure.py --textured` draws its top and iso views this way. REL9 redid the committed renders with it:
+
+- **Ponder sets:** `tools/.venv/bin/python tools/render_ponder.py --all` (or `--only <scene>`) draws every
+  `art/schematics/structures/ponder/<scene>.schem` into `art/renders/structures/ponder/`: `<scene>_nw.png` from
+  Ponder's default view (`PonderScene.SceneTransform` starts at x -35 and y 145 degrees; composed with the GUI flip that
+  puts the watcher 35 degrees up on the north-west, so azimuth 215 and elevation 35 in `mc_render.Camera`) and
+  `<scene>.png` from the opposite side (azimuth 35), 16 pixels per vertical block edge, water translucent over the
+  seabed. The run prints per scene any block drawn as a magenta cube on stderr (none today) and is deterministic.
+- **Pieces:** `render_ponder.py --pieces [GROUP ...] [--only PIECE ...]` redraws `art/renders/structures/<group>/<piece>.png`
+  from each piece's schematic, from the south-east at the lab's angle, for every piece that already has a render.
+- **Generated structures:** only two region dumps are in the repository, so only `pirate_island_11_{top,iso}.png` and
+  `seafarer_village_7_{top,iso}.png` were redone (the second command above, `--scale 8 --iso-scale 16`, the iso views
+  halved with Pillow to stay near 2 MB; the old `seafarer_village_7_textured_*` example became these). The other renders
+  of `art/renders/structures/` (the other seeds, bumpy, smoke, `str10` to `str16`) have no dump and stay flat-coloured
+  until a `StructureLayoutGameTests` run writes one.
+- `tools/build_structures.py --textured` redraws the renders of the pieces it just built through `render_ponder.py`
+  (the lab's flat ones are written first), so new packages produce textured renders; it needs the venv.
+
+`art/schematics/regions/` keeps the region dumps the store banners and these renders read
 (`pirate_island_11.schem`, `seafarer_village_7.schem`, copied from a `StructureLayoutGameTests` run).
 
 ### Port sites and terraforming (STR10)
@@ -5164,6 +5179,9 @@ bracket over the passage's mouth. The 33 changed pieces are the only ones whose 
 **Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
 far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
 faces of a set can be judged.
+REL9: both renders are now textured (real block models, textures and translucent water, `tools/render_ponder.py`): see
+"Textured renders (REL8)". `python3 tools/build_structures.py ponder/<scene> --textured` rebuilds a scene and redraws
+both pictures through it.
 
 ## Ponder sets (PND6b)
 

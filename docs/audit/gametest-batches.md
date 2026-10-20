@@ -1,4 +1,4 @@
-# GameTest batches (TST2)
+# GameTest batches (TST2, TST3)
 
 Where the full GameTest suite spends its time, and what the central batch grouping (`core/gametest/BatchGrouping`)
 changes. Measured with `tools/gametest_batches.py <log>` (batches, tests per batch, seconds per batch from the
@@ -118,3 +118,82 @@ failed in a grouped run, so no class had to be added to `IsolatedTests` and no t
    that hold the dimension-wide wind (`WindOverride`) or sea state (`SeaStates.set`) and AI-mob tests. A finer rule
    (tests holding the same wind or sea state share a batch, as config sets do) would need those holds to go through a
    declarative helper the scan can read.
+
+## The slow batches made cheap (TST3, 2026-10-20)
+
+The four batches above, and the two the suite grew since (the town placements of STR11 had joined the world module's
+batch with the site search of STR10, 2,133 s in one batch), were CPU on the server thread. What changed (test code
+only; no gameplay code, no assertion):
+
+1. **Coasts per chunk section** (`core/gametest/CoastBuilder`). The beaches and coasts are written straight into the
+   chunk sections; then, once per chunk, the heightmaps are primed again, the sky light sources refilled, a section
+   that turned from air to blocks (or back) is told to the light engine with one light check per column at its top,
+   and the chunk is resent to its watchers. No neighbour shape updates, no `onPlace` (no scheduled water and sand
+   ticks), no light task per block. The blocks are the same. Users: the three layout classes (`straightBeach`) and
+   `PortTerrainGameTests.buildBumpyShore`, `HillGameTests.buildHill`, `TerraformGameTests.buildCoast` and its rising
+   beach (`fill`). A 160 by 160 beach (270,000 blocks) takes 60 to 330 ms, a town's 224 by 224 (542,000) under 1 s.
+2. **The seed's noise, cached and sampled a cell at a time** (`world/structure/SeedTerrain`). The real-coast tests
+   plan on a `ChunkGenerator` that wraps the overworld noise generator and keeps every `getBaseHeight` answer per
+   heightmap type and column, so every reader shares it (the plan's terrain, the jigsaw's terrain-matching heights,
+   the levelling's surface rows). A miss samples the whole noise cell (4 by 4 columns, every heightmap type) with one
+   `NoiseChunk`, walked as the generator's chunk fill walks it; `RealCoastGameTests.seedTerrainMatchesTheNoise`
+   checks 1,024 column answers against the generator's own `getBaseHeight` (equal). The smoke seed test plans each
+   site with STR8's rules and with STR9's back to back on one cache (the override is flipped per site), the search
+   test plans the chunk's middle and searches each site on one cache; the cache is dropped between sites. Sampling is
+   97 % of both tests' time: 74,369 distinct columns (smoke seed) and 72,443 (search) are read; a column on its own
+   costs about 6 ms, a cell about 8 ms. Two by two cells at once was slower (303 s against 225 s): the planning reads
+   about three columns per cell, scattered.
+3. **The slow lane** (`IsolatedTests.slow(...)`): the two real-coast tests, each in its own declared batch, with the
+   reason. `tools/gametest_batches.py` reports the slow lane's batches apart and flags every other batch over
+   `--slow` seconds (60) as unlisted; `SuitePlanTest.slowTestsAreRealAndKeepTheirBatch` checks the entries. The stage
+   script is unchanged: the suite runs them as before.
+4. The town placements (`VillageLayoutGameTests.townPlaced1..3`) are listed in `IsolatedTests` like the village
+   placements (they register ports and place every resident); they keep `pirates_n_ships_town_layout`.
+
+The smoke seed test keeps all 147 sites: its results are the same to the piece (STR8 and STR9 totals per kind, the
+search's ports and pieces per kind identical before and after).
+
+### Measured
+
+No run was on an idle machine except where noted; the merge stage and other agents ran test servers. Compare
+columns of one row only.
+
+Scoped runs of `RealCoastGameTests`, the three layout classes (seconds per batch):
+
+| batch | before (TST2 idle baseline) | before (3 other servers) | height memo only | final (1 other server) |
+|---|---:|---:|---:|---:|
+| `config_world_resite` (smoke seed) | 689 | 1,385 | 651 | 155 |
+| `real_coast_search` (was inside `group_world_0`) | in the 83 s default batches | in 2,133 | in 653 | 164 |
+| `group_world_0` (with the town placements before) | | 2,133 | 653 | 9 |
+| `town_layout` | | (in `group_world_0`) | | 7 |
+| `structure_layout` | 170 | 744 | 16 | 2 |
+| `village_layout` | 195 | 632 | 44 | 13 |
+| `outpost_layout` | 154 | 252 | 34 | 10 |
+
+The two real-coast tests alone, the same load: a column at a time 434 s (smoke seed) and 601 s (search), a cell at a
+time 225 s and 241 s. Per placed test after the change: built and placed in 2 to 9 s, checked in 0.5 to 3 s.
+
+Three scoped runs on the final tree, all green: the four classes with `PortTerrainGameTests`, `TerraformGameTests`
+and `HillGameTests` (41 tests, 7.7 min), then the four classes twice (25 tests, 7.4 and 5.7 min; the last: smoke seed
+152 s, search 138 s, every layout and town batch 3 to 14 s).
+
+Full suites:
+
+| run | loader | load | tests | batches | runner | slow lane | the rest | result |
+|---|---|---|---:|---:|---:|---:|---:|---|
+| 1 | NeoForge | 3 other test servers throughout; before the terraform, hill and rising coasts used the builder | 1,584 | 774 | 58.25 min | 341 + 320 s | 47.2 min | all passed |
+| 2 | NeoForge | idle at its start, 3 other test servers by its end; the wall clock ran 38.5 min (the search test's own clock said 219 s of its 718: starved or asleep) | 1,584 | 774 | 30.30 min | 299 + 718 s | 21.6 min | all passed |
+| 3 | Fabric | shared with other agents | 1,585 | 774 | 23.87 min | 218 + 154 s | 18.0 min | all passed |
+
+Runs 2 and 3 are on the tree after main's batches 5 and 6 (the last merge of main into the branch). **The target
+(under 15 minutes on an idle machine) is not proven**: the machine was never idle for a whole suite while the
+measurements ran (other agents and the merge stage ran test servers). What can be said: the six slow batches that
+held 20 of the 28 idle minutes (and 59 of 86 loaded minutes in the scoped baseline) now hold 6 to 17 minutes of a
+loaded run, almost all of it the two real-coast tests; the layout, town, terraform and hill batches are seconds.
+On the idle baseline's scale (the smoke seed test took 689 s idle, 1,385 s under the scoped baseline's load, 155 s
+under a lighter load now) the two slow-lane tests should take about two minutes each on an idle machine, which puts
+the idle suite near 12 minutes; the next idle stage run will tell.
+
+What would cut the slow lane further: fewer columns read by the planning (gameplay code: `SiteScore` and the plan's
+probes read about 500 distinct columns a site, scattered over about 190 cells), or fewer sites (the smoke seed test's
+147 and the search test's 36; both kept, so their assertions keep their reach).

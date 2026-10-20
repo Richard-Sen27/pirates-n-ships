@@ -25,9 +25,9 @@ public final class CannonConfig {
             "Downward acceleration of a cannonball in blocks per tick squared (arrows: 0.05)");
     public static final ConfigValue<Integer> RELOAD_TICKS = S.intRange("reload_ticks", 100, 0, 6000,
             "Ticks after a shot before powder can go into the cannon again");
-    public static final ConfigValue<Integer> ELEVATION_STEPS = S.intRange("elevation_steps", 6, 1, 32,
+    public static final ConfigValue<Integer> ELEVATION_STEPS = S.intRange("elevation_steps", 9, 1, 32,
             "Number of elevation steps from min_elevation_degrees to max_elevation_degrees");
-    public static final ConfigValue<Double> MIN_ELEVATION = S.doubleRange("min_elevation_degrees", -5.0, -45.0, 45.0,
+    public static final ConfigValue<Double> MIN_ELEVATION = S.doubleRange("min_elevation_degrees", -20.0, -45.0, 45.0,
             "Lowest barrel elevation in degrees (negative = pointing down)");
     public static final ConfigValue<Double> MAX_ELEVATION = S.doubleRange("max_elevation_degrees", 20.0, -45.0, 60.0,
             "Highest barrel elevation in degrees");
@@ -73,6 +73,19 @@ public final class CannonConfig {
             "A gun that rolls overboard drops as an item into the sea. Off = it is lost");
     public static final ConfigValue<Boolean> PORTS_CLOSE_IN_STORM = S.bool("ports_close_in_storm", true,
             "The crew closes the gun ports when a storm sets in; they open again on order or when the guns engage");
+
+    // ---- traverse and the line through the port (CAN4b) -----------------------------------------------------------
+
+    public static final ConfigValue<Double> TRAVERSE_STEP_DEGREES = S.doubleRange("traverse_step_degrees", 5.0, 0.5, 45.0,
+            "How far one push with the handspike turns a carriage gun left or right, in degrees");
+    public static final ConfigValue<Double> TRAVERSE_MAX_DEGREES = S.doubleRange("traverse_max_degrees", 30.0, 0.0, 90.0,
+            "How far a carriage gun turns left or right of straight out at most, in degrees (0 = the guns never turn); "
+                    + "a gun never turns its barrel into a block beside it");
+    public static final ConfigValue<Integer> TRAVERSE_TICKS = S.intRange("traverse_ticks", 10, 0, 200,
+            "Ticks a carriage gun takes to turn to a new direction on screen (0 = at once)");
+    public static final ConfigValue<Integer> PORT_CLEAR_BLOCKS = S.intRange("port_clear_blocks", 3, 0, 16,
+            "A carriage gun refuses an elevation whose shot would hit a block of its own ship within this many blocks of "
+                    + "the muzzle (the hull above or below its gun port). 0 = every elevation may be chosen");
 
     // ---- world rules, drops and glancing hits (Q2) -----------------------------------------------------------------
 
@@ -200,6 +213,16 @@ public final class CannonConfig {
 
     public static double elevationDegrees(int index) {
         return CannonRules.elevationDegrees(index, ELEVATION_STEPS.get(), MIN_ELEVATION.get(), MAX_ELEVATION.get());
+    }
+
+    /** CAN4b: the largest traverse step either way. */
+    public static int traverseMaxStep() {
+        return CannonTraverse.maxStep(TRAVERSE_STEP_DEGREES.get(), TRAVERSE_MAX_DEGREES.get());
+    }
+
+    /** CAN4b: the angle of traverse step {@code step}, in degrees (positive clockwise from above). */
+    public static double traverseDegrees(int step) {
+        return CannonTraverse.degrees(step, TRAVERSE_STEP_DEGREES.get());
     }
 
     public static int levelStep() {

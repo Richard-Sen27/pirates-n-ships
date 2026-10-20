@@ -1,0 +1,320 @@
+{
+	"credit": "Made with Blockbench, source art/models/railing.bbmodel",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"planks": "minecraft:block/oak_planks",
+		"iron": "minecraft:block/anvil",
+		"particle": "#planks"
+	},
+	"elements": [
+		{
+			"name": "lid",
+			"from": [
+				2,
+				0,
+				0.05
+			],
+			"to": [
+				14,
+				14,
+				1.05
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						2,
+						2,
+						14,
+						16
+					],
+					"texture": "#planks"
+				},
+				"south": {
+					"uv": [
+						2,
+						2,
+						14,
+						16
+					],
+					"texture": "#planks"
+				},
+				"up": {
+					"uv": [
+						2,
+						0.05,
+						14,
+						1.05
+					],
+					"texture": "#planks"
+				},
+				"down": {
+					"uv": [
+						2,
+						0.05,
+						14,
+						1.05
+					],
+					"texture": "#planks"
+				}
+			}
+		},
+		{
+			"name": "strap_0",
+			"from": [
+				4.5,
+				1,
+				-0.45
+			],
+			"to": [
+				5.5,
+				13,
+				0.05
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.5,
+						3,
+						5.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						3,
+						0.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						3,
+						0.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						4.5,
+						0,
+						5.5,
+						0.5
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						4.5,
+						0,
+						5.5,
+						0.5
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "knuckle_0",
+			"from": [
+				4.25,
+				13.5,
+				-0.7
+			],
+			"to": [
+				5.75,
+				14.5,
+				0.3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						4.25,
+						1.5,
+						5.75,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.5,
+						1,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						4.25,
+						1.5,
+						5.75,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.5,
+						1,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						4.25,
+						0,
+						5.75,
+						1
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						4.25,
+						0,
+						5.75,
+						1
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "strap_1",
+			"from": [
+				10.5,
+				1,
+				-0.45
+			],
+			"to": [
+				11.5,
+				13,
+				0.05
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						10.5,
+						3,
+						11.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						3,
+						0.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						3,
+						0.5,
+						15
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						10.5,
+						0,
+						11.5,
+						0.5
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						10.5,
+						0,
+						11.5,
+						0.5
+					],
+					"texture": "#iron"
+				}
+			}
+		},
+		{
+			"name": "knuckle_1",
+			"from": [
+				10.25,
+				13.5,
+				-0.7
+			],
+			"to": [
+				11.75,
+				14.5,
+				0.3
+			],
+			"faces": {
+				"north": {
+					"uv": [
+						10.25,
+						1.5,
+						11.75,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"east": {
+					"uv": [
+						0,
+						1.5,
+						1,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"south": {
+					"uv": [
+						10.25,
+						1.5,
+						11.75,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"west": {
+					"uv": [
+						0,
+						1.5,
+						1,
+						2.5
+					],
+					"texture": "#iron"
+				},
+				"up": {
+					"uv": [
+						10.25,
+						0,
+						11.75,
+						1
+					],
+					"texture": "#iron"
+				},
+				"down": {
+					"uv": [
+						10.25,
+						0,
+						11.75,
+						1
+					],
+					"texture": "#iron"
+				}
+			}
+		}
+	]
+}

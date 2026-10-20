@@ -235,6 +235,11 @@ public final class ArmedShipGameTests {
             h.assertTrue(max[1] < 1.0 && max[2] < 1.5, "the guns change the trim: roll " + max[1] + "°, pitch " + max[2] + "° off the plain sloop");
             h.assertTrue(max[3] < 0.25, "the guns sink the hull: " + max[3] + " blocks deeper than the plain sloop");
             h.assertTrue(deckY(ship) - water > 0.0, "the main deck is awash: " + (deckY(ship) - water));
+            // CAN4b: every gun is held by the gun port in front of it, without a rope
+            for (BlockPos g : guns) {
+                h.assertTrue(com.richardsenger.piratesnships.combat.cannon.CannonWheels.heldByItsPort(h.getLevel(), g),
+                        "the gun at " + g + " is not held by its port alone");
+            }
             for (BlockPos g : guns) {
                 CrewMember c = StationContent.CREW_MEMBER.get().create(h.getLevel());
                 if (c == null) throw new GameTestAssertException("no crew member");

@@ -73,7 +73,7 @@ for z in (3, 9):
 window(p, X1, 2, 3, "east", lintel=False)
 for x in (2, 6, 10):
     window(p, x, 2, Z1, "south", lintel=False)
-    window(p, x, 5, Z1, "south", height=2, lintel=False)
+    window(p, x, 5, Z1, "south", height=2, lintel=False, sill_out=True)
 
 # the chimney on the east wall, the hearth at its foot with two benches before it
 chimney(p, X1, 8, 1, 13)
@@ -115,7 +115,7 @@ bench(p, 9, FLOOR2 + 1, 6, "west")
 for x in range(4, 9):
     p.put(x, FLOOR2 + 1, 3, "minecraft:red_carpet")
 p.fill(X1 - 1, FLOOR2 + 1, 2, X1 - 1, FLOOR2 + 2, 3, "minecraft:bookshelf")
-p.loot_chest(X1 - 1, FLOOR2 + 1, Z1 - 1, "west", "village/town_hall")
+p.loot_chest(X1 - 1, FLOOR2 + 1, Z1 - 1, "north", "village/town_hall")
 p.put(X1 - 2, FLOOR2 + 1, Z1 - 1, "barrel_up")
 p.put(X1 - 2, FLOOR2 + 2, Z1 - 1, "lantern")
 p.fill(X0 + 1, ROOF, 6, X1 - 1, ROOF, 6, "beam_x")              # a tie beam under the ridge

@@ -31,7 +31,7 @@ for x in range(S):
                 p.put(x, 0, z, "mossy" if jit(x, 0, z, 481) < 550 else "cobble")
 for x in (0, S - 1):
     for z in (0, S - 1):
-        p.put(x, 1, z, stairs_state("cobblestone", "south" if z == 0 else "north"))
+        p.put(x, 1, z, "minecraft:cobblestone_slab[type=bottom]")   # STR18: a corner step, a stair here had nothing behind it
 p.fill(X0 + 1, 0, Z0 + 1, X1 - 1, 0, Z1 - 1, "spruce")
 # the walls: render banded with brick, stone brick quoins
 for y in range(1, TOP + 1):

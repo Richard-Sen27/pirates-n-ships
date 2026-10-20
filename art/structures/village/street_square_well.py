@@ -35,9 +35,9 @@ p.put(C, 3, WZ, "chain_y")
 p.put(C, 2, WZ, "lantern_hanging")
 
 # benches round the well, lanterns at the corners, a barrel with flowers and a crate by the edge
-bench(p, C, 1, WZ - 3, "south")
-bench(p, C - 3, 1, WZ, "east")
-bench(p, C + 3, 1, WZ, "west")
+bench(p, C, 1, WZ - 3, "south", back=True)
+bench(p, C - 3, 1, WZ, "east", back=True)
+bench(p, C + 3, 1, WZ, "west", back=True)
 corner_lanterns(p, 2, 4, S - 3, S - 4)
 p.put(S - 3, 1, 6, "barrel_up")
 p.put(S - 3, 2, 6, "minecraft:flower_pot")

@@ -77,7 +77,7 @@ p.put(M, 3, M + 1, "pirates_n_ships:cleat[face=wall,facing=south]")
 p.put(M, 2, M + 1, "chain_y")
 
 # ---------------------------------------------------------------- the chest at its foot, half buried
-loot_chest(p, M + 2, 1, M + 1, "west")
+loot_chest(p, M + 2, 1, M + 1, "north")
 drift(p, M + 3, 1, M + 1)
 drift(p, M + 2, 1, M + 2)
 drift(p, M + 3, 2, M + 1)

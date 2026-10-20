@@ -115,9 +115,13 @@ def table(piece, x, y, z):
     piece.put(x, y + 1, z, "minecraft:spruce_pressure_plate[powered=false]")
 
 
-def stool(piece, x, y, z, facing):
-    """A stair as a stool; ``facing`` is the side of its back."""
-    piece.put(x, y, z, f"minecraft:spruce_stairs[facing={facing},half=bottom,shape=straight]")
+def stool(piece, x, y, z, facing, slab=False):
+    """A stair as a stool; ``facing`` is the side of its back. With ``slab`` a plain slab seat instead (STR18: a stool
+    in the open or before a whole block has nothing at the back of a stair to rest it on)."""
+    if slab:
+        piece.put(x, y, z, "minecraft:spruce_slab[type=bottom]")
+    else:
+        piece.put(x, y, z, f"minecraft:spruce_stairs[facing={facing},half=bottom,shape=straight]")
 
 
 def bed(piece, x, y, z, facing, colour="brown"):

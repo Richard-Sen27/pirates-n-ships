@@ -90,7 +90,7 @@ def hut(piece_id, name, stilts=False, porch=1, ridge="x", salt=0, chimney_at=Non
             rope_rail(p, X0 + 1, pz0, DOOR - 1, pz0, floor + 1)
             rope_rail(p, DOOR + 1, pz0, X1 - 1, pz0, floor + 1)
         if porch > 1:
-            stool(p, X1 - 2, floor + 1, z0 - 1, "east")
+            stool(p, X1 - 2, floor + 1, z0 - 1, "east", slab=True)
             p.put(X0 + 2, floor + 1, z0 - 1, "minecraft:barrel[facing=up,open=false]")
 
     # the roof

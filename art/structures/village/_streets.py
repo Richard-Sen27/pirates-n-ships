@@ -154,7 +154,7 @@ def bend(left: bool):
     inside = [(x, z) for x in range(W) for z in range(L) if (x, z) not in kinds and math.hypot(x - cx, z - cz) < r - 3]
     green(p, inside, salt=302)
     tree(p, mx(9), 1, 1, height=3, crown=2, salt=303)
-    bench(p, mx(7), 1, 1, flip("west", left))
+    bench(p, mx(7), 1, 1, flip("west", left), back=True)
     # the outside: a lantern post on the verge, a trodden forecourt to the two buildings
     house_w, house_s = (0, 6), (5, 10)
     for (hx, hz) in (house_w, house_s):

@@ -46,7 +46,7 @@ p.put(2, 1, 5, "crate")
 p.put(2, 2, 5, "crate")
 p.put(3, 1, 5, "minecraft:water_cauldron[level=3]")
 p.put(6, 1, 5, "minecraft:barrel[facing=up,open=false]")
-p.put(4, 1, 4, "minecraft:spruce_stairs[facing=south,half=bottom]")
+p.put(4, 1, 4, "minecraft:spruce_slab[type=bottom]")      # a stool (STR18: a slab, a stair needs a back)
 p.fill(2, 3, L - 1, 6, 3, L - 1, "chain_x")
 for x in (3, 5):
     p.put(x, 2, L - 1, "minecraft:spruce_trapdoor[facing=north,half=bottom,open=true,powered=false,waterlogged=false]")

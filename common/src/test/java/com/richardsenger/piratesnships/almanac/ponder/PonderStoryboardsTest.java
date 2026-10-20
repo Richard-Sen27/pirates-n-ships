@@ -141,12 +141,12 @@ class PonderStoryboardsTest {
 
     @Test
     void theAnchorHangsWhereTheHullSideRulePutsIt() {
-        // capstan one block to port of the centre line of a five-wide hull (PND3): the nearer side is port (west), the
-        // first cell outside x 1, where the default camera from the north-west sees it
+        // capstan one block to port of the centre line of a seven-wide hull (PND3, PND6a): the nearer side is port
+        // (west), the first cell outside x 3, where the default camera from the north-west sees it
         Vec3 h = AnchorAndCapstanScene.HAWSE;
-        assertEquals(0.6, h.x, 1e-9);
+        assertEquals(2.6, h.x, 1e-9);
         assertEquals(5.75, h.y, 1e-9);
-        assertEquals(4.5, h.z, 1e-9);
+        assertEquals(6.5, h.z, 1e-9);
         // 2.75 blocks from the stowed crown to the seabed: 14 ticks at 4 blocks/s, 22 at 2.5
         assertEquals(14, AnchorAndCapstanScene.travelTicks(AnchorAndCapstanScene.SINK_SPEED));
         assertEquals(22, AnchorAndCapstanScene.travelTicks(AnchorAndCapstanScene.RAISE_SPEED));

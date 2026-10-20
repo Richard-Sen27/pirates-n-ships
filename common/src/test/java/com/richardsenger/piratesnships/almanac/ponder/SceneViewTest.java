@@ -68,7 +68,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * <p>The replay walks the compiled schedule in order, the scene's clock advancing by every blocking instruction, and
  * keeps the scene's blocks the way Ponder shows them: the schematic's blocks, visible once a {@code showSection} has
  * shown them and gone once hidden ({@link SceneKit#hide}, an independent section faded out), changed by every
- * {@code setBlock}/{@code modifyBlock}. Our own blocks are air here (no mod registry headless), so only vanilla blocks
+ * {@code setBlock}/{@code modifyBlock}; a cutaway ({@link SceneKit#cutaway}, PND6a) takes its cells out of the picture
+ * until its {@link SceneKit#restore} puts the schematic's blocks back, so a point behind a wall that is not cut at that
+ * moment still fails. Our own blocks are air here (no mod registry headless), so only vanilla blocks
  * hide anything, which is what the hull walls are made of. At every moment the scene acts:
  * <ul>
  *   <li>every point of interest, the target of a text ({@code pointAt}), a click ({@code showControls}), a block the
@@ -143,9 +145,46 @@ class SceneViewTest {
         assertEquals("", all.toString());
     }
 
+    /**
+     * PND6a: the cutaway keeps the check meaningful. Without its cut the pump scene's action below deck is hidden by the
+     * set (the deck and the port side are real blocks), and once the set is closed again the pump is out of sight.
+     */
+    @Test
+    void theCutawayIsWhatOpensTheHold() throws Exception {
+        AlmanacScenes.Scene pumps = AlmanacScenes.byId(AlmanacScenes.PUMPS_AND_FLOODING).orElseThrow();
+        BlockPos pump = new BlockPos(4, 3, 5);
+        Replay cut = replay(pumps, i -> false, pump);
+        assertEquals(List.of(), cut.problems());
+        assertTrue(!cut.probeSeenAtEnd(), "the set is closed at the end: the pump below deck is out of sight");
+        // leave the cut out: its fade marker and the air it sets in the cut cells
+        Set<Object> cuts = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+        Replay uncut = replay(pumps, i -> {
+            if (i instanceof SceneKit.Hidden h) {
+                cuts.add(h.selection);
+                return true;
+            }
+            try {
+                return i instanceof ReplaceBlocksInstruction r && cuts.contains(get(WorldModifyInstruction.class, r, "selection"));
+            } catch (ReflectiveOperationException e) {
+                throw new AssertionError(e);
+            }
+        }, pump);
+        assertTrue(uncut.problems().stream().anyMatch(p -> p.contains("hidden behind")),
+                "without the cutaway the action is hidden: " + uncut.problems());
+    }
+
     // ---------------------------------------------------------------------------------------------------- the replay
 
+    /** A replay's problems, and whether the probe block (if any) is seen at its end. */
+    record Replay(List<String> problems, boolean probeSeenAtEnd) {
+    }
+
     private static List<String> check(AlmanacScenes.Scene s) throws Exception {
+        return replay(s, i -> false, null).problems();
+    }
+
+    /** Replays {@code s}, leaving out the instructions {@code drop} names; {@code probe} is judged at the end. */
+    private static Replay replay(AlmanacScenes.Scene s, Predicate<PonderInstruction> drop, BlockPos probe) throws Exception {
         PonderScene scene = compile(s);
         Picture picture = new Picture(schematic(s.schematic()));
         Vec3 toward = SceneView.towardViewer(scene);
@@ -160,6 +199,9 @@ class SceneViewTest {
         int boxes = 0;
         int t = 0;
         for (PonderInstruction i : schedule(scene)) {
+            if (drop.test(i)) {
+                continue;
+            }
             if (i instanceof RotateSceneInstruction) {
                 problems.add("t " + t + ": the camera turns (not modelled by the check)");
             } else if (i instanceof DisplayWorldSectionInstruction d) {
@@ -187,6 +229,14 @@ class SceneViewTest {
                 List<BlockPos> cells = cells(h.selection);
                 cells.forEach(picture.base::remove);
                 picture.sections.values().forEach(sec -> sec.cells.removeAll(cells));
+            } else if (i instanceof SceneKit.Restored r) {
+                // PND6a: a cutaway closed again; the showSection after it puts the cells back into the base section
+                for (BlockPos p : cells(r.selection)) {
+                    BlockState original = picture.original.get(p);
+                    if (original != null) {
+                        picture.blocks.put(p, original);
+                    }
+                }
             } else if (i instanceof ReplaceBlocksInstruction r) {
                 List<BlockPos> cells = cells(get(WorldModifyInstruction.class, r, "selection"));
                 UnaryOperator<BlockState> to = get(ReplaceBlocksInstruction.class, r, "stateToUse");
@@ -257,7 +307,7 @@ class SceneViewTest {
             }
         }
         STATS.append(String.format("%n  %-22s %3d points, %2d text and click boxes, %4d ticks", s.id().getPath(), points, boxes, t));
-        return problems;
+        return new Replay(problems, probe != null && picture.shown(probe) && visible(probe, toward, solid));
     }
 
     private static final StringBuilder STATS = new StringBuilder();
@@ -276,11 +326,14 @@ class SceneViewTest {
     /** What the watcher sees: the level's blocks, the cells the base section shows, and the independent sections. */
     private static final class Picture {
         final Map<BlockPos, BlockState> blocks;
+        /** The schematic's blocks, for a {@link SceneKit#restore}. */
+        final Map<BlockPos, BlockState> original;
         final Set<BlockPos> base = new HashSet<>();
         final Map<Object, Section> sections = new IdentityHashMap<>();
 
         Picture(Map<BlockPos, BlockState> blocks) {
             this.blocks = blocks;
+            this.original = Map.copyOf(blocks);
         }
 
         private BlockState state(BlockPos cell) {

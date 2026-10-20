@@ -103,65 +103,102 @@ class PonderSchematicsTest {
         }
     }
 
-    /** PND1: the blocks each ship scene's storyboard works on stand where it expects them (sizes, then positions). */
+    /**
+     * PND1 on the sets of PND6a: the blocks each ship scene's storyboard works on stand where it expects them (sizes,
+     * then positions).
+     */
     @Test
     void shipScenesHaveTheirBlocksWhereTheScenesExpectThem() throws IOException {
-        size(ShipSceneText.SHIP_ASSEMBLY, 9, 5, 9);
-        assertTrue(stateAt(schematic(ShipSceneText.SHIP_ASSEMBLY), 4, 4, 6).startsWith(MOD + ":helm[facing=south"));
-        assertEquals(MOD + ":cargo_barrel", stateAt(schematic(ShipSceneText.SHIP_ASSEMBLY), 4, 4, 3));
-        assertEquals(null, stateAt(schematic(ShipSceneText.SHIP_ASSEMBLY), 4, 2, 4), "the hold is dry");
-        assertTrue(stateAt(schematic(ShipSceneText.SHIP_ASSEMBLY), 1, 2, 4).startsWith("minecraft:water"), "the sea");
+        size(ShipSceneText.SHIP_ASSEMBLY, 13, 8, 13);
+        CompoundTag assembly = schematic(ShipSceneText.SHIP_ASSEMBLY);
+        assertTrue(stateAt(assembly, 6, 6, 9).startsWith(MOD + ":helm[facing=south"));
+        assertEquals(null, stateAt(assembly, 6, 6, 10), "the helmsman's place behind the helm");
+        assertEquals(MOD + ":cargo_barrel", stateAt(assembly, 6, 6, 3));
+        assertEquals(null, stateAt(assembly, 6, 3, 6), "the hold is dry");
+        assertTrue(stateAt(assembly, 1, 4, 4).startsWith("minecraft:water"), "the sea");
 
-        size(ShipSceneText.SAILS_AND_WINCH, 7, 8, 7);
+        size(ShipSceneText.SAILS_AND_WINCH, 13, 15, 13);
         CompoundTag sails = schematic(ShipSceneText.SAILS_AND_WINCH);
-        // PND3, the yard rule: both yards one block forward of the mast (z 2, bow north), the mast's column whole
-        for (int x = 1; x <= 5; x++) {
-            assertTrue(stateAt(sails, x, 6, SailsAndWinchScene.YARD_Z).startsWith(MOD + ":yard[axis=x,trim=furled"),
+        int mx = SailsAndWinchScene.MAST_X;
+        // PND3, the yard rule: both yards one block forward of the mast (bow north), the mast's column whole
+        for (int x = mx - 2; x <= mx + 2; x++) {
+            assertTrue(stateAt(sails, x, SailsAndWinchScene.UPPER, SailsAndWinchScene.YARD_Z).startsWith(MOD + ":yard[axis=x,trim=furled"),
                     "upper yard " + x);
-            assertTrue(stateAt(sails, x, 2, SailsAndWinchScene.YARD_Z).startsWith(MOD + ":yard[axis=x"), "lower yard " + x);
+            assertTrue(stateAt(sails, x, SailsAndWinchScene.LOWER, SailsAndWinchScene.YARD_Z).startsWith(MOD + ":yard[axis=x"),
+                    "lower yard " + x);
         }
-        assertEquals(3 - 1, SailsAndWinchScene.YARD_Z, "the column in front of the mast");
-        for (int y = 1; y <= 7; y++) {
-            assertEquals("minecraft:oak_log[axis=y]", stateAt(sails, 3, y, 3), "mast " + y);
+        assertEquals(SailsAndWinchScene.MAST_Z - 1, SailsAndWinchScene.YARD_Z, "the column in front of the mast");
+        for (int y = 3; y <= 13; y++) {
+            assertEquals("minecraft:spruce_log[axis=y]", stateAt(sails, mx, y, SailsAndWinchScene.MAST_Z), "mast " + y);
         }
-        for (int y = 3; y <= 5; y++) {
-            assertEquals(null, stateAt(sails, 3, y, SailsAndWinchScene.YARD_Z), "only air between the yards' middles");
+        for (int y = SailsAndWinchScene.LOWER + 1; y < SailsAndWinchScene.UPPER; y++) {
+            assertEquals(null, stateAt(sails, mx, y, SailsAndWinchScene.YARD_Z), "only air between the yards' middles");
         }
-        assertEquals(MOD + ":sail_winch[facing=south]", stateAt(sails, 1, 1, 4));
+        assertNoYardInTheMastColumn(sails, mx, SailsAndWinchScene.MAST_Z);
+        assertEquals(MOD + ":sail_winch[facing=south]", stateAt(sails, 4, 6, 7));
+        assertEquals(null, stateAt(sails, 4, 6, 8), "the winch's crank side is free");
 
-        size(ShipSceneText.STEERING, 11, 5, 11);
-        assertTrue(stateAt(schematic(ShipSceneText.STEERING), 5, 4, 8).startsWith(MOD + ":helm[facing=south"));
-        assertEquals("minecraft:spruce_planks", stateAt(schematic(ShipSceneText.STEERING), 5, 2, 9), "the stern");
+        size(ShipSceneText.STEERING, 13, 7, 13);
+        CompoundTag steering = schematic(ShipSceneText.STEERING);
+        assertTrue(stateAt(steering, 6, 6, 8).startsWith(MOD + ":helm[facing=south"));
+        assertEquals(null, stateAt(steering, 6, 6, 9), "the helmsman's place");
+        assertEquals("minecraft:spruce_planks", stateAt(steering, 6, 5, 9), "the deck under him");
+        for (int x = 0; x < 13; x++) {
+            for (int z = 0; z < 13; z++) {
+                String sea = stateAt(steering, x, 3, z);
+                assertTrue(sea == null || !sea.startsWith("minecraft:water"), "the boat lies on the sea, not in it");
+            }
+        }
 
-        size(ShipSceneText.ANCHOR_AND_CAPSTAN, 9, 7, 9);
+        size(ShipSceneText.ANCHOR_AND_CAPSTAN, 13, 8, 13);
         CompoundTag anchor = schematic(ShipSceneText.ANCHOR_AND_CAPSTAN);
         assertTrue(stateAt(anchor, AnchorAndCapstanScene.CAPSTAN).startsWith(MOD + ":capstan"));
-        // the hull AnchorAndCapstanScene.HAWSE assumes: x 1..5 on the deck row, nothing beyond it to port (PND3)
-        assertEquals("minecraft:spruce_planks", stateAt(anchor, 1, 5, 4));
-        assertEquals(null, stateAt(anchor, 0, 5, 4), "the chain's top cell is free");
+        // the hull AnchorAndCapstanScene.HAWSE assumes: x 3..9 on the deck row, nothing beyond it to port (PND3)
+        assertEquals("minecraft:dark_oak_planks", stateAt(anchor, 3, 5, 6));
+        assertEquals(null, stateAt(anchor, 2, 5, 6), "the chain's top cell is free");
         for (int y = 1; y <= 4; y++) {
-            assertTrue(stateAt(anchor, 0, y, 4).startsWith("minecraft:water"), "the chain's column is sea at " + y);
+            assertTrue(stateAt(anchor, 2, y, 6).startsWith("minecraft:water"), "the chain's column is sea at " + y);
+        }
+        for (int x = 4; x <= 6; x++) {
+            for (int z = 5; z <= 7; z++) {
+                if (x != 5 || z != 6) {
+                    assertEquals(null, stateAt(anchor, x, 6, z), "room round the capstan at " + x + "," + z);
+                }
+            }
         }
 
-        size(ShipSceneText.PUMPS_AND_FLOODING, 9, 5, 9);
+        size(ShipSceneText.PUMPS_AND_FLOODING, 13, 8, 13);
         CompoundTag pumps = schematic(ShipSceneText.PUMPS_AND_FLOODING);
-        assertTrue(stateAt(pumps, 3, 2, 3).startsWith(MOD + ":bilge_pump[facing=south"));
-        assertEquals("minecraft:spruce_planks", stateAt(pumps, 6, 2, 4), "the wall block the breach removes");
-        assertEquals(null, stateAt(pumps, 4, 3, 4), "the hold is dry");
+        assertTrue(stateAt(pumps, 4, 3, 5).startsWith(MOD + ":bilge_pump[facing=south"));
+        assertEquals("minecraft:dark_oak_planks", stateAt(pumps, 9, 3, 7), "the plank the breach removes");
+        for (int x = 4; x <= 8; x++) {
+            for (int z = 5; z <= 7; z++) {
+                for (int y = 3; y <= 4; y++) {
+                    if (x != 4 || y != 3 || z != 5) {
+                        assertEquals(null, stateAt(pumps, x, y, z), "the compartment is dry and clear at " + x + "," + y + "," + z);
+                    }
+                }
+            }
+        }
 
-        size(ShipSceneText.HULL_REPAIR, 7, 4, 7);
-        assertTrue(stateAt(schematic(ShipSceneText.HULL_REPAIR), 5, 2, 3).startsWith("minecraft:water"), "the breach");
-        assertEquals("minecraft:spruce_planks", stateAt(schematic(ShipSceneText.HULL_REPAIR), 5, 2, 2), "its edge");
+        size(ShipSceneText.HULL_REPAIR, 13, 8, 13);
+        CompoundTag repair = schematic(ShipSceneText.HULL_REPAIR);
+        assertTrue(stateAt(repair, 9, 3, 7).startsWith("minecraft:water"), "the breach");
+        assertEquals("minecraft:dark_oak_planks", stateAt(repair, 9, 3, 6), "its edge");
+        assertTrue(stateAt(repair, 6, 3, 6).startsWith("minecraft:water"), "the flood on the compartment's floor row");
+        assertEquals(null, stateAt(repair, 6, 4, 6), "above it the compartment is dry");
 
-        size(ShipSceneText.MOORING, 9, 5, 9);
+        size(ShipSceneText.MOORING, 13, 9, 13);
         CompoundTag mooring = schematic(ShipSceneText.MOORING);
-        assertTrue(stateAt(mooring, 2, 4, 4).startsWith(MOD + ":mooring_ring[face=floor"), "the quay's ring");
-        assertTrue(stateAt(mooring, 6, 4, 4).startsWith(MOD + ":mooring_ring[face=floor"), "the ship's ring");
-        assertEquals("minecraft:spruce_planks", stateAt(mooring, 8, 1, 4), "the ship lies at the east edge");
+        assertTrue(stateAt(mooring, 2, 6, 6).startsWith(MOD + ":mooring_ring[face=floor"), "the quay's ring");
+        assertTrue(stateAt(mooring, 6, 6, 6).startsWith(MOD + ":mooring_ring[face=floor"), "the ship's ring");
+        assertEquals("minecraft:stone_bricks", stateAt(mooring, 2, 5, 6), "the quay's edge under its ring");
+        assertEquals("minecraft:dark_oak_planks", stateAt(mooring, 6, 5, 6), "the deck edge under the ship's ring");
+        assertEquals("minecraft:dark_oak_planks", stateAt(mooring, 12, 3, 6), "the ship lies at the east edge");
 
-        size(ShipSceneText.CARGO_AND_WEIGHT, 9, 6, 11);
+        size(ShipSceneText.CARGO_AND_WEIGHT, 13, 8, 13);
         CompoundTag cargo = schematic(ShipSceneText.CARGO_AND_WEIGHT);
-        for (int[] c : new int[][] {{3, 5, 8}, {5, 5, 8}, {3, 5, 5}, {5, 5, 5}}) {
+        for (int[] c : new int[][] {{4, 6, 10}, {8, 6, 10}, {5, 6, 6}, {7, 6, 6}}) {
             assertEquals(MOD + ":cargo_crate[load=0]", stateAt(cargo, c[0], c[1], c[2]));
         }
     }

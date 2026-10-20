@@ -235,15 +235,33 @@ final class SceneKit {
     }
 
     /**
-     * Cuts a hull wall on the watcher's side away (PND3: Ponder's default camera looks from the north-west, so a wall on
-     * the north or west side of a hold stands between the watcher and what happens inside): the wall fades out
-     * ({@link #hide}), then its cells become air, so the water behind them draws its face toward the watcher like a
-     * cross-section instead of hiding it. Blocks for 15 ticks.
+     * Opens the set on the watcher's side while the action is inside it (PND6a; PND3: Ponder's default camera looks
+     * from the north-west, so the deck and the port side of a hold stand between the watcher and what happens in it).
+     * The sets are whole: the cut blocks are real, so the scene is complete from every side at rest. The cut fades out
+     * ({@link #hide}), then its cells become air, so water beside them (the sea, a flooded hold) draws its face toward
+     * the watcher like a cross-section instead of hiding it. Blocks for 15 ticks. {@link #restore} puts it back.
      */
-    static void cutAway(SceneBuilder scene, Selection wall) {
-        hide(scene, wall, net.minecraft.core.Direction.UP);
+    static Cut cutaway(SceneBuilder scene, Selection cut) {
+        hide(scene, cut, net.minecraft.core.Direction.UP);
         scene.idle(15);
-        scene.world().setBlocks(wall, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        scene.world().setBlocks(cut, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), false);
+        return new Cut(cut);
+    }
+
+    /**
+     * Closes a {@link #cutaway} again: the cut cells get the schematic's blocks back (Ponder's {@code restoreBlocks})
+     * and fade in from above, so the set is whole when the action inside is over. Tells the headless view check
+     * ({@link Restored}) that those blocks stand in the picture again. Blocks for 15 ticks.
+     */
+    static void restore(SceneBuilder scene, Cut cut) {
+        scene.world().restoreBlocks(cut.selection());
+        scene.addInstruction(new Restored(cut.selection()));
+        scene.world().showSection(cut.selection(), net.minecraft.core.Direction.DOWN);
+        scene.idle(15);
+    }
+
+    /** What a {@link #cutaway} took out of the set, for its {@link #restore}. */
+    record Cut(Selection selection) {
     }
 
     /** A point of interest of the scene ({@link #focus}): a marker only, complete at once. */
@@ -271,6 +289,27 @@ final class SceneKit {
         final Selection selection;
 
         Hidden(Selection selection) {
+            this.selection = selection;
+        }
+
+        @Override
+        public boolean isComplete() {
+            return true;
+        }
+
+        @Override
+        public void tick(PonderScene scene) {
+        }
+    }
+
+    /**
+     * The blocks {@link #restore} puts back into the picture with the schematic's states (Ponder's own
+     * {@code restoreBlocks} is a callback the check cannot read): a marker only, complete at once.
+     */
+    static final class Restored extends PonderInstruction {
+        final Selection selection;
+
+        Restored(Selection selection) {
             this.selection = selection;
         }
 

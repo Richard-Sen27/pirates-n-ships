@@ -5070,3 +5070,60 @@ painters in `seafarer_skins.js` (`SF.VILLAGER_LOOKS`, `base.shortHair`/`base.wom
 The Crew tab's candidates take their look from their id (`crew.hiring.CandidateLooks`): an island pirate's kind and a
 village sailor's look are rolled from the id, the name is made by it, and the hire dresses the recruit in the same
 sheet. Saved villagers keep their names. A new woman's look needs a row here and in `VillagerOutfit.woman`.
+
+## Ponder sets (PND6a)
+
+The human, 2026-10-19: "the ponder structures right now often look horrible, sometimes some directions and so on aren't
+even properly done". The Ponder scenes get real sets: a piece of ship or harbour that is whole from every side and from
+above, because Ponder lets the watcher drag the view round. PND6a built the library and redid the eight ship-mechanic
+scenes (`ship_assembly`, `sails_and_winch`, `steering`, `anchor_and_capstan`, `pumps_and_flooding`, `hull_repair`,
+`mooring`, `cargo_and_weight`); PND6b redoes the other fifteen on it.
+
+**The set library** (`art/structures/ponder/_ship.py`, a helper, not a piece). `vessel(p, cx, bow, length, beam, keel,
+floor, deck)` is a small vessel in the shipped sloop's hull language (`art/schematics/starter_sloop.py`): a keel of
+stripped dark oak along the centre line, a dark oak floor one block narrower than the sides (the sloop's rocker), dark
+oak sides round the hold with the wale (stripped dark oak along the side, across at bow and stern) on the row under the
+deck, a spruce deck inside a dark oak sheer strake, our dark oak bulwark with its cap rail on every deck edge cell with
+the stanchions `RailingRules.posts` gives (`bulwark(gaps=...)` leaves a gangway), the stem post rising through the
+bulwark row as the stem head with a spruce bowsprit forward of it, and a transom with three joined name boards and a
+rudder post. The profile fines in over `beam` rows at the bow and is one narrower at the transom (`profile`). Parts:
+`mast` (spruce, stepped on the floor, its yards one block forward by the yard rule), `hatch` (trapdoors flush with the
+deck in a slab coaming), `gun_port`, `stern_windows`, `bulkhead`, `frames`, `below_deck`/`hold_set` (the holds of the
+pump scenes: a clear pump compartment between bulkheads, a fore hold and an after hold with cargo, frames and a
+lantern), `coil`, `lantern_on_mast`. `sea_round` fills the sea round the hull and leaves the hold dry; `_sea.py`'s
+`sea_floor(p, seed, top, keep)` lays a sandy seabed with gravel and clay patches, rocks, short and tall seagrass and the
+odd kelp from a fixed seed (the build is deterministic), never in the `keep` boxes (under a ship that moves, a chain's
+column, a quay). The standard vessel is seven wide and eleven long, keel y 1, floor y 2, hold y 3..4, deck y 5, sea to
+y 4, in a 13-block square set; the steering boat (five wide, floor y 3 on a sea of two rows) lies on the water so that
+her turning circle leaves no hole. The Java twin `almanac/ponder/SetShip` gives a scene that moves its ship her cells
+exactly (`SetShipTest` reads the schematics and keeps the two in step).
+
+**The cutaway pattern.** The watcher-side walls and the deck are real blocks: at rest the set is whole. When the action
+is inside (the pump compartment), the storyboard opens the set with `SceneKit.cutaway(scene, selection)` just before
+(Ponder's `hideSection` fade, then the cut cells set to air, so the sea or the flood beside them draws a clean water
+face like a cross-section) and closes it with `SceneKit.restore(scene, cut)` when the action is over (`restoreBlocks`,
+then a fade back in). The cut takes the camera's side: Ponder's default camera looks from the north-west, so the deck
+over the action, the bulkhead forward of it and the port side with the sea beside it. Both steps leave a marker in the
+schedule (`SceneKit.Hidden`, `SceneKit.Restored`) that `SceneViewTest` replays, so the occlusion check knows which
+blocks are out of the picture at which moment.
+
+**The support rule** (`tools/check_structures.py`, every structure of the mod: world pieces, ship templates, Ponder
+scenes). Every attached block rests on a block that can hold it and every directional block faces the way it should,
+modelled on each block's own `canSurvive` without a registry (a block's faces are judged from its name): ladders, wall
+torches, wall signs, banners and heads, buttons, levers, lanterns, bells and trapdoors on what holds them; a door's and
+a bed's two halves match; a chest does not open into a whole block; a stair's back faces a block, or the next step of a
+stair or a roof course, or it stands in a row (a pew, a bench) or as a chair at a table; plants stand on something;
+our ship's lanterns, cleats, bells, mooring rings, chainplates, mast hoops, railing latches, ratlines, rope coils, the
+crow's nest, booms, swivel guns, name boards and figureheads on what their `canSurvive` asks for; our hammocks' and sea
+cots' halves match; a cannon's rear half stands behind its muzzle and the muzzle does not face a whole block; the
+helm's helmsman and the sail winch's crank have two free rows; the stations stand on something. A support cell outside
+the template's box is not judged, and in a world piece an empty cell on the foundation row is the ground. It runs in
+the build (`SchemToStructureTest`). The 23 Ponder scenes and the ship templates have no finding; the world's structure
+pieces had 69 when the rule landed (floating lanterns, ladders on iron bars or fences, chests opening into barrels,
+free-standing stairs), listed in `tools/support_baseline.txt` for the STR packages that own them: counted, not failed;
+a finding not listed fails the build, and a listed one that is gone is named so its line can go
+(`python3 tools/check_structures.py --support-report` lists them all).
+
+**Renders.** A Ponder piece now gets two renders from the lab: `<scene>.png` (the lab's own view from the south-east, the
+far side) and `<scene>_nw.png` (the same build from the north-west, the side the default Ponder camera shows), so both
+faces of a set can be judged.

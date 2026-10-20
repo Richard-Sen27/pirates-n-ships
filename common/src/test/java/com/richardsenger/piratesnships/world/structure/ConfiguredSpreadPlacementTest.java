@@ -161,14 +161,14 @@ class ConfiguredSpreadPlacementTest {
     }
 
     @Test
-    void defaultsAreDenserAgain() {
-        // WG6 (2026-10-12): villages 20/7, outposts 28/10, islands 36/14; wrecks unchanged
-        assertEquals(20, WorldConfig.SEAFARER_VILLAGE.spacing().defaultValue());
-        assertEquals(7, WorldConfig.SEAFARER_VILLAGE_SEPARATION.defaultValue());
-        assertEquals(28, WorldConfig.NAVY_OUTPOST.spacing().defaultValue());
-        assertEquals(10, WorldConfig.NAVY_OUTPOST_SEPARATION.defaultValue());
-        assertEquals(36, WorldConfig.PIRATE_ISLAND.spacing().defaultValue());
-        assertEquals(14, WorldConfig.PIRATE_ISLAND_SEPARATION.defaultValue());
+    void defaultsAreDenserOnceMore() {
+        // WG7 (2026-10-20): villages 14/5, outposts 20/7, islands 26/10; wrecks unchanged
+        assertEquals(14, WorldConfig.SEAFARER_VILLAGE.spacing().defaultValue());
+        assertEquals(5, WorldConfig.SEAFARER_VILLAGE_SEPARATION.defaultValue());
+        assertEquals(20, WorldConfig.NAVY_OUTPOST.spacing().defaultValue());
+        assertEquals(7, WorldConfig.NAVY_OUTPOST_SEPARATION.defaultValue());
+        assertEquals(26, WorldConfig.PIRATE_ISLAND.spacing().defaultValue());
+        assertEquals(10, WorldConfig.PIRATE_ISLAND_SEPARATION.defaultValue());
         assertEquals(24, WorldConfig.WRECK.spacing().defaultValue());
         assertEquals(8, WorldConfig.WRECK_SEPARATION.defaultValue());
     }

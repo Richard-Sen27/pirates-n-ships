@@ -42,9 +42,10 @@ public final class IslandData {
      * STR6: no pirate island starts within this many chunks of a seafarer village's or a navy outpost's placement chunk
      * (vanilla's {@code exclusion_zone} for the villages, {@code ConfiguredSpreadPlacement}'s {@code exclusion_zones} for
      * the outposts). Smaller than the outposts' 8: the islands' spread is the sparsest (52), and 8 against both sets
-     * would cost them about 45 % of their sites, 6 about 28 %.
+     * would cost them about 45 % of their sites, 6 about 28 %. WG7: scaled with the denser grids (villages 14, outposts 20,
+     * islands 26) from 6 to 4 (9 by 9 chunks), so the share of sites turned down stays about what it was.
      */
-    public static final int PORT_EXCLUSION_CHUNKS = 6;
+    public static final int PORT_EXCLUSION_CHUNKS = 4;
     public static final int SIZE = 6;
     public static final int MAX_DISTANCE_FROM_CENTER = 64;
     public static final int START_HEIGHT = 1;

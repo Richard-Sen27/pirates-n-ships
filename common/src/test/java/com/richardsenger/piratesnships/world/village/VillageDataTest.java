@@ -123,8 +123,8 @@ class VillageDataTest {
         assertEquals(Optional.of(VillageKeys.SEAFARER_VILLAGE), set.structures().get(0).structure().unwrapKey());
         ConfiguredSpreadPlacement placement = set.placement();
         assertEquals("seafarer_village", placement.config());
-        assertEquals(20, placement.spacing(), "WG6: denser than WG5's 30");
-        assertEquals(7, placement.separation());
+        assertEquals(14, placement.spacing(), "WG7: denser than WG6's 20");
+        assertEquals(5, placement.separation());
         assertTrue(placement.separation() < placement.spacing());
     }
 

@@ -127,6 +127,7 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
     private @Nullable Vec3 lastShipHome;
     private boolean roosting;
     private int calls, pecks;
+    private long lastCry = Long.MIN_VALUE / 2;
 
     public Seagull(EntityType<? extends Seagull> type, Level level) {
         super(type, level);
@@ -513,12 +514,21 @@ public class Seagull extends PathfinderMob implements GeoEntity, FlyingAnimal {
 
     private void callTick(ServerLevel level) {
         if (--callIn > 0) return;
+        long now = level.getGameTime();
+        // AUD3's lesson: gulls get tiresome fast. A flock lets out one cry at a time, at least a gap apart
+        for (Seagull other : level.getEntitiesOfClass(Seagull.class, getBoundingBox().inflate(SeagullVoiceRules.FLOCK_RANGE), g -> g != this)) {
+            if (now - other.lastCry < SeagullVoiceRules.CRY_GAP_TICKS) {
+                callIn = 20 + random.nextInt(SeagullVoiceRules.CRY_GAP_TICKS);
+                return;
+            }
+        }
         callIn = SeagullTime.callInterval(SeagullConfig.CALL_INTERVAL_SECONDS.get(), random.nextDouble(), level.isRaining());
         cry();
     }
 
     /** Cries now: the client plays the call and the animation; the server notes it (test hook). */
     public void cry() {
+        lastCry = level().getGameTime();
         entityData.set(DATA_CALLS, entityData.get(DATA_CALLS) + 1);
         synchronized (CRIES) {
             CRIES.add(new Cry(getUUID(), position(), level().getGameTime()));

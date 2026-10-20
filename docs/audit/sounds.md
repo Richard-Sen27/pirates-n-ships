@@ -345,7 +345,7 @@ Full instructions: [`tools/sounds/README.md`](../../tools/sounds/README.md); the
 | M3 | A captain's duel challenge; the duel starting | `mob/captain/DuelChallenge.interact` / `start` | vanilla `entity.pillager.ambient` (pitch 0.8) / `entity.pillager.celebrate` | vanilla | A captain's taunt ("Draw yer steel!"), 1–2 s, 2–3 variants | B |
 | M4 | Sailor ambient, hurt, death | `mob/entity/Sailor` | vanilla villager | vanilla | Merchant sailor hums and grunts, as M1 | B |
 | M4a | Seafarer villagers: hum, greeting, yes, no, hurt, death, and their work at a station | `mob/village/ResidentVoice` (AUD2) | own events `villager.voice_a/b.*`, `villager.work.*`, files still to download (silent until then) | own (pending) | Short wordless "hmm", "ah", "mhm", a grunt, a cry; hammer, saw, rope, reel, pour, slosh, flint | C |
-| M4b | Gulls by the coast, a port, a ship at sea, a wreck | `audio/ambience/client/CoastAmbience` (AUD2) | own `ambience.seagulls`, `ambience.seagull_cry` | own | Done | C |
+| M4b | Gulls by the coast, a port, a ship at sea, a wreck | `mob/seagull/client/SeagullVoices` (MOB8; AUD2's loop removed) | own `seagull.call`, `seagull.flock` (from the birds) | own | Done | C |
 | M4c | A tavern's chatter and laughter | `audio/ambience/client/CoastAmbience` (AUD2) | own `ambience.tavern` | own | Done | C |
 | M5 | Harbor master answering (refusal, offer) | `mob/harbor/HarborMasterInteractions.talk` (+ the Sailor voice) | vanilla `entity.villager.no` / `entity.villager.trade` | vanilla | An official's "Hm?" and a quill on paper, 0.5–1 s | B |
 | M6 | Navy soldier ambient, hurt, death | `mob/entity/NavySoldier` | vanilla vindicator | vanilla | Drilled soldier barks ("Halt!", "Make ready!"), hurt grunts | B |

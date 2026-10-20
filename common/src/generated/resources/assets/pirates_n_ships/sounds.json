@@ -1,22 +1,4 @@
 {
-  "ambience.seagull_cry": {
-    "sounds": [
-      "pirates_n_ships:ambience/seagull_cry_1",
-      "pirates_n_ships:ambience/seagull_cry_2",
-      "pirates_n_ships:ambience/seagull_cry_3",
-      "pirates_n_ships:ambience/seagull_cry_4"
-    ],
-    "subtitle": "subtitles.pirates_n_ships.ambience.seagull_cry"
-  },
-  "ambience.seagulls": {
-    "sounds": [
-      {
-        "name": "pirates_n_ships:ambience/seagulls",
-        "stream": true
-      }
-    ],
-    "subtitle": "subtitles.pirates_n_ships.ambience.seagulls"
-  },
   "ambience.tavern": {
     "sounds": [
       {
@@ -189,6 +171,24 @@
         "stream": true
       }
     ]
+  },
+  "seagull.call": {
+    "sounds": [
+      "pirates_n_ships:ambience/seagull_cry_1",
+      "pirates_n_ships:ambience/seagull_cry_2",
+      "pirates_n_ships:ambience/seagull_cry_3",
+      "pirates_n_ships:ambience/seagull_cry_4"
+    ],
+    "subtitle": "subtitles.pirates_n_ships.seagull.call"
+  },
+  "seagull.flock": {
+    "sounds": [
+      {
+        "name": "pirates_n_ships:ambience/seagulls",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.pirates_n_ships.seagull.flock"
   },
   "ship.creak": {
     "sounds": [

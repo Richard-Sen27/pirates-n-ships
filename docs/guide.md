@@ -2291,7 +2291,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 
 | Section | What it controls |
 |---|---|
-| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast, a quiet background by default so the shore carries over them: `seagulls`, `seagull_volume` (0.35), `seagull_range` (the gulls fade out well before the end of the range, and call every 20 to 60 s); the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
+| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (`seagull_volume` (0.35), how loud the seagulls' cries and a flock around you are, quiet by default so the shore carries over them; whether gulls exist at all is the server's `mobs.seagulls.enabled`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
 | `ship_hud` | The ship HUD on/off, corners of the compass and the hull strip, margin, scale, speed unit. |
 | `helm_view` | The rudder angle line at the wheel. |
 | `dry_hull_view` | The flood water surface, hiding water plants inside dry hulls. |

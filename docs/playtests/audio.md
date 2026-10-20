@@ -67,7 +67,9 @@ Addendum (AUD2), the coast, the tavern and the villagers' voices. Turn subtitles
 6. **`mobs.villagers.voices = false`.**
    - **Expected:** the vanilla villager sounds are back and the work sounds stop.
 
-Addendum (AUD3), a quieter coast. Default settings, fair weather, daytime.
+Addendum (AUD3), a quieter coast. Default settings, fair weather, daytime. (Since MOB8 the gulls are birds: steps 1 to
+3 hold where a flock is; with no gulls near there is no gull sound at all, and `seagull_range` is gone. See
+`docs/playtests/mobs.md`, "MOB8".)
 1. **A village beach by day.** Stand at the waterline of a calm sea.
    - **Expected:** the lapping of the shore is the dominant sound; the gulls are a quiet background accent, with a single
      cry about every half minute (never two within 10 s).

@@ -1,5 +1,6 @@
 package com.richardsenger.piratesnships.mob.seagull.client;
 
+import com.richardsenger.piratesnships.audio.AmbienceMix;
 import com.richardsenger.piratesnships.audio.AudioConfig;
 import com.richardsenger.piratesnships.mob.seagull.Seagull;
 import com.richardsenger.piratesnships.mob.seagull.SeagullSounds;
@@ -23,13 +24,11 @@ import java.util.List;
  * made it, when the server bumps its call counter ({@link Seagull#CLIENT_CRY}), at {@link SeagullVoiceRules#cry} of
  * the distance; the flock layer ({@code seagull.flock}) loops at the centre of the calling gulls within
  * {@link SeagullVoiceRules#FLOCK_RANGE} while there are at least {@link SeagullVoiceRules#FLOCK_MIN} of them, faded
- * over {@link #FADE_TICKS}. Both go through the player's gull and ambience volumes and {@link #CRY_MIX} and
- * {@link #FLOCK_MIX}, their place in the ambience mix (the flock layer stays under the shore's lap).
+ * over {@link #FADE_TICKS}. Both go through the player's gull and ambience volumes and the ambience mix table
+ * ({@link AmbienceMix.Layer#CRIES}, {@link AmbienceMix.Layer#FLOCK}), which keeps them under the shore's lap.
  */
 public final class SeagullVoices {
 
-    /** The cries' and the flock layer's level in the ambience mix, relative to a full-volume effect. */
-    public static final double CRY_MIX = 0.7, FLOCK_MIX = 0.35;
     public static final int FADE_TICKS = 40;
 
     private static final RandomSource RANDOM = RandomSource.create();
@@ -53,7 +52,8 @@ public final class SeagullVoices {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (player == null) return;
-        double gain = SeagullVoiceRules.cry(player.getEyePosition().distanceTo(gull.position())) * CRY_MIX * userVolume();
+        double gain = SeagullVoiceRules.cry(player.getEyePosition().distanceTo(gull.position())) * userVolume();
+        gain = AmbienceMix.apply(AmbienceMix.Layer.CRIES, gain);
         if (gain <= 0.01) return;
         float pitch = (gull.isJuvenile() ? 1.1f : 0.92f) + RANDOM.nextFloat() * 0.2f;
         mc.getSoundManager().play(new SimpleSoundInstance(SeagullSounds.CALL.id(), SoundSource.AMBIENT, (float) gain, pitch, RANDOM,
@@ -70,7 +70,7 @@ public final class SeagullVoices {
         Vec3 eye = player.getEyePosition();
         List<Seagull> near = mc.level.getEntitiesOfClass(Seagull.class, player.getBoundingBox().inflate(SeagullVoiceRules.FLOCK_RANGE),
                 g -> g.isAlive() && !g.isQuiet() && g.position().distanceTo(eye) <= SeagullVoiceRules.FLOCK_RANGE);
-        double target = SeagullVoiceRules.flock(near.size()) * FLOCK_MIX * userVolume();
+        double target = AmbienceMix.apply(AmbienceMix.Layer.FLOCK, SeagullVoiceRules.flock(near.size()) * userVolume());
         double step = 1.0 / FADE_TICKS;
         flockGain = flockGain < target ? Math.min(target, flockGain + step) : Math.max(target, flockGain - step);
         SoundManager sounds = mc.getSoundManager();

@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-19T19:29:00.623512	Block states and models: pirates_n_ships
+// 1.21.1	2026-10-20T19:18:59.014543	Block states and models: pirates_n_ships
 09b44accb692e055e87d96cedda0431ff16bc347 assets/pirates_n_ships/blockstates/acacia_bilge_pump.json
 0127b973c183e1e8551b5db5da0560dbf10ff07f assets/pirates_n_ships/blockstates/acacia_boom.json
 5d7b3674721401a3a4d9a98d2c8614352b4f0fad assets/pirates_n_ships/blockstates/acacia_bulwark.json
@@ -13912,6 +13912,7 @@ d0e3ab976637371bb4458622b35f28b9f67cc9ba assets/pirates_n_ships/models/item/rope
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/pirates_n_ships/models/item/sailor_spawn_egg.json
 5c540cc1921758d8df2885915a29e2f2ecb4e496 assets/pirates_n_ships/models/item/sea_chest.json
 0fff517e2452f4c8576f956c9b3a510bb97dfa36 assets/pirates_n_ships/models/item/sea_cot.json
+63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/pirates_n_ships/models/item/seagull_spawn_egg.json
 63ec6c618a3a23eab4cab9c52d7d3250de9b516e assets/pirates_n_ships/models/item/shark_spawn_egg.json
 6aef7f3544a2c548a8da6a7fba7d2a7a685229c1 assets/pirates_n_ships/models/item/ship_lantern.json
 66964f6d4156d8a4fefce86d7548993eb8868f72 assets/pirates_n_ships/models/item/ships_bell.json

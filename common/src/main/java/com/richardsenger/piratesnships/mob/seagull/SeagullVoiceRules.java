@@ -14,6 +14,8 @@ public final class SeagullVoiceRules {
     /** The flock layer's gain with {@link #FLOCK_MIN} gulls, and with {@link #FLOCK_FULL} or more. */
     public static final double FLOCK_LOW = 0.4;
     public static final int FLOCK_FULL = 8;
+    /** Ticks between two cries of gulls within {@link #FLOCK_RANGE} of each other (a flock cries one at a time). */
+    public static final int CRY_GAP_TICKS = 160;
 
     private SeagullVoiceRules() {
     }

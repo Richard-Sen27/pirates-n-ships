@@ -115,6 +115,12 @@ public final class WorldConfig {
             "Where a level street, trail or lane piece of a new port lies one block above the piece before it, the lower piece's "
                     + "last row gets half slabs so it can be walked up without a jump (off = a full block step)");
 
+    /** STR17: read by {@code world.structure.Terraform} ({@code GroundPalette}, {@code PadGround}) in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Boolean> STRUCTURE_BIOME_GROUND = STRUCTURES.bool("biome_ground", true,
+            "The ground new ports level and fill round their buildings matches the land beside it: grass inland, sand on "
+                    + "beaches and in deserts, stone on stony shores, red sand in badlands, under a snow layer where it snows "
+                    + "(off = the block the ground had, and sand where water was filled)");
+
     private static final ConfigSection SITE_SEARCH = STRUCTURES.section("site_search",
             "Where in its spread cell a new port is built (read at placement)");
     /** STR10: read by {@code world.structure.PortStructure.findGenerationPoint} ({@code world.structure.SiteSearch}). */
@@ -179,16 +185,16 @@ public final class WorldConfig {
 
     /**
      * Pirate islands (WG2). {@code spacing} and {@code separation} are read by the structure set
-     * {@code pirates_n_ships:pirate_islands} (WG5: 52/20, before 64/24); {@code frequency} is read at placement time.
+     * {@code pirates_n_ships:pirate_islands} (WG5: 52/20, WG6: 36/14, WG7: 26/10); {@code frequency} is read at placement time.
      */
     public static final StructurePlacement PIRATE_ISLAND = new StructurePlacement(
-            ISLAND.intRange("spacing", 36, 2, 4096,
+            ISLAND.intRange("spacing", 26, 2, 4096,
                     "Average distance between two pirate islands (the side of the grid cell in which at most one starts)" + SPREAD_NOTE),
             ISLAND.doubleRange("frequency", 0.8, 0.0, 1.0,
                     "Chance that pirate islands generate at a possible location (0 = never, 1 = always); read at placement"));
     public static final ConfigValue<Boolean> PIRATE_ISLAND_ENABLED = ISLAND.bool("enabled", true,
             "Pirate island camps generate in new chunks (off = no new camps; existing ones stay)");
-    public static final ConfigValue<Integer> PIRATE_ISLAND_SEPARATION = ISLAND.intRange("separation", 14, 1, 4095,
+    public static final ConfigValue<Integer> PIRATE_ISLAND_SEPARATION = ISLAND.intRange("separation", 10, 1, 4095,
             "Minimum distance between two pirate islands; kept below spacing (a larger value counts as spacing - 1)" + SPREAD_NOTE);
     public static final ConfigValue<Integer> PIRATE_ISLAND_SHORE_PROBE = ISLAND.intRange("shore_probe_blocks", 24, 4, 64,
             "How far (blocks) a camp site looks in each direction for the sea; the direction with the most water gets the jetty");
@@ -214,16 +220,16 @@ public final class WorldConfig {
 
     /**
      * Seafarer villages. {@code spacing} and {@code separation} are read by the structure set
-     * {@code pirates_n_ships:seafarer_villages} (WG5: 30/10, before 36/12); {@code frequency} is read at placement time.
+     * {@code pirates_n_ships:seafarer_villages} (WG5: 30/10, WG6: 20/7, WG7: 14/5); {@code frequency} is read at placement time.
      */
     public static final StructurePlacement SEAFARER_VILLAGE = new StructurePlacement(
-            VILLAGE.intRange("spacing", 20, 2, 4096,
+            VILLAGE.intRange("spacing", 14, 2, 4096,
                     "Average distance between two seafarer villages (the side of the grid cell in which at most one starts)" + SPREAD_NOTE),
             VILLAGE.doubleRange("frequency", 1.0, 0.0, 1.0,
                     "Chance that seafarer villages generate at a possible location (0 = never, 1 = always); read at placement"));
     public static final ConfigValue<Boolean> SEAFARER_VILLAGE_ENABLED = VILLAGE.bool("enabled", true,
             "Seafarer villages generate in new chunks (off = no new villages; existing ones stay)");
-    public static final ConfigValue<Integer> SEAFARER_VILLAGE_SEPARATION = VILLAGE.intRange("separation", 7, 1, 4095,
+    public static final ConfigValue<Integer> SEAFARER_VILLAGE_SEPARATION = VILLAGE.intRange("separation", 5, 1, 4095,
             "Minimum distance between two seafarer villages; kept below spacing (a larger value counts as spacing - 1)" + SPREAD_NOTE);
     public static final ConfigValue<Integer> SEAFARER_VILLAGE_SHORE_PROBE = VILLAGE.intRange("shore_probe_blocks", 24, 4, 64,
             "How far (blocks) a village site looks in each direction for the sea; the direction with the most water gets the pier");
@@ -278,16 +284,16 @@ public final class WorldConfig {
 
     /**
      * Navy outposts (WG3). {@code spacing} and {@code separation} are read by the structure set
-     * {@code pirates_n_ships:navy_outposts} (WG5: 40/16, before 48/20); {@code frequency} is read at placement time.
+     * {@code pirates_n_ships:navy_outposts} (WG5: 40/16, WG6: 28/10, WG7: 20/7); {@code frequency} is read at placement time.
      */
     public static final StructurePlacement NAVY_OUTPOST = new StructurePlacement(
-            OUTPOST.intRange("spacing", 28, 2, 4096,
+            OUTPOST.intRange("spacing", 20, 2, 4096,
                     "Average distance between two navy outposts (the side of the grid cell in which at most one starts)" + SPREAD_NOTE),
             OUTPOST.doubleRange("frequency", 0.8, 0.0, 1.0,
                     "Chance that navy outposts generate at a possible location (0 = never, 1 = always); read at placement"));
     public static final ConfigValue<Boolean> NAVY_OUTPOST_ENABLED = OUTPOST.bool("enabled", true,
             "Navy outposts generate in new chunks (off = no new outposts; existing ones stay)");
-    public static final ConfigValue<Integer> NAVY_OUTPOST_SEPARATION = OUTPOST.intRange("separation", 10, 1, 4095,
+    public static final ConfigValue<Integer> NAVY_OUTPOST_SEPARATION = OUTPOST.intRange("separation", 7, 1, 4095,
             "Minimum distance between two navy outposts; kept below spacing (a larger value counts as spacing - 1)" + SPREAD_NOTE);
     public static final ConfigValue<Integer> NAVY_OUTPOST_SHORE_PROBE = OUTPOST.intRange("shore_probe_blocks", 24, 4, 64,
             "How far (blocks) an outpost site looks in each direction for the sea; the direction with the most water gets the quay");
@@ -344,6 +350,18 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> PORTS_CARVE_BERTHS = PORTS.bool("carve_berths", true,
             "New ports deepen the sea floor beside their berths to berth_depth under the largest ship's keel, over her "
                     + "footprint and clearance (only ground under the sea surface; the beach and the buildings stay)");
+    /** STR17: read by {@code world.structure.Terraform#rules}. */
+    public static final ConfigValue<Integer> PORTS_APRON_WIDTH = PORTS.intRange("apron_width", 2, 1, 7,
+            "How many blocks of levelled ground a new port leaves round each building before the natural ground, the last "
+                    + "of them a step up or down to it");
+    /** STR17: read by {@code world.structure.SiteScore}, {@code PortStructure.plan} and {@code BerthBasins.carve}. */
+    public static final ConfigValue<Boolean> PORTS_NATURAL_WATER_ONLY = PORTS.bool("natural_water_only", true,
+            "A new port is only built where its pier, its berths and the water in front of them already lie over the sea, deep "
+                    + "enough that at most max_basin_cut rows of sea floor need digging; dry land is never dug out for a harbour "
+                    + "(off = the harbour may be dug wherever the sea surface is not ground, as before)");
+    public static final ConfigValue<Integer> PORTS_PIER_SEA_RUN = PORTS.intRange("pier_sea_run", 40, 0, 128,
+            "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: "
+                    + "the pier's length and room for a ship beyond it (0 = only the berths' water counts)");
     /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
             "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "

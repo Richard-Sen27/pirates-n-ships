@@ -84,6 +84,12 @@ final class SeedTerrain {
                 new ChunkPos(candidate), level, b -> true);
     }
 
+    /** As {@link #context(ServerLevel, BlockPos)} with the structure's own biome rule, as vanilla passes it. */
+    Structure.GenerationContext context(ServerLevel level, BlockPos candidate, java.util.function.Predicate<Holder<net.minecraft.world.level.biome.Biome>> validBiome) {
+        return new Structure.GenerationContext(level.registryAccess(), generator, biomes, random, level.getStructureManager(), seed,
+                new ChunkPos(candidate), level, validBiome);
+    }
+
     /** The ocean-floor heights, as {@code findGenerationPoint} reads them, through the cache. */
     PortStructure.Terrain terrain(ServerLevel level) {
         return (x, z) -> generator.getFirstFreeHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random);

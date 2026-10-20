@@ -117,6 +117,13 @@ public final class LighthouseGameTests {
         BoundingBox t = tower.box();
         BoundingBox dock = layout.named("dock_head").get(0).box();
         if (touches(t, dock) && t.minY() == dock.minY()) return LighthouseSites.Placement.QUAY;
+        // STR15: or beside the far end of the harbour front's quays, level with them
+        for (StructureLayout.Piece p : layout.pieces()) {
+            if (p != tower && com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(p.name())
+                    && touches(t, p.box()) && t.minY() == dock.minY()) {
+                return LighthouseSites.Placement.QUAY;
+            }
+        }
         boolean alone = true;
         for (StructureLayout.Piece p : layout.pieces()) {
             if (p == tower || !touches(t, p.box())) continue;
@@ -182,10 +189,20 @@ public final class LighthouseGameTests {
                 for (StructureLayout.Piece p : paths) {
                     helper.assertTrue(!water.anyWater(p.box()), "seed " + seed + ": the shore path " + p.box() + " lies on land");
                 }
-                // 8 to 24 blocks along the shore from the dock head
-                int along = Math.max(Math.abs(tower.getCenter().getX() - dock.getCenter().getX()), Math.abs(tower.getCenter().getZ() - dock.getCenter().getZ()));
-                helper.assertTrue(along >= 8 + LighthouseSites.HALF && along <= 5 + 24 + LighthouseSites.HALF + 4,
-                        "seed " + seed + ": the tower " + along + " blocks from the dock head's middle along the shore");
+                // 8 to 24 blocks along the shore from the dock head, or (STR15) from the far end of the east quays the
+                // first path piece hangs from
+                BoundingBox base = dock;
+                for (StructureLayout.Piece q : layout.pieces()) {
+                    if (com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(q.name())
+                            && paths.stream().anyMatch(p -> p.box().inflatedBy(1).intersects(q.box()))) {
+                        base = q.box();
+                    }
+                }
+                int dx = Math.abs(tower.getCenter().getX() - base.getCenter().getX());
+                int dz = Math.abs(tower.getCenter().getZ() - base.getCenter().getZ());
+                int along = dx >= dz ? dx - base.getXSpan() / 2 : dz - base.getZSpan() / 2;
+                helper.assertTrue(along >= 3 + LighthouseSites.HALF && along <= 24 + LighthouseSites.HALF + 4,
+                        "seed " + seed + ": the tower " + along + " blocks beyond the dock head's or the quays' face along the shore");
                 helper.assertTrue(water.cornersOnLand(tower), "seed " + seed + ": the tower's corners on land");
             }
             case MOLE -> {
@@ -200,7 +217,10 @@ public final class LighthouseGameTests {
                 helper.assertTrue(gap > 11 + 3, "seed " + seed + ": the mole " + mole + " keeps a ship's beam and the clearance from the pier "
                         + pier);
             }
-            case QUAY -> helper.assertTrue(touches(tower, dock), "seed " + seed + ": beside the quay");
+            // STR15: beside the dock head, or beyond the far end of the harbour front's quays
+            case QUAY -> helper.assertTrue(touches(tower, dock) || layout.pieces().stream().anyMatch(q ->
+                    com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(q.name()) && touches(tower, q.box())),
+                    "seed " + seed + ": beside the quay");
             case HEADLAND -> helper.assertTrue(tower.minY() >= seaY + WorldConfig.LIGHTHOUSE_HEADLAND_MIN_RISE.get(), "seed " + seed
                     + ": above the sea");
         }

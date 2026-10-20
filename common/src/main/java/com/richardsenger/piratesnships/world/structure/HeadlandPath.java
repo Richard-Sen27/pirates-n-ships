@@ -97,7 +97,8 @@ public final class HeadlandPath {
             int best = Integer.MAX_VALUE;
             for (int i = 0; i < pieces.size(); i++) {
                 StructurePiece p = pieces.get(i);
-                if (!(i == 0 || TrailSlabs.isTrail(p))) continue;
+                // STR15: or a quay of the harbour front (the footpath comes down to the quay)
+                if (!(i == 0 || TrailSlabs.isTrail(p) || HarbourPlanner.isQuayPiece(p))) continue;
                 int[] c = nearestCell(p.getBoundingBox(), from.getX(), from.getZ());
                 int d = Math.abs(c[0] - from.getX()) + Math.abs(c[1] - from.getZ());
                 if (d < best) {

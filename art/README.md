@@ -5040,6 +5040,98 @@ Known: a shore path never becomes a stair (STR13's stairs are street pieces; a p
 `max_trail_step_rows` ends the path); the headland's footpath follows the ground column by column, not levelled; the
 mole is judged against the plan's berths (a datapack's extra berths later are not).
 
+Since STR15 the harbour front is planned first: unless the roll keeps the tower by the quay, the shore path, the mole
+and a tower falling back to the quay start at the far end of the east quays, not at the dock head's shore connector
+(see "Harbour fronts (STR15)", "The lighthouse beyond the quays").
+
+### Harbour fronts (STR15)
+The human, 2026-10-19: "the overall harbours (especially then for larger settlements, if not even cities) need to be
+generally larger, not just one pier". design.md §10.1 "Harbour fronts".
+
+**Pieces** (lab, `_quay.py`, `pier_stone.py`, `jetty_small.py`, `boathouse.py`; renders in `renders/structures/village/`):
+
+| piece | size | what |
+|---|---|---|
+| `quay_run` | 7×10×6 | a paved quay along the shore, sea to the north: paving on row 5 (the dock head's row, a row over the sea surface row 4; a chiseled sea edge, an andesite land edge), stone brick pillars on cobblestone footings at row 0 (x 1 and 5, z 0 and 3; carried to the floor by `PileFootings`), an edge course at the waterline, two bollards (a wall under a slab) and a mooring ring on the sea edge, a lamp post on the land edge, cargo; cave air over the paving for three rows (a bank one row higher is cut back); `quay_run` on both side faces [0, 5, 3] west and [6, 5, 3] east (so a run hangs either way without a mirror), `quay_pier_out` [3, 5, 0] north (pool `village/quay_piers`), `quay_building_out` [3, 5, 5] south (pool `village/quay_buildings`) |
+| `quay_crane` | 7×10×6 | the run with a timber hoist crane (a spruce post braced by stairs, a fence jib to the sea edge, the hoist chain and a crate, a lantern) and stacked cargo; no pier connector |
+| `quay_stairs` | 7×10×6 | the run with a slip cut into the sea edge (x 2..4, z 0..2): stone stairs down to the water on its west side, a rowing boat of slabs moored in it, tied to a ring; no pier connector |
+| `quay_end` | 3×10×6 | the end cap: the quay's rows, a low parapet on the sea edge and a lamp; `quay_run` both sides |
+| `pier_stone` | 7×9×20 | the village pier's frame in the quay's masonry: a stone brick deck between polished andesite kerbs on stone pillars every four blocks, an edge course at the waterline, bollards, rings and cleats, lamps at both ends, a ladder; `pier_in` [3, 5, 19], berths [0, 4, 9] and [6, 4, 9]; never extended |
+| `jetty_small` | 5×9×12 | a 3 wide plank jetty on spruce piles, a lamp and a ladder at the end, cleats and a ring; `pier_in` [2, 5, 11], berths [0, 4, 6] and [4, 4, 6]; never extended |
+| `boathouse` | 11×12×10 | a timber shed gable-end to the quay: plinth, boards between posts, dark roof, a 5 wide boat way under a lintel and a hoist beam, windows; a rowing boat on trestles, oars, nets, a workbench, a tar pot; `building_in` [5, 0, 0] |
+
+The pools `village/quay_runs`, `village/quay_piers` (the stone pier 3, the village pier 2, the small jetty 1) and
+`village/quay_buildings` (warehouse 2, large warehouse 2, chandlery 1, customs house 1, fish market 2, boathouse 2) are
+read only by the planner.
+
+**The tier** (`world/village/HarbourTier`, pure, `HarbourTierTest`): a village gets a run on each side at
+`village_quay_chance` (0.5); at `village_jetty_chance` (0.3) the small jetty instead, on the second run of one side
+(the first run's pier connector is 9 blocks from the dock head's pier; the jetty needs `pier_spacing` 12 of open water
+between the decks), the other side none. A town whose shore runs straight for `town_min_sea_run` (24) blocks past the
+dock head (`SiteScore.shoreRun`: the shoreline within 3 blocks of the dock head's line, sampled every second block up
+to 48 each way) gets `town_min_runs`..`town_max_runs` (3..5; the brief's 2..4 read as a village with one more pier) runs
+a side, `town_min_piers`..`town_max_piers` (2..3) piers in all, the mole and the buildings; a town on a shorter shore
+keeps the village's harbour.
+
+**The planner** (`world/structure/HarbourPlanner`, rules in `HarbourRules`), in `PortStructure.arrange` after the
+plan's rules and **before the lighthouse**, so the quays claim both sides of the dock head:
+1. plain runs, the sides taking turns outward from the dock head, each on the paving row, rigid and unbearded, while
+   `HarbourRules.runFits` holds (every column land at most a row over the paving or water at most `max_quay_depth` 6
+   deep, the sea within 3 blocks of the sea edge). The harbour comes first: a building, decoration or short street end
+   of the jigsaw standing on the shore there gives way (as for the buildings, below).
+2. a town's mole (`mole_14`, `_11`, `_8`) at the end of the west quays, its landward rows beside the last run, its
+   walkway on the quay's row, out of the dock head's pier's basins, front and run (`LighthousePlanner.keepOut`), mostly
+   over water; placed before the piers so their fronts do not squeeze it out.
+3. the piers, the east side's runs first (so the mole's side gets fewer), nearest the dock head first, a town's stone
+   and timber piers before the jetties (a jetty fits closer and would take a big pier's place), each with
+   `pier_spacing` of open water to every other deck, out of every other pier's front (where arriving ships are put; the
+   timber pier stretched by its extension sections' reach), its basins and run off the mole, its berths over natural
+   water and the run in front of its root open natural water (STR17's `pier_sea_run`).
+4. a town's runs without a pier become a crane (1 in 5) or stairs (1 in 5); end caps where no mole stands.
+5. a town's buildings, packed along the land edge of each side's quays outward from the dock head: at every column of
+   the quays' land edge the kinds are tried in a weighted order (never the kind just placed on that side; one
+   chandlery per town; the customs house first while the town's one still stands at its dock fork, which it then
+   replaces), the first that fits stands there with its door on the quay, and the next is looked for beyond it. A
+   building needs land (reclaimable water counted), the ground at most `terraform.max_cut` over its floor, and a block
+   clear round it of every other building (streets and the dock head may run along it). The harbour comes first: up to
+   three of the jigsaw's buildings or decorations in the way give way (rigid pieces on a trail with nothing hanging from
+   them; never the town hall, the dock fork's customs house unless the quay's own replaces it, or the lighthouse), and
+   up to two streets with what hangs from them (12 pieces at most each; never the dock head's first street), all
+   counted as `overlap` in the plan's report and as "pieces gave way" in its `STR15` part. The streets are cut, not
+   re-routed or ended with a terminator: the street before them ends at its connector's cobbles. The quay buildings are
+   unbearded and get a pad (`Terraform.padded`, `HarbourPlanner.isQuayBuilding`); the residents of their templates move
+   in as anywhere.
+
+**The dock head's connectors.** The brief asked for `quay_out` jigsaws on the dock head; the dock head carries none:
+one more jigsaw block in its template changes vanilla's jigsaw random and so every village's and town's layout (STR7
+kept the pier's extension connector out of the templates for the same reason). The two side connectors are the
+dock head's west face and east face at row z 3 (`HarbourPlanner.DOCK_SIDES`), the east one the cell of its
+`shore_out`.
+
+**The lighthouse beyond the quays.** The lighthouse's roll is read first (`LighthouseSites.roll`): when it keeps the
+tower by the quay (STR12c's quay placement) the east quays start beyond the jigsaw's tower; otherwise the quays are
+laid over its place and `LighthousePlanner` starts its shore path or mole at the far connector of the last east quay
+piece (the run or its cap, read as a shore connector), and a tower falling back to the quay stands there, beyond the
+quays, its door toward them. When nothing fits there, `PortStructure.arrange` cuts the east quays back one piece at a
+time (with their piers and buildings, reason `lighthouse`) and tries again, down to the dock head's own connector. A
+headland tower is unaffected. A headland's footpath (`HeadlandPath`) ends at the nearest street, dock head or quay.
+
+**Renders** (`renders/structures/str15/`, textured, `_top` and `_iso`): `HarbourGameTests` places towns 202 and 808
+on `VillageLayoutGameTests`' 224 beach (`str15_town_202`: five runs west ending in the mole, three east, a stone pier,
+a warehouse, the fish market, the customs house (moved from its dock fork), another fish market and a warehouse;
+`str15_town_808`: three runs west ending in the mole, four east beyond the quay lighthouse, a stone pier, three
+buildings: its west quays end at a square of the jigsaw six blocks behind them, too big to cut back) and villages 1234
+(one run west) and 5150 (two runs west with the small jetty) on the 160 beach. Of the eleven towns `townsGetHarbourFronts`
+plans (202, 808, 404 and eight scan seeds), every one has quays on both sides (3 to 5 runs west, 2 to 5 east) and the
+mole at the end of the west quays, and six have four quay buildings or more (two to five each; 3333's harbour pier went
+with the east quays cut back for its lighthouse). To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HarbourGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str15
+python3 tools/render_generated_structure.py /tmp/str15/str15_*.schem --out art/renders/structures/str15 --textured
+```
+
 ## The boom and the triangular-sail scene (SAIL5)
 
 **Model `art/models/boom.bbmodel`** (Blockbench, `java_block`, one group per exported model, all at the same

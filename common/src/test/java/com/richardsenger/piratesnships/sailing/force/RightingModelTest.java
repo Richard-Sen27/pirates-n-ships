@@ -6,7 +6,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
-/** The SH1 righting torque and heel cap. */
+/** The SH1 righting torque and heel cap, and the SH3 pitch and turn limits. */
 class RightingModelTest {
 
     private static final RightingModel.Params P = new RightingModel.Params(true, 0.5, 1.0, 30.0, 4.0, 0.7, 3.0, 25.0);
@@ -157,5 +157,109 @@ class RightingModelTest {
         // a moment back toward upright is never faded
         assertEquals(-500, RightingModel.limitHeel(-500, 40 * rad, MASS, P), 1e-9);
         assertEquals(500, RightingModel.limitHeel(500, -22 * rad, MASS, P), 1e-9);
+    }
+
+    // ------------------------------------------------------------------ SH3
+
+    /** The SH3 limits: pitch 0.6 per mass up to 3 degrees, a turn's heel up to 8 degrees. */
+    private static final RightingModel.Params Q = new RightingModel.Params(true, 0.5, 1.0, 30.0, 4.0, 0.7, 3.0, 25.0, 0.6, 3.0, 8.0, 4.0);
+
+    @Test
+    void pitchHasItsOwnSmallerCapPerMass() {
+        double cap = 0.6 * MASS;
+        assertEquals(cap, RightingModel.limitPitch(5000, 0.0, MASS, Q), 1e-9);
+        assertEquals(-cap, RightingModel.limitPitch(-5000, 0.0, MASS, Q), 1e-9);
+        assertEquals(100, RightingModel.limitPitch(100, Math.toRadians(1), MASS, Q), 1e-9, "below the cap and the fade: unchanged");
+        assertTrue(cap < 3.0 * MASS, "the pitch cap is below the heel cap");
+        RightingModel.Params off = new RightingModel.Params(false, 0.5, 1.0, 30, 4, 0.7, 3, 25, 0.6, 3, 8, 4);
+        assertEquals(5000, RightingModel.limitPitch(5000, Math.toRadians(10), MASS, off), "disabled: unchanged");
+    }
+
+    @Test
+    void pitchingMomentFadesOverTheLastDegreeBeforeMaxPitch() {
+        double rad = Math.toRadians(1);
+        // pressing the bow further down: full until 2 degrees, half at 2.5, none from 3
+        assertEquals(100, RightingModel.limitPitch(100, 2.0 * rad, MASS, Q), 1e-9);
+        assertEquals(50, RightingModel.limitPitch(100, 2.5 * rad, MASS, Q), 1e-9);
+        assertEquals(0, RightingModel.limitPitch(100, 3.0 * rad, MASS, Q), 1e-9);
+        assertEquals(0, RightingModel.limitPitch(100, 12.0 * rad, MASS, Q), 1e-9);
+        // lifting the bow when it is already up fades the same way
+        assertEquals(0, RightingModel.limitPitch(-100, -4.0 * rad, MASS, Q), 1e-9);
+        // a moment back toward level is never faded
+        assertEquals(-100, RightingModel.limitPitch(-100, 6.0 * rad, MASS, Q), 1e-9);
+        // the heel's band is untouched by the pitch limits
+        assertEquals(500, RightingModel.limitHeel(500, 15 * rad, MASS, Q), 1e-9);
+    }
+
+    @Test
+    void theOldBehaviourComesBackWithThePitchLimitsAtTheHeelLimits() {
+        RightingModel.Params old = new RightingModel.Params(true, 0.5, 1.0, 30, 4, 0.7, 3, 25, 3, 25, 25, 4);
+        for (double deg = -30; deg <= 30; deg += 2.5) {
+            double a = Math.toRadians(deg);
+            for (double t : new double[] {-5000, -400, 0, 300, 5000}) {
+                assertEquals(RightingModel.limitHeel(t, a, MASS, old), RightingModel.limitPitch(t, a, MASS, old), 1e-9);
+            }
+        }
+    }
+
+    @Test
+    void aTurnHeelsOnlyUpToMaxTurnHeelButTheSailsGoOn() {
+        double rad = Math.toRadians(1);
+        // the turn alone: full up to 4 degrees, half at 6, none from 8
+        assertEquals(200, RightingModel.limitRoll(0, 200, 4 * rad, MASS, Q), 1e-9);
+        assertEquals(100, RightingModel.limitRoll(0, 200, 6 * rad, MASS, Q), 1e-9);
+        assertEquals(0, RightingModel.limitRoll(0, 200, 8 * rad, MASS, Q), 1e-9);
+        // the sails alone are limited as before
+        for (double deg : new double[] {0, 6, 12, 18, 22, 30}) {
+            assertEquals(RightingModel.limitHeel(500, deg * rad, MASS, Q), RightingModel.limitRoll(500, 0, deg * rad, MASS, Q), 1e-9);
+        }
+        // together: past the turn's angle only the sails' part is left, past the sails' angle nothing
+        assertEquals(500, RightingModel.limitRoll(500, 200, 10 * rad, MASS, Q), 1e-9);
+        assertEquals(0, RightingModel.limitRoll(500, 200, 25 * rad, MASS, Q), 1e-9);
+        // a turn's moment that rights the ship is never faded
+        assertEquals(-200, RightingModel.limitRoll(0, -200, 12 * rad, MASS, Q), 1e-9);
+        // the sum stays within the cap per mass
+        assertEquals(3.0 * MASS, RightingModel.limitRoll(900, 900, 0, MASS, Q), 1e-9);
+        RightingModel.Params off = new RightingModel.Params(false, 0.5, 1.0, 30, 4, 0.7, 3, 25, 0.6, 3, 8, 4);
+        assertEquals(1800, RightingModel.limitRoll(900, 900, 40 * rad, MASS, off), 1e-9, "disabled: the plain sum");
+    }
+
+    private static ForceContribution at(String source, double side, double y) {
+        return ForceContribution.atPoint(source, new Vector3d(side, 0, 0), new Vector3d(0, y, 0));
+    }
+
+    @Test
+    void theKeelsCoupleAgainstTheSailsCountsWithTheSails() {
+        // a beam reach: the sail pushes 100 to starboard 6 blocks up, the keel 100 to port 2 blocks down
+        ForceBreakdown reach = ForceBreakdown.of(java.util.List.of(at("sail[0]:square", -100, 6), at("keel", 100, -2)));
+        RightingModel.RollSplit s = RightingModel.splitRoll(reach);
+        assertEquals(reach.torque().dot(ShipFrame.FORWARD), s.sail(), 1e-9, "a steady course: all of it is the sails' heel");
+        assertEquals(0.0, s.turn(), 1e-9);
+        // the same sail in a turn: the keel grips 250 to port, 150 more than the sail's side force, and the rudder pulls
+        ForceBreakdown turn = ForceBreakdown.of(java.util.List.of(at("sail[0]:square", -100, 6), at("keel", 250, -2),
+                at("rudder", -30, -1)));
+        RightingModel.RollSplit t = RightingModel.splitRoll(turn);
+        double sailRoll = at("sail[0]:square", -100, 6).torque().dot(ShipFrame.FORWARD);
+        double keelRoll = at("keel", 250, -2).torque().dot(ShipFrame.FORWARD);
+        double rudderRoll = at("rudder", -30, -1).torque().dot(ShipFrame.FORWARD);
+        assertEquals(sailRoll + keelRoll * 100.0 / 250.0, t.sail(), 1e-9);
+        assertEquals(keelRoll * 150.0 / 250.0 + rudderRoll, t.turn(), 1e-9);
+        assertEquals(turn.torque().dot(ShipFrame.FORWARD), t.sail() + t.turn(), 1e-9, "the split adds up");
+        // no sail drawing: the keel and the rudder are all the turn's
+        RightingModel.RollSplit u = RightingModel.splitRoll(ForceBreakdown.of(java.util.List.of(at("keel", 250, -2), at("rudder", -30, -1))));
+        assertEquals(0.0, u.sail(), 1e-9);
+        assertEquals(keelRoll + rudderRoll, u.turn(), 1e-9);
+    }
+
+    @Test
+    void theDefaultsGiveTheTrimAStiffnessThatGrowsWithTheLength() {
+        RightingModel.Params d = RightingModel.Params.DEFAULTS;
+        assertTrue(d.pitchRightingFactor() > 0.0, "longitudinal righting is on by default");
+        assertTrue(d.maxPitchDegrees() < d.maxHeelDegrees() && d.maxPitchTorquePerMass() < d.maxHeelTorquePerMass());
+        double small = RightingModel.pitchMetacentricHeight(5, 1.5, d);
+        double sloop = RightingModel.pitchMetacentricHeight(29, 4.3, d);
+        assertTrue(small < sloop, "a 5 long hull " + small + " against the sloop's " + sloop);
+        assertTrue(sloop > d.maxMetacentricHeight(), "the trim has its own cap, above the heel's: " + sloop);
+        assertEquals(d.maxPitchMetacentricHeight(), RightingModel.pitchMetacentricHeight(200, 1, d), 1e-12);
     }
 }

@@ -265,6 +265,13 @@ faster.
   and heels her, and a narrow, short hull heels and pitches more than a long, wide one. The heeling force of sails is
   scaled down to 25% (`sailing_runtime.sail_heel_factor`). With the auto-ballast off, a heavy stern castle sits the
   ship stern down. No tipping figures have been measured since the ballast came in.
+- **Trim under sail and heel in a turn.** Sails press the bow down only a little: their pitching moment is applied at
+  5% (`sailing_runtime.sail_pitch_factor`, 0.25 is the old, tender trim), capped at `stability.max_pitch_torque_per_mass`
+  (0.6) and eased off toward `stability.max_pitch_degrees` (3°), and the hull's righting moment along its length is on
+  (`stability.pitch_righting_factor`, it grows with the length, so a long ship trims least; 0 = off). A hard turn heels
+  a ship through `sailing_runtime.turn_heel_factor` (0.1) up to `stability.max_turn_heel_degrees` (8°), on top of the
+  sails' own heel; the rate of turn does not change with these. Waves, cargo, flood water and a gybe still trim and
+  heel a ship as before.
 - A ship only floats on water that is under its own hull. A ship in a dry dock next to the sea stays put.
 
 ---
@@ -2167,8 +2174,8 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `rigging` | Ratlines on/off; ratline nets on/off, their longest length (32 blocks, up to 64) and flattest pitch, the climbing assist; how many nets one mast hoop holds and how far apart two neighbouring chainplates may be to be netted together; boarding nets along the rail on/off (`boarding_nets`), their longest length, how long they hold a boarder and the cutlass hits that cut one. |
 | `wind` | Wind strength range, how fast it changes, weather multipliers, gusts, regional variation, sync interval. |
 | `sailing` | Sail force, half-trim factor, rudder strength and turning authority (`rudder_force_factor`, `max_rudder_angle`), keel drag, roll and pitch damping; the boom (`booms`, `boom_min_wind_angle`, `boom_auto_trim`, `boom_hand_hold_ticks`, `gybe_force`); `sails` (yard gaps and lengths, stay length and drop, rope lines and sag, dyeing, banners and their minimum size). |
-| `sailing_runtime` | Sailing forces, steering and anchor on/off, sail heel factor, sails needing water, rudder steps, the anchor chain's length (`anchor_chain_length`), draft, scan interval. |
-| `stability` | Righting and heel: on/off, righting factor and damping, the heel at which sails spill, pitch righting, the auto-ballast (`auto_ballast`, on by default) and its cap. |
+| `sailing_runtime` | Sailing forces, steering and anchor on/off, sail heel factor, sail pitch factor, turn heel factor, sails needing water, rudder steps, the anchor chain's length (`anchor_chain_length`), draft, scan interval. |
+| `stability` | Righting and heel: on/off, righting factor and damping, the heel at which sails spill, pitch righting, the trim cap of the sails (`max_pitch_torque_per_mass`, `max_pitch_degrees`), the heel cap of a turn (`max_turn_heel_degrees`), the auto-ballast (`auto_ballast`, on by default) and its cap. |
 | `helm` | `wheel`: steering by turning the wheel (`drag_steering`), mouse and key rates, turns lock to lock, view lock, reach. |
 | `oars` | Rowing on/off (`enabled`), each rower's thrust, the bench bonus (1.25), the rowing speed limit (3 blocks a second), the yaw of unequal sides, when the crew ship oars under sail. |
 | `anchor_chain` | The anchor's fall and sink speed, raising speed, chain stiffness and damping, holding force, drag and scraping, heel, the sounds and their volumes. |

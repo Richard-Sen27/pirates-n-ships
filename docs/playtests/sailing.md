@@ -55,3 +55,26 @@ shows:
    upper end stay on the boom's tip all the way, with no jump at the end of the ease.
 3. **A jib is unchanged:** a clew-cleat sail still has its rope head to tack.
 4. **Ponder:** the boom phase shows the stay ending at the boom's tip and the sheet to the tack; the text line reads right.
+
+## SH3: trim under sail and heel in a turn
+
+Sails used to press the bow down by many degrees (the cutter 16 to 24°, the brig 8°, before the wind at the strongest
+wind): their pitching moment shared the heel's budget and the hull had no righting moment along its length. Now the
+pitch has its own (`sailing_runtime.sail_pitch_factor` 0.05, `stability.max_pitch_torque_per_mass` 0.6,
+`stability.max_pitch_degrees` 3), the hull's longitudinal righting is on (`stability.pitch_righting_factor`), and the
+heel of a turn has its own factor and limit (`sailing_runtime.turn_heel_factor` 0.1, `stability.max_turn_heel_degrees`
+8). Covered headlessly: `RightingModelTest`, `SailingGameTestsTrim` (every template before the strongest wind),
+`SailingGameTestsHeel`, `SailingGameTestsTurning`; the table is in `docs/audit/sh3-trim.md`. What only a client shows:
+
+1. **Full sail in a fresh wind:** spawn the brig and the starter sloop, set all sail with the wind astern and then on
+   the beam (`/pirates wind set <from> 12`). Expected: the bow dips a degree or two at most, the deck stays walkable,
+   and the stern does not stand up as in the pier screenshot.
+2. **The cutter:** the same with the cutter. Expected: no more nose-dive; at most a couple of degrees bow down.
+3. **The heel in a gust:** on a beam reach the ship heels as before (about 2° in a moderate wind, 5 to 6° in a strong
+   one on the sloop).
+4. **A hard turn at speed:** put the wheel hard over on the brig at full sail. Expected: she leans a little, not onto
+   her beam ends, and turns as fast as before.
+5. **Cargo still trims:** a chest full of iron blocks at the bow of a small hull still puts her bow down visibly.
+6. **Waves:** in a storm the ship still pitches and rolls in the waves.
+7. **The old behaviour:** with `sail_pitch_factor` 0.25 and `pitch_righting_factor` 0 the bow goes down under sail as
+   before. Say whether the new trim looks right or too stiff.

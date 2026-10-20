@@ -47,10 +47,11 @@ class SeagullRulesTest {
         double mid = SeagullRules.volume(at(NOON, 0, 0, 24, true), ON);
         double edge = SeagullRules.volume(at(NOON, 0, 0, 48, true), ON);
         assertTrue(at > mid && mid > edge, at + " > " + mid + " > " + edge);
-        assertEquals(SeagullRules.FAR_GAIN, edge, 1e-9);
+        assertEquals(0, edge, 1e-9, "the fall-off is twice as steep as the straight line to FAR_GAIN");
+        assertEquals(0.3, mid, 1e-9);
         assertEquals(0, SeagullRules.volume(at(NOON, 0, 0, 49, true), ON), "beyond the range");
         assertEquals(0, SeagullRules.volume(at(NOON, 0, 0, -1, true), ON), "no sea at all");
-        assertTrue(SeagullRules.volume(at(NOON, 0, 0, 60, true), new SeagullRules.Settings(true, 1, 64)) > 0, "a longer range");
+        assertTrue(SeagullRules.volume(at(NOON, 0, 0, 40, true), new SeagullRules.Settings(true, 1, 64)) > 0, "a longer range");
     }
 
     @Test
@@ -86,10 +87,13 @@ class SeagullRulesTest {
     }
 
     @Test
-    void criesEveryEightToTwentyFiveSeconds() {
-        assertEquals(160, SeagullRules.cryInterval(0));
-        assertTrue(SeagullRules.cryInterval(0.999999) <= 500);
-        assertTrue(SeagullRules.cryInterval(0.5) > 160 && SeagullRules.cryInterval(0.5) < 500);
+    void criesEveryTwentyToSixtySecondsNeverWithinTen() {
+        assertEquals(400, SeagullRules.cryInterval(0));
+        assertTrue(SeagullRules.cryInterval(0.999999) <= 1200);
+        assertTrue(SeagullRules.cryInterval(0.5) > 400 && SeagullRules.cryInterval(0.5) < 1200);
+        for (double u = 0; u < 1; u += 0.01) {
+            assertTrue(SeagullRules.cryInterval(u) >= SeagullRules.MIN_CRY_GAP_TICKS, "10 s apart at least");
+        }
     }
 
     @Test

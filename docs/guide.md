@@ -1270,7 +1270,7 @@ calm and moderate seas a thin line of foam laps up the waterline and back; in ro
 break with foam and spray and throw water up quay walls and cliffs (`shore_break`, `shore_break_min_height`,
 `shore_break_density`). You hear the shore from up to 48 blocks: lapping waves in calm and moderate seas, surf and now
 and then a breaking wave in rough and stormy ones, from the nearest stretches of waterline and silent with your head
-under water (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
+under water, the lapping always clearly louder than the gulls at the waterline (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
 still to come, so a rough shore is quiet for now).
 
 ### Sea hazards
@@ -2250,7 +2250,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 
 | Section | What it controls |
 |---|---|
-| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast: `seagulls`, `seagull_volume`, `seagull_range`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
+| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast, a quiet background by default so the shore carries over them: `seagulls`, `seagull_volume` (0.35), `seagull_range` (the gulls fade out well before the end of the range, and call every 20 to 60 s); the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
 | `ship_hud` | The ship HUD on/off, corners of the compass and the hull strip, margin, scale, speed unit. |
 | `helm_view` | The rudder angle line at the wheel. |
 | `dry_hull_view` | The flood water surface, hiding water plants inside dry hulls. |

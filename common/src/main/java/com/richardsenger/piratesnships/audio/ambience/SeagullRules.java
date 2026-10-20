@@ -16,7 +16,7 @@ public final class SeagullRules {
     public static final int DAY_TICKS = 24000;
     /** Gulls call from shortly before sunrise ({@link #DAWN}) until dusk ({@link #DUSK}), in day-time ticks. */
     public static final int DAWN = 23500, DUSK = 12500;
-    /** Volume at the edge of the range, relative to right at the water. */
+    /** Where the straight fall-off would end at the edge of the range, relative to right at the water (see {@link #FALL_RATE}). */
     public static final double FAR_GAIN = 0.3;
     /** Volume in full rain, relative to fair weather. */
     public static final double RAIN_GAIN = 0.25;
@@ -26,8 +26,12 @@ public final class SeagullRules {
     public static final double MIN_RADIUS = 12, MAX_RADIUS = 24, MIN_HEIGHT = 8, MAX_HEIGHT = 16;
     /** Ticks for one turn of the circle. */
     public static final int ORBIT_TICKS = 1200;
-    /** Wait between two single cries, 8 to 25 s. */
-    public static final int CRY_MIN_TICKS = 160, CRY_MAX_TICKS = 500;
+    /** Wait between two single cries, 20 to 60 s (AUD3). */
+    public static final int CRY_MIN_TICKS = 400, CRY_MAX_TICKS = 1200;
+    /** No two cries within 10 s, whatever the interval. */
+    public static final int MIN_CRY_GAP_TICKS = 200;
+    /** How many times faster than the straight line from 1 to {@link #FAR_GAIN} at the range the volume falls with the distance to the water. */
+    public static final double FALL_RATE = 2.0;
     /** How far the server looks for sea water (the largest {@code seagull_range}). */
     public static final int MAX_RANGE = 128;
     /** Step between the probe rings, in blocks, and the probe directions per ring. */
@@ -67,10 +71,13 @@ public final class SeagullRules {
         return wet * (1 - clamp01(thunder) / STORM_THUNDER);
     }
 
-    /** The water's gain: 1 at the water, {@link #FAR_GAIN} at {@code range}, 0 beyond or without sea. */
+    /**
+     * The water's gain: 1 at the water, falling {@link #FALL_RATE} times as fast as the straight line to
+     * {@link #FAR_GAIN} at {@code range} (so it is 0 well before the range), 0 beyond or without sea.
+     */
     public static double distance(double seaDistance, int range) {
         if (seaDistance < 0 || range <= 0 || seaDistance > range) return 0;
-        return 1 - (1 - FAR_GAIN) * (seaDistance / range);
+        return clamp01(1 - FALL_RATE * (1 - FAR_GAIN) * (seaDistance / range));
     }
 
     /** The loop's volume (0: silent; also the cries'), before the game's ambient slider. */
@@ -99,7 +106,8 @@ public final class SeagullRules {
 
     /** The wait until the next cry for a uniform {@code u} in [0, 1). */
     public static int cryInterval(double u) {
-        return CRY_MIN_TICKS + (int) Math.floor(clamp01(u) * (CRY_MAX_TICKS - CRY_MIN_TICKS));
+        int min = Math.max(MIN_CRY_GAP_TICKS, CRY_MIN_TICKS);
+        return min + (int) Math.floor(clamp01(u) * (CRY_MAX_TICKS - min));
     }
 
     /**

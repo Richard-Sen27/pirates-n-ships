@@ -1,5 +1,6 @@
 package com.richardsenger.piratesnships.audio.ambience.client;
 
+import com.richardsenger.piratesnships.audio.AmbienceMix;
 import com.richardsenger.piratesnships.audio.AudioConfig;
 import com.richardsenger.piratesnships.audio.VillageSounds;
 import com.richardsenger.piratesnships.audio.ambience.AmbiencePayload;
@@ -27,7 +28,7 @@ import org.jetbrains.annotations.Nullable;
  * <ul>
  *   <li>the gulls ({@code ambience.seagulls}): {@link SeagullRules#volume}, drifting on {@link SeagullRules#orbit}
  *       around the player (no distance attenuation, the rules set the volume), with single
- *       {@code ambience.seagull_cry} calls at random points every 8 to 25 s;</li>
+ *       {@code ambience.seagull_cry} calls at random points every 20 to 60 s;</li>
  *   <li>the tavern ({@code ambience.tavern}) at the room's centre: {@link TavernRoom#gain}, faded over
  *       {@link #TAVERN_FADE_TICKS}.</li>
  * </ul>
@@ -97,7 +98,8 @@ public final class CoastAmbience {
                 state.seaDistance(), state.nearPort() || state.nearWreck() || atSea);
         SeagullRules.Settings settings = new SeagullRules.Settings(AudioConfig.SEAGULLS.get(), AudioConfig.SEAGULL_VOLUME.get(),
                 AudioConfig.SEAGULL_RANGE.get());
-        double target = SeagullRules.volume(s, settings) * ambience;
+        double volume = SeagullRules.volume(s, settings) * ambience;
+        double target = AmbienceMix.apply(AmbienceMix.Layer.GULLS, volume);
         gullGain = TavernRoom.fade(gullGain, target, GULL_FADE_TICKS);
         double[] o = SeagullRules.orbit(ticks, phase);
         if (gullGain > 0 && (gulls == null || !sounds.isActive(gulls))) {
@@ -113,13 +115,13 @@ public final class CoastAmbience {
                 gulls = null;
             }
         }
-        if (target <= 0) return;
+        if (volume <= 0) return;
         if (--cryIn > 0) return;
         cryIn = SeagullRules.cryInterval(RANDOM.nextDouble());
         double[] c = SeagullRules.orbit(ticks + RANDOM.nextInt(SeagullRules.ORBIT_TICKS), RANDOM.nextDouble() * Math.PI * 2);
-        float volume = (float) (target * (0.6 + 0.4 * RANDOM.nextDouble()));
+        float cry = (float) (AmbienceMix.apply(AmbienceMix.Layer.CRIES, volume) * (0.6 + 0.4 * RANDOM.nextDouble()));
         float pitch = 0.9f + RANDOM.nextFloat() * 0.25f;
-        sounds.play(new SimpleSoundInstance(VillageSounds.SEAGULL_CRY.id(), SoundSource.AMBIENT, volume, pitch, RANDOM,
+        sounds.play(new SimpleSoundInstance(VillageSounds.SEAGULL_CRY.id(), SoundSource.AMBIENT, cry, pitch, RANDOM,
                 false, 0, SoundInstance.Attenuation.NONE, player.getX() + c[0], player.getY() + c[1], player.getZ() + c[2], false));
     }
 
@@ -131,6 +133,7 @@ public final class CoastAmbience {
         if (room != null && AudioConfig.TAVERN.get()) {
             target = TavernRoom.gain(room.outside(player.getX(), player.getEyeY(), player.getZ()), state.residents(),
                     AudioConfig.TAVERN_MIN_RESIDENTS.get()) * AudioConfig.TAVERN_VOLUME.get() * ambience;
+            target = AmbienceMix.apply(AmbienceMix.Layer.TAVERN, target);
         }
         if (room != null && !room.equals(tavernRoom) && tavern != null && tavernGain <= 0) {
             tavern.finish(); // another tavern: start over at its centre

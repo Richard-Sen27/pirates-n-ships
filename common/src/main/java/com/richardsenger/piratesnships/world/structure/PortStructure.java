@@ -311,8 +311,19 @@ public final class PortStructure extends Structure {
     public Optional<GenerationStub> search(GenerationContext context, BlockPos middle, int seaSurface, Terrain terrain, int depth) {
         Optional<WorldConfig.PortPlacement> placement = activePlacement();
         if (placement.isEmpty()) return Optional.empty();
+        return search(context, middle, seaSurface, terrain, depth, PortSeaReach.of(context));
+    }
+
+    /**
+     * As {@link #search(GenerationContext, BlockPos, int, Terrain, int)} with WG8's sea check {@code openSea} (the game's
+     * is {@link PortSeaReach#of}; GameTests pass one read from their terrain).
+     */
+    public Optional<GenerationStub> search(GenerationContext context, BlockPos middle, int seaSurface, Terrain terrain, int depth,
+                                           SiteScore.OpenSea openSea) {
+        Optional<WorldConfig.PortPlacement> placement = activePlacement();
+        if (placement.isEmpty()) return Optional.empty();
         Terrain cached = SiteSearch.cached(terrain);
-        List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached);
+        List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached, openSea);
         // WG7b: vanilla keeps a start only when its biome (read at the stub's position) is one of the structure's; the points
         // whose biome is not are left out first, so the best points that can be built are the ones planned
         List<SiteCandidate> inBiome = ranked.stream().filter(site -> validStartBiome(context, site.x(), seaSurface + STUB_RISE, site.z())).toList();
@@ -320,15 +331,27 @@ public final class PortStructure extends Structure {
                 WorldConfig.SITE_SEARCH_CANDIDATES.get());
         if (best.isEmpty()) {
             if (REJECTED_SITES.add(siteKey(context.chunkPos()))) {
-                Constants.LOG.info("STR10: {}{} site at {} {} rejected: its best point scores {} (min_score {})", portKind.getSerializedName(),
-                        cold ? " (cold)" : "", middle.getX(), middle.getZ(),
-                        com.richardsenger.piratesnships.core.text.Num.two(ranked.isEmpty() ? 0 : ranked.get(0).score()),
-                        com.richardsenger.piratesnships.core.text.Num.two(WorldConfig.SITE_SEARCH_MIN_SCORE.get()));
+                PortSeaReach reach = PortSeaReach.orNull(openSea);
+                if (reach != null && reach.rejected() > 0) {
+                    // WG8: the sides that faced natural water stood on water that does not reach the open sea
+                    Constants.LOG.info("WG8: {}{} site at {} {} rejected: its best point scores {} (min_score {}), {} sides on water "
+                                    + "that does not reach the open sea (last: {}) ({} sites rejected so far)",
+                            portKind.getSerializedName(), cold ? " (cold)" : "", middle.getX(), middle.getZ(),
+                            com.richardsenger.piratesnships.core.text.Num.two(ranked.isEmpty() ? 0 : ranked.get(0).score()),
+                            com.richardsenger.piratesnships.core.text.Num.two(WorldConfig.SITE_SEARCH_MIN_SCORE.get()), reach.rejected(),
+                            reach.lastRejection(), REJECTED_SITES.size());
+                } else {
+                    Constants.LOG.info("STR10: {}{} site at {} {} rejected: its best point scores {} (min_score {})", portKind.getSerializedName(),
+                            cold ? " (cold)" : "", middle.getX(), middle.getZ(),
+                            com.richardsenger.piratesnships.core.text.Num.two(ranked.isEmpty() ? 0 : ranked.get(0).score()),
+                            com.richardsenger.piratesnships.core.text.Num.two(WorldConfig.SITE_SEARCH_MIN_SCORE.get()));
+                }
             }
             return Optional.empty();
         }
         for (SiteCandidate site : best) {
-            Optional<GenerationStub> stub = plan(context, new BlockPos(site.x(), seaSurface, site.z()), seaSurface, cached, depth, site);
+            Optional<GenerationStub> stub = plan(context, new BlockPos(site.x(), seaSurface, site.z()), seaSurface, cached, depth, site,
+                    openSea);
             if (stub.isPresent() && !validStartBiome(context, stub.get().position().getX(), stub.get().position().getY(),
                     stub.get().position().getZ())) {
                 continue;
@@ -354,11 +377,17 @@ public final class PortStructure extends Structure {
 
     /** STR10: every point round {@code middle} scored for this kind, best first (also {@code /pirates world site score}). */
     public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain) {
+        return rankSites(config, middle, seaSurface, terrain, SiteScore.OpenSea.ANY);
+    }
+
+    /** As {@link #rankSites(WorldConfig.PortPlacement, BlockPos, int, Terrain)} with WG8's sea check. */
+    public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain,
+                                         SiteScore.OpenSea openSea) {
         // WG7b: the outpost's layout reaches 64 blocks in practice, though it may reach 96: its window is sized to that reach
         int reach = portKind == PortKind.NAVY_OUTPOST ? Math.min(maxDistanceFromCenter, SiteSearch.OUTPOST_REACH) : maxDistanceFromCenter;
         int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(reach));
         return SiteSearch.rank(terrain, seaSurface, middle.getX(), middle.getZ(), radius, WorldConfig.SITE_SEARCH_STEP.get(),
-                siteParams(config));
+                siteParams(config), openSea);
     }
 
     /**
@@ -427,6 +456,12 @@ public final class PortStructure extends Structure {
     /** As {@link #plan(GenerationContext, BlockPos, int, Terrain, int)}; {@code site}: the search's point, for the log line. */
     public Optional<GenerationStub> plan(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                                          @org.jetbrains.annotations.Nullable SiteCandidate site) {
+        return plan(context, candidate, seaSurface, terrain, depth, site, PortSeaReach.of(context));
+    }
+
+    /** As {@link #plan(GenerationContext, BlockPos, int, Terrain, int, SiteCandidate)} with WG8's sea check {@code openSea}. */
+    public Optional<GenerationStub> plan(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
+                                         @org.jetbrains.annotations.Nullable SiteCandidate site, SiteScore.OpenSea openSea) {
         Optional<WorldConfig.PortPlacement> placement = activePlacement();
         if (placement.isEmpty()) return Optional.empty();
         WorldConfig.PortPlacement config = placement.get();
@@ -436,11 +471,11 @@ public final class PortStructure extends Structure {
                 && TownTier.eligible(site.score(), WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SCORE.get())) {
             // the town's reach shrinks with the site's offset from the chunk's middle, so it stays in vanilla's window
             TownTier tier = town.get().within(SiteSearch.radiusCap(0) - Math.max(Math.abs(site.dx()), Math.abs(site.dz())));
-            Planned asTown = planTier(context, candidate, seaSurface, terrain, tier.size(), site, config, tier);
+            Planned asTown = planTier(context, candidate, seaSurface, terrain, tier.size(), site, config, tier, openSea);
             if (asTown != null) {
                 // STR10b: the town is kept only when it keeps at least as many pieces as the village on the same site
                 boolean mustOutgrow = WorldConfig.SEAFARER_VILLAGE_TOWN_MUST_OUTGROW.get();
-                if (mustOutgrow) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null);
+                if (mustOutgrow) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null, openSea);
                 if (village == null || TownTier.outgrows(asTown.kept(), village.kept(), mustOutgrow)) {
                     return Optional.of(finish(context, asTown, site, true));
                 }
@@ -449,7 +484,7 @@ public final class PortStructure extends Structure {
                 return Optional.of(finish(context, village, site, false));
             }
         }
-        if (village == null) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null);
+        if (village == null) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null, openSea);
         return village == null ? Optional.empty() : Optional.of(finish(context, village, site, false));
     }
 
@@ -483,7 +518,7 @@ public final class PortStructure extends Structure {
     @org.jetbrains.annotations.Nullable
     private Planned planTier(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                              @org.jetbrains.annotations.Nullable SiteCandidate site, WorldConfig.PortPlacement config,
-                             @org.jetbrains.annotations.Nullable TownTier tier) {
+                             @org.jetbrains.annotations.Nullable TownTier tier, SiteScore.OpenSea openSea) {
         int cx = candidate.getX();
         int cz = candidate.getZ();
         List<ShoreFacing.Shore> shores = ShoreFacing.ranked((dx, dz) -> terrain.firstFree(cx + dx, cz + dz) <= seaSurface,
@@ -496,10 +531,11 @@ public final class PortStructure extends Structure {
                 : resite ? WorldConfig.STRUCTURE_MIN_PORT_SHARE.get() : 0.0;
         boolean pierRejected = false;
         boolean shelf = false;
+        boolean closed = false;
         PlanReport small = null;
         // STR8: the best side first (WG1's choice); a side whose pier would not stand in the sea gives way to the next
         for (ShoreFacing.Shore shore : piersInWater || resite ? shores : shores.subList(0, 1)) {
-            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater, tier);
+            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater, tier, openSea);
             if (result.stub() != null) {
                 PlanReport report = result.report();
                 if (report == null || report.kept >= minShare * report.planned) return new Planned(result.stub(), report);
@@ -508,6 +544,7 @@ public final class PortStructure extends Structure {
             }
             pierRejected |= result.pierRejected();
             shelf |= result.shelf();
+            closed |= result.closed();
             if (result.stop()) break;
         }
         if (tier != null) {
@@ -524,6 +561,11 @@ public final class PortStructure extends Structure {
         } else if (shelf && REJECTED_SITES.add(siteKey(context.chunkPos()))) {
             Constants.LOG.info("STR17: {}{} site at {} {} rejected: no side faces open natural water ({} sites rejected so far)",
                     portKind.getSerializedName(), cold ? " (cold)" : "", cx, cz, REJECTED_SITES.size());
+        } else if (closed && REJECTED_SITES.add(siteKey(context.chunkPos()))) {
+            PortSeaReach reach = PortSeaReach.orNull(openSea);
+            Constants.LOG.info("WG8: {}{} site at {} {} rejected: no side faces water that reaches the open sea (last: {}) ({} sites "
+                            + "rejected so far)", portKind.getSerializedName(), cold ? " (cold)" : "", cx, cz,
+                    reach == null ? "-" : reach.lastRejection(), REJECTED_SITES.size());
         }
         return null;
     }
@@ -537,25 +579,30 @@ public final class PortStructure extends Structure {
 
     /** The outcome of planning one side: the stub, or why not (the pier on land; {@code stop}: no other side is tried). */
     private record Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop,
-                          @org.jetbrains.annotations.Nullable PlanReport report, boolean shelf) {
+                          @org.jetbrains.annotations.Nullable PlanReport report, boolean shelf, boolean closed) {
         Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop) {
-            this(stub, pierRejected, stop, null, false);
+            this(stub, pierRejected, stop, null, false, false);
         }
 
         Facing(@org.jetbrains.annotations.Nullable GenerationStub stub, boolean pierRejected, boolean stop,
                @org.jetbrains.annotations.Nullable PlanReport report) {
-            this(stub, pierRejected, stop, report, false);
+            this(stub, pierRejected, stop, report, false, false);
         }
 
         /** STR17: the side's harbour would not lie in natural water. */
         static Facing onShelf() {
-            return new Facing(null, false, false, null, true);
+            return new Facing(null, false, false, null, true, false);
+        }
+
+        /** WG8: the side's water does not reach the open sea. */
+        static Facing onClosedWater() {
+            return new Facing(null, false, false, null, false, true);
         }
     }
 
     private Facing planFacing(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                               WorldConfig.PortPlacement config, ShoreFacing.Shore shore, boolean piersInWater,
-                              @org.jetbrains.annotations.Nullable TownTier tier) {
+                              @org.jetbrains.annotations.Nullable TownTier tier, SiteScore.OpenSea openSea) {
         Direction sea = shore.sea();
         Rotation rotation = ShoreFacing.rotationFacing(sea);
         BlockPos edge = VillageLayout.seaEdge(candidate, sea, shore.distance());
@@ -567,6 +614,9 @@ public final class PortStructure extends Structure {
         if (run >= 0 && !NaturalWater.openRun(terrain, seaSurface, edge.getX(), edge.getZ(), sea, run, BerthBasins.depth(), basinCut())) {
             return Facing.onShelf();
         }
+        // WG8: and its water connects to the open sea, at the point the site search checked for this side
+        int[] berth = SiteScore.berthPoint(edge.getX(), edge.getZ(), sea, siteParams(config).seaRun());
+        if (!openSea.reaches(berth[0], berth[1])) return Facing.onClosedWater();
 
         BlockPos origin = shoreAnchor.startOrigin(edge, rotation);
         // addPieces puts the start piece's y 0 at pos.y - groundLevelDelta (1 for single pool elements)

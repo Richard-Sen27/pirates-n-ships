@@ -174,6 +174,52 @@ public final class PortSiteGameTests {
         helper.succeed();
     }
 
+    // --- WG8: ports only on water that reaches the sea ----------------------------------------------------------
+
+    /**
+     * WG8: a lake 1,200 by 300 blocks behind a straight shore, deep enough for any port, gets none, wherever the search
+     * looks: its water does not reach the open sea; the same shore on a sea that opens 2,000 blocks out keeps its site.
+     * The check is LANE2's coarse survey ({@link com.richardsenger.piratesnships.worldsim.lane.SeaReach}) read from the
+     * test's terrain, with the open sea where the test says (the game's reads the generator's noise and the biome map).
+     */
+    @ModGameTest(timeoutTicks = 600)
+    public static void aLakeGivesNoPortACoastKeepsItsSite(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        int seaY = seaY(helper);
+        BlockPos middle = shelfMiddle(seaY);
+        PortStructure structure = structure(level, VillageKeys.SEAFARER_VILLAGE);
+        PortStructure.Terrain lake = (x, z) -> z < PLAN_SHORE_Z && z >= PLAN_SHORE_Z - 300 && Math.abs(x - PLAN_X) < 600 ? seaY - 6 : seaY + 2;
+        PortStructure.Terrain coast = (x, z) -> z < PLAN_SHORE_Z ? seaY - 6 : seaY + 2;
+        int openFrom = PLAN_SHORE_Z - 2000;
+        Structure.GenerationContext lakeContext = context(level, seaY, lake);
+        helper.assertTrue(structure.search(lakeContext, middle, seaY, lake, structure.maxDepth(), openSea(lake, seaY, openFrom)).isEmpty(),
+                "no point of the lake's shore gives a port");
+        helper.assertTrue(structure.search(lakeContext, middle, seaY, lake, structure.maxDepth(), SiteScore.OpenSea.ANY).isPresent(),
+                "without the check the lake's shore is a good site");
+        helper.assertTrue(structure.search(context(level, seaY, coast), middle, seaY, coast, structure.maxDepth(),
+                openSea(coast, seaY, openFrom)).isPresent(), "the coast keeps its site");
+        // a generator without noise (this flat test world) is never checked
+        helper.assertTrue(PortSeaReach.of(lakeContext) == SiteScore.OpenSea.ANY, "no check without noise");
+        helper.succeed();
+    }
+
+    /** WG8's check over {@code terrain} at the game's depth and reach, the cells north of {@code openFromZ} open sea. */
+    static SiteScore.OpenSea openSea(PortStructure.Terrain terrain, int seaY, int openFromZ) {
+        var probe = new com.richardsenger.piratesnships.worldsim.lane.DepthProbe(terrain::firstFree, null, seaY + 1,
+                com.richardsenger.piratesnships.worldsim.voyage.VoyageConfig.LANE_MIN_DEPTH.get(), 1 << 18);
+        var grid = new com.richardsenger.piratesnships.worldsim.lane.TerrainSeaGrid(64, probe,
+                com.richardsenger.piratesnships.worldsim.lane.TerrainSeaGrid.Rule.ANY, 1 << 18);
+        var reach = new com.richardsenger.piratesnships.worldsim.lane.SeaReach(grid, (cx, cz) -> grid.centreOf(cz) < openFromZ,
+                2, WorldConfig.PORTS_SEA_REACH_CELLS.get(), WorldConfig.PORTS_SEA_CHECK_BUDGET.get(), null);
+        return (x, z) -> reach.check(x, z).connected();
+    }
+
+    private static Structure.GenerationContext context(ServerLevel level, int seaY, PortStructure.Terrain terrain) {
+        ChunkGenerator gen = bumpyGenerator(level, (x, z) -> terrain.firstFree(x, z) <= seaY ? seaY + 1 : seaY + 2);
+        return new Structure.GenerationContext(level.registryAccess(), gen, gen.getBiomeSource(),
+                level.getChunkSource().randomState(), level.getStructureManager(), 1234L, new ChunkPos(shelfMiddle(seaY)), level, b -> true);
+    }
+
     private static BlockPos shelfMiddle(int seaY) {
         return new BlockPos(PLAN_X + 8, seaY, PLAN_SHORE_Z + 8);
     }

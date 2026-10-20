@@ -558,8 +558,13 @@ public final class CaptainVoyages implements CaptainSeaHook {
         return Math.hypot(a.getX() - b.getX(), a.getZ() - b.getZ());
     }
 
-    /** The open-sea grid of {@code level} from the biome map (never loads chunks). */
+    /**
+     * The open-sea grid of {@code level} (never loads chunks): WG8: the lanes' own height cells ({@code Lanes.grids}, the
+     * fine 8-block cells deep enough for a ship) with {@code voyages.lane_height_cells} on, so the captain's cruise and
+     * chase never cross a sandbar; the biome map otherwise.
+     */
     static SeaGrid grid(ServerLevel level) {
+        if (VoyageConfig.LANE_HEIGHT_CELLS.get()) return Lanes.grids(level).fine();
         int cell = VoyageConfig.CELL_BLOCKS.get();
         BiomeSeaGrid g = GRIDS.get(level.dimension());
         if (g == null || g.cellBlocks() != cell || g.samples() > MAX_GRID_SAMPLES) {

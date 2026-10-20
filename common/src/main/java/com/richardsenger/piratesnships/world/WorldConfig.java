@@ -362,6 +362,16 @@ public final class WorldConfig {
     public static final ConfigValue<Integer> PORTS_PIER_SEA_RUN = PORTS.intRange("pier_sea_run", 40, 0, 128,
             "With natural_water_only on, how many blocks of open sea a new port's dock head must face from the shore out: "
                     + "the pier's length and room for a ship beyond it (0 = only the berths' water counts)");
+    /** WG8: read by {@code world.structure.PortSeaReach} (the site search and {@code PortStructure.plan}). */
+    public static final ConfigValue<Boolean> PORTS_SEA_CONNECTED_ONLY = PORTS.bool("sea_connected_only", true,
+            "A new port is only built where the water in front of its pier connects to the open sea through water a ship "
+                    + "can sail (the depth sea lanes need); ports on lakes and on bays reached only by shallow or narrow "
+                    + "rivers are left out (off = any water will do, as before)");
+    public static final ConfigValue<Integer> PORTS_SEA_REACH_CELLS = PORTS.intRange("sea_reach_cells", 48, 1, 256,
+            "With sea_connected_only on, how far the open sea may lie from a new port, in steps of 64 blocks along the water");
+    public static final ConfigValue<Integer> PORTS_SEA_CHECK_BUDGET = PORTS.intRange("sea_check_budget", 4000, 100, 100_000,
+            "With sea_connected_only on, how many 64-block patches of water the check may look at for one port before it "
+                    + "gives up and lets the port be built (larger = a sure answer on big waters, slower world generation)");
     /** STR16: read by {@code world.structure.BerthBasins} ({@code BasinProfile}) in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Integer> PORTS_BASIN_SLOPE = PORTS.intRange("basin_slope", 6, 0, 16,
             "Blocks over which a new port's deepened harbour floor rises back to the natural sea floor round the berths, and "

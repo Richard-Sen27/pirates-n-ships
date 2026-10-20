@@ -316,8 +316,13 @@ public final class Hunting {
         return e != null && LawService.wantedLevel(e).atLeast(LawConfig.NAVY_HOSTILITY_THRESHOLD.get());
     }
 
-    /** The lane grid of {@code level} (open sea from the biome map, never loading chunks). */
+    /**
+     * The lane grid of {@code level}, never loading chunks: WG8: the lanes' own height cells ({@code Lanes.grids}, the
+     * fine 8-block cells deep enough for a ship) with {@code voyages.lane_height_cells} on, so a chase never plans across
+     * a sandbar; the biome map otherwise.
+     */
     static SeaGrid grid(ServerLevel level) {
+        if (VoyageConfig.LANE_HEIGHT_CELLS.get()) return com.richardsenger.piratesnships.worldsim.lane.Lanes.grids(level).fine();
         int cell = VoyageConfig.CELL_BLOCKS.get();
         BiomeSeaGrid g = GRIDS.get(level.dimension());
         if (g == null || g.cellBlocks() != cell || g.samples() > MAX_GRID_SAMPLES) {

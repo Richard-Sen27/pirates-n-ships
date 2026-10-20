@@ -10,6 +10,7 @@ import com.richardsenger.piratesnships.combat.content.CombatContent;
 import com.richardsenger.piratesnships.core.datagen.DataContributions;
 import com.richardsenger.piratesnships.core.datagen.ModelContext;
 import com.richardsenger.piratesnships.station.order.WhistleOrder;
+import com.richardsenger.piratesnships.station.order.WhistleOrders;
 import net.minecraft.advancements.critereon.InventoryChangeTrigger;
 import net.minecraft.advancements.critereon.StatePropertiesPredicate;
 import net.minecraft.core.Direction;
@@ -76,8 +77,20 @@ public final class CannonData {
                     case DISABLED -> "Cannons are disabled on this server";
                     case NOT_A_CANNON -> "That is not a cannon";
                     case SHOT_DISABLED -> "This shot is disabled on this server";
+                    case NOT_RUN_OUT -> "The gun has not run out";
+                    case PORT_CLOSED -> "The gun port is closed";
+                    case LASHED -> "The gun is lashed";
+                    case ALREADY_LASHED -> "The gun is already lashed";
+                    case UNLASHED -> "Lashing cast off";
+                    case NOT_LASHED -> "No rope on this gun";
                 });
             }
+            // CAN4a: the captain's gun port order (whistle and helm screen)
+            lang.add(WhistleOrder.PORTS.nameKey(), "Gun ports")
+                    .add(WhistleOrder.PORTS.descriptionKey(), "Close the gun ports, or open them for action if they are closed")
+                    .add(WhistleOrders.KEY_PORTS_CLOSED, "The crew closes the gun ports")
+                    .add(WhistleOrders.KEY_PORTS_OPENED, "The crew opens the gun ports")
+                    .add(WhistleOrders.KEY_NO_PORTS, "No gun stands behind a gun port");
             // the crew order (G13); the whistle entry's lang is the station module's
             CannonStation.CannonOrder fire = CannonStation.CannonOrder.FIRE;
             lang.add(fire.nameKey(), "fire the cannons")

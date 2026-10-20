@@ -187,6 +187,8 @@ public final class CannonShotGameTests {
         clearShots(h);
 
         level.getBlockEntity(pos, CannonContent.CANNON_ENTITY.get()).orElseThrow().setReloadUntil(0);
+        // CAN4a: and run out again at once
+        level.getBlockEntity(pos, CannonContent.CANNON_ENTITY.get()).orElseThrow().startRunOut(level.getGameTime(), 0, false);
         load(h, pos, CannonContent.GRAPESHOT.get());
         CannonService.fire(level, pos, null);
         List<CannonballEntity> pellets = shots(h);

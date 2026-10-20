@@ -118,7 +118,6 @@ public final class RailingData {
             bulwarks.lang(lang, "Bulwark");
             gunPorts.lang(lang, "Bulwark Gun Port");
             ropes.lang(lang, "Rope Railing");
-            lang.add(BulwarkPortBlock.KEY_HELD_OPEN, "The gun behind holds the lid open");
         });
         data.models(RailingData::models);
         // one item per railed edge: each edge was placed with one (railings and, RAIL4, bulwarks)
@@ -129,22 +128,25 @@ public final class RailingData {
         gates.dropSelf(data);
         gunPorts.dropSelf(data);
         data.blockTags(tags -> {
+            // CAN4a: a carriage gun's breeching makes fast to a railing, a railing port, a bulwark, a gun port or a rope
+            // railing in front of its muzzle (CannonContent.LASHINGS)
             railings.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
-                    CannonContent.BREAKABLE, CannonContent.SWIVEL_MOUNTS, RiggingContent.RATLINES_ANCHORS, GrappleContent.GRAPPLE_LATCHES);
+                    CannonContent.BREAKABLE, CannonContent.SWIVEL_MOUNTS, RiggingContent.RATLINES_ANCHORS, GrappleContent.GRAPPLE_LATCHES,
+                    CannonContent.LASHINGS);
             ports.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
-                    CannonContent.BREAKABLE, BoardingContent.GANGWAY_OPENINGS);
+                    CannonContent.BREAKABLE, BoardingContent.GANGWAY_OPENINGS, CannonContent.LASHINGS);
             gates.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
                     CannonContent.BREAKABLE, BoardingContent.GANGWAY_OPENINGS, GrappleContent.GRAPPLE_LATCHES);
             // RAIL4: a bulwark weighs and mounts like a railing, and stops a carriage cannon's barrel; its gun port
             // lets the barrel through and opens for the gangway like the railing port
             bulwarks.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
                     CannonContent.BREAKABLE, CannonContent.SWIVEL_MOUNTS, RiggingContent.RATLINES_ANCHORS, GrappleContent.GRAPPLE_LATCHES,
-                    CannonContent.BARREL_BLOCKING);
+                    CannonContent.BARREL_BLOCKING, CannonContent.LASHINGS);
             gunPorts.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
-                    CannonContent.BREAKABLE, BoardingContent.GANGWAY_OPENINGS);
+                    CannonContent.BREAKABLE, BoardingContent.GANGWAY_OPENINGS, CannonContent.LASHINGS);
             // RAIL6: the rope railing weighs like a railing and holds the grappling hook; no swivel gun on a rope line
             ropes.tag(tags, BlockTags.MINEABLE_WITH_AXE, SableWeightTags.SUPER_LIGHT, SableWeightTags.QUARTER_VOLUME,
-                    CannonContent.BREAKABLE, GrappleContent.GRAPPLE_LATCHES);
+                    CannonContent.BREAKABLE, GrappleContent.GRAPPLE_LATCHES, CannonContent.LASHINGS);
         });
         Part planks = WoodRecipe.planks();
         Part stick = WoodRecipe.item(Items.STICK);

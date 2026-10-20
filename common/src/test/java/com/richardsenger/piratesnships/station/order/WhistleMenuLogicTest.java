@@ -121,8 +121,11 @@ class WhistleMenuLogicTest {
     void entriesAreTheSailOrdersThenPumpThenTheGunOrdersThenTheAnchorThenBoardThenRelease() {
         List<WhistleOrder> e = WhistleOrder.entries();
         assertEquals(List.of(WhistleOrder.HOIST, WhistleOrder.REEF, WhistleOrder.FURL, WhistleOrder.PUMP, WhistleOrder.FIRE,
-                WhistleOrder.LOAD, WhistleOrder.FIRE_AT_WILL, WhistleOrder.ANCHOR, WhistleOrder.ROW, WhistleOrder.BOARD,
-                WhistleOrder.RELEASE), e);
+                WhistleOrder.LOAD, WhistleOrder.FIRE_AT_WILL, WhistleOrder.PORTS, WhistleOrder.ANCHOR, WhistleOrder.ROW,
+                WhistleOrder.BOARD, WhistleOrder.RELEASE), e);
+        // CAN4a: the gun ports, no station order (the server shuts or opens them)
+        assertNull(WhistleOrder.PORTS.order());
+        assertTrue(WhistleOrder.PORTS.orders().isEmpty() && !WhistleOrder.PORTS.isToggle());
         // WHS1: one anchor entry; its crew order follows the anchor's state
         assertNull(WhistleOrder.ANCHOR.order(), "the toggle has no fixed order");
         assertTrue(WhistleOrder.ANCHOR.followsAnchor());
@@ -230,9 +233,9 @@ class WhistleMenuLogicTest {
     }
 
     @Test
-    void elevenEntriesSplitTheWheelEvenly() {
+    void twelveEntriesSplitTheWheelEvenly() {
         RadialLayout l = RadialLayout.forWindow(WhistleOrder.entries().size(), 480, 270, 1.0);
-        assertEquals(11, l.count()); // WHS1's nine + OAR1's oars toggle + BRD3's boarding toggle
+        assertEquals(12, l.count()); // WHS1's nine + OAR1's oars toggle + BRD3's boarding toggle + CAN4a's gun ports
         for (int i = 0; i < l.count(); i++) {
             double a = l.centerAngle(i);
             assertEquals(i, l.sectorAt(RadialLayout.x(a, l.iconRadius()), RadialLayout.y(a, l.iconRadius())), "sector " + i);

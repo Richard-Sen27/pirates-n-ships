@@ -32,7 +32,10 @@ import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.Mirror;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.SupportType;
+import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
@@ -63,8 +66,13 @@ import java.util.List;
  *       in creative; CAN3: the shot is {@link #SHOT});</li>
  *   <li>sneak-use with an empty hand: aim, one elevation step up when the upper half of the block is clicked, one
  *       step down for the lower half (like the helm's click position for the rudder);</li>
- *   <li>use with an empty hand: fire when loaded, otherwise say what is missing.</li>
+ *   <li>use with an empty hand: fire when loaded, otherwise say what is missing;</li>
+ *   <li>CAN4a: use with a rope: lash the gun; sneak-use with an empty hand on the rear of a roped gun: cast the rope off
+ *       and take it back (on an unroped gun's rear it aims as on the front).</li>
  * </ul>
+ * CAN4a, the gun on wheels ({@link CannonCarriage}, {@link CannonWheels}, {@link GunPorts}): a shot throws the carriage
+ * back and the gun runs out again before it may fire; a gun neither roped nor made fast to the bulwark, port or railing
+ * in front of its muzzle rolls about a heeling deck.
  * Any other item in hand does its own thing. Each use works on either half and acts on the master. It is also a crew
  * station ({@link CannonStation}).
  */
@@ -161,7 +169,27 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
             level.setBlock(rear, Waterlogging.at(rearState(state), level, rear), Block.UPDATE_ALL);
             level.blockUpdated(pos, Blocks.AIR);
             state.updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+            // CAN4a: a gun placed by hand stands on its wheels unlashed (the breeching to a bulwark, port or railing
+            // in front of the muzzle, or a rope, holds it)
+            if (level.getBlockEntity(pos) instanceof CannonBlockEntity be) be.setRoped(false);
         }
+    }
+
+    /** CAN4a: the master's server tick rolls a loose gun ({@link CannonWheels#serverTick}). */
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide || type != CannonContent.CANNON_ENTITY.get()) return null;
+        return (BlockEntityTicker<T>) (BlockEntityTicker<CannonBlockEntity>) CannonWheels::serverTick;
+    }
+
+    /**
+     * CAN4a: the master's carriage is drawn by {@code client/CannonBarrelRenderer} with the barrel, so it can jump back
+     * on its wheels; the rear draws nothing either way.
+     */
+    @Override
+    protected RenderShape getRenderShape(BlockState state) {
+        return state.getValue(PART).isMaster() ? RenderShape.ENTITYBLOCK_ANIMATED : RenderShape.MODEL;
     }
 
     /** The rear half that belongs to the master state {@code master}. */
@@ -283,6 +311,11 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
         if (stack.isEmpty()) {
             return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION; // empty hand: fire or aim (useWithoutItem)
         }
+        if (CannonWheels.isRope(stack)) {
+            // CAN4a: a rope lashes the gun
+            if (level instanceof ServerLevel server) ActionBar.show(player, CannonWheels.lash(server, pos, player, stack).message());
+            return ItemInteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (stack.getItem() instanceof StationBlock.Tool || !isPowder(stack) && !isBall(stack)) {
             return ItemInteractionResult.SKIP_DEFAULT_BLOCK_INTERACTION; // the item's own use; never fires the cannon
         }
@@ -297,7 +330,10 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
             CannonService.Use use;
-            if (player.isSecondaryUseActive()) {
+            if (player.isSecondaryUseActive() && !state.getValue(PART).isMaster()
+                    && level.getBlockEntity(masterPos(state, pos)) instanceof CannonBlockEntity be && be.roped()) {
+                use = CannonWheels.unlash(server, pos, player); // CAN4a: sneak-use at the rear casts off the rope
+            } else if (player.isSecondaryUseActive()) {
                 // the hit is in plot space on a ship, so the click height works unchanged there (sable-notes §9.0e)
                 boolean up = hit.getLocation().y - pos.getY() >= 0.5;
                 use = CannonService.aim(server, pos, up);

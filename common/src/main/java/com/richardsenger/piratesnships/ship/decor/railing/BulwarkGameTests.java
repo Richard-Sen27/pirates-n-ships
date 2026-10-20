@@ -397,8 +397,8 @@ public final class BulwarkGameTests {
 
     /**
      * A gun port facing east: shut by itself; a cannon placed inboard facing it opens it, one facing along the wall does
-     * not; a player cannot shut it while the cannon stands there; without the cannon it shuts; a player props it open and
-     * shuts it again; a propped lid stays open when a cannon comes and goes.
+     * not; a player shuts it over the cannon and opens it again (CAN4a); without the cannon it shuts; a player props it
+     * open and shuts it again; a propped lid stays open when a cannon comes and goes.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_9)
     public static void theLidOpensForACannonAndAPlayer(GameTestHelper h) {
@@ -416,8 +416,12 @@ public final class BulwarkGameTests {
         // a cannon facing the port opens it
         cannon(h, new BlockPos(3, 1, 4), Direction.EAST);
         h.assertTrue(open.get(), "the cannon did not open the lid");
+        // CAN4a: a player shuts the lid over the gun and opens it again
         useLid(h, p, port);
-        h.assertTrue(open.get() && !h.getBlockState(port).getValue(BulwarkPortBlock.PROPPED), "a player shut the lid on the gun");
+        h.assertTrue(!open.get() && h.getBlockState(port).getValue(BulwarkPortBlock.SHUT)
+                && !h.getBlockState(port).getValue(BulwarkPortBlock.PROPPED), "the lid did not shut over the gun");
+        useLid(h, p, port);
+        h.assertTrue(open.get() && !h.getBlockState(port).getValue(BulwarkPortBlock.SHUT), "the lid did not open over the gun");
         h.setBlock(new BlockPos(3, 1, 4), Blocks.AIR);
         h.setBlock(new BlockPos(2, 1, 4), Blocks.AIR);
         h.assertFalse(open.get(), "the lid stays open without the cannon");

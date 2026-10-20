@@ -4232,7 +4232,7 @@
   "pirates_n_ships.almanac.sailing.p8.text1": "Hold right-click on the {item:pirates_n_ships:helm}**helm** to take the wheel, then move the mouse or hold A and D to turn: right or D to starboard, left or A to port. Let go and the wheel stays put.",
   "pirates_n_ships.almanac.sailing.p8.text2": "The line above your hotbar shows the rudder angle. The rudder bites only while she moves through the water, and works the other way round when she goes astern.",
   "pirates_n_ships.almanac.sailing.p9.heading": "Keeping her upright",
-  "pirates_n_ships.almanac.sailing.p9.text1": "Wind on the sails heels her over and the hull rights itself; near her limit the sails spill their wind. A wide, shallow hull stands stiffest.",
+  "pirates_n_ships.almanac.sailing.p9.text1": "Wind on the sails heels her over and the hull rights itself; near her limit the sails spill their wind. A wide, shallow hull stands stiffest. Along her length she is far stiffer: under full sail the bow dips a degree or two at most, and a hard turn only leans her over a little.",
   "pirates_n_ships.almanac.sailing.p9.text2": "She is ballasted as you built her. What you load later can make her list: trim the cargo and pump her dry, as [[pirates_n_ships:trade|Cargo and trade]] explains.",
   "pirates_n_ships.almanac.sailing.p10.heading": "Anchor and capstan",
   "pirates_n_ships.almanac.sailing.p10.show_me1": "Show me: dropping and weighing anchor",

@@ -177,14 +177,15 @@ public final class SailingGameTestsHeel {
     /** What one run measured. Angles in degrees, times in ticks after the event (-1 = never). */
     record Result(String label, double rest, double restPitch, double steady, double max, int t90, boolean capsized,
                   int rightedAfter, double finalHeel, double speed, double mass, int sails, double restClearance,
-                  double minClearance) {
+                  double minClearance, double steadyTrim) {
 
         String row() {
             return String.format("%s | rest %.2f (pitch %.2f) | steady %.2f | max %.2f | t90 %s | capsized %s | <2deg after furl %s | "
-                            + "heel 5 s after furl %.2f | fwd %.2f m/s | mass %.0f | sails %d | clearance at rest %.2f, least %.2f",
+                            + "heel 5 s after furl %.2f | fwd %.2f m/s | mass %.0f | sails %d | clearance at rest %.2f, least %.2f | "
+                    + "steady trim %.2f bow down",
                     label, rest, restPitch, steady, max, t90 < 0 ? "-" : (t90 / 20.0) + " s", capsized,
                     rightedAfter < 0 ? "never" : (rightedAfter / 20.0) + " s", finalHeel, speed, mass, sails, restClearance,
-                    minClearance);
+                    minClearance, steadyTrim);
         }
     }
 
@@ -207,7 +208,7 @@ public final class SailingGameTestsHeel {
             throw new AssertionError("the ship has no sails");
         }
         double[] rest = new double[3];
-        double[] acc = new double[4]; // sum heel over steady window, samples, max |heel|, sum forward speed
+        double[] acc = new double[5]; // sum heel over steady window, samples, max |heel|, sum forward speed, sum trim
         int[] t90 = {-1};
         int[] righted = {-1};
         boolean[] capsized = {false};
@@ -245,6 +246,7 @@ public final class SailingGameTestsHeel {
                     acc[0] += d;
                     acc[1]++;
                     acc[3] += r.runtime().shipFrameVelocity(r.ship(), new Vector3d()).z;
+                    acc[4] += rest[1] / rest[2] - pitchDegrees(r); // SH3: + = bow down against the rest trim
                 }
                 if (t == SETTLE + SAIL) {
                     trimAll(h, r, SailTrim.FURLED);
@@ -274,7 +276,7 @@ public final class SailingGameTestsHeel {
             Result res = new Result(label, rest[0] / rest[2], rest[1] / rest[2], Math.abs(steady), acc[2], t90[0], capsized[0],
                     righted[0], r.ship().isRemoved() ? Double.NaN : Math.abs(rollDegrees(r)),
                     acc[1] == 0 ? 0 : acc[3] / acc[1], r.ship().isRemoved() ? 0 : r.ship().mass(), r.runtime().sailCount(),
-                    clear[0], clear[1]);
+                    clear[0], clear[1], acc[1] == 0 ? 0 : acc[4] / acc[1]);
             Constants.LOG.info("[heel table] {}", res.row());
             check.accept(res);
         });
@@ -292,6 +294,10 @@ public final class SailingGameTestsHeel {
         double maxHeel = SailingConfig.MAX_HEEL_DEGREES.get();
         h.assertTrue(!r.capsized(), r.label() + ": capsized; " + r.row());
         h.assertTrue(r.max() <= maxHeel, r.label() + ": heeled " + r.max() + " deg, past max_heel_degrees " + maxHeel + "; " + r.row());
+        // SH3: a beam reach trims the ship little (the sails' pitch has its own budget)
+        double maxTrim = SailingConfig.MAX_PITCH_DEGREES.get();
+        h.assertTrue(r.steadyTrim() >= -SailingGameTestsTrim.MAX_BOW_UP && r.steadyTrim() <= maxTrim,
+                r.label() + ": steady trim " + r.steadyTrim() + " deg bow down, not in -" + SailingGameTestsTrim.MAX_BOW_UP + ".." + maxTrim + "; " + r.row());
     }
 
     /** {@link #sane}, and back below 2 degrees within 5 s of furling. */

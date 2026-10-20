@@ -23,6 +23,8 @@ public final class SailingConfig {
     private static final SailingParams S = SailingParams.DEFAULTS;
     private static final HullDampingModel.Params D = HullDampingModel.Params.DEFAULTS;
     private static final RightingModel.Params R = RightingModel.Params.DEFAULTS;
+    private static final com.richardsenger.piratesnships.sailing.ship.SailingRuntime.MomentFactors MF =
+            com.richardsenger.piratesnships.sailing.ship.SailingRuntime.MomentFactors.DEFAULTS;
 
     private static final ConfigSection WIND = ModConfigs.server("wind", "Global wind field: direction, strength, weather and gusts");
 
@@ -135,8 +137,14 @@ public final class SailingConfig {
             "Sails only push a ship that is afloat. Off: wind also pushes ships on land or in the air");
     public static final ConfigValue<Double> FULL_DRAFT = SHIPS.doubleRange("full_draft", 1.0, 0.1, 16.0,
             "Depth of the hull bottom below the sea, in blocks, at which the keel acts at full strength (less depth acts proportionally)");
-    public static final ConfigValue<Double> SAIL_HEEL_FACTOR = SHIPS.doubleRange("sail_heel_factor", 0.25, 0.0, 1.0,
-            "Fraction of the heeling and pitching moment of sails and keel that is applied (1 = physical; hollow block hulls have no ballast and capsize easily)");
+    public static final ConfigValue<Double> SAIL_HEEL_FACTOR = SHIPS.doubleRange("sail_heel_factor", MF.heel(), 0.0, 1.0,
+            "Fraction of the sails' heeling moment (with the keel's pull against it) that is applied (1 = physical; hollow block hulls have no ballast and capsize easily)");
+    public static final ConfigValue<Double> SAIL_PITCH_FACTOR = SHIPS.doubleRange("sail_pitch_factor", MF.pitch(), 0.0, 1.0,
+            "Fraction of the sails' and keel's moment that presses the bow down (or lifts it) that is applied. A real hull is far "
+                    + "stiffer along its length than across, so sails trim a ship a degree or two at most (1 = physical: block hulls then dip their bow by many degrees)");
+    public static final ConfigValue<Double> TURN_HEEL_FACTOR = SHIPS.doubleRange("turn_heel_factor", MF.turnHeel(), 0.0, 1.0,
+            "Fraction of the heeling moment of a turn (the keel's and rudder's grip on the water as the ship swings round) that is "
+                    + "applied. The rate of turn does not change with it");
     public static final ConfigValue<Integer> SCAN_INTERVAL = SHIPS.intRange("scan_interval_ticks", 5, 1, 200,
             "How often loaded ships without a sailing state are looked for, in ticks");
     public static final ConfigValue<Boolean> SAIL_BLOCK_TRIM = SHIPS.bool("sail_block_trim", true,
@@ -159,18 +167,30 @@ public final class SailingConfig {
             "Strength of the righting moment: multiplier on the estimated metacentric height beam^2 / (12 x draft). "
                     + "Higher = stiffer ships that heel less");
     public static final ConfigValue<Double> PITCH_RIGHTING_FACTOR = STABILITY.doubleRange("pitch_righting_factor", R.pitchRightingFactor(), 0.0, 10.0,
-            "Righting moment along the length (bow up or down) as a fraction of righting_factor, from length^2 / (12 x draft). "
-                    + "0 = only the blocks' own buoyancy sets the trim (the default; cargo and rigging trim a ship)");
+            "Righting moment along the length (bow up or down) as a fraction of righting_factor, from length^2 / (12 x draft): "
+                    + "a long ship trims least under sail, a short one still trims to its cargo. 0 = only the blocks' own buoyancy sets the trim");
     public static final ConfigValue<Double> MAX_RIGHTING_DEGREES = STABILITY.doubleRange("max_righting_degrees", R.maxRightingDegrees(), 1.0, 180.0,
             "The righting moment grows with the heel up to this angle in degrees and stays the same beyond");
     public static final ConfigValue<Double> MAX_METACENTRIC_HEIGHT = STABILITY.doubleRange("max_metacentric_height", R.maxMetacentricHeight(), 0.0, 32.0,
-            "Upper limit of the estimated metacentric height in blocks (keeps wide, shallow hulls and the bow-to-stern trim from getting rigid)");
+            "Upper limit of the estimated metacentric height across the hull in blocks (keeps wide, shallow hulls from getting rigid)");
+    public static final ConfigValue<Double> MAX_PITCH_METACENTRIC_HEIGHT = STABILITY.doubleRange("max_pitch_metacentric_height",
+            R.maxPitchMetacentricHeight(), 0.0, 64.0,
+            "Upper limit of the estimated metacentric height along the length in blocks (higher = long ships trim less under sail and in waves)");
     public static final ConfigValue<Double> RIGHTING_DAMPING = STABILITY.doubleRange("righting_damping", R.rightingDamping(), 0.0, 5.0,
             "Damping ratio of the righting motion on top of sailing.roll_damping (1 = comes back upright without swinging through, 0 = swings)");
     public static final ConfigValue<Double> MAX_HEEL_TORQUE_PER_MASS = STABILITY.doubleRange("max_heel_torque_per_mass", R.maxHeelTorquePerMass(), 0.0, 100.0,
             "Cap of the heeling moment of sails and keel per unit of ship mass, after sailing_runtime.sail_heel_factor (strong winds heel no further)");
     public static final ConfigValue<Double> MAX_HEEL_DEGREES = STABILITY.doubleRange("max_heel_degrees", R.maxHeelDegrees(), 1.0, 90.0,
             "Heel in degrees at which the sails stop heeling a ship further (they spill their wind over the last 10 degrees)");
+    public static final ConfigValue<Double> MAX_PITCH_TORQUE_PER_MASS = STABILITY.doubleRange("max_pitch_torque_per_mass",
+            R.maxPitchTorquePerMass(), 0.0, 100.0,
+            "Cap of the moment of sails and keel that presses the bow down, per unit of ship mass, after sailing_runtime.sail_pitch_factor");
+    public static final ConfigValue<Double> MAX_PITCH_DEGREES = STABILITY.doubleRange("max_pitch_degrees", R.maxPitchDegrees(), 0.5, 30.0,
+            "Trim in degrees at which the sails stop pressing the bow down further (they ease off over the last degree). "
+                    + "Waves, cargo and flood water still trim a ship further");
+    public static final ConfigValue<Double> MAX_TURN_HEEL_DEGREES = STABILITY.doubleRange("max_turn_heel_degrees", R.maxTurnHeelDegrees(), 1.0, 45.0,
+            "Heel in degrees past which a turn no longer heels a ship further (it eases off over the last 4 degrees); the sails' "
+                    + "own heel comes on top, up to max_heel_degrees");
     public static final ConfigValue<Boolean> AUTO_BALLAST = STABILITY.bool("auto_ballast", BallastRule.Params.DEFAULTS.enabled(),
             "Ships float level as built: a virtual ballast, worked out from the blocks when the ship is assembled or loaded and "
                     + "again when blocks are added or removed, cancels the trim and heel of the build itself. Cargo, flood water, "
@@ -214,7 +234,13 @@ public final class SailingConfig {
     /** Current stability tuning from the server config (SH1). */
     public static RightingModel.Params stabilityParams() {
         return new RightingModel.Params(STABILITY_ENABLED.get(), RIGHTING_FACTOR.get(), PITCH_RIGHTING_FACTOR.get(), MAX_RIGHTING_DEGREES.get(),
-                MAX_METACENTRIC_HEIGHT.get(), RIGHTING_DAMPING.get(), MAX_HEEL_TORQUE_PER_MASS.get(), MAX_HEEL_DEGREES.get());
+                MAX_METACENTRIC_HEIGHT.get(), RIGHTING_DAMPING.get(), MAX_HEEL_TORQUE_PER_MASS.get(), MAX_HEEL_DEGREES.get(),
+                MAX_PITCH_TORQUE_PER_MASS.get(), MAX_PITCH_DEGREES.get(), MAX_TURN_HEEL_DEGREES.get(), MAX_PITCH_METACENTRIC_HEIGHT.get());
+    }
+
+    /** Current fractions of the sails' heeling and pitching moment and of a turn's heeling moment (SH1, SH3). */
+    public static com.richardsenger.piratesnships.sailing.ship.SailingRuntime.MomentFactors momentFactors() {
+        return new com.richardsenger.piratesnships.sailing.ship.SailingRuntime.MomentFactors(SAIL_HEEL_FACTOR.get(), SAIL_PITCH_FACTOR.get(), TURN_HEEL_FACTOR.get());
     }
 
     /** Current ballast tuning from the server config (TRM1). */

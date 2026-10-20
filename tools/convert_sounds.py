@@ -29,6 +29,9 @@ the source is missing the entry is skipped (no error); its event stays silent. T
 download" with the search field (the recommended search on the source site) instead of a credits row. Once the file
 is in RAW_DIR it converts like any other entry; then fill in author, url and title and drop pending.
 
+Besides manifest.json every other tools/sounds/*.json with the same shape is read too, in name order (village.json:
+the coast, the tavern and the villagers' voices), so a feature's rows stay in a file of their own.
+
 author and url may be the placeholder TBD while the source page is not known yet: the conversion runs, the script
 prints a warning, and the credits show TBD with a warning line.
 """
@@ -81,6 +84,9 @@ def encoder():
 
 def load_manifest():
     entries = json.loads(MANIFEST.read_text(encoding="utf-8"))["sounds"]
+    for extra in sorted(MANIFEST.parent.glob("*.json")):  # AUD2: one more file per feature (village.json)
+        if extra != MANIFEST:
+            entries += json.loads(extra.read_text(encoding="utf-8"))["sounds"]
     targets = set()
     for e in entries:
         missing = [f for f in FIELDS if not e.get(f)]

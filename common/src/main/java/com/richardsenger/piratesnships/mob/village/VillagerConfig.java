@@ -57,6 +57,15 @@ public final class VillagerConfig {
                     + "fishing, pouring, reading, scrubbing, hammering, the bellows, the lamps, the drying rack); off = the "
                     + "crew's generic work animation everywhere");
 
+    // AUD2
+    public static final ConfigValue<Boolean> VOICES = S.bool("voices", true,
+            "Villagers have voices of their own instead of the vanilla villager sounds (men and women by their look: a hum, "
+                    + "a greeting, yes, no, hurt, death) and make the sounds of their work (hammer, saw, nets, fishing line, "
+                    + "pouring, washing, flint); off = the vanilla villager sounds and no work sounds");
+    public static final ConfigValue<Double> VOICE_VOLUME = S.doubleRange("voice_volume", 1.0, 0.0, 2.0,
+            "Volume of the villagers' voices and work sounds (1 = as recorded; the game's friendly creatures volume "
+                    + "slider applies on top)");
+
     private VillagerConfig() {
     }
 

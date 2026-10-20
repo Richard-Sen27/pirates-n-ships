@@ -3,7 +3,7 @@
     "type": "pirates_n_ships:configured_spread",
     "config": "navy_outpost",
     "exclusion_zone": {
-      "chunk_count": 5,
+      "chunk_count": 3,
       "other_set": "pirates_n_ships:seafarer_villages"
     },
     "exclusion_zones": [

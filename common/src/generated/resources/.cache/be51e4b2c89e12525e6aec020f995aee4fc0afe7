@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-20T12:42:08.24416	Raw JSON (data): pirates_n_ships
+// 1.21.1	2026-10-20T13:29:51.624548	Raw JSON (data): pirates_n_ships
 5984598103c68019c65ab1255ecfb9eb43b1cbd0 data/pirates_n_ships/advancement/almanac/all_chapters.json
 2868f2eb0485ab355ce80ea1bb4d8f2b79567958 data/pirates_n_ships/advancement/almanac/open.json
 964cb6c601180dd773b7b4d23869b5df17a6a073 data/pirates_n_ships/advancement/almanac/scene.json
@@ -8880,8 +8880,8 @@ cd58b8f286f75afccb1429229a2c269ece693acb data/pirates_n_ships/worldgen/structure
 0215b9b732559e3e9a4d3129c97852f4c70ab24e data/pirates_n_ships/worldgen/structure/seafarer_village.json
 64238ab8aef7721ce209ab94bf0ab4b1f4b65651 data/pirates_n_ships/worldgen/structure/seafarer_village_cold.json
 251023302fd8f076f6c85e28f31b2d1f97286ca3 data/pirates_n_ships/worldgen/structure/wreck.json
-7ed7edb40add7c874f00a18d366ad0340ccb08cf data/pirates_n_ships/worldgen/structure_set/navy_outposts.json
-b892e30844e55413c1e4341d51495f1269c51869 data/pirates_n_ships/worldgen/structure_set/navy_outposts_cold.json
+dfa05ad3a3f00f7e64f01ac11859eaf67b159c8e data/pirates_n_ships/worldgen/structure_set/navy_outposts.json
+0dcc999334ab8caccccf5c2f36b2a9151ec0d778 data/pirates_n_ships/worldgen/structure_set/navy_outposts_cold.json
 a342329383e67ec31242dde345e825a99c23dcdf data/pirates_n_ships/worldgen/structure_set/pirate_islands.json
 ba3a078deffda16e6c3d3ca341c0dbf20ba270c7 data/pirates_n_ships/worldgen/structure_set/pirate_islands_cold.json
 390c30a922703e9560cbcafbd729a986ecbeb540 data/pirates_n_ships/worldgen/structure_set/seafarer_villages.json

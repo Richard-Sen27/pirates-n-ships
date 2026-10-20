@@ -862,7 +862,7 @@ start per cell, at least `separation` chunks from the next. Defaults (WG7, dense
 20/7, pirate islands 26/10, wrecks 24/8 (WG6 had 20/7, 28/10, 36/14), so a village is usually a few hundred blocks from the next on a coast. A changed value
 applies to chunks generated afterwards; structures already in the world stay where they are. `/locate` follows the
 configured grid. An existing config file keeps the values it has: delete the `spacing` and `separation` lines (or the
-file) to take new defaults. A navy outpost never starts within 5 chunks of a village's start, and a pirate camp never
+file) to take new defaults. A navy outpost never starts within 3 chunks of a village's start, and a pirate camp never
 within 4 chunks of a village's or an outpost's, so two ports never stand wall to wall (STR6). No port starts within 6
 chunks of a vanilla village's possible start or 10 of a woodland mansion's (STR8).
 

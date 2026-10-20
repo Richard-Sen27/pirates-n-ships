@@ -120,7 +120,7 @@ class PortShoresDataTest {
         }
         assertEquals(List.of("minecraft:villages 6", "minecraft:woodland_mansions 10"),
                 zones(StandAloneOps.configuredSet(ops, "seafarer_villages").placement()));
-        assertEquals(List.of("pirates_n_ships:seafarer_villages 5", "minecraft:villages 6", "minecraft:woodland_mansions 10"),
+        assertEquals(List.of("pirates_n_ships:seafarer_villages 3", "minecraft:villages 6", "minecraft:woodland_mansions 10"),
                 zones(StandAloneOps.configuredSet(ops, "navy_outposts").placement()), "STR6's zone stays the first");
         assertEquals(List.of("pirates_n_ships:seafarer_villages 4", "pirates_n_ships:navy_outposts 4", "minecraft:villages 6",
                 "minecraft:woodland_mansions 10"), zones(StandAloneOps.configuredSet(ops, "pirate_islands").placement()));

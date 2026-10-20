@@ -66,7 +66,7 @@ public final class PortDensityGameTests {
                 new Spec(PortKind.SEAFARER_VILLAGE, 20, 7, VillageData.SALT, 0, 0),
                 new Spec(PortKind.NAVY_OUTPOST, 28, 10, OutpostData.SALT, 8, 0),
                 new Spec(PortKind.PIRATE_ISLAND, 36, 14, IslandData.SALT, 6, 6)));
-        RUNS.put("WG7", List.of(
+        RUNS.put("WG7b", List.of(
                 new Spec(PortKind.SEAFARER_VILLAGE, 14, 5, VillageData.SALT, 0, 0),
                 new Spec(PortKind.NAVY_OUTPOST, 20, 7, OutpostData.SALT, OutpostData.VILLAGE_EXCLUSION_CHUNKS, 0),
                 new Spec(PortKind.PIRATE_ISLAND, 26, 10, IslandData.SALT, IslandData.PORT_EXCLUSION_CHUNKS,
@@ -117,19 +117,18 @@ public final class PortDensityGameTests {
                     double d = Math.sqrt((double) site.getX() * site.getX() + (double) site.getZ() * site.getZ());
                     if (i >= FIRST && d > WITHIN) break;
                     if (d <= WITHIN) candidatesWithin++;
-                    Structure.GenerationContext context = seed.context(level, site);
                     PortStructure.Terrain terrain = seed.terrain(level);
-                    seed.forget();
                     long t0 = System.nanoTime();
                     BlockPos at = null;
                     for (PortStructure structure : RealCoastGameTests.structures(level, spec.kind)) {
-                        var found = structure.search(context, site, seaSurface, terrain, structure.maxDepth());
+                        var found = structure.search(seed.context(level, site, structure.biomes()::contains), site, seaSurface, terrain, structure.maxDepth());
                         if (found.isPresent()) {
                             at = found.get().position();
                             break;
                         }
                     }
                     long ms = (System.nanoTime() - t0) / 1_000_000;
+                    seed.forget();
                     totalMs += ms;
                     searched++;
                     // vanilla reads the structure's biomes where the port starts
@@ -177,7 +176,7 @@ public final class PortDensityGameTests {
         StringBuilder failures = new StringBuilder();
         for (PortKind kind : firstFound.get("WG6").keySet()) {
             int[] before = firstFound.get("WG6").get(kind);
-            int[] after = firstFound.get("WG7").get(kind);
+            int[] after = firstFound.get("WG7b").get(kind);
             if (after[2] < before[2]) failures.append(kind.getSerializedName()).append(" keeps fewer ports within ").append(WITHIN)
                     .append(" blocks (").append(after[2]).append(" against ").append(before[2]).append("); ");
         }
@@ -209,9 +208,9 @@ public final class PortDensityGameTests {
                 if (spec.outpostZone > 0 && near(new SpreadGrid(outpost.spacing, outpost.separation), outpost.salt, chunk, spec.outpostZone)) continue;
                 if (nearVanilla(level, chunk)) continue;
                 afterZones++;
-                // the search may move the port up to 32 blocks (none for the outposts), and vanilla reads the biome where it
+                // the search may move the port up to 32 blocks (24 for the outposts), and vanilla reads the biome where it
                 // ends up: a chunk counts when any lattice point of the search disc is a beach
-                int reach = spec.kind == PortKind.NAVY_OUTPOST ? 0 : 32;
+                int reach = spec.kind == PortKind.NAVY_OUTPOST ? SiteSearch.radiusCap(SiteSearch.OUTPOST_REACH) : 32;
                 boolean accepted = false;
                 for (int dx = -reach; dx <= reach && !accepted; dx += 16) {
                     for (int dz = -reach; dz <= reach && !accepted; dz += 16) {

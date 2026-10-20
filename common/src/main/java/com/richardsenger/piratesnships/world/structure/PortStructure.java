@@ -313,7 +313,11 @@ public final class PortStructure extends Structure {
         if (placement.isEmpty()) return Optional.empty();
         Terrain cached = SiteSearch.cached(terrain);
         List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached);
-        List<SiteCandidate> best = SiteSearch.best(ranked, WorldConfig.SITE_SEARCH_MIN_SCORE.get(), WorldConfig.SITE_SEARCH_CANDIDATES.get());
+        // WG7b: vanilla keeps a start only when its biome (read at the stub's position) is one of the structure's; the points
+        // whose biome is not are left out first, so the best points that can be built are the ones planned
+        List<SiteCandidate> inBiome = ranked.stream().filter(site -> validStartBiome(context, site.x(), seaSurface + STUB_RISE, site.z())).toList();
+        List<SiteCandidate> best = SiteSearch.best(inBiome.isEmpty() ? ranked : inBiome, WorldConfig.SITE_SEARCH_MIN_SCORE.get(),
+                WorldConfig.SITE_SEARCH_CANDIDATES.get());
         if (best.isEmpty()) {
             if (REJECTED_SITES.add(siteKey(context.chunkPos()))) {
                 Constants.LOG.info("STR10: {}{} site at {} {} rejected: its best point scores {} (min_score {})", portKind.getSerializedName(),
@@ -325,14 +329,34 @@ public final class PortStructure extends Structure {
         }
         for (SiteCandidate site : best) {
             Optional<GenerationStub> stub = plan(context, new BlockPos(site.x(), seaSurface, site.z()), seaSurface, cached, depth, site);
+            if (stub.isPresent() && !validStartBiome(context, stub.get().position().getX(), stub.get().position().getY(),
+                    stub.get().position().getZ())) {
+                continue;
+            }
             if (stub.isPresent()) return stub;
         }
         return Optional.empty();
     }
 
+    /** Blocks the start of a port stands above the sea surface block (the stub's y, where vanilla reads the biome). */
+    static final int STUB_RISE = 2;
+
+    /**
+     * WG7b: whether the generation's biome rule ({@code context.validBiome()}, vanilla's {@code biomes()::contains}) accepts
+     * the biome at ({@code x}, {@code y}, {@code z}), the way vanilla checks a structure start at the stub's position.
+     */
+    private static boolean validStartBiome(GenerationContext context, int x, int y, int z) {
+        var source = context.chunkGenerator().getBiomeSource();
+        Holder<Biome> biome = source.getNoiseBiome(net.minecraft.core.QuartPos.fromBlock(x), net.minecraft.core.QuartPos.fromBlock(y),
+                net.minecraft.core.QuartPos.fromBlock(z), context.randomState().sampler());
+        return context.validBiome().test(biome);
+    }
+
     /** STR10: every point round {@code middle} scored for this kind, best first (also {@code /pirates world site score}). */
     public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain) {
-        int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(maxDistanceFromCenter));
+        // WG7b: the outpost's layout reaches 64 blocks in practice, though it may reach 96: its window is sized to that reach
+        int reach = portKind == PortKind.NAVY_OUTPOST ? Math.min(maxDistanceFromCenter, SiteSearch.OUTPOST_REACH) : maxDistanceFromCenter;
+        int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(reach));
         return SiteSearch.rank(terrain, seaSurface, middle.getX(), middle.getZ(), radius, WorldConfig.SITE_SEARCH_STEP.get(),
                 siteParams(config));
     }

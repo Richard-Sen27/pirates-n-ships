@@ -177,21 +177,21 @@ public final class TerraformGameTests {
         helper.succeed();
     }
 
-    /** Every block of the arena's coast through {@code map} (the sea and the stone stay what they are). */
+    /**
+     * Every block of the arena's coast through {@code map} (the sea and the stone stay what they are): STR17's grass coast
+     * and beach from the snowy bumpy shore, written through {@link CoastBuilder} like the shore itself.
+     */
     private static void reshape(GameTestHelper helper, int seaY, java.util.function.UnaryOperator<BlockState> map) {
         ServerLevel level = helper.getLevel();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        BlockPos from = new BlockPos(origin.getX(), seaY - 4, origin.getZ());
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
-        for (int x = 0; x < SIZE; x++) {
-            for (int z = 0; z < SIZE; z++) {
-                for (int y = seaY - 4; y <= seaY + 24; y++) {
-                    BlockState s = level.getBlockState(at.set(origin.getX() + x, y, origin.getZ() + z));
-                    if (s.isAir()) continue;
-                    BlockState to = map.apply(s);
-                    if (to != s) level.setBlock(at, to, Block.UPDATE_CLIENTS);
-                }
-            }
-        }
+        CoastBuilder.fill(level, from, SIZE, 29, SIZE, (x, y, z) -> {
+            BlockState s = level.getBlockState(at.set(from.getX() + x, from.getY() + y, from.getZ() + z));
+            if (s.isAir()) return null;
+            BlockState to = map.apply(s);
+            return to == s ? null : to;
+        });
     }
 
     /**

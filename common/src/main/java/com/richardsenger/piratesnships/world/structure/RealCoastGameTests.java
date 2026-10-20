@@ -62,6 +62,9 @@ public final class RealCoastGameTests {
 
     @ModGameTest(timeoutTicks = 6000, batch = "pirates_n_ships_config_world_resite")
     public static void smokeSeedPortsKeepTheirPieces(GameTestHelper helper) {
+        // STR17: the chunk middles of the smoke run, planned as they are; the open-water rule would turn about half of them
+        // down (the search moves those ports, smokeSeedSitesSearch), which is not what this test measures
+        ConfigOverrides.during(helper, WorldConfig.PORTS_NATURAL_WATER_ONLY, false);
         ServerLevel level = helper.getLevel();
         // STR8's rules alone (resite_pieces off), then STR9's: the same jigsaw on the same coasts. TST3: both are planned
         // site by site on one cached terrain, so each column's noise is sampled once for the two

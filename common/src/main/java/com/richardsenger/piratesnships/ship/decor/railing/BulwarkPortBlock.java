@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.PathComputationType;
@@ -85,6 +86,12 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
     public static final BooleanProperty PROPPED = BooleanProperty.create("propped");
     /** CAN4a: the lid shut over the cannon inboard (false whenever no cannon stands there). */
     public static final BooleanProperty SHUT = BooleanProperty.create("shut");
+    /**
+     * CAN4b: the cell's place in its opening: a one-block port, or the lower or upper cell of a two-high port (two gun
+     * ports facing the same way stacked, {@link BulwarkRules#portHeight}). The lower cell keeps the lid's state (the gun
+     * stands inboard of it); the upper one follows it and draws the tall lid's upper leaf.
+     */
+    public static final EnumProperty<PortHeight> HEIGHT = EnumProperty.create("height", PortHeight.class);
 
     private final Map<BlockState, VoxelShape> outlines = new ConcurrentHashMap<>();
     private final Map<BlockState, VoxelShape> supports = new ConcurrentHashMap<>();
@@ -95,7 +102,8 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
         super(properties);
         this.wood = wood;
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(OPEN, false)
-                .setValue(PROPPED, false).setValue(SHUT, false).setValue(Waterlogging.WATERLOGGED, false));
+                .setValue(PROPPED, false).setValue(SHUT, false).setValue(HEIGHT, PortHeight.SINGLE)
+                .setValue(Waterlogging.WATERLOGGED, false));
     }
 
     @Override
@@ -105,7 +113,7 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, OPEN, PROPPED, SHUT, Waterlogging.WATERLOGGED);
+        builder.add(FACING, OPEN, PROPPED, SHUT, HEIGHT, Waterlogging.WATERLOGGED);
     }
 
     // ------------------------------------------------------------------ placement and the lid
@@ -140,9 +148,27 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
      * goes back to false when no cannon stands inboard.
      */
     public static BlockState withLid(BlockState state, BlockGetter level, BlockPos pos) {
+        state = state.setValue(HEIGHT, heightAt(state, level, pos));
+        if (state.getValue(HEIGHT) == PortHeight.UPPER) {
+            // CAN4b: the upper cell of a tall port follows the lid of the cell below it
+            BlockState below = level.getBlockState(pos.below());
+            return state.setValue(SHUT, false).setValue(OPEN, below.getBlock() instanceof BulwarkPortBlock && below.getValue(OPEN));
+        }
         boolean gun = cannonInboard(state, level, pos);
         BlockState s = gun ? state : state.setValue(SHUT, false);
         return s.setValue(OPEN, BulwarkRules.lidOpen(gun, s.getValue(PROPPED), s.getValue(SHUT)));
+    }
+
+    /** Whether {@code s} is a gun port facing {@code facing}. */
+    private static boolean samePort(BlockState s, Direction facing) {
+        return s.getBlock() instanceof BulwarkPortBlock && s.getValue(FACING) == facing;
+    }
+
+    /** CAN4b: the cell's place in its opening from the gun ports below and above it ({@link BulwarkRules#portHeight}). */
+    public static PortHeight heightAt(BlockState state, BlockGetter level, BlockPos pos) {
+        Direction facing = state.getValue(FACING);
+        return BulwarkRules.portHeight(samePort(level.getBlockState(pos.below()), facing),
+                samePort(level.getBlockState(pos.above()), facing));
     }
 
     /**
@@ -153,6 +179,7 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
     public static boolean setLid(Level level, BlockPos pos, boolean open) {
         BlockState state = level.getBlockState(pos);
         if (!(state.getBlock() instanceof BulwarkPortBlock)) return false;
+        if (state.getValue(HEIGHT) == PortHeight.UPPER) return false; // CAN4b: the cell below works the tall lid
         boolean gun = cannonInboard(state, level, pos);
         BlockState next = withLid(gun ? state.setValue(SHUT, !open) : state.setValue(PROPPED, open), level, pos);
         if (next == state) return false;
@@ -168,6 +195,10 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
     protected BlockState updateShape(BlockState state, Direction direction, BlockState neighbor, LevelAccessor level,
                                      BlockPos pos, BlockPos neighborPos) {
         Waterlogging.tickFluid(state, level, pos);
+        if (direction.getAxis() == Direction.Axis.Y) {
+            // CAN4b: a port stacked on or under this one makes a tall opening; the upper cell follows the lower's lid
+            return withLid(state, level, pos);
+        }
         if (direction == state.getValue(FACING).getOpposite()) {
             BlockState next = withLid(state, level, pos);
             if (next.getValue(OPEN) != state.getValue(OPEN) && level instanceof Level l && !l.isClientSide) {
@@ -194,6 +225,12 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
      */
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (state.getValue(HEIGHT) == PortHeight.UPPER) {
+            // CAN4b: a hand on the tall lid's upper leaf works the lid through the cell below
+            BlockState below = level.getBlockState(pos.below());
+            return below.getBlock() instanceof BulwarkPortBlock ? below.useWithoutItem(level, player, hit.withPosition(pos.below()))
+                    : InteractionResult.PASS;
+        }
         boolean gun = cannonInboard(state, level, pos);
         BlockState next = withLid(gun ? state.cycle(SHUT) : state.cycle(PROPPED), level, pos);
         level.setBlock(pos, next, Block.UPDATE_ALL);
@@ -215,7 +252,7 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
         return outlines.computeIfAbsent(state, s -> RailingBlock.shape(
-                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), false, BulwarkRules.WALL_TOP)));
+                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), false, BulwarkRules.WALL_TOP, s.getValue(HEIGHT))));
     }
 
     /** Closed like a bulwark; open, the jambs 2 px wide and the sill, so a player steps out over the sill. */
@@ -227,14 +264,14 @@ public class BulwarkPortBlock extends HorizontalDirectionalBlock implements Simp
             collisionHeight = height;
         }
         return collisions.computeIfAbsent(state, s -> RailingBlock.shape(
-                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), true, height)));
+                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), true, height, s.getValue(HEIGHT))));
     }
 
     /** No post to carry a lantern: only the wall's own faces (a lantern needs a bulwark's stanchion). */
     @Override
     protected VoxelShape getBlockSupportShape(BlockState state, BlockGetter level, BlockPos pos) {
         return supports.computeIfAbsent(state, s -> RailingBlock.shape(
-                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), false, BulwarkRules.WALL_TOP)));
+                BulwarkRules.portBoxes(s.getValue(FACING), s.getValue(OPEN), false, BulwarkRules.WALL_TOP, s.getValue(HEIGHT))));
     }
 
     /** Crew walk out through an open port onto a gangway, not through a shut one. */

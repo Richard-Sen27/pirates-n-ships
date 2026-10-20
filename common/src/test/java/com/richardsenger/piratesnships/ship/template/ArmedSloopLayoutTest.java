@@ -42,7 +42,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * The armed sloops (WS4c, TPL2) against the committed starter sloop structure: the only differences are the four guns
- * in the waist (master outboard facing out, rear inboard), the bulwark cut out in front of each muzzle (the gun port),
+ * in the waist (master outboard facing out, rear inboard), a bulwark gun port in front of each muzzle (CAN4b; a bare gap before),
  * the shot locker in the hold on its stand, within the gun crews' supply range (4) of every gun, and (TPL2) the crow's
  * nest on the mast top where the flag was, the flag on an ensign staff on the taffrail, and (SHIP3, in place of RL1's
  * ladder ratlines) the ratline nets' fittings: railing latches on the quarterdeck's side rails and a mast hoop on each
@@ -119,14 +119,19 @@ class ArmedSloopLayoutTest {
         return CANNON + "[facing=" + facing + ",load=empty,part=" + part + "]";
     }
 
+    /** CAN4b: the gun port in front of each gun (it was a bare gap in the bulwark). */
+    private static String port(String facing) {
+        return "pirates_n_ships:dark_oak_bulwark_port[facing=" + facing + ",height=single,open=true,propped=false,shut=false,waterlogged=false]";
+    }
+
     /** The expected changes from the starter sloop: new cell -> state, or null for a removed cell. */
     private static Map<BlockPos, String> expectedChanges() {
         Map<BlockPos, String> out = new TreeMap<>();
         for (int z : new int[] {13, 15}) {
-            out.put(new BlockPos(0, 5, z), null);
+            out.put(new BlockPos(0, 5, z), port("west"));
             out.put(new BlockPos(1, 5, z), cannon("west", "front"));
             out.put(new BlockPos(2, 5, z), cannon("west", "rear"));
-            out.put(new BlockPos(8, 5, z), null);
+            out.put(new BlockPos(8, 5, z), port("east"));
             out.put(new BlockPos(7, 5, z), cannon("east", "front"));
             out.put(new BlockPos(6, 5, z), cannon("east", "rear"));
         }
@@ -166,7 +171,7 @@ class ArmedSloopLayoutTest {
         assertTrue(unexpected.isEmpty(), String.join("\n", unexpected));
         // the gun ports were bulwark, the guns and locker stand on free cells
         for (Map.Entry<BlockPos, String> e : expected.entrySet()) {
-            if (e.getValue() == null) {
+            if (e.getValue() == null || e.getValue().contains("_bulwark_port[")) {
                 assertEquals("minecraft:dark_oak_planks", base.get(e.getKey()), "gun port at " + e.getKey() + " was no bulwark");
             } else if (e.getKey().equals(NEST)) {
                 assertTrue(base.get(NEST).startsWith("pirates_n_ships:flagpole"), "the starter sloop's flag is not at " + NEST);
@@ -190,11 +195,13 @@ class ArmedSloopLayoutTest {
             boolean west = armed.get(g).contains("facing=west");
             BlockPos ahead = west ? g.west() : g.east();
             BlockPos rear = west ? g.east() : g.west();
-            assertEquals(null, armed.get(ahead), "no gun port ahead of " + g);
+            assertTrue(armed.get(ahead) != null && armed.get(ahead).startsWith("pirates_n_ships:dark_oak_bulwark_port["),
+                    "no gun port ahead of " + g);
             assertTrue(armed.get(rear).startsWith(CANNON) && armed.get(rear).contains("part=rear"), "no rear behind " + g);
             assertNotEquals(null, armed.get(g.below()), "gun " + g + " stands on nothing");
             assertNotEquals(null, armed.get(rear.below()), "rear of " + g + " stands on nothing");
             assertNotEquals(null, armed.get(ahead.below()), "the port of " + g + " is not over the hull side");
+            assertEquals(null, armed.get(ahead.above()), "a block over the port of " + g + " stops a raised shot");
             assertEquals(null, armed.get(g.above()), "the barrel of " + g + " runs into a block");
         }
         int[] lockerOf = GunStocking.lockerOf(guns, List.of(LOCKER), SUPPLY_RANGE);

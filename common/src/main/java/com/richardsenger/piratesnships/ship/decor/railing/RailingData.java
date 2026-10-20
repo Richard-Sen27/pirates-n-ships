@@ -99,6 +99,13 @@ public final class RailingData {
     static final ResourceLocation BULWARK_PORT_LID = Constants.id("block/bulwark_port_lid");
     static final ResourceLocation BULWARK_PORT_LID_OPEN = Constants.id("block/bulwark_port_lid_open");
     static final ResourceLocation BULWARK_PORT_ITEM = Constants.id("block/bulwark_port_item");
+    /** CAN4b: the two cells of a tall gun port and the two leaves of its lid, shut and open. */
+    static final ResourceLocation BULWARK_PORT_LOWER = Constants.id("block/bulwark_port_lower");
+    static final ResourceLocation BULWARK_PORT_UPPER = Constants.id("block/bulwark_port_upper");
+    static final ResourceLocation BULWARK_PORT_LID_LOWER = Constants.id("block/bulwark_port_lid_lower");
+    static final ResourceLocation BULWARK_PORT_LID_LOWER_OPEN = Constants.id("block/bulwark_port_lid_lower_open");
+    static final ResourceLocation BULWARK_PORT_LID_UPPER = Constants.id("block/bulwark_port_lid_upper");
+    static final ResourceLocation BULWARK_PORT_LID_UPPER_OPEN = Constants.id("block/bulwark_port_lid_upper_open");
 
     private RailingData() {
     }
@@ -252,15 +259,33 @@ public final class RailingData {
         bulwarks.itemModels(m, BULWARK_ITEM);
         bulwarks.forEach((wood, block) -> m.blockStates().accept(edgesAndPosts(block, WoodFamily.child(wood, BULWARK_EDGE),
                 WoodFamily.child(wood, POST))));
-        for (ResourceLocation part : List.of(BULWARK_PORT, BULWARK_PORT_LID, BULWARK_PORT_LID_OPEN)) gunPorts.childModels(m, part);
+        for (ResourceLocation part : List.of(BULWARK_PORT, BULWARK_PORT_LID, BULWARK_PORT_LID_OPEN, BULWARK_PORT_LOWER,
+                BULWARK_PORT_UPPER, BULWARK_PORT_LID_LOWER, BULWARK_PORT_LID_LOWER_OPEN, BULWARK_PORT_LID_UPPER,
+                BULWARK_PORT_LID_UPPER_OPEN)) {
+            gunPorts.childModels(m, part);
+        }
         gunPorts.itemModels(m, BULWARK_PORT_ITEM);
+        // CAN4b: a tall port's lower and upper cells draw their own frame and their leaf of the tall lid
         gunPorts.forEach((wood, block) -> {
             MultiPartGenerator gen = MultiPartGenerator.multiPart(block);
             for (Direction d : Direction.Plane.HORIZONTAL) {
-                gen.with(Condition.condition().term(BulwarkPortBlock.FACING, d), turned(WoodFamily.child(wood, BULWARK_PORT), d));
-                for (boolean open : new boolean[]{false, true}) {
-                    gen.with(Condition.condition().term(BulwarkPortBlock.FACING, d).term(BulwarkPortBlock.OPEN, open),
-                            turned(WoodFamily.child(wood, open ? BULWARK_PORT_LID_OPEN : BULWARK_PORT_LID), d));
+                for (PortHeight h : PortHeight.values()) {
+                    ResourceLocation frame = switch (h) {
+                        case SINGLE -> BULWARK_PORT;
+                        case LOWER -> BULWARK_PORT_LOWER;
+                        case UPPER -> BULWARK_PORT_UPPER;
+                    };
+                    gen.with(Condition.condition().term(BulwarkPortBlock.FACING, d).term(BulwarkPortBlock.HEIGHT, h),
+                            turned(WoodFamily.child(wood, frame), d));
+                    for (boolean open : new boolean[]{false, true}) {
+                        ResourceLocation lid = switch (h) {
+                            case SINGLE -> open ? BULWARK_PORT_LID_OPEN : BULWARK_PORT_LID;
+                            case LOWER -> open ? BULWARK_PORT_LID_LOWER_OPEN : BULWARK_PORT_LID_LOWER;
+                            case UPPER -> open ? BULWARK_PORT_LID_UPPER_OPEN : BULWARK_PORT_LID_UPPER;
+                        };
+                        gen.with(Condition.condition().term(BulwarkPortBlock.FACING, d).term(BulwarkPortBlock.HEIGHT, h)
+                                .term(BulwarkPortBlock.OPEN, open), turned(WoodFamily.child(wood, lid), d));
+                    }
                 }
             }
             m.blockStates().accept(gen);

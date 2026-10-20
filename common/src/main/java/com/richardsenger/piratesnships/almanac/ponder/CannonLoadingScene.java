@@ -31,7 +31,8 @@ import net.minecraft.world.phys.Vec3;
  * <p>The cannon steps through its real block states ({@link CannonBlock#LOAD}: empty, powder, loaded, empty again
  * after the shot; {@link CannonBlock#SHOT} ball), so the carriage model shows the rammer once powder is in, exactly as
  * in the game; the aim step tilts the barrel through the block entity's elevation step. The muzzle flash and smoke
- * sit where {@link CannonRules#muzzle} puts the muzzle. About 30 seconds (600 ticks).
+ * sit where {@link CannonRules#muzzle} puts the muzzle; CAN4b: a push on the rear trains the gun a step and a sneak-use
+ * centres it. About 35 seconds (700 ticks).
  */
 final class CannonLoadingScene {
 
@@ -113,6 +114,21 @@ final class CannonLoadingScene {
         stepElevation(scene, master, false);
         scene.idle(15);
 
+        // traverse (CAN4b): a push on the rear's side trains the gun a step that way, a sneak-use centres it
+        Vec3 rearSide = util.vector().of(MASTER.getX() + 1.5, MASTER.getY() + 0.6, MASTER.getZ() + 0.9);
+        scene.overlay().showControls(rearSide, Pointing.DOWN, 40).rightClick();
+        scene.idle(10);
+        stepTraverse(scene, master, -1);
+        say(scene.overlay().showText(70), Line.TRAVERSE)
+                .pointAt(rearSide)
+                .placeNearTarget()
+                .attachKeyFrame();
+        scene.idle(50);
+        scene.overlay().showControls(rearSide, Pointing.DOWN, 30).rightClick().whileSneaking();
+        scene.idle(10);
+        stepTraverse(scene, master, 0);
+        scene.idle(20);
+
         // fire
         scene.overlay().showControls(gunTop, Pointing.DOWN, 30).rightClick();
         scene.idle(15);
@@ -143,6 +159,11 @@ final class CannonLoadingScene {
     private static void stepElevation(SceneBuilder scene, BlockPos master, boolean up) {
         scene.world().modifyBlockEntity(master, CannonBlockEntity.class, be -> be.setElevationStep(
                 CannonRules.stepElevation(be.elevationStep(), CannonConfig.ELEVATION_STEPS.get(), up)));
+    }
+
+    /** CAN4b: trains the gun to traverse step {@code step} on its block entity (the renderer turns it there). */
+    private static void stepTraverse(SceneBuilder scene, BlockPos master, int step) {
+        scene.world().modifyBlockEntity(master, CannonBlockEntity.class, be -> be.setTraverseStep(step));
     }
 
     /** The shot: the barrel empties, flash, flame and smoke at the muzzle, and the ball leaves to port (west). */

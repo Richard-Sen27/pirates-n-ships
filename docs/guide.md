@@ -685,8 +685,11 @@ bulwark and an iron nugget) has a square notch from a low sill up through the ca
 the lid swings up and out by itself when a carriage cannon stands right behind the port facing it (and shuts when the
 gun goes), and with an empty hand you prop it open or shut it. With a gun behind it you shut the lid over the gun:
 the gun runs in and cannot fire ("The gun port is closed") until you open the lid again (see [Cannons](#cannons),
-guns on wheels). The cannon fires through an open port at every elevation, and a boarding plank used on its sill while
-facing out lays the gangway, as from a railing port, while the lid is open.
+guns on wheels). The cannon fires through an open port at every elevation unless the hull above it is in the way, and
+a boarding plank used on its sill while facing out lays the gangway, as from a railing port, while the lid is open.
+Place a second gun port facing the same way on top of one and the two make a **two-high port**: one opening through
+both blocks with the cap rail across its top and a lid of two leaves (the upper swings up, the lower drops down),
+worked from either block; use it where the wall over a gun is two blocks high, so a raised barrel's shot clears it.
 
 **Ratline nets (RL2).** For a longer or steeper climb, string a net between two iron fittings. A **chainplate** (two
 from an iron ingot under a ring of three iron nuggets) goes on top of the rail or on its side (any solid face, or a
@@ -1907,7 +1910,7 @@ chance in `combat`).
 Craft a cannon (2 iron ingots, 1 iron block, 2 logs, 1 planks) and place it on a deck or on land; the muzzle points
 the way you face. **Load** it by using it with gunpowder, then with a cannonball (powder first, always). **Aim** by
 sneaking and using it with an empty hand: the upper half of the block raises the barrel, the lower half lowers it,
-from −5° to +20° in 5° steps (the action bar shows the angle). **Fire** by using it with an empty hand. The barrel
+from −20° to +20° in 5° steps (the action bar shows the angle). **Fire** by using it with an empty hand. The barrel
 needs 5 seconds to cool before new powder goes in. A ball hits for 20 damage and smashes the wooden block it hits; a
 hole below a ship's waterline lets the sea in, so pump and patch. From a moving ship the shot carries the ship's speed,
 and each shot pushes your ship back a little; a hit pushes the other ship. Balls that hit water splash and sink. A crew
@@ -1918,14 +1921,28 @@ gravity, reload, elevations, blocks per hit, recoil and impact push) and `combat
 
 Placing a cannon: click the deck block where the **front** of the carriage should stand; the rear takes the block
 toward you and the barrel overhangs one block ahead, so click the spot by the rail. Both halves need a block
-underneath. Load, aim and fire on either half; breaking either half gives the whole cannon back.
+underneath. Load and aim on either half, fire on the front half; breaking either half gives the whole cannon back.
+
+**Training the gun.** Use the gun's **rear** half with an empty hand on its left or right side (as you stand behind
+the gun looking out) and the gun turns one 5° step that way, carriage and barrel together; hold the sprint key (the
+handspike) while you use it and it turns three steps at once. It turns up to 30° either way ("Trained 10° to the
+right"); sneak and use the rear of a trained gun to train it straight out again. A gun never turns its barrel into a
+block beside it: behind a gun port the bulwark next to the port stops it at 15°, and a mast or a crate beside the
+muzzle sooner ("The gun cannot turn further"). Raising or lowering the barrel stops at the last elevation whose shot
+clears your own hull for three blocks ("The shot would hit the hull"): a gun behind a one-block port under a plank
+cannot reach its highest steps. The gun ports of the brig's gun deck are two blocks high, so their guns reach every
+elevation; their lid opens in two leaves, the upper one swinging up, the lower one dropping down. Gun crews firing at
+will train their guns onto a target up to 30° off the gun's line before they fire, never choose a step whose shot
+would hit their own hull, and train their guns straight out again when they have nothing to aim at. Server options:
+`cannons.traverse_step_degrees`, `traverse_max_degrees`, `traverse_ticks`, `port_clear_blocks`.
 
 **Guns on wheels.** Each shot throws the carriage 0.6 blocks back and the gun runs out to its port again over 4
 seconds (1.5 seconds while a gunner mans it); until then it does not fire ("The gun has not run out"), and a gunner
 given **Fire!** waits for it. A gun is **lashed** when a bulwark, a gun port, a railing or a rope railing stands in the
 block right in front of its muzzle (its breeching is made fast there), or when you use a **rope** on it (the rope is
 used up; "The gun is lashed"). Sneak and use the gun's **rear** half with an empty hand to cast the rope off and take
-it back. A gun you place yourself starts loose; the guns of generated ships and forts come lashed. Aboard a ship a
+it back. A gun you place yourself starts loose; the guns of generated ships stand behind gun ports that hold them,
+and a generated gun with nothing in front of its muzzle comes with a rope on. Aboard a ship a
 **loose** gun rolls on its wheels, one block every half second: backwards for a second after it fires, and downhill
 along its barrel while the deck tilts more than 6° that way (a heel for a gun at the side, the trim for one along the
 ship). It stops at any block, hurts whoever stands in its way for 4 and shoves them aside, and goes overboard where the
@@ -2267,7 +2284,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |
-| `cannons` | Cannons on/off, damage, muzzle speed, gravity, reload, elevations, blocks per hit, recoil and impact, ball lifetime and water, `mobGriefing` and spawn protection, drops, a barrel run into a bulwark (`walls_block_barrel`), glancing hits; guns on wheels (`recoil_blocks`, `runout_ticks`, `crew_runout_ticks`, `loose_guns`, `loose_angle`, `roll_interval`, `recoil_roll_ticks`, `loose_damage`, `loose_drops_item`, `ports_close_in_storm`); `swivel`, `chain_shot`, `grapeshot`, `crew` (loading by the crew, load preference), `npc` (fire at will). |
+| `cannons` | Cannons on/off, damage, muzzle speed, gravity, reload, elevations, traverse (`traverse_step_degrees`, `traverse_max_degrees`, `traverse_ticks`), the shot's clearance of the own hull (`port_clear_blocks`), blocks per hit, recoil and impact, ball lifetime and water, `mobGriefing` and spawn protection, drops, a barrel run into a bulwark (`walls_block_barrel`), glancing hits; guns on wheels (`recoil_blocks`, `runout_ticks`, `crew_runout_ticks`, `loose_guns`, `loose_angle`, `roll_interval`, `recoil_roll_ticks`, `loose_damage`, `loose_drops_item`, `ports_close_in_storm`); `swivel`, `chain_shot`, `grapeshot`, `crew` (loading by the crew, load preference), `npc` (fire at will). |
 | `grapple` | Grappling hook on/off, throw speed and arc (`hand_throw_velocity`, `hand_throw_gravity` by hand), rope length, haul force and damping, hold distance and slack, shore haul, entity damage, lost hooks, latching on world blocks and on your own ship, cleats and rings, railings holding the hook and tearing out (`latches_hold`, `railing_break_force`), climbing (`pull_cooldown_ticks`, `rope_climb_step`), hanging and swinging on the rope (`swing`, `swing_push`, `swing_push_sideways`, `swing_max_speed`, `swing_damping`); `launch` (from the musket), `slide` (sliding along a rope). |
 | `boarding` | The "Board!" order on/off (`board_order`), the widest gap jumped (`board_gap`, 2), gunners and helmsman staying (`boarders_keep_stations`), the clear deck's hold before "Her deck is yours" (`capture_seconds`), NPC boarding on/off and its delay (`npc_boarding`, `npc_board_delay`), the NPC recall (`npc_recall_outnumbered`, `npc_recall_flooded`), swords from the chests (`take_arms`), the punch (`unarmed_damage`), the crew's sword skill (`crew_skill`), the crossing's fallback (`cross_timeout_ticks`), how often boarders look around (`order_check_ticks`); `plank`: the boarding plank on/off, length, steepest pitch (`max_pitch`, 45 degrees), pick-up, break distance and rise. |
 | `apparel` | Armour of the hats, coats, breeches and boots. |

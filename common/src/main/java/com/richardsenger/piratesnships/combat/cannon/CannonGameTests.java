@@ -178,7 +178,7 @@ public final class CannonGameTests {
         h.assertTrue(Math.abs(up.direction().y - Math.sin(Math.toRadians(20))) < 1e-9 && up.direction().z < 0,
                 "the barrel at 20° points " + up.direction());
         for (int i = 0; i < 8; i++) CannonService.aim(level, pos, false);
-        h.assertTrue(CannonConfig.elevationDegrees(be.elevationStep()) == -5.0, "the lowest step is not -5°");
+        h.assertTrue(CannonConfig.elevationDegrees(be.elevationStep()) == -20.0, "the lowest step is not -20°");
         h.succeed();
     }
 

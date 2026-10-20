@@ -81,8 +81,8 @@ class OutpostDataTest {
         assertEquals(Optional.of(OutpostKeys.NAVY_OUTPOST), set.structures().get(0).structure().unwrapKey());
         ConfiguredSpreadPlacement placement = set.placement();
         assertEquals("navy_outpost", placement.config());
-        assertEquals(28, placement.spacing(), "WG6: denser than WG5's 40");
-        assertEquals(10, placement.separation());
+        assertEquals(20, placement.spacing(), "WG7: denser than WG6's 28");
+        assertEquals(7, placement.separation());
         assertTrue(placement.spacing() > StandAloneOps.configuredSet(ops, "seafarer_villages").placement().spacing(),
                 "outposts are rarer than villages");
         assertEquals(WorldConfig.NAVY_OUTPOST.spacing().defaultValue(), placement.spacing());

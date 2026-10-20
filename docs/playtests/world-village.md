@@ -334,3 +334,27 @@ log line of each village (`STR10 site score ...` or `STR17: ... rejected`) helps
    `world.structures.biome_ground` to false, restart, find a new village in fresh chunks.
    - **Expected:** the old behaviour for comparison (sand-filled pads, wider aprons, harbours dug into shelves); set them
      back afterwards.
+
+## WG7: denser ports
+
+The structure grids are denser: villages 14/5, navy outposts 20/7, pirate islands 26/10 (was 20/7, 28/10, 36/14), and
+the zones between them shrank to match. Use a fresh world (an existing config keeps its old numbers; delete the
+`spacing` and `separation` lines of `world.structures.seafarer_village`, `navy_outpost` and `pirate_island` to take the
+new ones). The smoke seed 2718281828 is the one measured (`docs/audit/port-density.md`).
+
+1. **Defaults.** Create a world on seed 2718281828 and open `config/pirates_n_ships-server.toml`.
+   - **Expected:** the village section reads `spacing = 14`, `separation = 5`; outposts 20 and 7; islands 26 and 10.
+2. **How far to the first ports.** From the spawn, run `/locate structure pirates_n_ships:seafarer_village`, then
+   `pirates_n_ships:navy_outpost`, then `pirates_n_ships:pirate_island`, and note the three distances.
+   - **Expected:** the nearest village about 1,200 blocks, the nearest island about 1,100, the nearest outpost
+     several thousand (about 4,100); an outpost is the rare one. Report all three.
+3. **Sail along a coast.** Take a brig from spawn along the nearest coast toward the village and time the trip.
+   - **Expected:** about 150 seconds at 8 blocks/s for the first village; report the time. Further villages and
+     islands follow within a few hundred to a thousand blocks along coasts, more often than before.
+4. **No ports on top of each other.** Visit a place where a village, an outpost and an island lie near each other.
+   - **Expected:** no two ports overlap or touch; an outpost is at least 6 chunks (about 96 blocks) from a village's
+     start, a pirate camp at least 5 from a village's or an outpost's. Report any that overlap.
+5. **Convoys.** Wait or sail to see convoys between ports.
+   - **Expected:** convoys run between more pairs of ports than on the old defaults (`/pirates world ports` lists them).
+6. **Config.** Set the three spacings back to 20, 28 and 36 (separations 7, 10, 14), restart, explore new chunks.
+   - **Expected:** the sparser grid for chunks generated afterwards; set them back after.

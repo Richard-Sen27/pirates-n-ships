@@ -1,5 +1,6 @@
 package com.richardsenger.piratesnships.platform.services;
 
+import com.richardsenger.piratesnships.platform.registry.MenuFactory;
 import com.richardsenger.piratesnships.platform.registry.NaturalSpawn;
 import com.richardsenger.piratesnships.platform.registry.RegistryEntry;
 import net.minecraft.core.Registry;
@@ -10,6 +11,8 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.function.Supplier;
@@ -44,4 +47,12 @@ public interface IRegistryHelper {
      * {@code BiomeSelectors.tag} selector per tag.
      */
     void registerNaturalSpawn(NaturalSpawn spawn);
+
+    /**
+     * A new menu type of ours (CARGO3b) whose client copy {@code factory} builds. Register it with
+     * {@code ModRegistry.menu(name, () -> Services.REGISTRY.menuType(...))} and its screen with
+     * {@code ClientEvents.registerMenuScreen}. Vanilla's {@code MenuType} constructor is private: NeoForge widens it
+     * itself, Fabric through our access widener (Fabric API widens it for itself only).
+     */
+    <M extends AbstractContainerMenu> MenuType<M> menuType(MenuFactory<M> factory);
 }

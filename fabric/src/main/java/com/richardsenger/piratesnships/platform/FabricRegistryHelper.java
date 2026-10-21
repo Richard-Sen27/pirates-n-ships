@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.platform;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.platform.registry.MenuFactory;
 import com.richardsenger.piratesnships.platform.registry.NaturalSpawn;
 import com.richardsenger.piratesnships.platform.registry.RegistryEntry;
 import com.richardsenger.piratesnships.platform.services.IRegistryHelper;
@@ -17,6 +18,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.levelgen.Heightmap;
 
@@ -102,6 +106,15 @@ public final class FabricRegistryHelper implements IRegistryHelper {
                     ctx.getSpawnSettings().addSpawn(spawn.category(),
                             new MobSpawnSettings.SpawnerData(spawn.type().get(), weight, group[0], group[1]));
                 });
+    }
+
+    /**
+     * Vanilla's constructor and {@code MenuSupplier} are private; Fabric API widens them for itself only, so this goes
+     * through our own widening ({@code pirates_n_ships.accesswidener}).
+     */
+    @Override
+    public <M extends AbstractContainerMenu> MenuType<M> menuType(MenuFactory<M> factory) {
+        return new MenuType<>(factory::create, FeatureFlags.VANILLA_SET);
     }
 
     /** Called once by the entry point after common init: registers what needs every entity type to exist. */

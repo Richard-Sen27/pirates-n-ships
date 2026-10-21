@@ -10,6 +10,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.StringRepresentable;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -19,7 +20,9 @@ import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
+import java.util.List;
 import java.util.Locale;
+import java.util.stream.IntStream;
 
 /**
  * Registration of the bulk cargo containers (design.md §10.3, §4.9). The blocks themselves stay registered in
@@ -63,7 +66,21 @@ public final class CargoContainers {
             "cargo_container", CargoContainerBlockEntity::new, java.util.stream.Stream.concat(ShipDecor.CARGO_CRATES.entries().stream(),
                     ShipDecor.CARGO_BARRELS.entries().stream()).toArray(java.util.function.Supplier[]::new));
 
+    /**
+     * The screen's menu types (CARGO3b), one per row count like vanilla's chest menus ({@code cargo_container_9x1..3}):
+     * the client learns the row count only from the type, and it must build as many slots as the server.
+     */
+    public static final List<RegistryEntry<MenuType<?>, MenuType<CargoMenu>>> MENUS = IntStream.rangeClosed(1, CargoSlots.rows(CargoSlots.MAX_SLOTS))
+            .mapToObj(rows -> ModRegistry.menu("cargo_container_9x" + rows,
+                    () -> Services.REGISTRY.menuType((id, inventory) -> CargoMenu.client(rows, id, inventory))))
+            .toList();
+
     private CargoContainers() {
+    }
+
+    /** The menu type of a cargo screen with {@code rows} rows (1..3). */
+    public static MenuType<CargoMenu> menuType(int rows) {
+        return MENUS.get(Math.max(1, Math.min(MENUS.size(), rows)) - 1).get();
     }
 
     /**

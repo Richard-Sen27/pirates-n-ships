@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.platform;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.platform.registry.MenuFactory;
 import com.richardsenger.piratesnships.platform.registry.NaturalSpawn;
 import com.richardsenger.piratesnships.platform.registry.RegistryEntry;
 import com.richardsenger.piratesnships.platform.services.IRegistryHelper;
@@ -12,6 +13,9 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
@@ -69,6 +73,12 @@ public final class NeoForgeRegistryHelper implements IRegistryHelper {
     @Override
     public void registerNaturalSpawn(NaturalSpawn spawn) {
         naturalSpawns.add(spawn);
+    }
+
+    /** NeoForge widens vanilla's constructor and {@code MenuSupplier} (its own access transformer). */
+    @Override
+    public <M extends AbstractContainerMenu> MenuType<M> menuType(MenuFactory<M> factory) {
+        return new MenuType<>(factory::create, FeatureFlags.VANILLA_SET);
     }
 
     /** Called once by the entry point after common init. */

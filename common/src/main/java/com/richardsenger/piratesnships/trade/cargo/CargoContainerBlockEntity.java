@@ -159,7 +159,38 @@ public class CargoContainerBlockEntity extends BaseContainerBlockEntity {
 
     @Override
     protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-        return new CargoMenu(containerId, inventory, this, CargoSlots.rows(usable));
+        return new CargoMenu(containerId, inventory, this, CargoSlots.rows(usable), screenData);
+    }
+
+    /**
+     * What the screen shows beyond the slots (CARGO3b, {@link CargoMenu#DATA_COUNT} values): the usable slots, the
+     * content's weight and a full container's weight, in whole units. Synced as shorts, so clamped to their range.
+     */
+    private final net.minecraft.world.inventory.ContainerData screenData = new net.minecraft.world.inventory.ContainerData() {
+        @Override
+        public int get(int index) {
+            return switch (index) {
+                case CargoMenu.DATA_USABLE -> usable;
+                case CargoMenu.DATA_WEIGHT -> level == null ? 0 : synced(CargoWeighing.weigh(CargoContainerBlockEntity.this,
+                        com.richardsenger.piratesnships.trade.TradeService.goods(level)));
+                case CargoMenu.DATA_FULL -> synced(getBlockState().getBlock() instanceof CargoContainerBlock b
+                        ? b.massProfile().nominalWeight() : CargoMass.CRATE.nominalWeight());
+                default -> 0;
+            };
+        }
+
+        @Override
+        public void set(int index, int value) {
+        }
+
+        @Override
+        public int getCount() {
+            return CargoMenu.DATA_COUNT;
+        }
+    };
+
+    private static int synced(double weight) {
+        return (int) Math.max(0, Math.min(Short.MAX_VALUE, Math.round(weight)));
     }
 
     @Override

@@ -118,6 +118,59 @@ public final class CargoScreenGameTests {
         helper.succeed();
     }
 
+    /**
+     * CARGO3b: the menu opened is ours (a cargo menu type per row count, not vanilla's chest menu), and it tells the
+     * client the usable slots, the content's weight and a full container's weight.
+     */
+    @ModGameTest
+    public static void theScreenIsOursWithItsWeight(GameTestHelper helper) {
+        CargoContainerBlockEntity be = crate(helper, POS);
+        be.insert(new ItemStack(Items.IRON_BLOCK, 64)); // heavy cargo: one full stack weighs heavy_weight_per_stack
+        ServerPlayer p = player(helper, POS, 0);
+        p.openMenu(be);
+        CargoMenu menu = (CargoMenu) p.containerMenu;
+        helper.assertTrue(menu.getType() == CargoContainers.menuType(1), "our one-row cargo menu type: " + menu.getType());
+        helper.assertFalse(menu.getType() == net.minecraft.world.inventory.MenuType.GENERIC_9x1, "not vanilla's chest menu");
+        helper.assertTrue(net.minecraft.core.registries.BuiltInRegistries.MENU.getKey(menu.getType()).equals(Constants.id("cargo_container_9x1")),
+                "registered as cargo_container_9x1");
+        helper.assertValueEqual(menu.usableSlots(), 9, "usable slots");
+        helper.assertValueEqual(menu.weight(), (int) Math.round(TradeConfig.cargoParams().heavyWeightPerStack()), "a stack of iron blocks");
+        helper.assertValueEqual(menu.fullWeight(), (int) Math.round(CargoMass.CRATE.nominalWeight()), "a full crate's weight");
+        p.closeContainer();
+        helper.succeed();
+    }
+
+    /**
+     * CARGO3b: with twelve crate slots the screen has two rows; the last six slots are locked (no item, inactive, so the
+     * screen draws a hatch), and the client's copy of the menu has the same slots at the same places as the server's.
+     */
+    @ModGameTest
+    public static void lockedTailSlotsAndTheClientCopyMatch(GameTestHelper helper) {
+        ConfigOverrides.during(helper, TradeConfig.CRATE_SLOTS, 12);
+        CargoContainerBlockEntity be = crate(helper, POS);
+        ServerPlayer p = player(helper, POS, 0);
+        p.openMenu(be);
+        CargoMenu menu = (CargoMenu) p.containerMenu;
+        helper.assertTrue(menu.getType() == CargoContainers.menuType(2), "the two-row cargo menu type");
+        helper.assertValueEqual(menu.getRowCount(), 2, "two rows");
+        for (int i = 0; i < 18; i++) {
+            boolean locked = i >= 12;
+            helper.assertValueEqual(menu.isLocked(i), locked, "slot " + i + " locked");
+            helper.assertValueEqual(menu.slots.get(i).isActive(), !locked, "slot " + i + " active");
+            helper.assertValueEqual(menu.slots.get(i).mayPlace(new ItemStack(Items.SUGAR)), !locked, "slot " + i + " takes sugar");
+        }
+        CargoMenu client = CargoMenu.client(2, menu.containerId, p.getInventory());
+        helper.assertValueEqual(client.slots.size(), menu.slots.size(), "the client builds as many slots");
+        for (int i = 0; i < menu.slots.size(); i++) {
+            var a = menu.slots.get(i);
+            var b = client.slots.get(i);
+            helper.assertTrue(a.x == b.x && a.y == b.y && a.getContainerSlot() == b.getContainerSlot(), "slot " + i + " in the same place");
+        }
+        helper.assertValueEqual(menu.slots.get(18).y, CargoLayout.inventorySlotY(2, 0), "the inventory sits under the cargo panel");
+        p.closeContainer();
+        helper.succeed();
+    }
+
     /** Shift-click moves a stack from the player into the crate, and back; a locked slot takes nothing. */
     @ModGameTest
     public static void shiftClickMovesStacksLikeAChest(GameTestHelper helper) {

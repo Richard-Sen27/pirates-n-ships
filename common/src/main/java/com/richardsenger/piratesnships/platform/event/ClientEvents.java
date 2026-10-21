@@ -9,6 +9,11 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.Music;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
@@ -242,7 +247,21 @@ public final class ClientEvents {
     /** An item colour handler for some items (faces with a {@code tintindex} in their item model, ITC1). */
     public record ItemColorHandler(ItemColor color, List<Supplier<? extends Item>> items) { }
 
+    /**
+     * Builds the screen of a menu of ours when the server opens it (CARGO3b): the twin of vanilla's
+     * {@code MenuScreens.ScreenConstructor}, which vanilla keeps package-private.
+     */
+    @FunctionalInterface
+    public interface MenuScreenFactory<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> {
+        S create(M menu, Inventory inventory, Component title);
+    }
+
+    /** A screen for a menu type of ours, see {@link #registerMenuScreen}. */
+    public record MenuScreen<M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>>(
+            Supplier<? extends MenuType<? extends M>> type, MenuScreenFactory<M, S> factory) { }
+
     private static final List<KeyMapping> KEY_MAPPINGS = new ArrayList<>();
+    private static final List<MenuScreen<?, ?>> MENU_SCREENS = new ArrayList<>();
     private static final List<HudLayer> HUD_LAYERS = new ArrayList<>();
     private static final List<EntityRenderer<?>> ENTITY_RENDERERS = new ArrayList<>();
     private static final List<BlockEntityRenderer<?>> BLOCK_ENTITY_RENDERERS = new ArrayList<>();
@@ -255,6 +274,17 @@ public final class ClientEvents {
 
     public static synchronized void registerKeyMapping(KeyMapping mapping) {
         KEY_MAPPINGS.add(mapping);
+    }
+
+    /**
+     * The screen the client opens for a menu type of ours (made with {@code IRegistryHelper#menuType}) when the server
+     * opens such a menu (CARGO3b, {@code trade.client.CargoScreen}). Register in {@code initClient()}; the type is
+     * resolved when the loader's registration event fires. NeoForge: {@code RegisterMenuScreensEvent}; Fabric:
+     * vanilla's {@code MenuScreens.register} at client init (access-widened).
+     */
+    public static synchronized <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerMenuScreen(
+            Supplier<? extends MenuType<? extends M>> type, MenuScreenFactory<M, S> factory) {
+        MENU_SCREENS.add(new MenuScreen<>(type, factory));
     }
 
     /** A HUD layer above the whole vanilla HUD, in registration order. */
@@ -357,6 +387,7 @@ public final class ClientEvents {
     // Read by the loader module when its registration events fire.
 
     public static synchronized List<KeyMapping> keyMappings() { return List.copyOf(KEY_MAPPINGS); }
+    public static synchronized List<MenuScreen<?, ?>> menuScreens() { return List.copyOf(MENU_SCREENS); }
     public static synchronized List<HudLayer> hudLayers() { return List.copyOf(HUD_LAYERS); }
     public static synchronized List<HudLayer> hudLayers(HudOrder order) { return HUD_LAYERS.stream().filter(l -> l.order() == order).toList(); }
     public static synchronized List<EntityRenderer<?>> entityRenderers() { return List.copyOf(ENTITY_RENDERERS); }

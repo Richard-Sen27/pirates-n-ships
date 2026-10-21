@@ -65,6 +65,8 @@ public final class RealCoastGameTests {
         // STR17: the chunk middles of the smoke run, planned as they are; the open-water rule would turn about half of them
         // down (the search moves those ports, smokeSeedSitesSearch), which is not what this test measures
         ConfigOverrides.during(helper, WorldConfig.PORTS_NATURAL_WATER_ONLY, false);
+        // WG8: the same for the sea check: a third of these sites stand on closed waters, which is not what this test measures
+        ConfigOverrides.during(helper, WorldConfig.PORTS_SEA_CONNECTED_ONLY, false);
         ServerLevel level = helper.getLevel();
         // STR8's rules alone (resite_pieces off), then STR9's: the same jigsaw on the same coasts. TST3: both are planned
         // site by site on one cached terrain, so each column's noise is sampled once for the two

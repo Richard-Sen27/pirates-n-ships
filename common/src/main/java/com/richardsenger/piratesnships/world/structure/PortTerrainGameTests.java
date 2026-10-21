@@ -168,7 +168,7 @@ public final class PortTerrainGameTests {
         }
     }
 
-    // --- a trail joint on a chunk border (STR9c) ----------------------------------------------------------------
+    // --- a trail joint on a chunk border (STR9c, STR9d) ---------------------------------------------------------
 
     /**
      * STR9c: a path hung one row below a stair piece's high end, the joint on a chunk border (the path's first row is a
@@ -178,6 +178,25 @@ public final class PortTerrainGameTests {
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200)
     public static void slabsOnAStairJointAcrossAChunkBorder(GameTestHelper helper) {
+        jointAcrossAChunkBorder(helper, PortTerrainGameTests::stairJoint, PortKind.PIRATE_ISLAND, 3);
+    }
+
+    /**
+     * STR9d: a village road end hung one row below a road fade's narrow end, the joint on a chunk border as in
+     * {@link #slabsOnAStairJointAcrossAChunkBorder}, both orders. Beside the fade's last row lie columns of its box the
+     * fade neither lays nor cuts (its natural ground, level with its bed): a step onto them carries its slab as well.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200)
+    public static void slabsOnARoadFadeJointAcrossAChunkBorder(GameTestHelper helper) {
+        jointAcrossAChunkBorder(helper, PortTerrainGameTests::fadeJoint, PortKind.SEAFARER_VILLAGE, 3);
+    }
+
+    /** A two-piece trail joint across a chunk border: the higher piece's last row at {@code border - 1}. */
+    interface Joint {
+        List<StructurePiece> build(ServerLevel level, int x, int bed, int border);
+    }
+
+    private static void jointAcrossAChunkBorder(GameTestHelper helper, Joint joint, PortKind kind, int minSlabs) {
         ServerLevel level = helper.getLevel();
         StructureTemplateManager templates = level.getStructureManager();
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
@@ -193,7 +212,7 @@ public final class PortTerrainGameTests {
         List<String> problems = new ArrayList<>();
         for (boolean stairFirst : new boolean[] {true, false}) {
             int x = firstColumn + (stairFirst ? 2 : 18);
-            List<StructurePiece> pieces = stairJoint(level, x, bed, border);
+            List<StructurePiece> pieces = joint.build(level, x, bed, border);
             ChunkPos stairChunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(border - 1));
             ChunkPos pathChunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(border));
             for (ChunkPos chunk : stairFirst ? List.of(stairChunk, pathChunk) : List.of(pathChunk, stairChunk)) {
@@ -203,9 +222,9 @@ public final class PortTerrainGameTests {
                     piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), box, chunk,
                             ((PoolElementStructurePiece) piece).getPosition());
                 }
-                TrailSlabs.place(level, box, pieces, templates, PortKind.PIRATE_ISLAND);
+                TrailSlabs.place(level, box, pieces, templates, kind);
             }
-            String order = stairFirst ? "the stair's chunk first" : "the path's chunk first";
+            String order = stairFirst ? "the higher piece's chunk first" : "the lower piece's chunk first";
             List<TrailSlabs.Step> steps = TrailSlabs.steps(pieces, templates, 1);
             if (steps.size() != 1 || steps.get(0).cells().stream().anyMatch(c -> c.getZ() != border)) {
                 problems.add(order + ": not one joint on the border row: " + steps.size());
@@ -214,7 +233,7 @@ public final class PortTerrainGameTests {
             List<String> bare = new ArrayList<>();
             int[] counts = slabSteps(level, pieces, templates, bare);
             if (!bare.isEmpty()) problems.add(order + ": " + bare.size() + " step cells without a slab: " + bare);
-            if (counts[1] < 3) problems.add(order + ": only " + counts[1] + " slabs on the joint");
+            if (counts[1] < minSlabs) problems.add(order + ": only " + counts[1] + " slabs on the joint");
         }
         helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
         helper.succeed();
@@ -235,6 +254,23 @@ public final class PortTerrainGameTests {
         path.addJunction(new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(x + 3, bed + 3, border - 1, 0,
                 StructureTemplatePool.Projection.TERRAIN_MATCHING));
         return new ArrayList<>(List.of(stair, path));
+    }
+
+    /**
+     * A village {@code road_fade_8} narrowing toward +z with its north-west corner at ({@code x}, {@code border - 8}) on
+     * bed row {@code bed}, and a {@code road_end_bench} hung from its narrow connector one row lower, starting on row
+     * {@code border}.
+     */
+    static List<StructurePiece> fadeJoint(ServerLevel level, int x, int bed, int border) {
+        StructureTemplateManager templates = level.getStructureManager();
+        net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList> processors =
+                level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getHolderOrThrow(VillageKeys.STREET_LEVEL_PROCESSORS);
+        PoolElementStructurePiece fade = trailPiece(templates, processors, "village/road_fade_8", new BlockPos(x, bed + 1, border - 8));
+        PoolElementStructurePiece end = trailPiece(templates, processors, "village/road_end_bench", new BlockPos(x, bed, border));
+        // the fade's narrow connector (its template's 3, 0, 7) faces south onto the road end's in connector
+        end.addJunction(new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(x + 3, bed + 1, border - 1, 0,
+                StructureTemplatePool.Projection.TERRAIN_MATCHING));
+        return new ArrayList<>(List.of(fade, end));
     }
 
     private static PoolElementStructurePiece trailPiece(StructureTemplateManager templates,

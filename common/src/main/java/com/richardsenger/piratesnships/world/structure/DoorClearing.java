@@ -134,7 +134,8 @@ public final class DoorClearing {
     /** The piece other than {@code own} whose box holds {@code cell} (a trail's bed lies one row under its box), or null. */
     static StructurePiece owner(BlockPos cell, StructurePiece own, List<StructurePiece> pieces) {
         for (StructurePiece piece : pieces) {
-            if (piece == own) continue;
+            // STR20: a ground fill (a pond, a street's reclaimed shallows) is ground, not another piece's cell
+            if (piece == own || piece instanceof GroundFillPiece) continue;
             BoundingBox box = piece.getBoundingBox();
             boolean trail = piece instanceof PoolElementStructurePiece p
                     && p.getElement().getProjection() == StructureTemplatePool.Projection.TERRAIN_MATCHING;

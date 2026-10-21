@@ -375,6 +375,8 @@ final class IsolatedTests {
         c("world.village.HarbourGameTests", "Plans towns and villages with their harbour fronts and places whole ones on 160 and 224 "
                 + "beaches; registers ports, spawns residents, writes region dumps");
         c("world.village.LighthouseGameTests","Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
+        c("world.village.RoadEndGameTests", "Plans villages on a beach with a pond or a lake and places one on a 160 beach; registers a port, "
+                + "spawns residents, writes a region dump");
         m("world.village.VillageLayoutGameTests", "Placed tests build villages, register ports, spawn harbor master",
                 "villagePlaced1", "villagePlaced2", "villagePlaced3");
         // TST3: the slow lane (see slow()); each keeps its own batch so its minutes stay its own

@@ -589,6 +589,16 @@ public final class VillageLayoutGameTests {
      */
     static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score,
                                             PortStructure.Terrain terrain) {
+        return planVillage(helper, level, seaY, seed, score, terrain, null);
+    }
+
+    /**
+     * STR20: as {@link #planVillage(GameTestHelper, ServerLevel, int, long, Double, PortStructure.Terrain)} with the plan's
+     * water map ({@code water}; null: the beach generator's, the sea only).
+     */
+    static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score,
+                                            PortStructure.Terrain terrain,
+                                            com.richardsenger.piratesnships.world.structure.PondRule.@org.jetbrains.annotations.Nullable Water water) {
         PortStructure village = village(level);
         BlockPos site = new BlockPos(PLAN_X, seaY, PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         ChunkGenerator beach = StructureLayoutGameTests.beachGenerator(helper, level, seaY + 2);
@@ -596,7 +606,7 @@ public final class VillageLayoutGameTests {
                 level.getChunkSource().randomState(), level.getStructureManager(), seed, new ChunkPos(site), level, b -> true);
         SiteCandidate candidate = score == null ? null
                 : new SiteCandidate(site.getX(), site.getZ(), 0, 0, score, net.minecraft.core.Direction.NORTH, 1.0, 1.0, 1.0, 1.0);
-        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth(), candidate);
+        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth(), candidate, water);
         helper.assertTrue(stub.isPresent(), "seed " + seed + ": the shore gives a generation point");
         return new ArrayList<>(stub.get().getPiecesBuilder().build().pieces());
     }

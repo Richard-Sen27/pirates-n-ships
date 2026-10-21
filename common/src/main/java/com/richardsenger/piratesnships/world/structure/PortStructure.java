@@ -313,7 +313,8 @@ public final class PortStructure extends Structure {
         Optional<WorldConfig.PortPlacement> placement = activePlacement();
         if (placement.isEmpty()) return Optional.empty();
         Terrain cached = SiteSearch.cached(terrain);
-        List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached);
+        // STR20: vanilla's surface lava lakes as the plan sees them, so a site with much lava is passed over
+        List<SiteCandidate> ranked = rankSites(placement.get(), middle, seaSurface, cached, SurfaceLava.predicted(context, cached));
         // WG7b: vanilla keeps a start only when its biome (read at the stub's position) is one of the structure's; the points
         // whose biome is not are left out first, so the best points that can be built are the ones planned
         List<SiteCandidate> inBiome = ranked.stream().filter(site -> validStartBiome(context, site.x(), seaSurface + STUB_RISE, site.z())).toList();
@@ -355,11 +356,17 @@ public final class PortStructure extends Structure {
 
     /** STR10: every point round {@code middle} scored for this kind, best first (also {@code /pirates world site score}). */
     public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain) {
+        return rankSites(config, middle, seaSurface, terrain, LavaRules.Lava.NONE);
+    }
+
+    /** As {@link #rankSites(WorldConfig.PortPlacement, BlockPos, int, Terrain)}; STR20: with the {@code lava} the score weighs. */
+    public List<SiteCandidate> rankSites(WorldConfig.PortPlacement config, BlockPos middle, int seaSurface, Terrain terrain,
+                                         LavaRules.Lava lava) {
         // WG7b: the outpost's layout reaches 64 blocks in practice, though it may reach 96: its window is sized to that reach
         int reach = portKind == PortKind.NAVY_OUTPOST ? Math.min(maxDistanceFromCenter, SiteSearch.OUTPOST_REACH) : maxDistanceFromCenter;
         int radius = Math.min(WorldConfig.SITE_SEARCH_RADIUS.get(), SiteSearch.radiusCap(reach));
         return SiteSearch.rank(terrain, seaSurface, middle.getX(), middle.getZ(), radius, WorldConfig.SITE_SEARCH_STEP.get(),
-                siteParams(config));
+                siteParams(config), lava, SurfaceLava.margin());
     }
 
     /**
@@ -428,6 +435,17 @@ public final class PortStructure extends Structure {
     /** As {@link #plan(GenerationContext, BlockPos, int, Terrain, int)}; {@code site}: the search's point, for the log line. */
     public Optional<GenerationStub> plan(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                                          @org.jetbrains.annotations.Nullable SiteCandidate site) {
+        return plan(context, candidate, seaSurface, terrain, depth, site, null);
+    }
+
+    /**
+     * As {@link #plan(GenerationContext, BlockPos, int, Terrain, int, SiteCandidate)}; STR20: {@code water} the plan's water
+     * map ({@link PondRule.Water}), null for the generator's ({@link #noiseWater}). GameTests pass their own.
+     */
+    public Optional<GenerationStub> plan(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
+                                         @org.jetbrains.annotations.Nullable SiteCandidate site,
+                                         @org.jetbrains.annotations.Nullable PondRule.Water water) {
+        if (water == null) water = noiseWater(context, terrain);
         Optional<WorldConfig.PortPlacement> placement = activePlacement();
         if (placement.isEmpty()) return Optional.empty();
         WorldConfig.PortPlacement config = placement.get();
@@ -437,11 +455,11 @@ public final class PortStructure extends Structure {
                 && TownTier.eligible(site.score(), WorldConfig.SEAFARER_VILLAGE_TOWN_MIN_SCORE.get())) {
             // the town's reach shrinks with the site's offset from the chunk's middle, so it stays in vanilla's window
             TownTier tier = town.get().within(SiteSearch.radiusCap(0) - Math.max(Math.abs(site.dx()), Math.abs(site.dz())));
-            Planned asTown = planTier(context, candidate, seaSurface, terrain, tier.size(), site, config, tier);
+            Planned asTown = planTier(context, candidate, seaSurface, terrain, tier.size(), site, config, tier, water);
             if (asTown != null) {
                 // STR10b: the town is kept only when it keeps at least as many pieces as the village on the same site
                 boolean mustOutgrow = WorldConfig.SEAFARER_VILLAGE_TOWN_MUST_OUTGROW.get();
-                if (mustOutgrow) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null);
+                if (mustOutgrow) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null, water);
                 if (village == null || TownTier.outgrows(asTown.kept(), village.kept(), mustOutgrow)) {
                     return Optional.of(finish(context, asTown, site, true));
                 }
@@ -450,7 +468,7 @@ public final class PortStructure extends Structure {
                 return Optional.of(finish(context, village, site, false));
             }
         }
-        if (village == null) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null);
+        if (village == null) village = planTier(context, candidate, seaSurface, terrain, depth, site, config, null, water);
         return village == null ? Optional.empty() : Optional.of(finish(context, village, site, false));
     }
 
@@ -484,7 +502,7 @@ public final class PortStructure extends Structure {
     @org.jetbrains.annotations.Nullable
     private Planned planTier(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                              @org.jetbrains.annotations.Nullable SiteCandidate site, WorldConfig.PortPlacement config,
-                             @org.jetbrains.annotations.Nullable TownTier tier) {
+                             @org.jetbrains.annotations.Nullable TownTier tier, PondRule.Water water) {
         int cx = candidate.getX();
         int cz = candidate.getZ();
         List<ShoreFacing.Shore> shores = ShoreFacing.ranked((dx, dz) -> terrain.firstFree(cx + dx, cz + dz) <= seaSurface,
@@ -500,7 +518,7 @@ public final class PortStructure extends Structure {
         PlanReport small = null;
         // STR8: the best side first (WG1's choice); a side whose pier would not stand in the sea gives way to the next
         for (ShoreFacing.Shore shore : piersInWater || resite ? shores : shores.subList(0, 1)) {
-            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater, tier);
+            Facing result = planFacing(context, candidate, seaSurface, terrain, depth, config, shore, piersInWater, tier, water);
             if (result.stub() != null) {
                 PlanReport report = result.report();
                 if (report == null || report.kept >= minShare * report.planned) return new Planned(result.stub(), report);
@@ -556,7 +574,7 @@ public final class PortStructure extends Structure {
 
     private Facing planFacing(GenerationContext context, BlockPos candidate, int seaSurface, Terrain terrain, int depth,
                               WorldConfig.PortPlacement config, ShoreFacing.Shore shore, boolean piersInWater,
-                              @org.jetbrains.annotations.Nullable TownTier tier) {
+                              @org.jetbrains.annotations.Nullable TownTier tier, PondRule.Water water) {
         Direction sea = shore.sea();
         Rotation rotation = ShoreFacing.rotationFacing(sea);
         BlockPos edge = VillageLayout.seaEdge(candidate, sea, shore.distance());
@@ -592,7 +610,7 @@ public final class PortStructure extends Structure {
         PlanReport report = new PlanReport(portKind, candidate.getX(), candidate.getZ());
         report.planned = pieces.size();
         List<StructurePiece> placed = arrange(context, pieces, seaSurface, terrain, report,
-                tier == null ? PoolAliasLookup.EMPTY : tier.lookup(), tier != null);
+                tier == null ? PoolAliasLookup.EMPTY : tier.lookup(), tier != null, water);
         // STR17: and every berth (the extensions' too) lies over the natural sea
         if (!inNaturalWater(placed, templates, terrain, seaSurface, edge, sea)) return Facing.onShelf();
         BlockPos at = stub.get().position();
@@ -621,7 +639,7 @@ public final class PortStructure extends Structure {
      * the rigid chain out of the beard's reach, the pier extended (STR7). {@code report} gets the counts.
      */
     private List<StructurePiece> arrange(GenerationContext context, List<StructurePiece> pieces, int seaSurface, Terrain terrain,
-                                         PlanReport report, PoolAliasLookup aliases, boolean town) {
+                                         PlanReport report, PoolAliasLookup aliases, boolean town, PondRule.Water pondWater) {
         StructureTemplateManager templates = context.structureTemplateManager();
         net.minecraft.core.HolderGetter<StructureTemplatePool> pools = context.registryAccess().lookupOrThrow(Registries.TEMPLATE_POOL);
         List<LandFilter.Node> nodes = landNodes(pieces);
@@ -637,6 +655,17 @@ public final class PortStructure extends Structure {
         if (landPiecesOnLand) PlanRepair.land(pieces, nodes, keep, why, env, resite, report);
         // STR12a: a shore building reclaims no water (its pad leaves the harbour to the berths), so it needs real land
         if (landPiecesOnLand) PlanRepair.shoreOnLand(pieces, nodes, keep, why, water);
+        // STR20: a village's streets end before water they would cross (a lake, a river, the harbour's shallows) and its
+        // buildings keep out of lakes; ponds under them are filled (below)
+        StreetWater streetWater = portKind == PortKind.SEAFARER_VILLAGE ? StreetWater.configured(pondWater, seaSurface) : null;
+        if (streetWater != null) {
+            // the shallow sea a street crosses behind the harbour is reclaimed under it, never before a berth or a pier
+            List<com.richardsenger.piratesnships.world.port.ShipSpot.Rect> harbour = new java.util.ArrayList<>(
+                    BerthBasins.basins(pieces, templates, WorldConfig.PORTS_SHIP_CLEARANCE.get()));
+            harbour.addAll(BerthBasins.fronts(pieces, templates, WorldConfig.PORTS_SHIP_CLEARANCE.get()));
+            streetWater.reclaiming(terrain, fillDepth, harbour, WorldConfig.PORTS_BASIN_SLOPE.get());
+            streetWater.cut(pieces, nodes, keep, why, env, resite, report);
+        }
         boolean[] chain = rigidChain(pieces, nodes);
         if (landPiecesOnLand) {
             for (WallRuns.Closure closure : WallRuns.closeOnLand(pieces, nodes, keep, chain, water, templates, pools, resite)) {
@@ -706,6 +735,19 @@ public final class PortStructure extends Structure {
                 if (cut > 0) report.harbour = report.harbour.cutBack(cut);
             }
         }
+        // STR20: every street ending at the village's edge fades into a dirt path and ends at a road end
+        if (streetWater != null && WorldConfig.ROADS_ROAD_ENDS.get()) {
+            int before = pieces.size();
+            ChunkPos chunk = context.chunkPos();
+            RoadEnds.Applied roads = RoadEnds.apply(pieces, nodes, keep, why, new RoadEnds.Env(templates, pools,
+                    streetWater::wet, (x, z) -> surfaceRow(context, x, z), WorldConfig.ROADS_FADE_BLOCKS.get(),
+                    LighthouseSites.seed(context.seed(), chunk.x, chunk.z), chunk.getMiddleBlockX(), chunk.getMiddleBlockZ()));
+            keep = roads.keep();
+            why = roads.why();
+            chain = java.util.Arrays.copyOf(chain, pieces.size());
+            report.planned += pieces.size() - before;
+            report.roadEnds = roads.ends();
+        }
         List<StructurePiece> placed = new java.util.ArrayList<>(pieces.size());
         for (int i = 0; i < pieces.size(); i++) {
             StructurePiece piece = pieces.get(i);
@@ -722,6 +764,12 @@ public final class PortStructure extends Structure {
         }
         account(report, pieces, nodes, keep, why, water);
         report.kept = placed.size();
+        // STR20: the ponds under the kept streets and buildings, filled right after the start (before the trail beds)
+        if (streetWater != null) {
+            List<GroundFillPiece> ponds = streetWater.ponds(pieces, keep);
+            placed.addAll(Math.min(1, placed.size()), ponds);
+            report.ponds = ponds.size();
+        }
         // STR7: the pier, jetty or quay grows where the water at its end is shallow
         if (extensionPool.isPresent() && WorldConfig.PORTS_PIER_EXTENSION.get()) {
             placed.addAll(PierExtensions.extend(templates, extensionPool.get(), placed, terrain, seaSurface, BerthBasins.depth()));
@@ -1105,6 +1153,18 @@ public final class PortStructure extends Structure {
         return result.out()[parent];
     }
 
+    /**
+     * STR20: the generator's water map ({@link PondRule.Water}): a column holds water when its topmost block row (the
+     * surface heightmap, fluids counted) lies at or above its first free row over solid ground ({@code terrain}); its top
+     * is that row. From the noise, so every chunk of the plan agrees.
+     */
+    static PondRule.Water noiseWater(GenerationContext context, Terrain terrain) {
+        return (x, z) -> {
+            int top = surfaceRow(context, x, z);
+            return top >= terrain.firstFree(x, z) ? top : PondRule.DRY;
+        };
+    }
+
     private static int surfaceRow(GenerationContext context, int x, int z) {
         return context.chunkGenerator().getFirstFreeHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, context.heightAccessor(),
                 context.randomState()) - 1;
@@ -1217,6 +1277,8 @@ public final class PortStructure extends Structure {
             if (i > 0 && piece instanceof PoolElementStructurePiece p && !p.getJunctions().isEmpty()) {
                 JigsawJunction up = p.getJunctions().get(0);
                 for (int j = 0; j < i; j++) {
+                    // STR20: a ground fill (a pond) is no piece anything hangs from
+                    if (!(pieces.get(j) instanceof PoolElementStructurePiece)) continue;
                     BoundingBox b = pieces.get(j).getBoundingBox();
                     if (up.getSourceX() >= b.minX() && up.getSourceX() <= b.maxX()
                             && up.getSourceZ() >= b.minZ() && up.getSourceZ() <= b.maxZ()) {
@@ -1240,7 +1302,7 @@ public final class PortStructure extends Structure {
      * connector on the first free block above the surface, the ST1 convention wants its foundation row on the surface
      * row. A child's first junction is the one to its parent, carrying the parent's projection.
      */
-    static boolean sinksIntoTerrain(StructurePiece piece) {
+    public static boolean sinksIntoTerrain(StructurePiece piece) {
         if (!(piece instanceof PoolElementStructurePiece p)) return false;
         if (p.getElement().getProjection() != StructureTemplatePool.Projection.RIGID) return false;
         List<JigsawJunction> junctions = p.getJunctions();
@@ -1254,6 +1316,8 @@ public final class PortStructure extends Structure {
     @Override
     public BoundingBox adjustBoundingBox(BoundingBox box) {
         int margin = WorldConfig.PORTS_CARVE_BERTHS.get() ? BerthBasins.margin() : 0;
+        // STR20: and round the lava margin, one chunk farther (a lake reaching into it starts up to a chunk away)
+        margin = Math.max(margin, SurfaceLava.reach());
         return box.inflatedBy(Math.max(margin, terrainAdaptation() != TerrainAdjustment.NONE ? 12 : 0));
     }
 
@@ -1262,6 +1326,8 @@ public final class PortStructure extends Structure {
                            BoundingBox chunkBox, ChunkPos chunkPos, PiecesContainer pieces) {
         if (pieces.isEmpty()) return;
         ServerLevel server = level.getLevel();
+        // STR20: surface lava near the port is filled first (this chunk's and its neighbours' lakes)
+        SurfaceLava.fill(level, chunkBox, pieces.pieces(), SurfaceLava.margin());
         // STR10: pads under the buildings, before the basins (a basin never digs under reclaimed ground)
         boolean terraform = WorldConfig.TERRAFORM_ENABLED.get();
         if (terraform) Terraform.apply(level, chunkBox, pieces.pieces(), server.getStructureManager(), Terraform.rules());

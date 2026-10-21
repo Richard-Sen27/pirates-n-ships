@@ -436,10 +436,13 @@ public final class PortSiteGameTests {
             } finally {
                 off.restore();
             }
-            flat += onFlat.size();
-            kept += onRough.size();
+            // STR20: the road ends a village lays at its open edges (more on the flat beach) are not the jigsaw's pieces
+            int onFlatSize = jigsawPieces(onFlat);
+            int onRoughSize = jigsawPieces(onRough);
+            flat += onFlatSize;
+            kept += onRoughSize;
             planned += report.planned;
-            seeds.append(" ").append(seed).append(": ").append(onRough.size()).append("/").append(onFlat.size());
+            seeds.append(" ").append(seed).append(": ").append(onRoughSize).append("/").append(onFlatSize);
             Constants.LOG.info("STR9 rough {} seed {}: flat {}, rough {}; {}", key.location().getPath(), seed, onFlat.size(), onRough.size(),
                     report.line());
         }
@@ -448,6 +451,11 @@ public final class PortSiteGameTests {
         helper.assertTrue(kept >= ROUGH_SHARE * flat, key.location().getPath() + ": the rough shore keeps " + kept + " of the flat beach's "
                 + flat + " pieces (at least " + ROUGH_SHARE + ");" + seeds);
         helper.succeed();
+    }
+
+    /** STR20: the plan's pieces without its road fades, road ends and ground fills. */
+    static int jigsawPieces(List<StructurePiece> pieces) {
+        return (int) pieces.stream().filter(p -> !RoadEnds.isRoadPiece(p) && !(p instanceof GroundFillPiece)).count();
     }
 
     // --- 5. cold shores -----------------------------------------------------------------------------------------

@@ -43,6 +43,12 @@ public final class SiteSearch {
      */
     public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
                                            SiteScore.Params params) {
+        return rank(terrain, seaSurface, cx, cz, radius, step, params, LavaRules.Lava.NONE, 0);
+    }
+
+    /** As {@link #rank(PortStructure.Terrain, int, int, int, int, int, SiteScore.Params)} with STR20's lava penalty. */
+    public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
+                                           SiteScore.Params params, LavaRules.Lava lava, int lavaMargin) {
         List<SiteCandidate> out = new ArrayList<>();
         int s = Math.max(1, step);
         int n = radius / s;
@@ -51,7 +57,7 @@ public final class SiteSearch {
                 int dx = i * s;
                 int dz = j * s;
                 if (dx * dx + dz * dz > radius * radius) continue;
-                out.add(SiteScore.score(terrain, seaSurface, cx + dx, cz + dz, dx, dz, params));
+                out.add(SiteScore.score(terrain, seaSurface, cx + dx, cz + dz, dx, dz, params, lava, lavaMargin));
             }
         }
         out.sort(ORDER);

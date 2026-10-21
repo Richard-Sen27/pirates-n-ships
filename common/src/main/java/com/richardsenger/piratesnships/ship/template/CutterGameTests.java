@@ -165,14 +165,14 @@ public final class CutterGameTests {
     private static final BlockPos JIB_HEAD = ShipTemplates.CUTTER_STAYS.get(1).head();
     private static final BlockPos BOOM = new BlockPos(3, 10, 9);
 
-    /** Her three sails in the sailing runtime (SHIP5): the boomed mainsail (60 blocks²), the jib (45.5) and the staysail (22). */
+    /** Her two sails in the sailing runtime: the boomed mainsail (45 blocks²) and the jib (42 since SHIP5). */
     private static void assertSails(GameTestHelper h, ShipBody ship) {
         SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
-        h.assertTrue(rt != null && rt.sailCount() == 3, "sails " + (rt == null ? "-" : rt.sailPositions()));
+        h.assertTrue(rt != null && rt.sailCount() == 2, "sails " + (rt == null ? "-" : rt.sailPositions()));
         h.assertTrue(rt.boomedSails().size() == 1, "boomed sails " + rt.boomedSails().size());
         BlockPos main = plot(ship, MAIN_HEAD), jib = plot(ship, JIB_HEAD);
-        h.assertTrue(rt.typeAt(main) == SailTypes.BOOMED && rt.areaAt(main) == 60.0, "mainsail " + rt.typeAt(main) + " " + rt.areaAt(main));
-        h.assertTrue(rt.typeAt(jib) == SailTypes.FORE_AND_AFT && rt.areaAt(jib) == 45.5, "jib " + rt.typeAt(jib) + " " + rt.areaAt(jib));
+        h.assertTrue(rt.typeAt(main) == SailTypes.BOOMED && rt.areaAt(main) == 45.0, "mainsail " + rt.typeAt(main) + " " + rt.areaAt(main));
+        h.assertTrue(rt.typeAt(jib) == SailTypes.FORE_AND_AFT && rt.areaAt(jib) == 42.0, "jib " + rt.typeAt(jib) + " " + rt.areaAt(jib));
     }
 
     // ------------------------------------------------------------------ placing and assembling
@@ -233,7 +233,7 @@ public final class CutterGameTests {
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CrowsNestBlock) == 1, "no nest");
         h.runAtTickTime(20, () -> {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
-            h.assertTrue(rt != null && rt.sailCount() == 3 && rt.boomedSails().size() == 1,
+            h.assertTrue(rt != null && rt.sailCount() == 2 && rt.boomedSails().size() == 1,
                     "sails " + (rt == null ? "-" : rt.sailPositions()));
             // CAN4b: both guns are held by their gun ports alone, no rope on them
             for (BlockPos p : ship.plotBlocks()) {
@@ -374,7 +374,7 @@ public final class CutterGameTests {
         t.placeInWorld(level, origin, origin, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_CLIENTS);
         ShipTemplate template = ShipTemplates.DEFAULTS.get(Constants.id(structure));
         ShipTemplatePlacer.stringNets(level, Constants.id(structure), template, Rotation.NONE, origin);
-        h.assertTrue(ShipTemplatePlacer.rigStays(level, Constants.id(structure), template, Rotation.NONE, origin) == 3, "stays not rigged");
+        h.assertTrue(ShipTemplatePlacer.rigStays(level, Constants.id(structure), template, Rotation.NONE, origin) == 2, "stays not rigged");
         return origin;
     }
 
@@ -471,7 +471,7 @@ public final class CutterGameTests {
             h.assertTrue(level.getBlockEntity(lockers.get(0)) instanceof net.minecraft.world.Container box && !box.isEmpty(), "an empty locker");
             h.assertTrue(Lookouts.isManned(level, ship[0]), "no lookout in the nest");
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship[0]);
-            h.assertTrue(rt != null && rt.sailCount() == 3 && rt.boomedSails().size() == 1, "sails " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 2 && rt.boomedSails().size() == 1, "sails " + (rt == null ? "-" : rt.sailPositions()));
             Voyages.end(server, v.id(), VoyageEnd.CANCELLED);
             VoyageCrew.discard(level, v.id());
             h.succeed();

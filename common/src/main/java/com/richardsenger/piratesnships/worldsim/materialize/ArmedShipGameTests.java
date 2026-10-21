@@ -498,11 +498,10 @@ public final class ArmedShipGameTests {
     }
 
     /**
-     * TPL3, SHIP5: on the armed navy sloop assembled and afloat, the yards one block forward of the mast make the square
-     * sail (9 x 8 = 72 blocks²), and the placer has rigged the jib (its clew search passes both yards down to the clew
-     * cleat below the lower yard: 0.5 x 10 x 11 = 55 blocks²) and the boomed mainsail abaft the mast (0.5 x 8 x 13 = 52).
-     * Before SHIP5 the template named no stays and this test rigged the jib by hand, which hid that no placed sloop ever
-     * set it.
+     * TPL3: on the armed navy sloop assembled and afloat, the yards one block forward of the mast make the square sail,
+     * and the rope from the jib's head cleat above the upper yard to the bowsprit cleat makes the jib: its clew search
+     * passes both yards down to the clew cleat below the lower yard (the jib 0.5 x 8 x 11 = 44 blocks²). SHIP5: the
+     * placer rigs that rope; before, this test rigged it by hand, which hid that no placed sloop ever set her jib.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200, batch = BATCH + "jib")
     public static void theJibSetsThroughTheYardsOnTheAssembledSloop(GameTestHelper h) {
@@ -519,16 +518,14 @@ public final class ArmedShipGameTests {
             h.assertTrue(rt != null, "no sailing runtime");
             // template cell -> plot: the template's helm is at [4, 8, 22]
             BlockPos offset = ShipHelm.steering(ship).subtract(new BlockPos(4, 8, 22));
-            BlockPos upperYard = new BlockPos(4, 17, 12).offset(offset);
-            BlockPos head = new BlockPos(4, 18, 12).offset(offset);
-            BlockPos main = new BlockPos(4, 18, 14).offset(offset);
-            h.assertTrue(rt.sailCount() == 3, "expected the square sail, the jib and the mainsail: " + rt.sailPositions());
-            h.assertTrue(rt.typeAt(upperYard) == SailTypes.SQUARE && rt.areaAt(upperYard) == 72.0,
-                    "the square sail on the yards forward of the mast: " + rt.typeAt(upperYard) + " " + rt.areaAt(upperYard));
-            h.assertTrue(rt.typeAt(head) == SailTypes.FORE_AND_AFT, "the jib's head carries " + rt.typeAt(head));
-            h.assertTrue(rt.areaAt(head) == 55.0, "jib area " + rt.areaAt(head) + ", expected 55");
-            h.assertTrue(rt.typeAt(main) == SailTypes.BOOMED && rt.areaAt(main) == 52.0,
-                    "the mainsail: " + rt.typeAt(main) + " " + rt.areaAt(main));
+            BlockPos upperYard = new BlockPos(4, 16, 12).offset(offset);
+            h.assertTrue(rt.typeAt(upperYard) == SailTypes.SQUARE,
+                    "the square sail on the yards forward of the mast is missing: " + rt.sailPositions());
+            BlockPos head = new BlockPos(4, 17, 12).offset(offset);
+            h.assertTrue(rt.sailCount() == 2, "the placer did not rig the jib: " + rt.sailPositions());
+            h.assertTrue(rt.typeAt(head) == SailTypes.FORE_AND_AFT, "the head carries " + rt.typeAt(head));
+            h.assertTrue(rt.areaAt(head) == 44.0, "jib area " + rt.areaAt(head) + ", expected 44");
+            h.assertTrue(rt.typeAt(upperYard) == SailTypes.SQUARE, "the jib took the square sail down");
             h.succeed();
         });
     }

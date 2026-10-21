@@ -21,15 +21,12 @@ public final class ShipTemplates {
     public static final ResourceLocation STARTER_SLOOP_ID = Constants.id("starter_sloop");
 
     /**
-     * The generated sloops' triangular sails, rigged on placement (SHIP5, art/schematics/starter_sloop.py): the jib from the
-     * head cleat above the upper yard [4, 18, 12] to the bowsprit cleat [4, 7, 1] (its clew below the lower yard
-     * [4, 8, 12], 55 blocks²) and the boomed mainsail from the head cleat on the mast's after face [4, 18, 14] to the tack
-     * cleat on the taffrail post [4, 10, 27] (its boom at [4, 10, 14], 52 blocks²). Before SHIP5 no sloop named a stay, so
-     * her jib's cleats stood bare and no sloop ever showed a triangular sail.
+     * The generated sloops' jib, rigged on placement (SHIP5, art/schematics/starter_sloop.py): from the head cleat above
+     * the upper yard [4, 17, 12] to the bowsprit cleat [4, 7, 1], its clew below the lower yard [4, 9, 12], 44 blocks².
+     * Before SHIP5 no sloop named a stay, so her jib's cleats stood bare and no sloop ever showed a triangular sail.
      */
     public static final List<ShipTemplate.Stay> SLOOP_STAYS = List.of(
-            new ShipTemplate.Stay(new BlockPos(4, 18, 12), new BlockPos(4, 7, 1)),
-            new ShipTemplate.Stay(new BlockPos(4, 18, 14), new BlockPos(4, 10, 27)));
+            new ShipTemplate.Stay(new BlockPos(4, 17, 12), new BlockPos(4, 7, 1)));
 
     /**
      * The basic sloop's jib (SHIP5, art/schematics/starter_sloop_basic_rig.py): head cleat above the upper yard
@@ -99,17 +96,15 @@ public final class ShipTemplates {
     public static final ResourceLocation BRIG_ID = Constants.id("brig");
 
     /**
-     * The brigs' triangular sails, rigged on placement (SHIP5, art/schematics/brig.py): the jib from the head cleat on the
-     * fore masthead [4, 23, 10] to the bowsprit cleat [4, 10, 1] (its clew [4, 10, 10], 58.5 blocks²) and the boomed
-     * spanker from the head cleat on the main mast's after face [4, 24, 20] to the tack cleat on the taffrail post
-     * [4, 12, 30] (its boom at [4, 12, 20], 60 blocks²).
+     * The brigs' jib, rigged on placement (SHIP5, art/schematics/brig.py): from the head cleat on the fore mast above the
+     * upper fore yard [4, 22, 10] to the bowsprit cleat [4, 10, 1], its clew [4, 11, 10], 49.5 blocks².
      */
     public static final List<ShipTemplate.Stay> BRIG_STAYS = List.of(
-            new ShipTemplate.Stay(new BlockPos(4, 23, 10), new BlockPos(4, 10, 1)),
-            new ShipTemplate.Stay(new BlockPos(4, 24, 20), new BlockPos(4, 12, 30)));
+            new ShipTemplate.Stay(new BlockPos(4, 22, 10), new BlockPos(4, 10, 1)));
 
     /**
-     * The brig (SHIP1, reworked in SHIP2, art/schematics/brig.py): two masts with two square sails each and a jib,
+     * The brig (SHIP1, reworked in SHIP2, art/schematics/brig.py): two masts with two square sails each and a jib (rigged
+     * on placement since SHIP5),
      * 9×28×32, bow to the north; ballast stones in the bottom, a hold three rows deep in three watertight compartments,
      * a lower gun deck with eight guns and four shot lockers, the great cabin aft under a quarterdeck one row over the
      * weather deck. Sold at the shipwright for {@link #BRIG_PRICE} doubloons.
@@ -162,16 +157,14 @@ public final class ShipTemplates {
             new BlockPos(0, 20, 8));
 
     /**
-     * The cutter's triangular sails, rigged on placement (SHIP4a, SHIP5): the boomed mainsail from the head cleat on the
-     * mast's after face [3, 20, 9] to the tack cleat on the boomkin [3, 10, 21] (its boom at [3, 10, 9], 60 blocks²), the
-     * jib from the head cleat on the mast's fore face [3, 20, 7] to the bowsprit's tip [3, 7, 0] (its clew cleat at
-     * [3, 7, 7], 45.5 blocks²), and the staysail from the head cleat on the mast's port face [2, 18, 8] to the cleat on the
-     * bow's port bulwark post [2, 7, 4] (its clew [2, 7, 8], 22 blocks²).
+     * The cutter's two triangular sails, rigged on placement (SHIP4a): the boomed mainsail from the head cleat on the
+     * mast's after face [3, 19, 9] to the tack cleat on the taffrail post [3, 9, 19] (its boom at [3, 10, 9], 45 blocks²),
+     * and the jib from the head cleat on the mast's fore face [3, 19, 7] to the bowsprit's tip [3, 7, 0] (SHIP5, one block
+     * further out; its clew cleat at [3, 7, 7], 42 blocks²).
      */
     public static final List<ShipTemplate.Stay> CUTTER_STAYS = List.of(
-            new ShipTemplate.Stay(new BlockPos(3, 20, 9), new BlockPos(3, 10, 21)),
-            new ShipTemplate.Stay(new BlockPos(3, 20, 7), new BlockPos(3, 7, 0)),
-            new ShipTemplate.Stay(new BlockPos(2, 18, 8), new BlockPos(2, 7, 4)));
+            new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19)),
+            new ShipTemplate.Stay(new BlockPos(3, 19, 7), new BlockPos(3, 7, 0)));
 
     public static final ResourceLocation CUTTER_ID = Constants.id("cutter");
 

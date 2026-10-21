@@ -456,7 +456,7 @@ public final class MerchantCogGameTests {
 
     /**
      * Orderable (SW1): a seafarer village's desk offers the cog at her price (her blocks at the sloop's rate), the logs
-     * for her blocks and the wool for her 20 yard blocks; the order takes them, and once an operator finished it she is
+     * for her blocks and the wool for her 22 yard blocks (20 before SHIP5); the order takes them, and once an operator finished it she is
      * picked up at the berth, assembled.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 300, batch = BATCH + "order")
@@ -495,7 +495,7 @@ public final class MerchantCogGameTests {
             int price = ShipOrderMath.merchantCogPrice();
             h.assertValueEqual(line.price(), (long) price, "price");
             h.assertValueEqual(line.logs(), ShipOrderMath.logs(ShipOrderMath.MERCHANT_COG_BLOCKS, 1.0), "logs");
-            h.assertValueEqual(line.wool(), 20, "wool for 20 yard blocks");
+            h.assertValueEqual(line.wool(), 22, "wool for 22 yard blocks");
             MarketBackend.handleOrder(p, new OrderPayloads.PlaceOrder(port.id(), COG));
             OrderPayloads.OrderResult r = lastOrders(h, p).result().orElseThrow(() -> new AssertionError("no order result"));
             h.assertTrue(r.done(), "order refused: " + r);

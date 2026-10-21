@@ -49,17 +49,14 @@ class CutterLayoutTest {
     private static final BlockPos LOCKER = new BlockPos(3, 3, 10);
     private static final List<BlockPos> SWIVELS = List.of(new BlockPos(1, 9, 19), new BlockPos(5, 9, 19));
     private static final BlockPos ENSIGN = new BlockPos(2, 9, 19);
-    /** The mainsail: head and boom on the mast's after face, the tack on the boomkin over the transom (SHIP5). */
-    private static final BlockPoint MAIN_HEAD = new BlockPoint(3, 20, 9), BOOM = new BlockPoint(3, 10, 9),
-            MAIN_TACK = new BlockPoint(3, 10, 21);
-    /** The jib: head and clew on the mast's fore face, the tack on the bowsprit's tip (SHIP5). */
-    private static final BlockPoint JIB_HEAD = new BlockPoint(3, 20, 7), JIB_CLEW = new BlockPoint(3, 7, 7),
+    /** The mainsail: head and boom on the mast's after face, the tack on the taffrail post. */
+    private static final BlockPoint MAIN_HEAD = new BlockPoint(3, 19, 9), BOOM = new BlockPoint(3, 10, 9),
+            MAIN_TACK = new BlockPoint(3, 9, 19);
+    /** The jib: head and clew on the mast's fore face, the tack on the bowsprit. */
+    private static final BlockPoint JIB_HEAD = new BlockPoint(3, 19, 7), JIB_CLEW = new BlockPoint(3, 7, 7),
             JIB_TACK = new BlockPoint(3, 7, 0);
-    /** The staysail (SHIP5): head and clew on the mast's port face, the tack on a post on the bow's port bulwark. */
-    private static final BlockPoint STAY_HEAD = new BlockPoint(2, 18, 8), STAY_CLEW = new BlockPoint(2, 7, 8),
-            STAY_TACK = new BlockPoint(2, 7, 4);
-    /** 0.5 x 10 (head to boom) x 12 (boom to tack along the ship); the jib 0.5 x 13 x 7; the staysail 0.5 x 11 x 4. */
-    private static final double MAIN_AREA = 60.0, JIB_AREA = 45.5, STAY_AREA = 22.0;
+    /** 0.5 x 9 (head to boom) x 10 (boom to tack along the ship); the jib 0.5 x 12 x 7 (SHIP5: the tack on the bowsprit's tip). */
+    private static final double MAIN_AREA = 45.0, JIB_AREA = 42.0;
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults (as in BrigLayoutTest). */
     private static final double NET_MAX_LENGTH = 32.0, NET_MIN_PITCH = 30.0, NET_MAX_SPREAD = 6.0;
 
@@ -264,8 +261,8 @@ class CutterLayoutTest {
     @ValueSource(strings = {"cutter", "navy_cutter_armed", "pirate_cutter_armed"})
     void theStaysMakeABoomedMainsailAndAJib(String name) throws IOException {
         Map<BlockPos, String> ship = blocks(name);
-        assertEquals(List.of(new ShipTemplate.Stay(pos(MAIN_HEAD), pos(MAIN_TACK)), new ShipTemplate.Stay(pos(JIB_HEAD), pos(JIB_TACK)),
-                new ShipTemplate.Stay(pos(STAY_HEAD), pos(STAY_TACK))), ShipTemplates.CUTTER_STAYS);
+        assertEquals(List.of(new ShipTemplate.Stay(pos(MAIN_HEAD), pos(MAIN_TACK)), new ShipTemplate.Stay(pos(JIB_HEAD), pos(JIB_TACK))),
+                ShipTemplates.CUTTER_STAYS);
         for (ShipTemplate t : List.of(ShipTemplates.CUTTER, ShipTemplates.NAVY_CUTTER_ARMED, ShipTemplates.PIRATE_CUTTER_ARMED)) {
             assertEquals(ShipTemplates.CUTTER_STAYS, t.stays());
         }
@@ -273,22 +270,12 @@ class CutterLayoutTest {
         assertEquals("pirates_n_ships:boom[facing=south,sheet=4,waterlogged=false]", ship.get(pos(BOOM)));
         assertEquals(MAST, ship.get(pos(BOOM).north()), "the boom is not on the mast");
         assertEquals("pirates_n_ships:cleat[face=floor,facing=north]", ship.get(pos(MAIN_TACK)));
-        assertEquals("minecraft:stripped_dark_oak_log[axis=z]", ship.get(pos(MAIN_TACK).below()), "the mainsail's tack is not on the boomkin");
-        for (int z = 20; z <= 21; z++) {
-            assertEquals("minecraft:stripped_dark_oak_log[axis=z]", ship.get(new BlockPos(3, 9, z)), "the boomkin is broken at z " + z);
-        }
-        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", ship.get(new BlockPos(3, 9, 19)), "the boomkin does not stand on its post");
+        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", ship.get(pos(MAIN_TACK).below()), "the mainsail's tack is not on its post");
         assertEquals("pirates_n_ships:cleat[face=wall,facing=north]", ship.get(pos(JIB_HEAD)));
         assertEquals("pirates_n_ships:cleat[face=wall,facing=north]", ship.get(pos(JIB_CLEW)));
         assertEquals("pirates_n_ships:cleat[face=floor,facing=north]", ship.get(pos(JIB_TACK)));
         assertEquals("minecraft:spruce_log[axis=z]", ship.get(pos(JIB_TACK).below()), "the jib's tack is not on the bowsprit");
-        assertEquals("pirates_n_ships:cleat[face=wall,facing=west]", ship.get(pos(STAY_HEAD)));
-        assertEquals("pirates_n_ships:cleat[face=wall,facing=west]", ship.get(pos(STAY_CLEW)));
-        assertEquals(MAST, ship.get(pos(STAY_HEAD).east()), "the staysail's head is not on the mast");
-        assertEquals("pirates_n_ships:cleat[face=floor,facing=north]", ship.get(pos(STAY_TACK)));
-        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", ship.get(pos(STAY_TACK).below()), "the staysail's tack is not on its post");
-        assertEquals(8, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(),
-                "eight cleats: three heads, two clews, three tacks");
+        assertEquals(5, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(), "five cleats: two heads, the jib's clew, two tacks");
         assertEquals(1, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:boom")).count(), "one boom");
         assertTrue(ship.values().stream().noneMatch(s -> s.startsWith("pirates_n_ships:yard")), "a yard aboard");
 
@@ -303,22 +290,18 @@ class CutterLayoutTest {
         assertFalse(jib.boomed(), "the jib is boomed");
         assertEquals(JIB_CLEW, jib.clew());
         assertEquals(JIB_AREA, jib.area(), 1e-9);
-        TriangularSail stay = StayLinker.sail(cells, STAY_HEAD, STAY_TACK, StayRules.DEFAULTS);
-        assertNotNull(stay, "no staysail between its head and the bow cleat");
-        assertEquals(STAY_CLEW, stay.clew());
-        assertEquals(STAY_AREA, stay.area(), 1e-9);
         // the boom's foot clears the heads of the crew on the quarterdeck (floor y 7: a head reaches y 9.8)
         assertTrue(BOOM.y() >= 10 && MAIN_TACK.y() >= 9, "the boom swings through the crew's heads");
     }
 
-    /** The price is made from the structure's blocks: 456 at the sloop's price per block, 275 doubloons, no guns (SHIP5). */
+    /** The price is made from the structure's blocks: 449 at the sloop's price per block, 250 doubloons, no guns. */
     @Test
     void thePriceCountsTheStructuresBlocks() throws IOException {
         Map<BlockPos, String> ship = blocks("cutter");
         assertEquals(ShipOrderMath.CUTTER_BLOCKS, ship.size(), "blocks");
         assertTrue(ship.values().stream().noneMatch(s -> s.startsWith(CANNON) || s.startsWith("pirates_n_ships:swivel")), "guns on the cutter");
-        assertEquals(275, ShipOrderMath.cutterPrice());
-        assertEquals(275, ShipTemplates.CUTTER.price());
+        assertEquals(250, ShipOrderMath.cutterPrice());
+        assertEquals(250, ShipTemplates.CUTTER.price());
         assertTrue(ShipOrderMath.cutterPrice() < ShipTemplates.STARTER_SLOOP_BASIC.price(), "the cutter is not cheaper than the sloops");
         assertTrue(ShipTemplates.CUTTER.orderable());
         assertFalse(ShipTemplates.NAVY_CUTTER_ARMED.orderable());

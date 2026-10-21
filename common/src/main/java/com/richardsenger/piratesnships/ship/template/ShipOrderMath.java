@@ -37,18 +37,14 @@ public final class ShipOrderMath {
     public static final int PRICE_STEP = 25;
     /**
      * The brig's blocks (art/schematics/brig.py; {@code BrigLayoutTest} checks them against the committed structure) and
-     * her carriage guns, two blocks each. SHIP3's detail pass added nine (1231 before): the price stays 1250. SHIP5's sail
-     * plan added nine more (wider topsail yards, the spanker's cleats, boom and post, the masthead flag in place of the
-     * flag pedestal's four): 1249, still 1250 doubloons.
+     * her carriage guns, two blocks each. SHIP3's detail pass added nine (1231 before): the price stays 1250.
      */
-    public static final int BRIG_BLOCKS = 1249, BRIG_GUNS = 8;
+    public static final int BRIG_BLOCKS = 1240, BRIG_GUNS = 8;
     /**
      * The cutter's blocks (SHIP4a, art/schematics/cutter.py; {@code CutterLayoutTest} checks them against the committed
-     * structure). She is sold without guns: 449 blocks at the sloop's price per block, 250 doubloons. SHIP5's sail plan
-     * (the boomkin, the taller tack post, the staysail's three cleats and post) made her 456 blocks: 266.3, rounded to
-     * 275 doubloons.
+     * structure). She is sold without guns: 449 blocks at the sloop's price per block, 250 doubloons.
      */
-    public static final int CUTTER_BLOCKS = 456;
+    public static final int CUTTER_BLOCKS = 449;
     /**
      * The merchant cog's blocks (SHIP4b, art/schematics/merchant_cog.py; {@code MerchantCogLayoutTest} checks them against
      * the committed structure). No guns. SHIP5 widened her upper yard by two blocks (1051 before): still 625 doubloons.

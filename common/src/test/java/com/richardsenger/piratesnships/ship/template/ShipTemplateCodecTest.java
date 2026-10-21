@@ -32,7 +32,7 @@ class ShipTemplateCodecTest {
         ShipTemplate t = parse("""
                 {"structure": "pirates_n_ships:ships/starter_sloop", "name": "ship_template.pirates_n_ships.starter_sloop",
                  "helm": [4, 8, 22], "waterline": 2, "bow": "north", "price": 400,
-                 "stays": [{"head": [4, 18, 12], "tack": [4, 7, 1]}, {"head": [4, 18, 14], "tack": [4, 10, 27]}]}""");
+                 "stays": [{"head": [4, 17, 12], "tack": [4, 7, 1]}]}""");
         assertEquals(ShipTemplates.STARTER_SLOOP, t);
     }
 
@@ -97,7 +97,7 @@ class ShipTemplateCodecTest {
         JsonElement plain = ShipTemplate.CODEC.encodeStart(JsonOps.INSTANCE, bare).getOrThrow();
         assertTrue(!plain.getAsJsonObject().has("stays"), plain.toString());
         // SHIP5: every shipped template names the stays of its triangular sails
-        assertEquals(3, ShipTemplates.CUTTER.stays().size());
+        assertEquals(2, ShipTemplates.CUTTER.stays().size());
         for (ShipTemplate t : ShipTemplates.DEFAULTS.values()) assertTrue(!t.stays().isEmpty(), t.structure() + " has no stays");
     }
 }

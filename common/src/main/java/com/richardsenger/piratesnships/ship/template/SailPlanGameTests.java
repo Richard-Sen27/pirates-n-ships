@@ -56,7 +56,9 @@ public final class SailPlanGameTests {
     private static final int SEA_TOP = 13;
     private static final int SET = 100;
     private static final int REACH = 400;
-    private static final int GALE = 300;
+    /** Short enough that the fastest hull (the cutter, 9 to 12 blocks/s) stays clear of the basin's north wall. */
+    private static final int GALE = 200;
+    private static final int GALE_STEADY = 60;
     private static final int STEADY = 100;
     private static final int END = SET + REACH + GALE;
     static final double MODERATE = 6.0;
@@ -105,7 +107,7 @@ public final class SailPlanGameTests {
         basin(h);
         ShipTemplate template = ShipTemplates.DEFAULTS.get(id);
         if (template == null) throw new GameTestAssertException("no default template " + id);
-        ShipTemplatePlacer.Result r = ShipTemplatePlacer.place(h.getLevel(), id, h.absolutePos(new BlockPos(SIZE / 2, SEA_TOP + 1, SIZE - 10)),
+        ShipTemplatePlacer.Result r = ShipTemplatePlacer.place(h.getLevel(), id, h.absolutePos(new BlockPos(SIZE / 2, SEA_TOP + 1, SIZE - 6)),
                 Direction.NORTH, true, true, null);
         AssemblyResult a = r.assembly();
         if (a == null || a.shipId() == null) throw new GameTestAssertException(id + " not placed and assembled: " + r.outcome() + " " + a);
@@ -160,7 +162,7 @@ public final class SailPlanGameTests {
                 }
             } else if (t >= SET + REACH && t < END) {
                 gale[3] = Math.max(gale[3], heel);
-                if (t >= END - STEADY) {
+                if (t >= END - GALE_STEADY) {
                     gale[0] += fwd;
                     gale[1] += heel;
                     gale[2]++;

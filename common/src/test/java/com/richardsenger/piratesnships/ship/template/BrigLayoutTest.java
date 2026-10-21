@@ -58,25 +58,19 @@ class BrigLayoutTest {
     private static final int SUPPLY_RANGE = 4;
     private static final int FORE_Z = 11, MAIN_Z = 19, FORE_TOP = 23, MAIN_TOP = 25, MAST_X = 4;
     /** The yards of each mast (one block forward of it), lowest first. */
-    private static final int[] FORE_YARDS = {11, 17, 22}, MAIN_YARDS = {11, 18, 24};
-    private static final int[] FORE_HALF = {4, 4, 3}, MAIN_HALF = {4, 4, 3};
+    private static final int[] FORE_YARDS = {12, 17, 21}, MAIN_YARDS = {12, 18, 23};
+    private static final int[] FORE_HALF = {4, 3, 2}, MAIN_HALF = {4, 3, 2};
     private static final BlockPos NEST = new BlockPos(MAST_X, MAIN_TOP + 1, MAIN_Z);
     private static final int[] GUN_ZS = {13, 17, 21, 25};
     private static final List<BlockPos> LOCKERS = List.of(new BlockPos(1, 6, 15), new BlockPos(1, 6, 23),
             new BlockPos(7, 6, 15), new BlockPos(7, 6, 23));
     private static final List<BlockPos> SWIVELS = List.of(new BlockPos(2, 11, 30), new BlockPos(6, 11, 30));
-    /** SHIP5: the flag flies from the fore masthead (the spanker's boom swings over the quarterdeck's centre line). */
-    private static final BlockPos FLAG = new BlockPos(MAST_X, FORE_TOP + 1, FORE_Z);
+    private static final BlockPos FLAG_FOOT = new BlockPos(MAST_X, 10, 29);
     private static final String BALLAST = "minecraft:cobbled_deepslate";
-    private static final BlockPoint JIB_HEAD = new BlockPoint(MAST_X, 23, FORE_Z - 1), JIB_CLEW = new BlockPoint(MAST_X, 10, FORE_Z - 1),
+    private static final BlockPoint JIB_HEAD = new BlockPoint(MAST_X, 22, FORE_Z - 1), JIB_CLEW = new BlockPoint(MAST_X, 11, FORE_Z - 1),
             JIB_TACK = new BlockPoint(MAST_X, 10, 1);
-    /** The jib's area (SHIP5): 0.5 x 13 (head to clew) x 9 (clew to tack). */
-    private static final double JIB_AREA = 58.5;
-    /** The spanker (SHIP5): head on the main mast's after face, the boom under it, the tack on the taffrail post. */
-    private static final BlockPoint SPANKER_HEAD = new BlockPoint(MAST_X, 24, MAIN_Z + 1), SPANKER_BOOM = new BlockPoint(MAST_X, 12, MAIN_Z + 1),
-            SPANKER_TACK = new BlockPoint(MAST_X, 12, 30);
-    /** 0.5 x 12 (head to boom) x 10 (boom to tack). */
-    private static final double SPANKER_AREA = 60.0;
+    /** The jib's area: 0.5 x 11 (head to clew) x 9 (clew to tack). */
+    private static final double JIB_AREA = 49.5;
     /** sail_visuals.max_belly and flutter_amplitude at their defaults (SailVisualsConfig), as in ArmedSloopLayoutTest. */
     private static final float MAX_BELLY = 0.6f, FLUTTER = 0.15f;
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults. */
@@ -183,13 +177,10 @@ class BrigLayoutTest {
         }
     }
 
-    /**
-     * The nest stands on the main mast top with nothing over it; the flag flies from a one-block pole on the fore masthead
-     * (SHIP5: the staff on the quarterdeck stood in the spanker's boom's path).
-     */
+    /** The nest stands on the main mast top with nothing over it; the flag flies from a staff on the quarterdeck, aft. */
     @ParameterizedTest
     @ValueSource(strings = {"brig", "navy_brig_armed", "pirate_brig_armed"})
-    void theNestCrownsTheMastAndTheFlagFliesFromTheForemast(String name) throws IOException {
+    void theNestCrownsTheMastAndTheFlagFliesAft(String name) throws IOException {
         Map<BlockPos, String> ship = blocks(name);
         if (!name.equals("brig")) {
             assertEquals("pirates_n_ships:crows_nest", ship.get(NEST));
@@ -200,11 +191,15 @@ class BrigLayoutTest {
         } else {
             assertEquals(null, ship.get(NEST), "the merchant brig has no nest");
         }
-        assertEquals("pirates_n_ships:flagpole[facing=north,flag=none,part=single]", ship.get(FLAG), "no flagpole at " + FLAG);
-        assertEquals(MAST, ship.get(FLAG.below()), "the flag does not stand on the fore mast");
-        assertEquals(1, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:flagpole")).count(), "one pole");
-        assertEquals(0, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:flag_pedestal")).count(), "a flag pedestal");
-        BlockPos head = FLAG;
+        assertTrue(ship.get(FLAG_FOOT).startsWith("pirates_n_ships:flag_pedestal"), "no flag pedestal at " + FLAG_FOOT);
+        assertEquals(DECK, ship.get(FLAG_FOOT.below()), "the pedestal is not on the quarterdeck");
+        String[] parts = {"bottom", "middle", "top"};
+        for (int i = 0; i < 3; i++) {
+            assertEquals("pirates_n_ships:flagpole[facing=north,flag=none,part=" + parts[i] + "]", ship.get(FLAG_FOOT.above(i + 1)));
+        }
+        assertEquals(3, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:flagpole")).count(), "one three-block staff");
+        assertTrue(FLAG_FOOT.getZ() > MAIN_Z, "the flag is not aft of the main mast");
+        BlockPos head = FLAG_FOOT.above(3);
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 for (int dy = 0; dy <= 1; dy++) {
@@ -378,7 +373,7 @@ class BrigLayoutTest {
                 perColumn.merge(p.getZ(), 1, Integer::sum);
             }
         });
-        assertEquals(Map.of(FORE_Z - 1, 9 + 9 + 7, MAIN_Z - 1, 9 + 9 + 7), perColumn, "yard blocks per mast");
+        assertEquals(Map.of(FORE_Z - 1, 9 + 7 + 5, MAIN_Z - 1, 9 + 7 + 5), perColumn, "yard blocks per mast");
         YardLookup yardCells = (x, y, z) -> {
             String s = ship.get(new BlockPos(x, y, z));
             if (s == null) return YardLookup.Cell.AIR;
@@ -397,11 +392,9 @@ class BrigLayoutTest {
             if (s == null) return CleatLookup.Cell.AIR;
             if (s.startsWith("pirates_n_ships:cleat")) return CleatLookup.Cell.CLEAT;
             if (s.startsWith("pirates_n_ships:yard")) return CleatLookup.Cell.YARD;
-            if (s.startsWith("pirates_n_ships:boom")) return CleatLookup.Cell.BOOM;
             return s.equals(MAST) ? CleatLookup.Cell.MAST : CleatLookup.Cell.OTHER;
         };
-        assertEquals(5, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(),
-                "five cleats: the jib's three, the spanker's head and tack");
+        assertEquals(3, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(), "three cleats");
         for (BlockPoint c : List.of(JIB_HEAD, JIB_CLEW)) {
             BlockPos at = new BlockPos(c.x(), c.y(), c.z());
             assertEquals("pirates_n_ships:cleat[face=wall,facing=north]", ship.get(at), "no wall cleat at " + at);
@@ -414,21 +407,9 @@ class BrigLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
-        // SHIP5: the spanker abaft the main mast, a boomed sail
-        BlockPos spankerHead = new BlockPos(SPANKER_HEAD.x(), SPANKER_HEAD.y(), SPANKER_HEAD.z());
-        assertEquals("pirates_n_ships:cleat[face=wall,facing=south]", ship.get(spankerHead), "no spanker head cleat");
-        assertEquals(MAST, ship.get(spankerHead.north()), "the spanker's head is not on the main mast");
-        BlockPos spankerTack = new BlockPos(SPANKER_TACK.x(), SPANKER_TACK.y(), SPANKER_TACK.z());
-        assertEquals("pirates_n_ships:cleat[face=floor,facing=north]", ship.get(spankerTack), "no spanker tack cleat");
-        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", ship.get(spankerTack.below()), "the spanker's tack is not on its post");
-        TriangularSail spanker = StayLinker.sail(cleatCells, SPANKER_HEAD, SPANKER_TACK, StayRules.DEFAULTS);
-        assertNotNull(spanker, "no spanker between its head and the taffrail cleat");
-        assertTrue(spanker.boomed(), "the spanker has no boom");
-        assertEquals(SPANKER_BOOM, spanker.clew(), "the spanker's clew is not its boom");
-        assertEquals(SPANKER_AREA, spanker.area(), 1e-9);
-        // the template definition rigs exactly these two stays
-        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack),
-                new ShipTemplate.Stay(spankerHead, spankerTack)), ShipTemplates.BRIG_STAYS, "the brig's stays");
+        // SHIP5: the template definition rigs it on placement
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack)), ShipTemplates.BRIG_STAYS,
+                "the brig's stays");
     }
 
     /**

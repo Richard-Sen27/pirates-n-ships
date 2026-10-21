@@ -176,9 +176,9 @@ Seafarer villages build ships to order. The **Orders** tab of the harbour master
 
 Every ship comes with all her sails rigged; set and furl them at the sail winch.
 
-- The **sloop** carries a big square sail on her mast, a jib to the bowsprit and a boomed mainsail abaft the mast; the **basic sloop** a square sail and a jib.
-- The **cutter** is the cheapest and quickest: 23 blocks long with her boomkin and 7 wide, one mast well forward with a boomed mainsail abaft it, a jib to the bowsprit and a staysail inside it.
-- The **brig** sets a course and a topsail on each of her two masts, a jib and a boomed spanker aft; her flag flies from the foremast head.
+- The **sloop** and the **basic sloop** carry a square sail on the mast and a jib to the bowsprit.
+- The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit's tip.
+- The **brig** sets a course and a topsail on each of her two masts and a jib to the bowsprit.
 - The **merchant cog** has one great square sail and a small jib.
 
 A boom swings out to leeward by itself, so a boomed sail draws on either tack; use the boom to sheet it by hand.

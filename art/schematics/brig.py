@@ -307,7 +307,9 @@ for top, mz, yards in ((FORE_TOP, FMZ, FORE_YARDS), (MAIN_TOP, MMZ, MAIN_YARDS))
 # jib on the fore mast (TPL3): head above the upper fore yard, clew below the lower, tack on the bowsprit
 JIB_HEAD = (CX, FORE_YARDS[-1][0] + 1, FMZ - 1)
 JIB_CLEW = (CX, FORE_YARDS[0][0] - 1, FMZ - 1)
-JIB_TACK = (CX, DECK + 2, 1)
+# SHIP5: the tack two blocks further in on the bowsprit (z 3, was z 1), so the rigged jib is 0.5 x 11 x 7 = 38.5 blocks²
+# (49.5 before): with the larger jib her heel on SHIP2's moderate beam reach came within 0.1 degrees of its bound of 12
+JIB_TACK = (CX, DECK + 2, 3)
 fit(*JIB_HEAD, "cleat_mast")
 fit(*JIB_CLEW, "cleat_mast")
 fit(*JIB_TACK, "cleat_floor")
@@ -636,7 +638,7 @@ NOTES = ["Bow toward -Z. Helm on the quarterdeck at [4, 10, 27], facing south.",
          "Guns: four a side on the lower gun deck at z=13, 17, 21, 25, muzzles at x=1 (west) and x=7 (east) behind open "
          "gun ports; shot lockers (barrels) at [1|7, 6, 15] and [1|7, 6, 23].",
          "Fore mast z=11 (top y=23), yards at z=10, y=12/17/21; main mast z=19 (top y=25), yards at z=18, y=12/18/23.",
-         "Jib: the template rigs a rope from the head cleat [4, 22, 10] to the bowsprit cleat [4, 10, 1]; clew cleat "
+         "Jib: the template rigs a rope from the head cleat [4, 22, 10] to the bowsprit cleat [4, 10, 3]; clew cleat "
          "[4, 11, 10].",
          "Fittings (SHIP3): ship's lanterns on the hold bulkheads [4, 4, 13|22|25], rope coils beside the flag "
          "pedestal [3|5, 10, 29], mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail [2|6, 9, 31]."]

@@ -292,7 +292,7 @@ Setup: creative world, `/pirates wind set 90 6` (wind from the east, moderate), 
    (`starter_sloop`, `starter_sloop_basic`, `navy_sloop_armed`, `brig`, `navy_brig_armed`, `cutter`, `navy_cutter_armed`,
    `merchant_cog`) and set all sails at the winch.
    - **Expected:** every ship shows a jib from the mast to the bowsprit, drawn with its stay, beside her square sails;
-     the cutters also their boomed mainsail, the cutter's jib now reaching the bowsprit's tip; the cog's square sail is
+     the cutters also their boomed mainsail, as before; the cog's square sail is
      larger (her upper yard two rows higher and the full beam).
 2. **Set and furl at the winch:** cycle the winch through furled, half and full.
    - **Expected:** every sail, the jibs included, follows; a furled jib bundles along its stay.

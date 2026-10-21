@@ -210,9 +210,9 @@ public final class ShipOrderGameTests {
         OrderPayloads.OrderLine line = view.lines().stream().filter(l -> l.template().equals(BASIC)).findFirst()
                 .orElseThrow(() -> new AssertionError("basic sloop not offered: " + view.lines()));
         h.assertValueEqual(line.price(), 300L, "price = template price × 1.0");
-        h.assertValueEqual(line.logs(), 35, "logs for 682 blocks");
+        h.assertValueEqual(line.logs(), 35, "logs for 685 blocks (682 and SHIP5's three jib cleats)");
         h.assertValueEqual(line.wool(), 16, "wool for 16 yard blocks");
-        h.assertTrue(Math.abs(line.buildDays() - 682 / 500.0) < 1e-9, "build days " + line.buildDays());
+        h.assertTrue(Math.abs(line.buildDays() - 685 / 500.0) < 1e-9, "build days " + line.buildDays());
 
         // 1. order: coins and materials taken, an order and a receipt exist
         OrderPayloads.OrderResult r = order(h, p, port.id());

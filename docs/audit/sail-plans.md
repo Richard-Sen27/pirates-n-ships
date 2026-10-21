@@ -19,12 +19,12 @@ triangular, from the sailing runtime.
 | starter_sloop_basic | square 48 | square 48 + jib 44 | 0.26 → **0.87** | 0.4 → 5.0 | 10.1 → 10.4 |
 | navy_sloop_armed | square 48 (jib cleats bare) | square 48 + jib 44 | 0.24 → **0.82** | 0.4 → 4.4 | 10.1 → 10.3 |
 | pirate_sloop_armed | square 48 (jib cleats bare) | square 48 + jib 44 | 0.24 → **0.82** | 4.0 → 3.7 | 10.0 → 11.5 |
-| brig | 4 square 142 (jib cleats bare) | 4 square 142 + jib 49.5 | 0.32 → **0.59** | 9.8 → 10.9 | 15.5 → 16.0 |
-| navy_brig_armed | 4 square 142 (jib cleats bare) | 4 square 142 + jib 49.5 | 0.32 → **0.59** | 9.5 → 11.7 | 15.7 → 16.1 |
-| pirate_brig_armed | 4 square 142 (jib cleats bare) | 4 square 142 + jib 49.5 | 0.32 → **0.59** | 9.3 → 11.4 | 16.1 → 16.0 |
-| cutter | boomed main 45 + jib 36 | boomed main 45 + jib 42 | 1.63 → **1.73** | 18.1 → 19.2 | 23.1 → 24.1 |
-| navy_cutter_armed | boomed main 45 + jib 36 | boomed main 45 + jib 42 | 1.56 → **1.67** | 19.0 → 19.8 | 23.0 → 24.3 |
-| pirate_cutter_armed | boomed main 45 + jib 36 | boomed main 45 + jib 42 | 1.56 → **1.67** | 19.2 → 19.2 | 23.9 → 24.4 |
+| brig | 4 square 142 (jib cleats bare) | 4 square 142 + jib 38.5 | 0.32 → **0.53** | 9.8 → 10.7 | 15.5 → 15.8 |
+| navy_brig_armed | 4 square 142 (jib cleats bare) | 4 square 142 + jib 38.5 | 0.32 → **0.53** | 9.5 → 10.5 | 15.7 → 16.2 |
+| pirate_brig_armed | 4 square 142 (jib cleats bare) | 4 square 142 + jib 38.5 | 0.32 → **0.53** | 9.3 → 10.7 | 16.1 → 16.0 |
+| cutter | boomed main 45 + jib 36 | unchanged | 1.63 → 1.63 | 18.1 → 18.9 | 23.1 → 23.4 |
+| navy_cutter_armed | boomed main 45 + jib 36 | unchanged | 1.56 → 1.51 | 19.0 → 17.4 | 23.0 → 23.3 |
+| pirate_cutter_armed | boomed main 45 + jib 36 | unchanged | 1.56 → 1.56 | 19.2 → 19.0 | 23.9 → 23.5 |
 | merchant_cog | square 60 (jib cleats bare) | square 88 + jib 50 | 0.16 → **0.57** | 2.3 → 1.8 | 6.1 → 6.9 |
 
 The heel on the reach is a mean over a short window in a wind kept on the beam while the ship slowly turns; the heel
@@ -36,11 +36,18 @@ tests below are the bounds the plans had to keep.
   (target ≤ 6; 3.4 before), in wind 12 **8.83°** (≤ 12), in the strongest wind max 10.2° and upright within 0.5 s of
   furling. `sloopWithoutStabilityHeelsFar` measures the square sail alone, as SH1 did: with the jib and no righting
   torque she capsizes.
-- `BrigTrimGameTests` (SHIP2's beam reach in wind 6, armed brig): 0.60 blocks/s (0.32 before), heel at most 10.25°,
-  9.68° steady (bound 12).
-- `CutterGameTests`: 1.74 / 1.73 blocks/s on the two tacks (1.53 to 1.57 before), heel at most 19.1°.
+- `BrigTrimGameTests` (SHIP2's beam reach in wind 6, armed brig): 0.53 blocks/s (0.32 before), 11.13° steady (bound
+  12). With the 49.5 jib (the tack on TPL3's cleat [4, 10, 1]) she made 0.60 blocks/s at 9.68° in one run and 12.12°
+  (failed) in another after batch 13 landed, so the jib's tack moved two blocks in to [4, 10, 3] (38.5) for margin.
+- `CutterGameTests`: the cutter's plan is SHIP4a's.
 - `MerchantCogGameTests`: the cog 0.57 blocks/s against the sloop's 0.85 on the same reach, still the slower.
-- Every template stays within `stability.max_heel_degrees` (25) in the strongest wind; the cutters come closest (24.4).
+- Every template's steady heel in the strongest wind stays within `stability.max_heel_degrees` (25); the cutters come
+  closest (steady 22.8 to 24.0, largest 23.3 to 24.1 in scoped runs). A jib on the cutter's bowsprit tip (42 for 36)
+  measured 24.1 to 24.4 scoped and 25.6 in the full suite, so the cutter keeps SHIP4a's plan. Her steady heel there is
+  the same with 81 or 87 blocks² of sail: at 37 blocks/s of wind the sails' moment is many times the stability
+  model's cap per mass, and the heel sits where `RightingModel.limitHeel` fades it out below 25°; how far a gust swings
+  past that is the stability model's (SAIL7, SH1), not the plan's, so `SailPlanGameTests` bounds the steady heel and
+  logs the largest.
 
 ## The larger plans that were tried and cut
 
@@ -53,6 +60,8 @@ Built through the lab, measured, and reduced again (the brief: reduce the plan, 
 | brig: courses and topsails 94 + 111, jib 58.5, spanker 60 | 205 + 118.5 | 14.5° steady on the reach | SHIP2: 12 |
 | brig: SHIP2's square sails, jib 49.5, spanker 60 | 142 + 109.5 | 15.2° steady on the reach | SHIP2: 12 |
 | cutter: boomed main 60 on a boomkin, jib 45.5, staysail 22 | 127.5 | 30 to 33° in the strongest wind | 25 |
+| cutter: SHIP4a's main 45, jib 42 (tack on the bowsprit's tip) | 87 | largest 24.1 to 24.4° scoped, 25.6° in the full suite | 25 |
+| brig: SHIP2's square sails, jib 49.5 | 142 + 49.5 | 9.68 and 12.12° steady in two runs | SHIP2: 12 |
 
 Sail by sail (a scratch experiment, beam reach in wind 6, mean |roll| and forward speed after 15 s; not committed):
 

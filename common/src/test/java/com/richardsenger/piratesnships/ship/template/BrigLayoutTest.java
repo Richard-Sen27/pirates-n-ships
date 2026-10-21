@@ -68,9 +68,9 @@ class BrigLayoutTest {
     private static final BlockPos FLAG_FOOT = new BlockPos(MAST_X, 10, 29);
     private static final String BALLAST = "minecraft:cobbled_deepslate";
     private static final BlockPoint JIB_HEAD = new BlockPoint(MAST_X, 22, FORE_Z - 1), JIB_CLEW = new BlockPoint(MAST_X, 11, FORE_Z - 1),
-            JIB_TACK = new BlockPoint(MAST_X, 10, 1);
-    /** The jib's area: 0.5 x 11 (head to clew) x 9 (clew to tack). */
-    private static final double JIB_AREA = 49.5;
+            JIB_TACK = new BlockPoint(MAST_X, 10, 3);
+    /** The jib's area: 0.5 x 11 (head to clew) x 7 (clew to tack; SHIP5 moved the tack in from z 1, 49.5 before). */
+    private static final double JIB_AREA = 38.5;
     /** sail_visuals.max_belly and flutter_amplitude at their defaults (SailVisualsConfig), as in ArmedSloopLayoutTest. */
     private static final float MAX_BELLY = 0.6f, FLUTTER = 0.15f;
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults. */

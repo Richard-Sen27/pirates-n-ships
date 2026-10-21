@@ -97,10 +97,11 @@ public final class ShipTemplates {
 
     /**
      * The brigs' jib, rigged on placement (SHIP5, art/schematics/brig.py): from the head cleat on the fore mast above the
-     * upper fore yard [4, 22, 10] to the bowsprit cleat [4, 10, 1], its clew [4, 11, 10], 49.5 blocks².
+     * upper fore yard [4, 22, 10] to the bowsprit cleat [4, 10, 3], its clew [4, 11, 10], 38.5 blocks² (the tack two blocks
+     * in from where TPL3 put it, for heel margin on SHIP2's beam reach).
      */
     public static final List<ShipTemplate.Stay> BRIG_STAYS = List.of(
-            new ShipTemplate.Stay(new BlockPos(4, 22, 10), new BlockPos(4, 10, 1)));
+            new ShipTemplate.Stay(new BlockPos(4, 22, 10), new BlockPos(4, 10, 3)));
 
     /**
      * The brig (SHIP1, reworked in SHIP2, art/schematics/brig.py): two masts with two square sails each and a jib (rigged
@@ -159,12 +160,13 @@ public final class ShipTemplates {
     /**
      * The cutter's two triangular sails, rigged on placement (SHIP4a): the boomed mainsail from the head cleat on the
      * mast's after face [3, 19, 9] to the tack cleat on the taffrail post [3, 9, 19] (its boom at [3, 10, 9], 45 blocks²),
-     * and the jib from the head cleat on the mast's fore face [3, 19, 7] to the bowsprit's tip [3, 7, 0] (SHIP5, one block
-     * further out; its clew cleat at [3, 7, 7], 42 blocks²).
+     * and the jib from the head cleat on the mast's fore face [3, 19, 7] to the bowsprit cleat [3, 7, 1] (its clew cleat at
+     * [3, 7, 7], 36 blocks²). SHIP5 left her plan as it was: she heels closest to stability.max_heel_degrees of all the
+     * templates in the strongest wind (docs/audit/sail-plans.md).
      */
     public static final List<ShipTemplate.Stay> CUTTER_STAYS = List.of(
             new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19)),
-            new ShipTemplate.Stay(new BlockPos(3, 19, 7), new BlockPos(3, 7, 0)));
+            new ShipTemplate.Stay(new BlockPos(3, 19, 7), new BlockPos(3, 7, 1)));
 
     public static final ResourceLocation CUTTER_ID = Constants.id("cutter");
 

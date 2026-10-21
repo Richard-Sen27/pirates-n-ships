@@ -54,9 +54,9 @@ class CutterLayoutTest {
             MAIN_TACK = new BlockPoint(3, 9, 19);
     /** The jib: head and clew on the mast's fore face, the tack on the bowsprit. */
     private static final BlockPoint JIB_HEAD = new BlockPoint(3, 19, 7), JIB_CLEW = new BlockPoint(3, 7, 7),
-            JIB_TACK = new BlockPoint(3, 7, 0);
-    /** 0.5 x 9 (head to boom) x 10 (boom to tack along the ship); the jib 0.5 x 12 x 7 (SHIP5: the tack on the bowsprit's tip). */
-    private static final double MAIN_AREA = 45.0, JIB_AREA = 42.0;
+            JIB_TACK = new BlockPoint(3, 7, 1);
+    /** 0.5 x 9 (head to boom) x 10 (boom to tack along the ship); the jib 0.5 x 12 x 6. */
+    private static final double MAIN_AREA = 45.0, JIB_AREA = 36.0;
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults (as in BrigLayoutTest). */
     private static final double NET_MAX_LENGTH = 32.0, NET_MIN_PITCH = 30.0, NET_MAX_SPREAD = 6.0;
 

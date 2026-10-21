@@ -74,7 +74,8 @@ public final class RoadEndGameTests {
 
         int firstFree(int x, int z) {
             if (z < VillageLayoutGameTests.PLAN_SHORE_Z) return seaY - 4;
-            if (inPond(x, z)) return lake ? seaY - 2 : seaY + 1;
+            // a lake as shallow as the pond (its floor above the sea, so the shore rules never take it for the sea)
+            if (inPond(x, z)) return seaY + 1;
             return seaY + 2;
         }
 
@@ -137,17 +138,15 @@ public final class RoadEndGameTests {
         ServerLevel level = helper.getLevel();
         int seaY = helper.absolutePos(BlockPos.ZERO).getY() + VillageLayoutGameTests.SEA_Y;
         List<StructurePiece> dry = plan(helper, level, seaY, LAKE_SEED, new Coast(seaY, null, false));
-        // the first building well inland: a lake of 20 by 14 (280 columns) round it
+        // the building farthest inland (the village's edge, so the lake does not take the network behind it): a lake of
+        // 14 by 10 (140 columns) round it
         BoundingBox house = null;
         for (StructurePiece p : dry) {
-            if (PortStructure.sinksIntoTerrain(p) && p.getBoundingBox().minZ() >= VillageLayoutGameTests.PLAN_SHORE_Z + 16) {
-                house = p.getBoundingBox();
-                break;
-            }
+            if (PortStructure.sinksIntoTerrain(p) && (house == null || p.getBoundingBox().maxZ() > house.maxZ())) house = p.getBoundingBox();
         }
         helper.assertTrue(house != null, "the village has a building inland");
         int cx = (house.minX() + house.maxX()) / 2, cz = (house.minZ() + house.maxZ()) / 2;
-        BoundingBox lake = new BoundingBox(cx - 10, seaY, cz - 7, cx + 9, seaY + 1, cz + 6);
+        BoundingBox lake = new BoundingBox(cx - 7, seaY, cz - 5, cx + 6, seaY + 1, cz + 4);
         Coast coast = new Coast(seaY, lake, true);
         List<StructurePiece> pieces = plan(helper, level, seaY, LAKE_SEED, coast);
         PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();

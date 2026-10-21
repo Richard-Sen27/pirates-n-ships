@@ -211,11 +211,14 @@ class VillageDataTest {
                 // STR12c: the lighthouse planner's pools; the shore path is laid like a street
                 "lighthouses", "shore_paths", "moles",
                 // STR15: the harbour planner's pools
-                "quay_runs", "quay_piers", "quay_buildings")) {
+                "quay_runs", "quay_piers", "quay_buildings",
+                // STR20: the road planner's pools, laid like streets
+                "road_fades", "road_ends")) {
             JsonObject json = generated("worldgen/template_pool/village/" + pool).getAsJsonObject();
             for (JsonElement e : json.getAsJsonArray("elements")) {
                 JsonObject element = e.getAsJsonObject().getAsJsonObject("element");
-                boolean street = pool.contains("street") || pool.equals("terminators") || pool.equals("shore_paths");
+                boolean street = pool.contains("street") || pool.equals("terminators") || pool.equals("shore_paths")
+                        || pool.startsWith("road_");
                 assertEquals(street ? "terrain_matching" : "rigid", element.get("projection").getAsString(), pool);
                 assertEquals(street ? VillageKeys.STREET_LEVEL_PROCESSORS.location().toString() : "pirates_n_ships:connections",
                         element.get("processors").getAsString(), pool);
@@ -240,7 +243,8 @@ class VillageDataTest {
             for (Map<String, Integer> pool : List.of(streets, VillageData.BUILDINGS, VillageData.TERMINATORS, VillageData.DECORATIONS,
                     VillageData.TOWN_STREETS, VillageData.TOWN_BUILDINGS, VillageData.TOWN_STREETHEADS, VillageData.DOCK_BUILDINGS,
                     VillageData.STREETS_STAIRS, VillageData.SHORE_BUILDINGS, VillageData.LIGHTHOUSES, VillageData.SHORE_PATHS,
-                    VillageData.MOLES, VillageData.QUAY_RUNS, VillageData.QUAY_PIERS, VillageData.QUAY_BUILDINGS)) {
+                    VillageData.MOLES, VillageData.QUAY_RUNS, VillageData.QUAY_PIERS, VillageData.QUAY_BUILDINGS,
+                    VillageData.ROAD_FADES, VillageData.ROAD_ENDS)) {
                 drawn.addAll(pool.keySet());
             }
             files.forEach(f -> {

@@ -104,9 +104,15 @@ final class SeedTerrain {
      * The noise generator with a cache of its base heights per heightmap type and column. Every other call goes to the
      * noise generator; nothing here generates chunks.
      */
-    static final class Memo extends ChunkGenerator {
+    static final class Memo extends ChunkGenerator implements PortSeaReach.NoiseBacked {
 
         private final NoiseBasedChunkGenerator noise;
+
+        /** WG8: the noise generator behind the cache (the sea check reads its density). */
+        @Override
+        public NoiseBasedChunkGenerator noise() {
+            return noise;
+        }
         private final Long2IntOpenHashMap[] heights = new Long2IntOpenHashMap[Heightmap.Types.values().length];
         long samples;
         long reads;

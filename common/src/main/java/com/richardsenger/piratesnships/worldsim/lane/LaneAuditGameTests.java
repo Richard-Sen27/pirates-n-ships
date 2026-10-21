@@ -139,6 +139,110 @@ public final class LaneAuditGameTests {
         h.succeed();
     }
 
+    /**
+     * WG8: the ports WG7b's grid builds within 4,000 blocks of spawn on the smoke seed ({@code PortDensityGameTests#wg7bPorts}),
+     * searched with {@code sea_connected_only} off and on, and the lanes between them on height cells: per run the ports per
+     * kind, how many stand on water that does not reach the open sea (the check at each port's lane endpoint), the pairs
+     * 200..6,000 and 200..3,000 blocks apart and their verdicts. Writes wg8_ports.csv and wg8_pairs.csv. Changes config:
+     * its own batch.
+     */
+    @ModGameTest(batch = "pirates_n_ships_config_worldsim_lane_wg8_audit", timeoutTicks = 6000, required = false)
+    public static void wg7bPortLanes(GameTestHelper h) {
+        net.minecraft.server.level.ServerLevel level = h.getLevel();
+        var survey = new java.util.LinkedHashMap<String, com.richardsenger.piratesnships.world.structure.PortDensityGameTests.Survey>();
+        long t0 = System.nanoTime();
+        var off = com.richardsenger.piratesnships.core.gametest.ConfigOverrides.apply(
+                com.richardsenger.piratesnships.world.WorldConfig.PORTS_SEA_CONNECTED_ONLY, false);
+        try {
+            survey.put("before", com.richardsenger.piratesnships.world.structure.PortDensityGameTests.wg7bPorts(level, 4000));
+        } finally {
+            off.restore();
+        }
+        long t1 = System.nanoTime();
+        var on = com.richardsenger.piratesnships.core.gametest.ConfigOverrides.apply(
+                com.richardsenger.piratesnships.world.WorldConfig.PORTS_SEA_CONNECTED_ONLY, true);
+        try {
+            survey.put("after", com.richardsenger.piratesnships.world.structure.PortDensityGameTests.wg7bPorts(level, 4000));
+        } finally {
+            on.restore();
+        }
+        long t2 = System.nanoTime();
+        Constants.LOG.info("WG8 audit: survey without the check {} s, with it {} s", (t1 - t0) / 1_000_000_000, (t2 - t1) / 1_000_000_000);
+        TerrainLaneGameTests.Seed seed = TerrainLaneGameTests.Seed.of(h.getLevel().getServer());
+        LaneGrids terrain = seed.terrain(2);
+        // the game's check (local phase, then the coarse survey)
+        SeaReach reach = SeaReach.onNoise(seed.generator(), seed.biomes(), seed.random(), 2, 8, 20_000, 48, 4000,
+                new SeaReach.Verdicts(1 << 20), new SeaReach.Verdicts(1 << 20), 1 << 20);
+        java.util.Map<String, LanePathfinder.Result> lanes = new java.util.HashMap<>();
+        StringBuilder portsCsv = new StringBuilder("run,kind,x,z,end_x,end_z,verdict\n");
+        StringBuilder pairsCsv = new StringBuilder("run,from_x,from_z,to_x,to_z,straight,status,coarse,lane\n");
+        StringBuilder log = new StringBuilder("WG8 audit:");
+        for (var run : survey.entrySet()) {
+            var ports = run.getValue().ports();
+            java.util.List<int[]> ends = new java.util.ArrayList<>();
+            java.util.Map<String, Integer> verdicts = new java.util.TreeMap<>();
+            java.util.Map<String, int[]> perKind = new java.util.TreeMap<>();
+            for (var p : ports) {
+                int x = p.pos().getX(), z = p.pos().getZ();
+                var cell = LanePathfinder.nearestSea(terrain.fine(), terrain.fine().cellOf(x), terrain.fine().cellOf(z), 32);
+                int[] end = cell.map(c -> new int[]{terrain.fine().centreOf((int) c[0]), terrain.fine().centreOf((int) c[1])}).orElse(new int[]{x, z});
+                ends.add(end);
+                SeaReach.Verdict v = reach.check(end[0], end[1]).verdict();
+                verdicts.merge(v.name(), 1, Integer::sum);
+                int[] k = perKind.computeIfAbsent(p.kind().getSerializedName(), s -> new int[2]);
+                k[0]++;
+                if (!v.connected()) k[1]++;
+                portsCsv.append(run.getKey()).append(',').append(p.kind().getSerializedName()).append(',').append(x).append(',').append(z)
+                        .append(',').append(end[0]).append(',').append(end[1]).append(',').append(v).append('\n');
+            }
+            int pairs = 0, near = 0, found = 0, foundNear = 0;
+            java.util.Map<String, Integer> status = new java.util.TreeMap<>();
+            java.util.Map<String, Integer> statusNear = new java.util.TreeMap<>();
+            for (int i = 0; i < ends.size(); i++) {
+                for (int j = i + 1; j < ends.size(); j++) {
+                    int[] a = ends.get(i), b = ends.get(j);
+                    double d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+                    if (d < 200 || d > 6000) continue;
+                    String key = a[0] + "," + a[1] + "," + b[0] + "," + b[1];
+                    String coarse = "-";
+                    LanePathfinder.Result r = lanes.get(key);
+                    if (r == null) {
+                        LaneSearch s = Lanes.search(terrain, a[0], a[1], b[0], b[1]);
+                        r = s.run();
+                        lanes.put(key, r);
+                        coarse = s.coarseResult() == null ? "-" : s.coarseResult().status().name();
+                    }
+                    pairs++;
+                    status.merge(r.status().name(), 1, Integer::sum);
+                    if (r.found()) found++;
+                    if (d <= 3000) {
+                        near++;
+                        statusNear.merge(r.status().name(), 1, Integer::sum);
+                        if (r.found()) foundNear++;
+                    }
+                    pairsCsv.append(run.getKey()).append(',').append(key).append(',').append(Math.round(d)).append(',').append(r.status())
+                            .append(',').append(coarse).append(',').append(Math.round(Lane.length(r.waypoints()))).append('\n');
+                }
+            }
+            StringBuilder kinds = new StringBuilder();
+            run.getValue().counts().forEach((kind, n) -> kinds.append(kind.getSerializedName()).append(' ').append(n[1]).append(" of ")
+                    .append(n[0]).append(" candidates; "));
+            log.append(String.format("%n  %s: %s%n    port water %s; not reaching the sea by kind (ports, not reaching) %s"
+                            + "%n    pairs 200..6000: %d, lanes %d, verdicts %s%n    pairs 200..3000: %d, lanes %d, verdicts %s",
+                    run.getKey(), kinds, verdicts, perKind.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()[0] + "/" + e.getValue()[1]).toList(),
+                    pairs, found, status, near, foundNear, statusNear));
+        }
+        log.append(String.format("%n  %d terrain samples, %d prefiltered", terrain.probe().samples(), terrain.probe().prefiltered()));
+        Constants.LOG.info(log.toString());
+        try {
+            Files.writeString(out(h).resolve("wg8_ports.csv"), portsCsv);
+            Files.writeString(out(h).resolve("wg8_pairs.csv"), pairsCsv);
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        h.succeed();
+    }
+
     /** The two villages under other cell rules, sizes and depths: which of them connect the pair, at what cost. */
     // run through LaneMapAuditGameTests
     static void villageVariants(GameTestHelper h) {

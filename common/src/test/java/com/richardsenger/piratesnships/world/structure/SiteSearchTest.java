@@ -37,6 +37,22 @@ class SiteSearchTest {
     }
 
     @Test
+    void waterThatDoesNotReachTheSeaScoresNothing() {
+        // WG8: the same coast, its water asked about at the berth point, 47 blocks out from the shore
+        java.util.List<int[]> asked = new java.util.ArrayList<>();
+        SiteScore.OpenSea closed = (x, z) -> {
+            asked.add(new int[]{x, z});
+            return false;
+        };
+        List<SiteCandidate> ranked = SiteSearch.rank(straight(), SEA, 0, 8, 32, 8, PARAMS, closed);
+        assertTrue(SiteSearch.best(ranked, MIN, 4).isEmpty(), "a lake coast has no site: " + ranked.get(0));
+        assertTrue(!asked.isEmpty());
+        for (int[] a : asked) assertEquals(-47, a[1], "the berth point lies seaRun (47) out from the last land row (z 0)");
+        List<SiteCandidate> open = SiteSearch.rank(straight(), SEA, 0, 8, 32, 8, PARAMS, (x, z) -> true);
+        assertEquals(SiteSearch.rank(straight(), SEA, 0, 8, 32, 8, PARAMS).get(0), open.get(0), "an open sea changes nothing");
+    }
+
+    @Test
     void aCoveGivesASite() {
         PortStructure.Terrain cove = (x, z) -> z < 0 || (Math.abs(x) < 10 && z < 20) ? SEA - 5 : SEA + 2;
         List<SiteCandidate> best = SiteSearch.best(SiteSearch.rank(cove, SEA, 0, 24, 32, 8, PARAMS), MIN, 4);

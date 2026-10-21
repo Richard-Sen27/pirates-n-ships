@@ -403,6 +403,34 @@ new ones). The smoke seed 2718281828 is the one measured (`docs/audit/port-densi
 6. **Config.** Set the three spacings back to 20, 28 and 36 (separations 7, 10, 14), restart, explore new chunks.
    - **Expected:** the sparser grid for chunks generated afterwards; set them back after.
 
+## WG8: ports only on water that reaches the sea
+
+New ports stand only on water that leads to the open sea through water a ship can sail (at least 2 blocks deep); patrol
+chases and the pirate captain's cruises steer by the same depth cells as the sea lanes. Use a fresh world on the smoke
+seed 2718281828 (`docs/audit/lanes.md`, section WG8, has the measured ports and lanes).
+
+1. **Defaults.** Open `config/pirates_n_ships-server.toml`, section `[world.ports]`.
+   - **Expected:** `sea_connected_only = true`, `sea_reach_cells = 48`, `sea_check_budget = 4000`.
+2. **Every port near spawn sails to the sea.** Visit every village, outpost and pirate island within sight of spawn
+   (`/locate structure ...` for each kind, then the next ones along the coasts). From each pier, sail out.
+   - **Expected:** from every port you reach the open ocean (an ocean biome, no land on the horizon) without crossing
+     a sandbar or carrying the boat; no port stands on a lake or on a bay joined to the sea only by a river. Report any
+     port that does, with its coordinates.
+3. **Turned-down sites in the log.** Search the server log for `no side faces water that reaches the open sea` and
+   `water that does not reach the open sea`.
+   - **Expected:** a few lines while new chunks generate; teleport to one of the named coordinates and check that the
+     water there is a lake or a closed bay.
+4. **Lanes between nearby ports.** Run `/pirates world ports`, pick two ports less than 3,000 blocks apart, and run
+   `/pirates world voyages lane <a> <b>` (wait a few seconds and run it again while the search runs).
+   - **Expected:** a lane for most such pairs (try five); "separate seas" should be rare now. Report the count.
+5. **Convoys.** Play an hour near the ports (or let the server run with a player online).
+   - **Expected:** `/pirates world voyages` lists convoys that have arrived at several different ports.
+6. **Chases.** Fly the Jolly Roger near a navy outpost until a patrol hunts you, and lead it along a coast with a
+   sandbar or shallows between you and it.
+   - **Expected:** the patrol's course runs round the sandbar, not across it; no patrol runs aground chasing you.
+7. **Config.** Set `sea_connected_only = false`, restart and explore new chunks on lakes.
+   - **Expected:** ports may appear on lakes again in newly generated chunks; set it back after.
+
 ## STR19: the pirate jetty five planks wide
 
 1. **The jetty.** Find a pirate island (or its bay) and walk onto the jetty from the camp's sand.

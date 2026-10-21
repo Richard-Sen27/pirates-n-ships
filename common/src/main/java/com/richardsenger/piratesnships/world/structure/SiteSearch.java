@@ -43,12 +43,27 @@ public final class SiteSearch {
      */
     public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
                                            SiteScore.Params params) {
-        return rank(terrain, seaSurface, cx, cz, radius, step, params, LavaRules.Lava.NONE, 0);
+        return rank(terrain, seaSurface, cx, cz, radius, step, params, LavaRules.Lava.NONE, 0, SiteScore.OpenSea.ANY);
     }
 
-    /** As {@link #rank(PortStructure.Terrain, int, int, int, int, int, SiteScore.Params)} with STR20's lava penalty. */
+    /** As {@link #rank(PortStructure.Terrain, int, int, int, int, int, SiteScore.Params)} with WG8's sea check alone. */
+    public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
+                                           SiteScore.Params params, SiteScore.OpenSea openSea) {
+        return rank(terrain, seaSurface, cx, cz, radius, step, params, LavaRules.Lava.NONE, 0, openSea);
+    }
+
+    /** As {@link #rank(PortStructure.Terrain, int, int, int, int, int, SiteScore.Params)} with STR20's lava penalty alone. */
     public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
                                            SiteScore.Params params, LavaRules.Lava lava, int lavaMargin) {
+        return rank(terrain, seaSurface, cx, cz, radius, step, params, lava, lavaMargin, SiteScore.OpenSea.ANY);
+    }
+
+    /**
+     * As {@link #rank(PortStructure.Terrain, int, int, int, int, int, SiteScore.Params)} with STR20's lava penalty and
+     * WG8's sea check.
+     */
+    public static List<SiteCandidate> rank(PortStructure.Terrain terrain, int seaSurface, int cx, int cz, int radius, int step,
+                                           SiteScore.Params params, LavaRules.Lava lava, int lavaMargin, SiteScore.OpenSea openSea) {
         List<SiteCandidate> out = new ArrayList<>();
         int s = Math.max(1, step);
         int n = radius / s;
@@ -57,7 +72,7 @@ public final class SiteSearch {
                 int dx = i * s;
                 int dz = j * s;
                 if (dx * dx + dz * dz > radius * radius) continue;
-                out.add(SiteScore.score(terrain, seaSurface, cx + dx, cz + dz, dx, dz, params, lava, lavaMargin));
+                out.add(SiteScore.score(terrain, seaSurface, cx + dx, cz + dz, dx, dz, params, lava, lavaMargin, openSea));
             }
         }
         out.sort(ORDER);

@@ -26,6 +26,9 @@ import java.util.List;
  * the shore's height above the sea (land multiplies, so an islet too small for the port scores low however good its
  * water is); the point's score is its best side's. Samples are taken on a lattice ({@link #LATTICE} blocks, the shore
  * walk on every second block) so neighbouring points share them ({@link SiteSearch#cached}).
+ *
+ * <p>WG8: a side whose water does not reach the open sea ({@link OpenSea}, asked after the open-run test about the point
+ * {@code seaRun} blocks out from its shore, {@link #berthPoint}) scores nothing, like a cliff.
  */
 public final class SiteScore {
 
@@ -49,6 +52,23 @@ public final class SiteScore {
         }
     }
 
+    /**
+     * WG8: whether the water at block ({@code x}, {@code z}) connects to the open sea ({@link PortSeaReach} in the game,
+     * a function in the tests). Implementations cache their answers: neighbouring candidates ask about the same water.
+     */
+    @FunctionalInterface
+    public interface OpenSea {
+        boolean reaches(int x, int z);
+
+        /** No rule: every water reaches the sea (the check off, or a generator without noise). */
+        OpenSea ANY = (x, z) -> true;
+    }
+
+    /** WG8: where a side's water is checked: {@code seaRun} blocks out from its shore's last land column. */
+    static int[] berthPoint(int ex, int ez, Direction sea, int seaRun) {
+        return new int[]{ex + sea.getStepX() * seaRun, ez + sea.getStepZ() * seaRun};
+    }
+
     /** The scored parts of one side (for the candidate's record). */
     record Side(Direction sea, double score, double seaRun, double berth, double land, double flat) {
     }
@@ -58,19 +78,32 @@ public final class SiteScore {
 
     /** The score of the point ({@code x}, {@code z}); {@code dx}, {@code dz}: its offset from the chunk's middle. */
     public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p) {
-        return score(terrain, seaSurface, x, z, dx, dz, p, LavaRules.Lava.NONE, 0);
+        return score(terrain, seaSurface, x, z, dx, dz, p, LavaRules.Lava.NONE, 0, OpenSea.ANY);
+    }
+
+    /** As {@link #score(PortStructure.Terrain, int, int, int, int, int, Params)} with WG8's sea check alone. */
+    public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p,
+                                      OpenSea openSea) {
+        return score(terrain, seaSurface, x, z, dx, dz, p, LavaRules.Lava.NONE, 0, openSea);
+    }
+
+    /** As {@link #score(PortStructure.Terrain, int, int, int, int, int, Params)} with STR20's lava factor alone. */
+    public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p,
+                                      LavaRules.Lava lava, int lavaMargin) {
+        return score(terrain, seaSurface, x, z, dx, dz, p, lava, lavaMargin, OpenSea.ANY);
     }
 
     /**
      * As {@link #score(PortStructure.Terrain, int, int, int, int, int, Params)}; STR20: each side's score multiplied by
-     * {@link LavaRules#factor} of the {@code lava} samples over its footprint box grown by {@code lavaMargin}.
+     * {@link LavaRules#factor} of the {@code lava} samples over its footprint box grown by {@code lavaMargin}; WG8: a side
+     * whose water fails {@code openSea} scores 0.
      */
     public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p,
-                                      LavaRules.Lava lava, int lavaMargin) {
+                                      LavaRules.Lava lava, int lavaMargin, OpenSea openSea) {
         if (water(terrain, seaSurface, x, z)) return SiteCandidate.none(x, z, dx, dz);
         Side best = null;
         for (Direction d : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
-            Side side = side(terrain, seaSurface, x, z, d, p, lava, lavaMargin);
+            Side side = side(terrain, seaSurface, x, z, d, p, lava, lavaMargin, openSea);
             if (side != null && (best == null || side.score() > best.score())) best = side;
         }
         if (best == null) return SiteCandidate.none(x, z, dx, dz);
@@ -79,12 +112,23 @@ public final class SiteScore {
 
     /** One side's score, or null when its shore is too far (no water within {@code maxDistanceFromWater}). */
     static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p) {
-        return side(terrain, seaSurface, x, z, d, p, LavaRules.Lava.NONE, 0);
+        return side(terrain, seaSurface, x, z, d, p, LavaRules.Lava.NONE, 0, OpenSea.ANY);
     }
 
-    /** As {@link #side(PortStructure.Terrain, int, int, int, Direction, Params)} with STR20's lava factor. */
+    /** As {@link #side(PortStructure.Terrain, int, int, int, Direction, Params)} with WG8's sea check alone. */
+    static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p, OpenSea openSea) {
+        return side(terrain, seaSurface, x, z, d, p, LavaRules.Lava.NONE, 0, openSea);
+    }
+
+    /** As {@link #side(PortStructure.Terrain, int, int, int, Direction, Params)} with STR20's lava factor alone. */
     static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p, LavaRules.Lava lava,
                      int lavaMargin) {
+        return side(terrain, seaSurface, x, z, d, p, lava, lavaMargin, OpenSea.ANY);
+    }
+
+    /** As {@link #side(PortStructure.Terrain, int, int, int, Direction, Params)} with STR20's lava factor and WG8's sea check. */
+    static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p, LavaRules.Lava lava,
+                     int lavaMargin, OpenSea openSea) {
         int sx = d.getStepX();
         int sz = d.getStepZ();
         int first = -1;
@@ -103,6 +147,9 @@ public final class SiteScore {
         if (p.openRun() >= 0 && !NaturalWater.openRun(terrain, seaSurface, ex, ez, d, p.openRun(), p.depth(), p.maxCut())) {
             return new Side(d, 0.0, 0, 0, 0, 0);
         }
+        // WG8: and that water connects to the open sea (a lake, or a bay behind a sandbar, scores nothing)
+        int[] dockWater = berthPoint(ex, ez, d, p.seaRun());
+        if (!openSea.reaches(dockWater[0], dockWater[1])) return new Side(d, 0.0, 0, 0, 0, 0);
         // lateral axis
         int lx = -sz;
         int lz = sx;

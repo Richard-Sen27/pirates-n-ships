@@ -117,28 +117,11 @@ public final class PortDensityGameTests {
                     double d = Math.sqrt((double) site.getX() * site.getX() + (double) site.getZ() * site.getZ());
                     if (i >= FIRST && d > WITHIN) break;
                     if (d <= WITHIN) candidatesWithin++;
-                    PortStructure.Terrain terrain = seed.terrain(level);
                     long t0 = System.nanoTime();
-                    BlockPos at = null;
-                    for (PortStructure structure : RealCoastGameTests.structures(level, spec.kind)) {
-                        var found = structure.search(seed.context(level, site, structure.biomes()::contains), site, seaSurface, terrain, structure.maxDepth());
-                        if (found.isPresent()) {
-                            at = found.get().position();
-                            break;
-                        }
-                    }
+                    BlockPos at = searchSite(level, seed, spec.kind, site, label + " " + spec.kind.getSerializedName() + " #" + i);
                     long ms = (System.nanoTime() - t0) / 1_000_000;
-                    seed.forget();
                     totalMs += ms;
                     searched++;
-                    // vanilla reads the structure's biomes where the port starts
-                    if (at != null && !validBiome(seed, RealCoastGameTests.structures(level, spec.kind), at.getX(), at.getY(), at.getZ())) {
-                        Constants.LOG.info("WG7 {} {} #{}: the port at {} {} {} stands in a biome the structure does not accept ({})", label,
-                                spec.kind.getSerializedName(), i, at.getX(), at.getY(), at.getZ(), seed.biomes.getNoiseBiome(
-                                        QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ()),
-                                        seed.random.sampler()).unwrapKey().map(k -> k.location().getPath()).orElse("?"));
-                        at = null;
-                    }
                     if (at != null) {
                         double dist = Math.sqrt((double) at.getX() * at.getX() + (double) at.getZ() * at.getZ());
                         Found f = new Found(spec.kind, at, dist, ms);
@@ -182,6 +165,66 @@ public final class PortDensityGameTests {
         }
         helper.assertTrue(failures.isEmpty(), failures.toString());
         helper.succeed();
+    }
+
+    /**
+     * The port the game would build for the candidate chunk middle {@code site}: the kind's structures searched as
+     * {@code findGenerationPoint} does (WG8's sea check included, as configured), null when none plans or the port ends on
+     * a biome vanilla refuses (logged with {@code what}).
+     */
+    private static BlockPos searchSite(ServerLevel level, SeedTerrain seed, PortKind kind, BlockPos site, String what) {
+        PortStructure.Terrain terrain = seed.terrain(level);
+        BlockPos at = null;
+        for (PortStructure structure : RealCoastGameTests.structures(level, kind)) {
+            var found = structure.search(seed.context(level, site, structure.biomes()::contains), site, seed.seaSurface, terrain, structure.maxDepth());
+            if (found.isPresent()) {
+                at = found.get().position();
+                break;
+            }
+        }
+        seed.forget();
+        // vanilla reads the structure's biomes where the port starts
+        if (at != null && !validBiome(seed, RealCoastGameTests.structures(level, kind), at.getX(), at.getY(), at.getZ())) {
+            Constants.LOG.info("WG7 {}: the port at {} {} {} stands in a biome the structure does not accept ({})", what,
+                    at.getX(), at.getY(), at.getZ(), seed.biomes.getNoiseBiome(
+                            QuartPos.fromBlock(at.getX()), QuartPos.fromBlock(at.getY()), QuartPos.fromBlock(at.getZ()),
+                            seed.random.sampler()).unwrapKey().map(k -> k.location().getPath()).orElse("?"));
+            at = null;
+        }
+        return at;
+    }
+
+    /** WG8: a port of the WG7b grid on the smoke seed: its kind and its start. */
+    public record Site(PortKind kind, BlockPos pos) {
+    }
+
+    /** WG8: the WG7b survey within a radius: the ports found and, per kind, {candidates searched, ports found}. */
+    public record Survey(List<Site> ports, Map<PortKind, int[]> counts) {
+    }
+
+    /**
+     * WG8 (the lane audit, {@code LaneAuditGameTests}): every WG7b candidate within {@code within} blocks of (0, 0) on the
+     * smoke seed searched as the game does, under the config as it stands (the caller sets {@code sea_connected_only}).
+     */
+    public static Survey wg7bPorts(ServerLevel level, int within) {
+        SeedTerrain seed = SeedTerrain.of(level, SEED);
+        List<Spec> specs = RUNS.get("WG7b");
+        List<Site> ports = new ArrayList<>();
+        Map<PortKind, int[]> counts = new EnumMap<>(PortKind.class);
+        for (Spec spec : specs) {
+            int[] n = new int[2];
+            counts.put(spec.kind, n);
+            for (BlockPos site : candidates(level, seed, spec, specs, seed.seaSurface).beach) {
+                if ((double) site.getX() * site.getX() + (double) site.getZ() * site.getZ() > (double) within * within) break;
+                n[0]++;
+                BlockPos at = searchSite(level, seed, spec.kind, site, "WG8 " + spec.kind.getSerializedName());
+                if (at == null) continue;
+                n[1]++;
+                ports.add(new Site(spec.kind, at));
+            }
+        }
+        seed.forget();
+        return new Survey(ports, counts);
     }
 
     /** The candidates of a spec: the beach chunk middles in order of distance, and the counts before the biome filter. */

@@ -1014,6 +1014,68 @@ class StructurePiecesTest {
         }
     }
 
+    /**
+     * FLG5: every flag in a committed piece is a flagpole of at least seven rows standing on a flag pedestal, the
+     * faction's flag held by the top block (block state and block entity), the lower blocks flying nothing; no standing
+     * banner is a flag anywhere (wall banners stay as trim); and the pieces named here fly one.
+     */
+    @Test
+    void everyFlagIsATallPoleOnAPedestal() throws IOException {
+        Map<String, Map<String, String>> kinds = Map.of(
+                "village", Map.of("dock_head", "merchant", "town_hall", "merchant"),
+                "pirate_island", Map.of("camp_start", "jolly_roger", "captains_lookout", "jolly_roger",
+                        "captains_cabin", "jolly_roger", "deco_jolly_roger", "jolly_roger"),
+                "navy_outpost", Map.of("fort_gate", "navy", "wall_tower", "navy", "parade_ground", "navy",
+                        "signal_tower", "navy", "gun_battery", "navy"));
+        Map<String, String> factionOfGroup = Map.of("village", "merchant", "pirate_island", "jolly_roger",
+                "navy_outpost", "navy");
+        for (Group group : GROUPS) {
+            for (String name : group.pieces()) {
+                String where = group.name() + "/" + name;
+                CompoundTag structure = piece(group, name);
+                ListTag palette = structure.getList("palette", Tag.TAG_COMPOUND);
+                for (int i = 0; i < palette.size(); i++) {
+                    String id = palette.getCompound(i).getString("Name");
+                    // (a standing banner is never trim: a flag is a pole)
+                    assertFalse(id.startsWith("minecraft:") && id.endsWith("_banner") && !id.endsWith("_wall_banner"),
+                            where + ": a standing banner " + id);
+                }
+                List<PieceBlock> poles = blocks(structure, MOD + ":flagpole");
+                Map<Long, List<PieceBlock>> columns = new TreeMap<>();
+                for (PieceBlock pole : poles) {
+                    columns.computeIfAbsent(((long) pole.pos().getX() << 32) | pole.pos().getZ(), k -> new ArrayList<>())
+                            .add(pole);
+                }
+                String expected = kinds.get(group.name()).get(name);
+                assertEquals(expected == null ? 0 : 1, columns.size(), where + ": the poles it flies");
+                for (List<PieceBlock> column : columns.values()) {
+                    column.sort(java.util.Comparator.comparingInt(b -> b.pos().getY()));
+                    PieceBlock base = column.get(0);
+                    assertTrue(column.size() >= 7, where + ": a pole of at least seven rows, was " + column.size());
+                    for (int i = 0; i < column.size(); i++) {
+                        assertEquals(base.pos().getY() + i, column.get(i).pos().getY(), where + ": one unbroken pole");
+                    }
+                    List<PieceBlock> below = blocks(structure, MOD + ":flag_pedestal").stream()
+                            .filter(b -> b.pos().equals(base.pos().below())).toList();
+                    assertEquals(1, below.size(), where + ": the pole stands on a flag pedestal");
+                    assertEquals("true", below.get(0).props().getString("pole"), where + ": the pedestal holds the pole");
+                    PieceBlock top = column.get(column.size() - 1);
+                    assertEquals(factionOfGroup.get(group.name()), expected, where + ": the group's flag");
+                    assertEquals(expected, top.props().getString("flag"), where);
+                    CompoundTag flag = top.nbt().getCompound("flagpole");
+                    assertEquals(expected, flag.getString("kind"), where);
+                    assertEquals(MOD + ":" + expected + "_flag", flag.getCompound("item").getString("id"), where);
+                    for (PieceBlock pole : column) {
+                        if (pole != top) {
+                            assertEquals("none", pole.props().getString("flag"), where);
+                            assertFalse(pole.nbt().contains("flagpole"), where);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     /** The brigs' cells: whole brig doors (both halves agree), closed and unlocked, in fronts of brig bars. */
     @Test
     void brigCellsHaveWholeDoors() throws IOException {

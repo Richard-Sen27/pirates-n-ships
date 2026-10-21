@@ -4,14 +4,14 @@ on log cradles, 9x9x11 box) and prints the BuildSpec as JSON.
 A captain's hut variant of the ``huts`` pool (STR2): the hull's sides of dark oak planks curve in to a keel of dark
 oak logs, the cabin's floor is at y 2 (like the captain's hut), a bulkhead with a door faces the camp up two steps,
 the stern carries three stern windows framed in spruce with a lantern between them, and the old quarterdeck on top
-has a rail of dark oak fences, a lantern post and the captain's black banner. Inside: a bed, the map table with a map
+has a rail of dark oak fences, a lantern post and the Jolly Roger on its pole. Inside: a bed, the map table with a map
 tile and a stool, the sea chest, a crate, a rug and a hanging lantern; the captain's post (4, 3, 5) stays free, one
 block in from the door (4, 3, 3), as in the captain's hut."""
 from _camp import patch, rope_coil
-from _style import PALETTE, bed, jit, stool, trapdoor
+from _style import PALETTE, bed, flagpole, jit, stool, trapdoor
 from buildspec import Piece
 
-W, H, L = 9, 9, 11
+W, H, L = 9, 17, 11
 X0, X1 = 0, 8
 Z0, Z1 = 3, 9          # bulkhead and stern
 FLOOR = 2
@@ -70,7 +70,7 @@ p.put(3, FLOOR + 3, Z1 + 1, "minecraft:lantern[hanging=false]")
 p.put(5, FLOOR + 3, Z1 + 1, "minecraft:dark_oak_fence")
 p.fill(1, DECK, Z1 + 1, 7, DECK, Z1 + 1, "minecraft:dark_oak_slab[type=bottom]")
 
-# the quarterdeck: planks over the cabin, a rail round it, a lantern post and the banner
+# the quarterdeck: planks over the cabin, a rail round it, a lantern post and the Jolly Roger on its pole
 p.fill(X0, DECK, Z0, X1, DECK, Z1, "spruce")
 for x, z in ((2, 4), (6, 7), (4, 9), (1, 6)):
     p.put(x, DECK, z, "dark")
@@ -82,7 +82,7 @@ for z in range(Z0 + 1, Z1):
     p.put(X1, DECK + 1, z, "dark_fence")
 p.clear(7, DECK + 1, Z0)                 # the gap in the rail at the top of the ladder
 p.put(1, DECK + 2, Z1, "lantern")
-p.put(7, DECK + 1, Z1 - 1, "minecraft:black_banner[rotation=8]")
+flagpole(p, 7, DECK + 2, Z1 - 1, 8, "east")   # FLG5: the Jolly Roger on a pedestal pole
 rope_coil(p, 6, DECK + 1, Z0 + 1, layers=2)
 p.put(2, DECK + 1, Z1 - 1, "pirates_n_ships:cargo_crate")
 # a ladder up the bulkhead to the quarterdeck
@@ -105,6 +105,6 @@ p.put(6, DECK - 1, 8, "cobweb")
 
 p.connector(DOOR, 0, 0, "hut_in", "north", "minecraft:sand")
 
-p.emit("captain's cabin in a beached ship's stern on log cradles, stern windows, a quarterdeck with the banner",
+p.emit("captain's cabin in a beached ship's stern on log cradles, stern windows, a quarterdeck with the Jolly Roger",
        ["Faces north: the steps, the door and the hut_in connector are on the -z side.",
         "y 0 is the foundation row (cradles and keel); the cabin's floor is y 2, the quarterdeck y 6."])

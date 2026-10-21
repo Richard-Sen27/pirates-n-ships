@@ -199,6 +199,31 @@ def door(piece, x, y, z, facing="north", wood="spruce", hinge="left"):
     piece.put(x, y + 1, z, f"minecraft:{wood}_door[facing={facing},half=upper,hinge={hinge},open=false]")
 
 
+def pole_part(i: int, height: int) -> str:
+    """The ``part`` block state of the ``i``-th block (from the foot) of a pole ``height`` flagpoles tall."""
+    if height == 1:
+        return "single"
+    return "bottom" if i == 0 else "top" if i == height - 1 else "middle"
+
+
+def flagpole(piece, x, y, z, height, facing):
+    """FLG5: a pole of ``height`` flagpoles (7 to 10 rows) on a flag pedestal at (x, y - 1, z), the top one flying the
+    village's flag (the merchant flag) toward ``facing``. The flag rides in the top block's block entity
+    (``flagpole.kind`` and ``flagpole.item``, as FlagpoleBlockEntity saves it), added through the jigsaw list that
+    ``Piece.spec`` writes out as ``block_entity`` operations."""
+    MOD = "pirates_n_ships"
+    piece.put(x, y - 1, z, f"{MOD}:flag_pedestal[pole=true,waterlogged=false]")
+    for dy in range(height - 1):
+        piece.put(x, y + dy, z, f"{MOD}:flagpole[facing={facing},flag=none,part={pole_part(dy, height)}]")
+    top = (x, y + height - 1, z)
+    piece._check(*top)
+    piece.blocks.pop(top, None)
+    piece.jigsaws[top] = {
+        "block": f"{MOD}:flagpole[facing={facing},flag=merchant,part={pole_part(height - 1, height)}]",
+        "data": {"flagpole": {"kind": "merchant", "item": {"id": f"{MOD}:merchant_flag", "count": 1}}},
+    }
+
+
 def table(piece, x, y, z):
     """A one-block table: a fence leg under a pressure plate top."""
     piece.put(x, y, z, "fence")

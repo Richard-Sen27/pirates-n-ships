@@ -18,7 +18,7 @@ from _style import (dry, EAST_Z, PALETTE, WALK, WEST_Z, age, arrow_slit, banner,
                     merlons, stair_shape)
 from buildspec import Piece
 
-S, H = 7, 12
+S, H = 7, 19
 ROOF = 9                # the roof platform's floor row (people stand on y 10)
 CORBEL = ROOF - 1
 C0, C1 = 1, 5           # the core's walls
@@ -61,7 +61,7 @@ merlons(p, [(x, z) for x, z in ring if (x + z) % 2 == 0 and (x, z) not in corner
 merlons(p, sorted(corners), ROOF + 1, cap=False)
 for x, z in sorted(corners):
     p.put(x, ROOF + 2, z, "lantern")
-flagpole(p, 3, ROOF + 1, 3, height=2, flies="east")
+flagpole(p, 3, ROOF + 2, 3, height=7, flies="east")   # FLG5: on a pedestal at ROOF + 1
 
 # the ladder from the ground floor through the landing to a hatch in the roof
 for y in range(1, ROOF + 1):

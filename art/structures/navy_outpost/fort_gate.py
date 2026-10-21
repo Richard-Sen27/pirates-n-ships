@@ -26,7 +26,7 @@ from _style import (dry, PALETTE, WALK, age, arrow_slit, banner, buttress, conne
                     fort_face, lantern_post, merlons, stair, stair_shape, stool, window)
 from buildspec import Piece
 
-S, H = 15, 10
+S, H = 15, 11
 GX0, GX1 = 6, 8            # the gates' openings (both)
 COURT_Z0, SOUTH_Z = 5, 13  # the court starts behind the curtain; the landward wall's outer face
 INNER_Z = SOUTH_Z - 1      # the landward wall's inner face
@@ -176,8 +176,7 @@ p.fill(11, 1, COURT_Z0, 13, WALK - 1, COURT_Z0, "bricks")
 p.fill(11, WALK, COURT_Z0, 13, WALK, COURT_Z0, "andesite")
 
 # ------------------------------------------------------------------ the court: flag, lights, stores
-p.put(10, 1, 9, "chiseled")
-flagpole(p, 10, 2, 9, height=3, flies="east")
+flagpole(p, 10, 2, 9, height=8, flies="east")   # FLG5: on the pedestal at (10, 1, 9)
 for x, z in ((9, 9), (11, 9), (10, 8), (10, 10)):
     p.put(x, 1, z, stair_shape("stone_brick", {(9, 9): "east", (11, 9): "west", (10, 8): "south",
                                                (10, 10): "north"}[(x, z)]))

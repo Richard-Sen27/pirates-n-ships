@@ -147,12 +147,13 @@ def pole_part(i: int, height: int) -> str:
 
 
 def flagpole(piece, x, y, z, height, facing):
-    """A stack of ``height`` flagpoles standing on (x, y - 1, z); the top one flies the Jolly Roger toward ``facing``.
+    """A stack of ``height`` flagpoles (FLG5: 7 to 10 rows) standing on a flag pedestal at (x, y - 1, z); the top one flies the Jolly Roger toward ``facing``.
 
     The flag lives in the pole's block entity (``FlagpoleState``: kind and flag item); the ``flag`` block state only
     drives the model, so both are set. The block entity goes out as a ``block_entity`` operation through the same list
     as the jigsaws (``Piece.spec`` writes every entry of ``piece.jigsaws`` that way). Every block stores the part of
     the pole it shows (``pole_part``), so the pole looks right before its first tick."""
+    piece.put(x, y - 1, z, f"{MOD}:flag_pedestal[pole=true,waterlogged=false]")
     for dy in range(height - 1):
         piece.put(x, y + dy, z, f"{MOD}:flagpole[facing={facing},flag=none,part={pole_part(dy, height)}]")
     top = (x, y + height - 1, z)

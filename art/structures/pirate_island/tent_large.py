@@ -50,8 +50,6 @@ for y in range(1, RIDGE):
         p.put(x, y, Z1, "canvas" if jit(x, y, Z1, 312) > 150 else "canvas_grey")
         if not (3 <= x <= 5 and y <= 2):
             p.put(x, y, Z0, "canvas")
-# a pennant on the ridge pole's back end
-p.put(4, RIDGE + 1, Z1, "minecraft:red_banner[rotation=4]")
 
 # inside: bed rolls on both sides, a table with stools, a chest, a barrel and a lantern, a rug
 bed(p, 2, 1, 6, "south", colour="red")

@@ -413,3 +413,31 @@ new ones). The smoke seed 2718281828 is the one measured (`docs/audit/port-densi
    - **Expected:** it lies alongside the jetty in deep water, bow to the sea, without touching the deck.
 4. **The extension.** In a bay where the water at the jetty's end is shallow, walk to the end.
    - **Expected:** a second five-wide section carries the deck on seaward in line with the first, deck level, with its own berths.
+
+## STR20: streets never over water, road ends that go somewhere
+
+Explore new chunks along a temperate coast with ponds and lakes inland (and, for step 6, a badlands or savanna coast
+where surface lava lakes turn up).
+
+1. **No street in water.** Walk every street of three or four new villages and towns.
+   - **Expected:** no street piece, lantern post, chest or verge stands in or over water anywhere; no plank boards on
+     a street's verge. Report any you find with its coordinates.
+2. **A filled pond.** Look for a village where a small pond lay under a street or a house (a patch of fresh grass or
+   sand level with the ground where the noise had water).
+   - **Expected:** the filled patch reads as ground: the biome's top block (grass inland, sand on a beach, snow on a
+     snowy shore), no water left under it, no lily pads or seagrass on it.
+3. **A lake or river.** Find a village beside a larger lake, a river or the harbour's shallows.
+   - **Expected:** the street ends before the water (with a road end where there is room, else at the water's edge on
+     dry ground); no house stands in the lake.
+4. **Road ends.** Follow each street out of the village.
+   - **Expected:** where the street leaves the village, the cobbles run into gravel and then a narrowing dirt path, and
+     the path ends at a signpost with a lantern, a gate in a fence before a field with a scarecrow, a bench under a
+     tree, a wayside shrine, a woodpile or a turning place with a cart; each on level natural ground, never on a cliff
+     edge, against a cut face or in the sea, and never right at a house's door. Inner ends between houses keep their
+     green or loop.
+5. **Config.** Set `world.structures.seafarer_village.roads.road_ends = false` and `fill_ponds = false`, restart and
+   explore new chunks.
+   - **Expected:** streets end at the old turning places; a street over a pond is left out instead of filled.
+6. **Lava.** Find a village or town near a surface lava lake.
+   - **Expected:** no lava within about 12 blocks of any of its pieces (filled with ground), nothing has caught fire;
+     lava in caves under it is untouched. With `world.structures.lava_margin = 0` the lava stays.

@@ -5252,6 +5252,66 @@ natural column lies within 8 blocks (the test level's plains biome). The real-co
 python3 tools/render_generated_structure.py /tmp/str17/str17_*.schem --out art/renders/structures/str17 --textured
 ```
 
+### Streets never over water, road ends that go somewhere (STR20)
+The human, 2026-10-20 (a screenshot of a village street piece standing in a small pond, its lantern post and chest in
+the water): "a village that had a path just through a little lake ... the ends of the roads need some rework too,
+because it just looks unfinished if the roads just end somewhere in the nowhere"; and a village whose houses burned
+beside a lava lake. design.md §10.1 "Streets never over water, road ends that go somewhere".
+
+**Water under the plan** (`world/structure/PondRule`, pure, `PondRuleTest`; `StreetWater` applies it). The plan's water
+map comes from the generator's noise (`PortStructure.noiseWater`: a column holds water when its surface row, fluids
+counted, lies at or above its first free row over solid ground), never from the world. The water body of a wet column
+is its side-by-side connected wet columns; it is a **pond** when it has at most `roads.pond_fill_columns` (48) columns
+and is not a sea-level body wider than 3 (the sea, a river mouth, a lagoon arm; a sea-level creek up to 3 wide counts
+as a pond), else **large**. In a village's plan (after the land rule, before the levelling) every street piece with a
+sampled column (every second block and the edges) in a large body is left out with what hangs from it (reason
+`WATER`): the street ends before a lake, a river or the harbour's shallows, never on boards across them. A building
+whose footprint or apron stands in a large body above the sea is left out too (the sea's shallows stay the land rule's:
+a pad may reclaim them). Every pond under a kept street or under a building's footprint and apron becomes a
+`GroundFillPiece` (piece type `pirates_n_ships:ground_fill`, saved with the start), placed right after the start so the
+trail bed and the pads find ground: each column's water, water plants and ice from its water top down to the floor
+become the biome's ground (`GroundPalette` by the biome, the top level with the old water surface, a snow layer where it
+snows). No bridges in this package: water under a street is filled or the street ends. `BerthBasins.carve` no longer
+counts a street's cells as reclaimed ground beside a basin.
+
+**Road ends** (`world/structure/RoadEnds`, rules `RoadEndRules`, `RoadEndRulesTest`). After the levelling, the harbour
+front and the lighthouse, every way on of a kept street piece with nothing on it, and every turning place
+(`street_end`, `street_end_green`, `street_end_loop`) on one, gets a **fade** (`road_fade_<fade_blocks>`) and a **road
+end** (drawn from `village/road_ends` by weight, from a seed of the village and the end's column) where both fit: the bed
+within a row of the one before and the natural ground under every sampled column within a row of the bed (no cut face
+for a retaining wall), dry, overlapping no kept piece, in the reference window, the road end more than four blocks from
+every building's door. A turning place they replace is left out (`ROAD_END`, not counted as dropped). Where the fade
+does not fit the road end alone is tried; where neither fits (a building, a square, a stair or the water's edge ahead)
+the end stays as it was. Squares, stairs and the lighthouse's shore path are never ends. Both pieces are trail pieces on
+the streets' processors: the trail bed lays them on the ground, cutting or filling at most the one-block margin.
+
+| piece | size | what |
+|---|---|---|
+| `road_fade_6`..`road_fade_10` | 7×1×6..10 | the street's last row (crown, kerbs, verges), the crown into gravel over the first quarter, then a dirt path three wide narrowing to one, the grass showing through; `street_in` [3, 0, 0] north, `road_end_out` [3, 0, L−1] south |
+| `road_end_signpost` | 5×5×5 | a stripped spruce post on a mossy footing, a lantern on top, wall signs "Harbour", "Fields", "Woods", a barrel |
+| `road_end_field` | 9×5×9 | a fence with a spruce gate across the path, a plot of wheat and carrots on farmland behind it, fenced round, a scarecrow (fence, hay bale, carved pumpkin, fence arms) |
+| `road_end_bench` | 7×8×6 | three stair benches with a slab back and trapdoor arms under a young oak, a lantern post, flowers |
+| `road_end_shrine` | 5×5×5 | a stone brick niche on a plinth under a slab roof, a lantern inside, potted flowers before it |
+| `road_end_woodpile` | 7×4×5 | split logs stacked between two stakes, a chopping block, a sawhorse, coarse dirt |
+| `road_end_cart` | 11×4×8 | a round of trodden dirt and gravel to turn on, a hand cart parked at its side, a lantern post |
+
+Every road end has `road_end_in` [middle, 0, 0] facing north (`road_end_out` → `road_end_in`, pool
+`village/road_ends`). Built through the lab on port 8791 with its own npm cache (`build_structures.py --lab-cmd "npx
+--cache <dir> -y ..."`), generators in `art/structures/village/_roads.py`. `tools/check_structures.py`: no findings.
+
+**Lava** (`world/structure/SurfaceLava`, rules `LavaRules`, `LavaRulesTest`). `PortStructure.afterPlace` first fills, in
+its chunk and the eight round it (where vanilla's surface lava lakes, features of the chunk they start in, reach), every
+column within `world.structures.lava_margin` (12) of a piece whose topmost block is lava, down to the first block that is
+not lava, with the biome's ground; lava under a roof (a cave) is left. The structure's box grows by the margin and a
+chunk, so the chunk a lake starts in also places the port's part and fills it after the lake is laid. The site score
+multiplies each side by `1 − 5 · share` of the lava over its footprint box and the margin (`LavaRules.factor`), where the
+lava is where vanilla's `minecraft:lake_lava_surface` will start (its rarity and square worked out from the world seed
+as vanilla seeds the chunk's decoration, the biome at the spot, each counted as its 14 by 14 square). One lake behind a
+good site costs about a fifth of its score; a site among lakes scores nothing and is passed over.
+
+**Renders:** `renders/structures/village/road_*.png` (the lab's previews). The pond village is written by
+`RoadEndGameTests.aPondUnderAStreetIsFilled` as `str20_pond_1234.schem`.
+
 ### Names follow the look (LIFE6)
 
 `VillageNames.name(seed, role, look)` gives a woman's first name when the sheet shows a woman and a man's otherwise;

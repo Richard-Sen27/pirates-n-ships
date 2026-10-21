@@ -300,15 +300,18 @@ public final class SailingGameTestsTurning {
      */
 
     /**
-     * Full speed, helm hard over: the sloop turns 90 degrees in 45 to 75 s and 180 degrees on a tactical diameter of
-     * {@link #MIN_CIRCLE} to {@link #MAX_CIRCLE} ship lengths, heels less than 5 degrees and never capsizes.
+     * Full speed, helm hard over: the sloop turns 90 degrees in 35 to 75 s and 180 degrees on a tactical diameter of
+     * {@link #MIN_CIRCLE} to {@link #MAX_CIRCLE} ship lengths, heels less than 5 degrees and never capsizes. The circle is
+     * the rudder's measure (it does not depend on the speed); the time only says how fast she sails it. The floor was 45 s
+     * for SH2's sloop at 1.33 blocks/s; since SHIP5 she sets her jib and makes 1.74 blocks/s, so the same 3.4 L circle
+     * takes 44 s, and the floor scales with the speed: 45 × 1.33 / 1.74 = 34, rounded to 35 s.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = TIMEOUT, batch = "pirates_n_ships_sailing_turn_full")
     public static void sloopTurnsACircleOfThreeToFourLengthsAtFullSpeed(GameTestHelper h) {
         run(h, "full sail", SailingGameTestsHeel.STRONG, SailTrim.FULL, 45.0, 135.0, true, t -> {
             sane(h, t);
             h.assertTrue(t.speed() > 1.0, "the sloop did not gather way: " + t.row());
-            h.assertTrue(t.t90() >= 45 * 20 && t.t90() <= 75 * 20, "90 deg not in 45..75 s: " + t.row());
+            h.assertTrue(t.t90() >= 35 * 20 && t.t90() <= 75 * 20, "90 deg not in 35..75 s: " + t.row());
             h.assertTrue(t.t180() > 0, "did not turn 180 deg: " + t.row());
             h.assertTrue(t.diameterLengths() >= MIN_CIRCLE && t.diameterLengths() <= MAX_CIRCLE,
                     "tactical diameter " + t.diameterLengths() + " L not in " + MIN_CIRCLE + ".." + MAX_CIRCLE + ": " + t.row());

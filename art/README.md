@@ -3679,9 +3679,11 @@ triangular sails yet on any boat." design.md §4.1 "Fuller sail plans on every t
   - **Basic sloop** (the human's own schematic, patched by `starter_sloop_basic_rig.py`, idempotent): her square sail
     unchanged (48) and a jib in the same three cells as the sloop's: 44. 682 → 685 blocks, 300 doubloons.
   - **Brigs:** SHIP2's courses and topsails (fore 40 and 24, main 48 and 30) and the jib, now rigged: head
-    [4, 22, 10], clew [4, 11, 10], tack [4, 10, 1]: 49.5. No block changed.
-  - **Cutters:** SHIP4a's boomed mainsail (45) and the jib, its tack moved to the bowsprit's tip [3, 7, 0]: 42 (36).
-    449 blocks, 250 doubloons.
+    [4, 22, 10], clew [4, 11, 10], tack moved two blocks in on the bowsprit to [4, 10, 3]: 38.5 (on TPL3's cleat at
+    [4, 10, 1] the jib's 49.5 took her within 0.1° of SHIP2's 12° on the beam reach). 1240 blocks.
+  - **Cutters:** SHIP4a's plan unchanged, boomed mainsail 45 and jib 36 (tack [3, 7, 1]); the jib's tack on the
+    bowsprit's tip (42) heeled them to 24.1..24.4° in the strongest wind in a scoped run and 25.6° in the full suite, past
+    `stability.max_heel_degrees`. 449 blocks, 250 doubloons.
   - **Cog:** her square sail between yards at y 11 and y 19, both 11 long: 88 (60); her jib, now rigged, head
     [5, 20, 11], clew [5, 10, 11], tack [5, 9, 1]: 50 (40). 1051 → 1053 blocks, 625 doubloons, 22 wool to order.
 - **The heel decided the plans (reduce the plan, not the cap).** Larger plans were built and measured first: the

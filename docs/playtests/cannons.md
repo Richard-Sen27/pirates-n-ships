@@ -269,3 +269,32 @@ at sea, gunpowder and cannonballs, a rope, a crew whistle.
    holds it). Break the port in front of it and heel the ship: the gun now rolls.
 8. **Look.** Check the trained gun's carriage against the deck and the port jambs at 15°, and the two-high port's open
    and shut leaves on the brig from outside.
+
+## CAN5: handling the guns by hand
+
+Setup: a creative world, `/pirates ship place navy_brig_armed assemble` at sea, gunpowder and cannonballs, a rope, a
+crew whistle; a second player for step 5. Note: in CAN4b's step 7 a sneak-use on the rear of a port gun now says
+"Breeching cast off" instead of "No rope on this gun".
+
+1. **The gun stays back.** Load a gun on the brig's gun deck and fire: the carriage jumps back about half a block,
+   quickly, and stays there (no slow slide forward any more). Load it again and fire: "The gun has not been run out".
+2. **Grab and walk it forward.** Empty hand, hold right click on the end of its trail (the back face of the rear half)
+   or on either side of its front half: "Walk to move the gun". Walk forward: the gun rolls slowly (about 0.4 blocks a
+   second), you walk about as slowly, you hear the wheels. Expected: it stops against the port, "The gun is run out",
+   the hold ends; it fires again.
+3. **Pull it back and sideways.** Sneak-use the rear of the run-out gun: "Breeching cast off". Take hold again and walk
+   backwards, then sideways: it glides smoothly within its block and steps to the next block past the middle, at half
+   the pace sideways. Expected: it never enters a block, a mast, a door or a railing, and stops at the deck edge.
+   Walking more than 1.5 blocks away or letting go ends the hold; your walking speed is normal again.
+4. **Lashed guns refuse.** Take hold of a gun standing run out at its port: "The gun is lashed", it does not move. Put
+   a rope on a loose gun in the middle of the deck: the same. Fire the roped gun: walk it forward, it only goes forward
+   to where it was roped and is lashed there again.
+5. **Two hands.** With a second player holding the same gun, it moves visibly faster (half again as fast).
+6. **The gunner runs it out.** Post a crew member at a gun with powder and shot nearby and blow **Fire!**: he fires;
+   the gun jumps back; he pushes it home (about 1.5 seconds, the loading pose) and then reloads. A second **Fire!**
+   fires the run-out gun.
+7. **Loose guns still roll.** Cast off a gun's breeching, leave it, and heel the ship: it rolls downhill as before
+   (CAN4a's rule unchanged).
+8. **Toggle.** `cannons.handling = false`: a gun fires again as soon as it is loaded, and holding it says "Guns cannot be
+   moved by hand here".
+

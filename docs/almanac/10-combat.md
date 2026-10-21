@@ -85,14 +85,18 @@ The barrel will not rise or fall to an angle whose shot would strike your own hu
 The barrel needs five seconds to cool. A ball smashes the wood it strikes, and a hole below the waterline lets the sea in. Hit square; a grazing ball glances off.
 
 ## Guns on wheels
-Each shot throws the carriage back. The gun must run out to its port before it fires again: four seconds, under two with a gunner at it.
+Each shot throws the carriage back, and there it stays. The gun fires again only once it is run out to its port.
 
-A gun stands fast when a bulwark, gun port or railing is right in front of its muzzle, or when you use a {item:pirates_n_ships:rope}**rope** on it. Sneak and use its rear with an empty hand to take the rope back.
+**Take hold** of a gun with an empty hand: hold right click on either side of its front half, or on the end of its trail. Walk while you hold it and the gun rolls with you, slowly, for it is heavy: forward, back, or sideways at half the pace. Each friend on the same gun makes it quicker. Push it home against its port and its breeching is made fast again.
+
+A gunner at the gun runs it out for you before he loads or fires.
+
+A gun stands fast when a bulwark, gun port or railing is right in front of its muzzle, or when you use a {item:pirates_n_ships:rope}**rope** on it. A gun made fast will not move. Sneak and use its rear with an empty hand to take the rope back, or to cast off the breeching at a port.
 
 >! A loose gun rolls when the deck heels or when it fires. It crushes whoever is in its way and goes over an open side.
 
 ## Gun ports
-Use a gun port's lid to close it over the gun behind it: the gun runs in and cannot fire. Open it and the gun runs out again.
+Use a gun port's lid to close it over the gun behind it: the gun cannot fire. Open it and the gun is ready again.
 
 Stack two gun ports and they make one port two blocks high: a raised gun fires clear of the wall above it.
 

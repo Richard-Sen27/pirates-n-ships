@@ -317,6 +317,7 @@ final class IsolatedTests {
         c("ship.screen.ShipScreenGameTests", "Every test assembles or disassembles a ship with crew at the helm");
         c("ship.template.BrigGameTests", "Places and assembles big brig templates; sails, patrols with the navy, runs voyages, sets day time");
         c("ship.template.BrigTrimGameTests", "Places and assembles big brig templates, heels them and sails them");
+        c("ship.template.SailPlanGameTests", "Places, assembles and sails every template under a level-wide wind override");
         c("ship.template.ShipNetClimbGameTests", "Places full sloop and brig templates (big structures) on land");
         c("ship.template.ShipOrderGameTests", "Registers ports (port registry), assembles ordered ships, places templates");
         c("ship.template.CutterGameTests", "Places and assembles cutter templates, sails them on both tacks, materialises navy patrols, orders at ports");

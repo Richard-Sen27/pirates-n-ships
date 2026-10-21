@@ -14,7 +14,6 @@ import com.richardsenger.piratesnships.crew.npc.CrewMember;
 import com.richardsenger.piratesnships.crew.npc.CrewStations;
 import com.richardsenger.piratesnships.law.flag.Faction;
 import com.richardsenger.piratesnships.sailing.force.SailTypes;
-import com.richardsenger.piratesnships.sailing.rope.RopeLines;
 import com.richardsenger.piratesnships.sailing.ship.SailingRuntime;
 import com.richardsenger.piratesnships.sailing.ship.SailingRuntimes;
 import com.richardsenger.piratesnships.ship.ShipTestCleanup;
@@ -500,8 +499,9 @@ public final class ArmedShipGameTests {
 
     /**
      * TPL3: on the armed navy sloop assembled and afloat, the yards one block forward of the mast make the square sail,
-     * and a rope from the jib's head cleat above the upper yard to the bowsprit cleat makes the jib: its clew search
-     * passes both yards down to the clew cleat below the lower yard (the jib 0.5 x 8 x 11 = 44 blocks²).
+     * and the rope from the jib's head cleat above the upper yard to the bowsprit cleat makes the jib: its clew search
+     * passes both yards down to the clew cleat below the lower yard (the jib 0.5 x 8 x 11 = 44 blocks²). SHIP5: the
+     * placer rigs that rope; before, this test rigged it by hand, which hid that no placed sloop ever set her jib.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200, batch = BATCH + "jib")
     public static void theJibSetsThroughTheYardsOnTheAssembledSloop(GameTestHelper h) {
@@ -519,12 +519,10 @@ public final class ArmedShipGameTests {
             // template cell -> plot: the template's helm is at [4, 8, 22]
             BlockPos offset = ShipHelm.steering(ship).subtract(new BlockPos(4, 8, 22));
             BlockPos upperYard = new BlockPos(4, 16, 12).offset(offset);
-            h.assertTrue(rt.sailCount() == 1 && rt.typeAt(upperYard) == SailTypes.SQUARE,
+            h.assertTrue(rt.typeAt(upperYard) == SailTypes.SQUARE,
                     "the square sail on the yards forward of the mast is missing: " + rt.sailPositions());
             BlockPos head = new BlockPos(4, 17, 12).offset(offset);
-            BlockPos tack = new BlockPos(4, 7, 1).offset(offset);
-            h.assertTrue(RopeLines.rig(h.getLevel(), head, tack), "the jib's stay was not rigged");
-            h.assertTrue(rt.sailCount() == 2, "no jib after rigging the stay: " + rt.sailPositions());
+            h.assertTrue(rt.sailCount() == 2, "the placer did not rig the jib: " + rt.sailPositions());
             h.assertTrue(rt.typeAt(head) == SailTypes.FORE_AND_AFT, "the head carries " + rt.typeAt(head));
             h.assertTrue(rt.areaAt(head) == 44.0, "jib area " + rt.areaAt(head) + ", expected 44");
             h.assertTrue(rt.typeAt(upperYard) == SailTypes.SQUARE, "the jib took the square sail down");

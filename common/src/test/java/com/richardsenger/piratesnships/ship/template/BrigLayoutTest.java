@@ -407,6 +407,9 @@ class BrigLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
+        // SHIP5: the template definition rigs it on placement
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack)), ShipTemplates.BRIG_STAYS,
+                "the brig's stays");
     }
 
     /**

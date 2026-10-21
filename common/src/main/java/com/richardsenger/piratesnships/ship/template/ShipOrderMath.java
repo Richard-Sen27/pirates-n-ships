@@ -47,9 +47,9 @@ public final class ShipOrderMath {
     public static final int CUTTER_BLOCKS = 449;
     /**
      * The merchant cog's blocks (SHIP4b, art/schematics/merchant_cog.py; {@code MerchantCogLayoutTest} checks them against
-     * the committed structure). No guns.
+     * the committed structure). No guns. SHIP5 widened her upper yard by two blocks (1051 before): still 625 doubloons.
      */
-    public static final int MERCHANT_COG_BLOCKS = 1051;
+    public static final int MERCHANT_COG_BLOCKS = 1053;
 
     private ShipOrderMath() {
     }

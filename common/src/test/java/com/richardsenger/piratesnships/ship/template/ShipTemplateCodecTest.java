@@ -31,7 +31,8 @@ class ShipTemplateCodecTest {
     void fullEntryParses() {
         ShipTemplate t = parse("""
                 {"structure": "pirates_n_ships:ships/starter_sloop", "name": "ship_template.pirates_n_ships.starter_sloop",
-                 "helm": [4, 8, 22], "waterline": 2, "bow": "north", "price": 400}""");
+                 "helm": [4, 8, 22], "waterline": 2, "bow": "north", "price": 400,
+                 "stays": [{"head": [4, 17, 12], "tack": [4, 7, 1]}]}""");
         assertEquals(ShipTemplates.STARTER_SLOOP, t);
     }
 
@@ -92,8 +93,11 @@ class ShipTemplateCodecTest {
         ShipTemplate parsed = ShipTemplate.CODEC.parse(JsonOps.INSTANCE, JsonParser.parseString(
                 "{\"structure\": \"a:b\", \"name\": \"n\", \"stays\": [{\"head\": [3, 19, 9], \"tack\": [3, 9, 19]}]}")).getOrThrow();
         assertEquals(java.util.List.of(new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19))), parsed.stays());
-        JsonElement plain = ShipTemplate.CODEC.encodeStart(JsonOps.INSTANCE, ShipTemplates.NAVY_BRIG_ARMED).getOrThrow();
+        ShipTemplate bare = new ShipTemplate(Constants.id("ships/x"), "k", Optional.empty(), Optional.empty(), Direction.NORTH, 0);
+        JsonElement plain = ShipTemplate.CODEC.encodeStart(JsonOps.INSTANCE, bare).getOrThrow();
         assertTrue(!plain.getAsJsonObject().has("stays"), plain.toString());
+        // SHIP5: every shipped template names the stays of its triangular sails
         assertEquals(2, ShipTemplates.CUTTER.stays().size());
+        for (ShipTemplate t : ShipTemplates.DEFAULTS.values()) assertTrue(!t.stays().isEmpty(), t.structure() + " has no stays");
     }
 }

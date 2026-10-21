@@ -398,5 +398,33 @@ class ArmedSloopLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
+        // SHIP5: the template definition rigs it on placement
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack)), ShipTemplates.SLOOP_STAYS,
+                "the sloops' stays");
+    }
+
+    /**
+     * SHIP5: the basic sloop (the human's own schematic, patched by art/schematics/starter_sloop_basic_rig.py) keeps her
+     * square sail and gets a jib: the head above her upper yard, the clew below her lower one, the tack on the bowsprit,
+     * 44 blocks², the stay her definition names.
+     */
+    @Test
+    void theBasicSloopSetsAJib() throws IOException {
+        Map<BlockPos, String> ship = blocks("starter_sloop_basic");
+        CleatLookup cleatCells = (x, y, z) -> {
+            String s = ship.get(new BlockPos(x, y, z));
+            if (s == null) return CleatLookup.Cell.AIR;
+            if (s.startsWith("pirates_n_ships:cleat")) return CleatLookup.Cell.CLEAT;
+            if (s.startsWith("pirates_n_ships:yard")) return CleatLookup.Cell.YARD;
+            return s.equals("minecraft:spruce_log[axis=y]") ? CleatLookup.Cell.MAST : CleatLookup.Cell.OTHER;
+        };
+        ShipTemplate.Stay stay = ShipTemplates.SLOOP_BASIC_STAYS.get(0);
+        BlockPoint head = new BlockPoint(stay.head().getX(), stay.head().getY(), stay.head().getZ());
+        BlockPoint tack = new BlockPoint(stay.tack().getX(), stay.tack().getY(), stay.tack().getZ());
+        TriangularSail jib = StayLinker.sail(cleatCells, head, tack, StayRules.DEFAULTS);
+        assertNotNull(jib, "no jib on the basic sloop");
+        assertEquals(new BlockPoint(4, 9, 12), jib.clew(), "the basic sloop's clew");
+        assertEquals(44.0, jib.area(), 1e-9);
+        assertEquals("minecraft:spruce_log[axis=z]", ship.get(stay.tack().below()), "the tack is not on the bowsprit");
     }
 }

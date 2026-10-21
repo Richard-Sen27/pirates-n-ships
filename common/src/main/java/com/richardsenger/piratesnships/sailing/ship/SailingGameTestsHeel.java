@@ -107,6 +107,15 @@ public final class SailingGameTestsHeel {
         return rig(h, a.shipId());
     }
 
+    /** {@link #sloop} with the jib's head cleat (template [4, 17, 12]) taken away: her square sail alone, as SH1 measured. */
+    static Rig squareRiggedSloop(GameTestHelper h) {
+        Rig r = sloop(h);
+        BlockPos head = com.richardsenger.piratesnships.ship.assembly.ShipHelm.steering(r.ship())
+                .offset(new BlockPos(4, 17, 12).subtract(new BlockPos(4, 8, 22)));
+        h.getLevel().setBlock(head, Blocks.AIR.defaultBlockState(), net.minecraft.world.level.block.Block.UPDATE_ALL);
+        return r;
+    }
+
     /** The 7×17 test hull ({@link SailingGameTestsShips#longHull}) in a 40×40 basin, its one square sail furled. */
     static Rig longHull(GameTestHelper h) {
         SailingGameTestsShips.basin(h, true);
@@ -357,12 +366,14 @@ public final class SailingGameTestsHeel {
 
     /**
      * With {@code stability.enabled} off the sloop is as tender as before SH1 (measured 14.2 degrees at full sail in the
-     * strong wind, against 4.6 with it on).
+     * strong wind, against 4.6 with it on). SH1 measured her square sail alone; since SHIP5 the placed sloop also sets her
+     * jib, which without the righting torque lays her over (75 degrees, capsized), so the jib's head cleat is taken away
+     * here and the comparison stays SH1's.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = TIMEOUT, batch = "pirates_n_ships_config_sailing_heel_stability_off")
     public static void sloopWithoutStabilityHeelsFar(GameTestHelper h) {
         ConfigOverrides.during(h, SailingConfig.STABILITY_ENABLED, false);
-        run(h, "sloop full 12 stability off", SailingGameTestsHeel::sloop, STRONG, SailTrim.FULL, -1, r -> {
+        run(h, "sloop full 12 stability off", SailingGameTestsHeel::squareRiggedSloop, STRONG, SailTrim.FULL, -1, r -> {
             h.assertTrue(r.minClearance() > 1.0, "the hull came within a block of the basin floor: " + r.row());
             h.assertTrue(r.steady() > 8.0, "without the righting torque the sloop should heel far: " + r.row());
             h.succeed();

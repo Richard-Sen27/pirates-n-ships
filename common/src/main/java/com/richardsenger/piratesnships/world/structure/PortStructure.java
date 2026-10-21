@@ -658,7 +658,14 @@ public final class PortStructure extends Structure {
         // STR20: a village's streets end before water they would cross (a lake, a river, the harbour's shallows) and its
         // buildings keep out of lakes; ponds under them are filled (below)
         StreetWater streetWater = portKind == PortKind.SEAFARER_VILLAGE ? StreetWater.configured(pondWater, seaSurface) : null;
-        if (streetWater != null) streetWater.cut(pieces, nodes, keep, why);
+        if (streetWater != null) {
+            // the shallow sea a street crosses behind the harbour is reclaimed under it, never before a berth or a pier
+            List<com.richardsenger.piratesnships.world.port.ShipSpot.Rect> harbour = new java.util.ArrayList<>(
+                    BerthBasins.basins(pieces, templates, WorldConfig.PORTS_SHIP_CLEARANCE.get()));
+            harbour.addAll(BerthBasins.fronts(pieces, templates, WorldConfig.PORTS_SHIP_CLEARANCE.get()));
+            streetWater.reclaiming(terrain, fillDepth, harbour, WorldConfig.PORTS_BASIN_SLOPE.get());
+            streetWater.cut(pieces, nodes, keep, why, env, resite, report);
+        }
         boolean[] chain = rigidChain(pieces, nodes);
         if (landPiecesOnLand) {
             for (WallRuns.Closure closure : WallRuns.closeOnLand(pieces, nodes, keep, chain, water, templates, pools, resite)) {

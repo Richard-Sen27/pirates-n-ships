@@ -81,11 +81,54 @@ public final class StreetWater {
         return b.kind() == PondRule.Kind.LARGE || b.kind() == PondRule.Kind.POND && !fillPonds;
     }
 
+    private @org.jetbrains.annotations.Nullable PortStructure.Terrain terrain;
+    private int reclaimDepth;
+    private List<com.richardsenger.piratesnships.world.port.ShipSpot.Rect> harbour = List.of();
+    private int harbourReach;
+
+    /**
+     * Lets a street keep shallow sea it crosses behind the harbour (a lagoon arm at most {@code depth} deep, STR10's
+     * {@code max_fill_depth}): such a column is reclaimed under the street ({@link #ponds}) instead of ending it, unless it
+     * lies within {@code reach} of the harbour's basins and fronts ({@code harbour}): a street never runs into the
+     * shallows before a berth or a pier (STR14). {@code depth} 0: never.
+     */
+    public StreetWater reclaiming(PortStructure.Terrain terrain, int depth, List<com.richardsenger.piratesnships.world.port.ShipSpot.Rect> harbour,
+                                  int reach) {
+        this.terrain = terrain;
+        this.reclaimDepth = depth;
+        this.harbour = harbour;
+        this.harbourReach = reach;
+        return this;
+    }
+
+    /** Whether a large body's column may be reclaimed under a street (see {@link #reclaiming}). */
+    public boolean reclaimable(int x, int z) {
+        if (!fillPonds || terrain == null || reclaimDepth <= 0 || !wet(x, z)) return false;
+        // the sea (its floor under the sea surface), at most the reclaim depth deep
+        int floor = terrain.firstFree(x, z);
+        if (floor > seaSurface || seaSurface - floor + 1 > reclaimDepth) return false;
+        return harbour.isEmpty() || BasinProfile.distance(x, z, harbour) > harbourReach;
+    }
+
+    /** Whether a column under a street ends it: water that {@link #blocks} and that cannot be reclaimed. */
+    boolean endsStreet(int x, int z) {
+        return wet(x, z) && blocks(x, z) && !reclaimable(x, z);
+    }
+
     /**
      * Leaves out every kept trail piece over water that ends a street and every building in a lake above the sea, with
      * what hangs from them (parents come before their children); returns how many it left out for a reason of its own.
      */
     public int cut(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why) {
+        return cut(pieces, nodes, keep, why, null, false, null);
+    }
+
+    /**
+     * As {@link #cut(List, List, boolean[], PlanReport.Reason[])}; with {@code resite} a street over water is first
+     * swapped for a straight off the water ({@link PlanRepair#swapTrail}, {@code env}'s land rule), counted in {@code report}.
+     */
+    public int cut(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why,
+                   @org.jetbrains.annotations.Nullable PlanRepair.Env env, boolean resite, @org.jetbrains.annotations.Nullable PlanReport report) {
         int cut = 0;
         for (int i = 1; i < pieces.size(); i++) {
             if (!keep[i]) continue;
@@ -102,6 +145,21 @@ public final class StreetWater {
             if (!trail && !building) continue;
             BoundingBox box = trail ? piece.getBoundingBox() : piece.getBoundingBox().inflatedBy(1, 0, 1);
             if (trail ? anyBlocking(box) : inLake(box)) {
+                // a street is first swapped for a straight on the same connector that stays off the water (as the land
+                // rule re-sites one, PlanRepair), so the network behind it is not lost to a corner in a lagoon
+                if (trail && env != null && resite) {
+                    int parentOf = parent;
+                    int rerooted = PlanRepair.swapTrail(pieces, nodes, keep, why, i, env, candidate -> !anyBlocking(candidate.getBoundingBox())
+                            && PlanRepair.onLand(candidate, parentOf, false, env.water()));
+                    if (rerooted >= 0) {
+                        why[i] = PlanReport.Reason.WATER;
+                        if (report != null) {
+                            report.swapped++;
+                            report.rerooted += rerooted;
+                        }
+                        continue;
+                    }
+                }
                 keep[i] = false;
                 why[i] = PlanReport.Reason.WATER;
                 cut++;
@@ -110,10 +168,15 @@ public final class StreetWater {
         return cut;
     }
 
+    /**
+     * Whether a sampled column of a street's roadway (its box less the one-block verge ring, where the cobbled crown and
+     * the kerbs lie) holds water that ends a street. A verge cell at the water's edge is left to the shore (a bank).
+     */
     private boolean anyBlocking(BoundingBox box) {
-        for (int x : RoadEndRules.samples(box.minX(), box.maxX())) {
-            for (int z : RoadEndRules.samples(box.minZ(), box.maxZ())) {
-                if (wet(x, z) && blocks(x, z)) return true;
+        BoundingBox road = box.getXSpan() > 2 && box.getZSpan() > 2 ? box.inflatedBy(-1, 0, -1) : box;
+        for (int x : RoadEndRules.samples(road.minX(), road.maxX())) {
+            for (int z : RoadEndRules.samples(road.minZ(), road.maxZ())) {
+                if (endsStreet(x, z)) return true;
             }
         }
         return false;
@@ -153,6 +216,23 @@ public final class StreetWater {
         }
         List<GroundFillPiece> out = new ArrayList<>();
         for (PondRule.Body b : found.values()) out.add(new GroundFillPiece(b.columns(), b.tops()));
+        // the shallow sea a kept street crosses behind the harbour, reclaimed under its whole box (verges too), one fill
+        // per street so its box is the street's own
+        java.util.Set<Long> seen = new java.util.HashSet<>();
+        for (int i = 1; i < pieces.size(); i++) {
+            if (!keep[i] || !isTrail(pieces.get(i))) continue;
+            BoundingBox box = pieces.get(i).getBoundingBox();
+            List<Long> cols = new ArrayList<>();
+            List<Integer> rows = new ArrayList<>();
+            for (int x = box.minX(); x <= box.maxX(); x++) {
+                for (int z = box.minZ(); z <= box.maxZ(); z++) {
+                    if (!wet(x, z) || !blocks(x, z) || !reclaimable(x, z) || !seen.add(PondRule.column(x, z))) continue;
+                    cols.add(PondRule.column(x, z));
+                    rows.add(Math.min(top(x, z), seaSurface));
+                }
+            }
+            if (!cols.isEmpty()) out.add(new GroundFillPiece(cols, rows));
+        }
         return out;
     }
 

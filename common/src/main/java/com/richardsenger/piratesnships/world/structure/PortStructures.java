@@ -4,6 +4,7 @@ import com.richardsenger.piratesnships.platform.Services;
 import com.richardsenger.piratesnships.platform.registry.RegistryEntry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.level.levelgen.structure.StructureType;
+import net.minecraft.world.level.levelgen.structure.pieces.StructurePieceType;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacementType;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorType;
 import net.minecraft.world.level.storage.loot.providers.number.LootNumberProviderType;
@@ -60,6 +61,13 @@ public final class PortStructures {
      */
     public static final RegistryEntry<StructureProcessorType<?>, StructureProcessorType<TrailBedProcessor>> TRAIL_BED =
             Services.REGISTRY.register(Registries.STRUCTURE_PROCESSOR, "trail_bed", () -> () -> TrailBedProcessor.CODEC);
+
+    /**
+     * The piece type {@code pirates_n_ships:ground_fill} ({@link GroundFillPiece}, STR20): the ponds a port's plan fills,
+     * saved with every structure start that has one.
+     */
+    public static final RegistryEntry<StructurePieceType, StructurePieceType> GROUND_FILL =
+            Services.REGISTRY.register(Registries.STRUCTURE_PIECE, "ground_fill", () -> (StructurePieceType) GroundFillPiece::new);
 
     private PortStructures() {
     }

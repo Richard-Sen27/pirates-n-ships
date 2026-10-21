@@ -72,6 +72,9 @@ public final class VillageKeys {
     public static final ResourceKey<StructureTemplatePool> QUAY_PIERS = pool("quay_piers");
     /** STR15: what a quay run's {@code quay_building_out} hangs, facing the harbour (read only by {@code HarbourPlanner}). */
     public static final ResourceKey<StructureTemplatePool> QUAY_BUILDINGS = pool("quay_buildings");
+    /** STR20: the fades and road ends {@code world.structure.RoadEnds} hangs on a street's outer end (never the jigsaw). */
+    public static final ResourceKey<StructureTemplatePool> ROAD_FADES = pool("road_fades");
+    public static final ResourceKey<StructureTemplatePool> ROAD_ENDS = pool("road_ends");
 
     private VillageKeys() {
     }

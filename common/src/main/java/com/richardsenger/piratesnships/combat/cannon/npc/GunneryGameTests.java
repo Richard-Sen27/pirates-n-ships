@@ -123,15 +123,20 @@ public final class GunneryGameTests {
 
     /** A closed 5×5×4 plank hull at x x0..x0+4, z Z..Z+4, bottom y {@code y0}; returns the helm on its deck. */
     private static BlockPos hull(GameTestHelper h, int x0, int y0) {
+        return hull(h, x0, y0, Z);
+    }
+
+    /** CAN4b: the same hull at z z0..z0+4. */
+    private static BlockPos hull(GameTestHelper h, int x0, int y0, int z0) {
         for (int x = x0; x <= x0 + 4; x++) {
-            for (int z = Z; z <= Z + 4; z++) {
+            for (int z = z0; z <= z0 + 4; z++) {
                 for (int y = y0; y <= y0 + 3; y++) {
-                    boolean shell = y == y0 || y == y0 + 3 || x == x0 || x == x0 + 4 || z == Z || z == Z + 4;
+                    boolean shell = y == y0 || y == y0 + 3 || x == x0 || x == x0 + 4 || z == z0 || z == z0 + 4;
                     h.setBlock(new BlockPos(x, y, z), shell ? Blocks.OAK_PLANKS : Blocks.AIR);
                 }
             }
         }
-        BlockPos helm = new BlockPos(x0 + 2, y0 + 4, Z + 2);
+        BlockPos helm = new BlockPos(x0 + 2, y0 + 4, z0 + 2);
         h.setBlock(helm, AssemblyContent.HELM.get());
         return helm;
     }
@@ -142,6 +147,12 @@ public final class GunneryGameTests {
      * whose top is at y {@code targetBottom − 1}; otherwise ({@code targetBottom} 5) it rests on the dock.
      */
     private static Setup setup(GameTestHelper h, Direction facing, FlagKind flag, boolean struck, int targetBottom, BlockPos... holes) {
+        return setup(h, facing, flag, struck, targetBottom, Z, holes);
+    }
+
+    /** CAN4b: the target hull at z {@code targetZ}..{@code targetZ + 4} (off the gun's line when not {@link #Z}). */
+    private static Setup setup(GameTestHelper h, Direction facing, FlagKind flag, boolean struck, int targetBottom, int targetZ,
+                               BlockPos... holes) {
         listen();
         basin(h);
         BlockPos helm = hull(h, GUNNER_X, 5);
@@ -153,12 +164,12 @@ public final class GunneryGameTests {
 
         if (targetBottom > 5) {
             for (int x = TARGET_X - 1; x <= TARGET_X + 5; x++) {
-                for (int z = Z - 1; z <= Z + 5; z++) {
+                for (int z = targetZ - 1; z <= targetZ + 5; z++) {
                     for (int y = 5; y < targetBottom; y++) h.setBlock(new BlockPos(x, y, z), Blocks.STONE);
                 }
             }
         }
-        BlockPos targetHelm = hull(h, TARGET_X, targetBottom);
+        BlockPos targetHelm = hull(h, TARGET_X, targetBottom, targetZ);
         for (BlockPos hole : holes) h.setBlock(hole, Blocks.AIR);
         BlockPos pole = targetHelm.offset(-1, 0, -1);
         h.setBlock(pole, ShipDecor.FLAGPOLE.get());
@@ -350,6 +361,36 @@ public final class GunneryGameTests {
             h.assertTrue(now >= level + 2, "after two aim intervals the step is " + now + " (level " + level + ")");
             cleanup(h, s, crew);
             h.succeed();
+        });
+    }
+
+    /**
+     * CAN4b: a Jolly Roger hull 9 blocks south of the gun's line (about 21 degrees right of the barrel, outside its
+     * 15-degree arc but inside the arc of the gun trained up to 30 degrees): the crew trains the gun toward the led
+     * target, a step per aim interval, and hits it; given a target that is nowhere, the idle crew trains it straight out.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_40, timeoutTicks = 400, batch = BATCH + "traverse")
+    public static void aCrewTrainsItsGunOntoATargetOffTheLine(GameTestHelper h) {
+        Setup s = setup(h, Direction.EAST, FlagKind.JOLLY_ROGER, false, 5, Z + 9);
+        CrewMember crew = gunner(h, s);
+        loadByHand(h, s);
+        h.assertTrue(cannon(h, s).traverseStep() == 0, "a new gun is trained " + cannon(h, s).traverseStep());
+        Gunnery.set(h.getLevel(), s.gunner().ship(), GunneryState.AT_WILL);
+        int interval = GunneryConfig.AIM_INTERVAL_TICKS.get();
+        h.runAfterDelay(interval * 2L + 5, () -> {
+            int t = cannon(h, s).traverseStep();
+            h.assertTrue(t >= 2, "after two aim intervals the gun is trained " + t + " steps: " + explain(h, s));
+        });
+        h.runAfterDelay(interval * 9L, () -> {
+            int t = cannon(h, s).traverseStep();
+            h.assertTrue(t >= 3 && t <= 5, "the gun is trained " + t + " steps toward a target 21 degrees right");
+            h.assertTrue(cannon(h, s).reloadUntil() != 0 && hits(s.targetId()) >= 1, "the trained gun has not hit: " + explain(h, s));
+            Gunnery.set(h.getLevel(), s.gunner().ship(), GunneryState.target(java.util.UUID.randomUUID()));
+            h.runAfterDelay(interval * 7L, () -> {
+                h.assertTrue(cannon(h, s).traverseStep() == 0, "the idle crew left the gun trained " + cannon(h, s).traverseStep());
+                cleanup(h, s, crew);
+                h.succeed();
+            });
         });
     }
 

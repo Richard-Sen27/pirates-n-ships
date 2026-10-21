@@ -40,11 +40,13 @@ public final class CannonModule implements ModModule {
     public void registerEvents() {
         com.richardsenger.piratesnships.combat.cannon.npc.Gunnery.register();
         GunPorts.register(); // CAN4a: the crew shuts the gun ports when a storm sets in
+        HandspikePayload.register(); // CAN4b: the handspike key's state per player
     }
 
     @Override
     public void registerPayloads() {
         Services.NETWORK.registerToServer(SwivelReleasePayload.TYPE, SwivelReleasePayload.CODEC, SwivelReleasePayload::handle);
+        Services.NETWORK.registerToServer(HandspikePayload.TYPE, HandspikePayload.CODEC, HandspikePayload::handle);
     }
 
     @Override
@@ -62,6 +64,6 @@ public final class CannonModule implements ModModule {
     public List<Class<?>> gameTestClasses() {
         return List.of(CannonGameTests.class, CannonOrderGameTests.class, SwivelGunGameTests.class, CannonFollowUpGameTests.class,
                 CannonCrewGameTests.class, com.richardsenger.piratesnships.combat.cannon.npc.GunneryGameTests.class,
-                CannonShotGameTests.class, CannonCarriageGameTests.class);
+                CannonShotGameTests.class, CannonCarriageGameTests.class, CannonTraverseGameTests.class);
     }
 }

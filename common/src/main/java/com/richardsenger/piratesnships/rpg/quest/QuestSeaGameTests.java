@@ -228,7 +228,7 @@ public final class QuestSeaGameTests {
         h.runAtTickTime(15, () -> {
             Materializer.update(server, v.id());
             ship[0].plotBlockEntities().stream().filter(be -> be instanceof CargoContainerBlockEntity c && c.count() >= 15)
-                    .map(CargoContainerBlockEntity.class::cast).findFirst().orElseThrow().extract(10);
+                    .map(CargoContainerBlockEntity.class::cast).findFirst().orElseThrow().remove(s -> true, 10);
             Materializer.update(server, v.id());
             List<VoyageEndings.Ending> e = ENDINGS.getOrDefault(v.id(), List.of());
             h.assertTrue(e.size() == 1 && e.get(0).outcome() == VoyageEndings.Outcome.PLUNDERED, "endings " + e);

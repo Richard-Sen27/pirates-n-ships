@@ -59,6 +59,15 @@ public class CannonBarrelRenderer implements BlockEntityRenderer<CannonBlockEnti
         ModelBlockRenderer models = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
 
         pose.pushPose();
+        // CAN4b: the whole gun, carriage and barrel, trained about the pivot (the master's centre) by the traverse, eased
+        // between steps; positive is clockwise seen from above, Axis.YP turns counter-clockwise, so the sign flips
+        double now0 = be.getLevel() == null ? 0.0 : be.getLevel().getGameTime() + partialTick;
+        double trained = be.turn().angle(CannonConfig.traverseDegrees(be.traverseStep()), now0, CannonConfig.TRAVERSE_TICKS.get());
+        if (trained != 0.0) {
+            pose.translate(0.5f, 0f, 0.5f);
+            pose.mulPose(Axis.YP.rotationDegrees((float) -trained));
+            pose.translate(-0.5f, 0f, -0.5f);
+        }
         // CAN4a: the whole gun jumps back on its wheels after a shot (or stands run in behind a shut port) and runs out
         if (be.getLevel() != null) {
             boolean shut = GunPorts.closedAhead(be.getLevel(), be.getBlockPos(), facing);

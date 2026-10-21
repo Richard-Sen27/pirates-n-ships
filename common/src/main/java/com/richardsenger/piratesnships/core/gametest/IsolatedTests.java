@@ -215,6 +215,7 @@ final class IsolatedTests {
                 "hiredArmedSailorKeepsWeaponAndLook", "anIslandPirateRecruitKeepsItsKindAndDismissalGivesItBack",
                 "aHiredVillagerKeepsItsLook");
         c("mob.sailor.SailorArmingGameTests", "Every test spawns AI sailors that pick targets, flee or shoot");
+        c("mob.seagull.SeagullGameTests", "AI seagulls fly beyond their cell; setDayTime and the weather level-wide; registers ports, assembles and moves a ship");
         c("mob.squad.SquadGameTests", "Places jigsaw navy outposts; squads patrol and walk with AI; husk attacker; queries navy across outpost box");
         c("mob.village.VillageLifeGameTests", "setDayTime level-wide; zombie with AI; registers port, ship assembly fixture; discards residents within 48 blocks");
         c("mob.watch.VillageWatchGameTests", "setDayTime level-wide; AI watchmen walk the streets and fight zombies, pirates and raiders; global watch registry");
@@ -370,7 +371,9 @@ final class IsolatedTests {
                 "pirateIslandPlaced1", "pirateIslandPlaced2", "pirateIslandPlaced3");
         c("world.treasure.TreasureMapGameTests", "Registers test ports with treasure sites in the level-wide PortRegistry; maps bind to the nearest site anywhere");
         c("world.village.BerthDepthGameTests", "Places a whole village, registers a port, delivers and assembles a brig");
-        c("world.village.LighthouseGameTests", "Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
+        c("world.village.HarbourGameTests", "Plans towns and villages with their harbour fronts and places whole ones on 160 and 224 "
+                + "beaches; registers ports, spawns residents, writes region dumps");
+        c("world.village.LighthouseGameTests","Plans villages and places whole ones on 160 beaches; registers ports, spawns residents, writes region dumps");
         m("world.village.VillageLayoutGameTests", "Placed tests build villages, register ports, spawn harbor master",
                 "villagePlaced1", "villagePlaced2", "villagePlaced3");
         // TST3: the slow lane (see slow()); each keeps its own batch so its minutes stay its own

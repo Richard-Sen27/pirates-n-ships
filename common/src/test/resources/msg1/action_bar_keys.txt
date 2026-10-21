@@ -61,6 +61,11 @@ message.pirates_n_ships.cannon.lashed
 message.pirates_n_ships.cannon.already_lashed
 message.pirates_n_ships.cannon.unlashed
 message.pirates_n_ships.cannon.not_lashed
+message.pirates_n_ships.cannon.trained_left
+message.pirates_n_ships.cannon.trained_right
+message.pirates_n_ships.cannon.centred
+message.pirates_n_ships.cannon.traverse_limit
+message.pirates_n_ships.cannon.shot_blocked
 message.pirates_n_ships.captain.duel.busy
 message.pirates_n_ships.captain.duel.disabled
 message.pirates_n_ships.captain.duel.exempt
@@ -269,15 +274,6 @@ pirates_n_ships.assembly.obstructed
 pirates_n_ships.assembly.out_of_world
 pirates_n_ships.assembly.second_helm
 pirates_n_ships.assembly.too_many_blocks
-pirates_n_ships.cargo.empty
-pirates_n_ships.cargo.holds
-pirates_n_ships.cargo.holds_plundered
-pirates_n_ships.cargo.refused.empty_stack
-pirates_n_ships.cargo.refused.full
-pirates_n_ships.cargo.refused.not_accepted
-pirates_n_ships.cargo.refused.not_stackable
-pirates_n_ships.cargo.refused.other_kind
-pirates_n_ships.cargo.refused.plunder_mix
 pirates_n_ships.helm.busy
 pirates_n_ships.law.theft_seen
 pirates_n_ships.sailing.capstan.already_out

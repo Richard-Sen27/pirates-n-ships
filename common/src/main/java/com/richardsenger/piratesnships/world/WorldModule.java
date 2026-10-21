@@ -122,6 +122,7 @@ public final class WorldModule implements ModModule {
                 com.richardsenger.piratesnships.world.structure.TerraformGameTests.class,
                 com.richardsenger.piratesnships.world.structure.HillGameTests.class,
                 com.richardsenger.piratesnships.world.village.LighthouseGameTests.class,
+                com.richardsenger.piratesnships.world.village.HarbourGameTests.class,
                 com.richardsenger.piratesnships.world.port.PortNameGameTests.class);
     }
 }

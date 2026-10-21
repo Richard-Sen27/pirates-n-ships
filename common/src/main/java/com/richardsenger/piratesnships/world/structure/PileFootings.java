@@ -27,7 +27,9 @@ import java.util.Set;
 public final class PileFootings {
 
     /** The templates it applies to (their last path segment, {@link StructureLayout#templateName}). */
-    public static final Set<String> PIECES = Set.of("pier", "pier_extension", "jetty", "jetty_extension", "quay", "quay_extension");
+    public static final Set<String> PIECES = Set.of("pier", "pier_extension", "jetty", "jetty_extension", "quay", "quay_extension",
+            // STR15: the harbour front's quay runs and the piers they hang
+            "quay_run", "quay_crane", "quay_stairs", "quay_end", "pier_stone", "jetty_small");
     /** The most blocks a pile is carried down (a guard against bottomless columns). */
     public static final int MAX_DEPTH = 64;
 

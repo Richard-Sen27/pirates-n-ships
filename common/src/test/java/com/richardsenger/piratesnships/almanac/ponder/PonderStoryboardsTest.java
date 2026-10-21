@@ -388,10 +388,10 @@ class PonderStoryboardsTest {
     }
 
     @Test
-    void aFullCrateWeighsSomeFortyPlanks() {
-        // Sable's plank weighs 0.5 kpg (CargoMass); ShipSceneText.Cargo.FULL says "some forty planks"
+    void aFullCrateWeighsSomeTwentyPlanks() {
+        // Sable's plank weighs 0.5 kpg (CargoMass); ShipSceneText.Cargo.FULL says "some twenty planks" (CARGO3: nine heavy stacks)
         double planks = com.richardsenger.piratesnships.trade.cargo.CargoMass.CRATE.fullExtraMass() / 0.5;
-        assertTrue(planks >= 38 && planks <= 44, "a full crate is " + planks + " planks");
-        assertTrue(ShipSceneText.Cargo.FULL.english().contains("forty planks"));
+        assertTrue(planks >= 19 && planks <= 25, "a full crate is " + planks + " planks");
+        assertTrue(ShipSceneText.Cargo.FULL.english().contains("twenty planks"));
     }
 }

@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DirectionProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -66,9 +67,12 @@ import java.util.List;
  *       in creative; CAN3: the shot is {@link #SHOT});</li>
  *   <li>sneak-use with an empty hand: aim, one elevation step up when the upper half of the block is clicked, one
  *       step down for the lower half (like the helm's click position for the rudder);</li>
- *   <li>use with an empty hand: fire when loaded, otherwise say what is missing;</li>
- *   <li>CAN4a: use with a rope: lash the gun; sneak-use with an empty hand on the rear of a roped gun: cast the rope off
- *       and take it back (on an unroped gun's rear it aims as on the front).</li>
+ *   <li>use with an empty hand on the front: fire when loaded, otherwise say what is missing;</li>
+ *   <li>CAN4b: use with an empty hand on the rear: train the gun one step toward the side of its axis the hit is on
+ *       (three steps while the handspike key, sprint, is held, {@link HandspikePayload}); sneak-use on the rear of a
+ *       trained gun trains it straight out again;</li>
+ *   <li>CAN4a: use with a rope: lash the gun; sneak-use with an empty hand on the rear of a roped gun (straight out):
+ *       cast the rope off and take it back (on an unroped gun's rear it aims as on the front).</li>
  * </ul>
  * CAN4a, the gun on wheels ({@link CannonCarriage}, {@link CannonWheels}, {@link GunPorts}): a shot throws the carriage
  * back and the gun runs out again before it may fire; a gun neither roped nor made fast to the bulwark, port or railing
@@ -330,8 +334,17 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level instanceof ServerLevel server) {
             CannonService.Use use;
-            if (player.isSecondaryUseActive() && !state.getValue(PART).isMaster()
-                    && level.getBlockEntity(masterPos(state, pos)) instanceof CannonBlockEntity be && be.roped()) {
+            boolean rear = !state.getValue(PART).isMaster();
+            CannonBlockEntity gun = level.getBlockEntity(masterPos(state, pos)) instanceof CannonBlockEntity be ? be : null;
+            if (rear && !player.isSecondaryUseActive()) {
+                // CAN4b: the handspike at the trail: the muzzle trains toward the side of the axis the hit is on
+                Direction facing = state.getValue(FACING);
+                Vec3 at = hit.getLocation();
+                int side = CannonTraverse.side(facing, at.x - (pos.getX() + 0.5), at.z - (pos.getZ() + 0.5));
+                use = CannonService.traverse(server, pos, side, HandspikePayload.held(player) ? CannonTraverse.JUMP : 1);
+            } else if (rear && gun != null && gun.traverseStep() != 0) {
+                use = CannonService.centre(server, pos); // CAN4b: sneak-use at the rear of a trained gun centres it
+            } else if (rear && gun != null && gun.roped()) {
                 use = CannonWheels.unlash(server, pos, player); // CAN4a: sneak-use at the rear casts off the rope
             } else if (player.isSecondaryUseActive()) {
                 // the hit is in plot space on a ship, so the click height works unchanged there (sable-notes §9.0e)

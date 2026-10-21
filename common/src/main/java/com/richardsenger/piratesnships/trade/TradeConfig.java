@@ -30,8 +30,10 @@ public final class TradeConfig {
             "Cargo weight makes ships sit lower, slower and less agile");
     public static final ConfigValue<Double> WEIGHT_FACTOR = S.doubleRange("weight_factor", W.weightFactor(), 0.0, 100.0,
             "Multiplier from cargo weight to the weight applied to the ship");
-    public static final ConfigValue<Double> DEFAULT_ITEM_WEIGHT = S.doubleRange("default_item_weight", W.defaultItemWeight(), 0.0, 100.0,
-            "Cargo weight of one item that is not a trade good");
+    public static final ConfigValue<Double> WEIGHT_PER_STACK = S.doubleRange("weight_per_stack", W.weightPerStack(), 0.0, 10_000.0,
+            "Cargo weight of a full stack of an item that is not a trade good, whatever its stack size (a part stack weighs its share)");
+    public static final ConfigValue<Double> HEAVY_WEIGHT_PER_STACK = S.doubleRange("heavy_weight_per_stack", W.heavyWeightPerStack(), 0.0, 10_000.0,
+            "Cargo weight of a full stack of heavy cargo: metal, ore, metal blocks and cannonballs (the item tag pirates_n_ships:heavy_cargo)");
     public static final ConfigValue<Integer> WEIGH_INTERVAL_TICKS = S.intRange("weigh_interval_ticks", 40, 1, 1200,
             "Ticks between two weighings of a ship's cargo (vanilla containers' downward force, load level)");
     /** Read by {@code world.treasure} (TM1): the fence's market line for blank treasure maps on pirate islands. */
@@ -131,16 +133,17 @@ public final class TradeConfig {
             "The port's harbor desk refuses a captain who owes harbor dues there until they pay");
 
     // --- Cargo containers and market backend ----------------------------------------------------------------
-    /** What an empty cargo container accepts. */
-    public enum ContainerAccepts { ANY_STACKABLE, TRADE_GOODS_ONLY }
+    /** What a cargo container's slots accept. */
+    public enum ContainerAccepts { ANY, TRADE_GOODS_ONLY }
 
-    private static final ConfigSection CONTAINERS = S.section("containers", "Bulk cargo crates and barrels (one kind of item each)");
-    public static final ConfigValue<Integer> CRATE_CAPACITY_STACKS = CONTAINERS.intRange("crate_capacity_stacks", 32, 1, 4096,
-            "Capacity of a cargo crate in full stacks of the held item (32 stacks = 2048 sugar or 512 rum)");
-    public static final ConfigValue<Integer> BARREL_CAPACITY_ITEMS = CONTAINERS.intRange("barrel_capacity_items", 1536, 1, 262144,
-            "Capacity of a cargo barrel in items, whatever their stack size (better than a crate for rum and other small stacks)");
-    public static final ConfigValue<ContainerAccepts> CONTAINER_ACCEPTS = CONTAINERS.enumValue("accepts", ContainerAccepts.ANY_STACKABLE,
-            "What an empty container accepts: any stackable item, or only trade goods");
+    // CARGO3: slot containers, never more than a vanilla chest (27 slots)
+    private static final ConfigSection CONTAINERS = S.section("containers", "Cargo crates and barrels: slots like a chest's");
+    public static final ConfigValue<Integer> CRATE_SLOTS = CONTAINERS.intRange("crate_slots", 9, 1, 27,
+            "Slots of a cargo crate (a vanilla chest has 27); a change reaches a placed crate when its chunk loads again");
+    public static final ConfigValue<Integer> BARREL_SLOTS = CONTAINERS.intRange("barrel_slots", 9, 1, 27,
+            "Slots of a cargo barrel (a vanilla chest has 27); a change reaches a placed barrel when its chunk loads again");
+    public static final ConfigValue<ContainerAccepts> CONTAINER_ACCEPTS = CONTAINERS.enumValue("accepts", ContainerAccepts.ANY,
+            "What cargo containers accept: any item, or only trade goods");
 
     private static final ConfigSection BACKEND = S.section("market_backend", "Limits the server enforces on market requests from clients");
     public static final ConfigValue<Integer> MAX_TRADE_QUANTITY = BACKEND.intRange("max_trade_quantity", 4096, 1, 262144,
@@ -202,6 +205,6 @@ public final class TradeConfig {
         double laden = LADEN_AT.get();
         double heavy = Math.max(laden, HEAVY_AT.get());
         double over = Math.max(heavy, OVERLOADED_AT.get());
-        return new CargoWeight.Params(CARGO_WEIGHT_AFFECTS_SHIPS.get(), WEIGHT_FACTOR.get(), DEFAULT_ITEM_WEIGHT.get(), laden, heavy, over);
+        return new CargoWeight.Params(CARGO_WEIGHT_AFFECTS_SHIPS.get(), WEIGHT_FACTOR.get(), WEIGHT_PER_STACK.get(), HEAVY_WEIGHT_PER_STACK.get(), laden, heavy, over);
     }
 }

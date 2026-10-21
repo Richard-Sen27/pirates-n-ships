@@ -16,8 +16,8 @@ import java.util.List;
 
 /**
  * The world side of {@link PlunderNotice}: the plunder-marked units in a ship's containers (LAW3). Walks the block
- * entities the way the cargo weighing does ({@code trade.cargo.CargoWeighing}): bulk cargo containers (their load and
- * residue) and every vanilla {@link Container}, with a stack's nested content (a shulker box, a filled crate) two
+ * entities the way the cargo weighing does ({@code trade.cargo.CargoWeighing}): cargo containers (their slots and any
+ * old overflow, CARGO3) and every vanilla {@link Container}, with a stack's nested content (a shulker box, an old filled crate) two
  * levels deep.
  */
 public final class PlunderAboard {
@@ -38,10 +38,8 @@ public final class PlunderAboard {
 
     static void holdings(BlockEntity be, List<Holding> out) {
         if (be instanceof CargoContainerBlockEntity c) {
-            BulkCargo cargo = c.cargo();
-            if (!cargo.kind().isEmpty()) out.add(holding(cargo.kind(), cargo.count(), 0));
-            ItemStack residue = c.residue();
-            if (!residue.isEmpty()) out.add(holding(residue, residue.getCount(), 0));
+            // its slots and any overflow from an old save (CARGO3)
+            for (ItemStack s : c.contents()) out.add(holding(s, s.getCount(), 0));
             return;
         }
         if (be instanceof Container container) {

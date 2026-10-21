@@ -528,6 +528,10 @@
         {
           "type": "text",
           "key": "pirates_n_ships.almanac.sailing.p20.text2"
+        },
+        {
+          "type": "text",
+          "key": "pirates_n_ships.almanac.sailing.p20.text3"
         }
       ]
     },

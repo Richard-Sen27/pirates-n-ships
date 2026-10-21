@@ -101,11 +101,11 @@ public final class MarketTransactions {
         }
     }
 
+    /** A cargo crate's or barrel's slots (CARGO3): goods of every kind, plundered or clean, side by side. */
     record ContainerHolder(CargoContainerBlockEntity be) implements Holder {
         @Override
         public int count(Item item, boolean plundered) {
-            ItemStack k = be.heldKind();
-            return !k.isEmpty() && k.is(item) && PlunderMark.isPlundered(k) == plundered ? be.count() : 0;
+            return be.count(s -> PlayerHolder.matches(s, item, plundered));
         }
 
         @Override
@@ -115,7 +115,7 @@ public final class MarketTransactions {
 
         @Override
         public void remove(Item item, boolean plundered, int n) {
-            be.extract(n);
+            be.remove(s -> PlayerHolder.matches(s, item, plundered), n);
         }
 
         @Override

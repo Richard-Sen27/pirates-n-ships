@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.*;
 class CargoMassTest {
 
     private static final CargoWeight.Params ON = CargoWeight.Params.DEFAULTS;
-    private static final CargoWeight.Params OFF = new CargoWeight.Params(false, 1.0, 0.25, 0.33, 0.75, 1.0);
-    private static final CargoWeight.Params DOUBLE = new CargoWeight.Params(true, 2.0, 0.25, 0.33, 0.75, 1.0);
+    private static final CargoWeight.Params OFF = new CargoWeight.Params(false, 1.0, 16.0, 64.0, 0.33, 0.75, 1.0);
+    private static final CargoWeight.Params DOUBLE = new CargoWeight.Params(true, 2.0, 16.0, 64.0, 0.33, 0.75, 1.0);
 
     @Test
     void loadStateRoundsToTheNearestQuarter() {
@@ -35,24 +35,25 @@ class CargoMassTest {
     @Test
     void profileLoadStateUsesToggleAndFactor() {
         CargoMass.Profile crate = CargoMass.CRATE;
-        assertEquals(2, crate.loadState(512, ON), "a crate of sugar (2,048 × 0.25) is half full");
-        assertEquals(4, crate.loadState(512, DOUBLE), "weight factor 2 doubles the effective weight");
-        assertEquals(0, crate.loadState(2048, OFF), "toggle off: always empty");
+        assertEquals(1, crate.loadState(144, ON), "a crate of sugar (576 × 0.25) is a quarter full");
+        assertEquals(2, crate.loadState(144, DOUBLE), "weight factor 2 doubles the effective weight");
+        assertEquals(4, crate.loadState(576, ON), "a crate of iron (576 × 1) is full");
+        assertEquals(0, crate.loadState(576, OFF), "toggle off: always empty");
     }
 
     @Test
     void massPerStateWithTheUnitConversion() {
         assertEquals(0.02, CargoMass.KPG_PER_UNIT);
-        // crate: 1,024 units nominal → 20.48 kpg when full, on top of the plank-like 0.5
-        assertEquals(1024.0, CargoMass.CRATE.nominalWeight());
-        assertEquals(20.48, CargoMass.CRATE.fullExtraMass(), 1e-9);
-        double[] crate = {0.5, 5.62, 10.74, 15.86, 20.98};
+        // crate: nine heavy stacks, 576 units nominal → 11.52 kpg when full, on top of the plank-like 0.5
+        assertEquals(576.0, CargoMass.CRATE.nominalWeight());
+        assertEquals(11.52, CargoMass.CRATE.fullExtraMass(), 1e-9);
+        double[] crate = {0.5, 3.38, 6.26, 9.14, 12.02};
         for (int l = 0; l <= 4; l++) {
             assertEquals(crate[l], CargoMass.CRATE.mass(l), 1e-9, "crate load " + l);
         }
         assertEquals(0.5, CargoMass.CRATE.mass(-1), 1e-9, "clamped below");
-        assertEquals(20.98, CargoMass.CRATE.mass(9), 1e-9, "clamped above");
-        assertEquals(0.5 + 15.36, CargoMass.BARREL.mass(4), 1e-9);
+        assertEquals(12.02, CargoMass.CRATE.mass(9), 1e-9, "clamped above");
+        assertEquals(0.5 + 11.52, CargoMass.BARREL.mass(4), 1e-9);
         assertEquals(0.5 + 8.64, CargoMass.PANTRY.mass(4), 1e-9);
         assertEquals(2.0, CargoMass.WATER_BARREL.mass(0), 1e-9);
         assertEquals(2.32, CargoMass.WATER_BARREL.mass(4), 1e-9);
@@ -73,7 +74,7 @@ class CargoMassTest {
 
     @Test
     void shipCapacityPerBlock() {
-        assertEquals(5440.0, CargoWeight.shipCapacity(680, CargoWeight.CAPACITY_PER_BLOCK));
+        assertEquals(3468.0, CargoWeight.shipCapacity(680, CargoWeight.CAPACITY_PER_BLOCK), 1e-9);
         assertEquals(0.0, CargoWeight.shipCapacity(-1, 8));
         // the starter sloop's six containers at their nominal weight make it heavily laden
         double sloop = 3 * CargoMass.CRATE.nominalWeight() + 3 * CargoMass.BARREL.nominalWeight();

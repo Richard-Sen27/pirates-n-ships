@@ -322,13 +322,15 @@ public final class BulwarkGameTests {
     // ------------------------------------------------------------------ the cannon
 
     /**
-     * Six lanes, each a carriage cannon facing east with a gun port on the block in front of it: the lid opens for the
+     * One lane per elevation step (nine by default), each a carriage cannon facing east with a gun port on the block in front of it: the lid opens for the
      * cannon, and each cannon, aimed at one of the six default elevation steps (−5° to 20°), fires through the port; every
      * ball flies on past it and every port stands.
      */
     @ModGameTest(template = GameTestTemplates.EMPTY_9, timeoutTicks = 40)
     public static void aCannonFiresThroughAGunPortAtEveryElevation(GameTestHelper h) {
         floor(h);
+        // CAN4b: the lowest steps (down to -20 degrees) shoot downward: no floor beyond the ports for them to strike
+        for (int x = 4; x < 9; x++) for (int z = 0; z < 9; z++) h.setBlock(new BlockPos(x, 0, z), Blocks.AIR);
         int steps = CannonConfig.ELEVATION_STEPS.get();
         List<CannonballEntity> balls = new ArrayList<>();
         int portX = h.absolutePos(new BlockPos(3, 1, 0)).getX();

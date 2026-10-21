@@ -160,6 +160,13 @@ public final class WorldConfig {
     public static final ConfigValue<Integer> TERRAFORM_MAX_PAD_STEP = TERRAFORM.intRange("max_pad_step", 4, 0, 16,
             "How far a building's floor may lie above or below the ground at its door to stay level with its street; beyond "
                     + "it the building is set this far from the ground");
+    /** STR21: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
+    public static final ConfigValue<Integer> TERRAFORM_WALL_MAX_ROWS = TERRAFORM.intRange("wall_max_rows", 3, 2, 8,
+            "The most blocks a retaining wall stands; a taller cut face is held by a second wall further up the slope, "
+                    + "with a planted terrace between them");
+    public static final ConfigValue<Integer> TERRAFORM_TERRACE_DEPTH = TERRAFORM.intRange("terrace_depth", 2, 2, 6,
+            "How many blocks back from a retaining wall the next wall up the slope stands (the planted terrace between "
+                    + "them is one block less)");
 
     private static final ConfigSection HILLS = STRUCTURES.section("hills",
             "How new ports use the hills they are built on instead of cutting them away (read at placement)");
@@ -178,8 +185,9 @@ public final class WorldConfig {
     /** STR13: read by {@code world.structure.RetainingWalls} in {@code PortStructure.afterPlace}. */
     public static final ConfigValue<Boolean> HILLS_RETAINING_WALLS = HILLS.bool("retaining_walls", true,
             "Where a street's bed or a building's pad is cut more than a block into the ground, the face is built as a wall "
-                    + "of the port's stone (mossy and hung with vines on mild shores), at most max_cut blocks high, instead of "
-                    + "bare earth (off = bare earth)");
+                    + "of the port's stone one block thick against the hill (mossy and hung with vines on mild shores), at most "
+                    + "wall_max_rows blocks high with planted terraces above a taller face, instead of bare earth (off = bare "
+                    + "earth)");
 
     private static final ConfigSection ISLAND = STRUCTURES.section("pirate_island", "Placement of pirate islands");
 
@@ -276,6 +284,37 @@ public final class WorldConfig {
                     + "the timber beacon");
     public static final ConfigValue<Integer> LIGHTHOUSE_STONE_COLD_WEIGHT = LIGHTHOUSE.intRange("stone_cold_weight", 75, 0, 100,
             "Chance in a hundred that a lighthouse on a cold shore, on a mole or on a headland is the round stone tower");
+    private static final ConfigSection HARBOUR = VILLAGE.section("harbour",
+            "The harbour front of a new village or town (read at placement): paved quays along the shore beside the "
+                    + "harbor master's quay, more piers, a mole and buildings facing the harbour");
+    /** STR15: read by {@code world.structure.HarbourPlanner} through {@code world.village.HarbourTier}. */
+    public static final ConfigValue<Boolean> HARBOUR_ENABLED = HARBOUR.bool("enabled", true,
+            "New villages and towns get quays along the shore (off = the harbor master's quay and its one pier only)");
+    public static final ConfigValue<Double> HARBOUR_VILLAGE_QUAY_CHANCE = HARBOUR.doubleRange("village_quay_chance", 0.5, 0.0, 1.0,
+            "Chance that a village gets a stretch of quay on each side of the harbor master's quay");
+    public static final ConfigValue<Double> HARBOUR_VILLAGE_JETTY_CHANCE = HARBOUR.doubleRange("village_jetty_chance", 0.3, 0.0, 1.0,
+            "Chance that a village gets a small jetty beside its pier, at the end of two stretches of quay on one side");
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_RUNS = HARBOUR.intRange("town_min_runs", 3, 0, 8,
+            "The fewest stretches of quay (7 blocks each) a town gets on each side of the harbor master's quay");
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MAX_RUNS = HARBOUR.intRange("town_max_runs", 5, 0, 8,
+            "The most stretches of quay a town gets on each side of the harbor master's quay");
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_PIERS = HARBOUR.intRange("town_min_piers", 2, 1, 5,
+            "The fewest piers a town aims at, its first pier counted");
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MAX_PIERS = HARBOUR.intRange("town_max_piers", 3, 1, 5,
+            "The most piers a town aims at, its first pier counted");
+    public static final ConfigValue<Integer> HARBOUR_TOWN_MIN_SEA_RUN = HARBOUR.intRange("town_min_sea_run", 24, 0, 96,
+            "How many blocks of shore a town's site must run straight along for the town's harbour; a shorter shore "
+                    + "keeps the village's harbour");
+    public static final ConfigValue<Boolean> HARBOUR_TOWN_MOLE = HARBOUR.bool("town_mole", true,
+            "A town gets a stone mole at the end of its quays on the side with fewer piers, when its lighthouse did not "
+                    + "bring one");
+    public static final ConfigValue<Boolean> HARBOUR_TOWN_BUILDINGS = HARBOUR.bool("town_buildings", true,
+            "A town's quays get warehouses, the chandlery, the customs house, the fish market and boathouses facing the "
+                    + "harbour where there is room");
+    public static final ConfigValue<Integer> HARBOUR_MAX_QUAY_DEPTH = HARBOUR.intRange("max_quay_depth", 6, 1, 16,
+            "The deepest water (blocks) a quay is built out over; the quay ends before deeper water");
+    public static final ConfigValue<Integer> HARBOUR_PIER_SPACING = HARBOUR.intRange("pier_spacing", 12, 4, 48,
+            "The least open water (blocks) between the decks of two piers");
     public static final PortPlacement SEAFARER_VILLAGE_PLACEMENT = new PortPlacement(SEAFARER_VILLAGE_ENABLED,
             SEAFARER_VILLAGE.frequency(), SEAFARER_VILLAGE.spacing(), SEAFARER_VILLAGE_SEPARATION, SEAFARER_VILLAGE_SHORE_PROBE,
             SEAFARER_VILLAGE_MAX_DISTANCE_FROM_WATER, SEAFARER_VILLAGE_MAX_SHORE_HEIGHT, SEAFARER_VILLAGE_COLD_FREQUENCY);

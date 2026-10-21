@@ -1,6 +1,7 @@
 package com.richardsenger.piratesnships.world.village;
 
 import com.richardsenger.piratesnships.Constants;
+import com.richardsenger.piratesnships.core.gametest.CoastBuilder;
 import com.richardsenger.piratesnships.core.gametest.GameTestTemplates;
 import com.richardsenger.piratesnships.core.gametest.ModGameTest;
 import com.richardsenger.piratesnships.core.gametest.ModGameTests;
@@ -74,6 +75,13 @@ public final class LighthouseGameTests {
     /** How many seeds a placement's village is looked for in. */
     static final int SEED_TRIES = 40;
     /** The bluff's core and ring, in plan columns east of {@link VillageLayoutGameTests#PLAN_X} and inland of the shore. */
+    /**
+     * The headland village's site (its dock head's plan column) in the world, mod 16 (FIXHEAD): the alignment of the
+     * full Fabric suite's arena that lost the lamp post beside the footpath where the post's column and its path cell
+     * lay in different chunks. The fixture moves the beach, the bluff and the site onto it, so the test no longer
+     * depends on where the arena lands.
+     */
+    static final int HEADLAND_SITE_X16 = 7, HEADLAND_SITE_Z16 = 3;
     static final int BLUFF_X0 = 30, BLUFF_X1 = 44, BLUFF_Z1 = 14, BLUFF_CORE = 2, BLUFF_CORE_RISE = 7, BLUFF_RING_RISE = 4;
 
     private LighthouseGameTests() {
@@ -109,6 +117,13 @@ public final class LighthouseGameTests {
         BoundingBox t = tower.box();
         BoundingBox dock = layout.named("dock_head").get(0).box();
         if (touches(t, dock) && t.minY() == dock.minY()) return LighthouseSites.Placement.QUAY;
+        // STR15: or beside the far end of the harbour front's quays, level with them
+        for (StructureLayout.Piece p : layout.pieces()) {
+            if (p != tower && com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(p.name())
+                    && touches(t, p.box()) && t.minY() == dock.minY()) {
+                return LighthouseSites.Placement.QUAY;
+            }
+        }
         boolean alone = true;
         for (StructureLayout.Piece p : layout.pieces()) {
             if (p == tower || !touches(t, p.box())) continue;
@@ -174,10 +189,20 @@ public final class LighthouseGameTests {
                 for (StructureLayout.Piece p : paths) {
                     helper.assertTrue(!water.anyWater(p.box()), "seed " + seed + ": the shore path " + p.box() + " lies on land");
                 }
-                // 8 to 24 blocks along the shore from the dock head
-                int along = Math.max(Math.abs(tower.getCenter().getX() - dock.getCenter().getX()), Math.abs(tower.getCenter().getZ() - dock.getCenter().getZ()));
-                helper.assertTrue(along >= 8 + LighthouseSites.HALF && along <= 5 + 24 + LighthouseSites.HALF + 4,
-                        "seed " + seed + ": the tower " + along + " blocks from the dock head's middle along the shore");
+                // 8 to 24 blocks along the shore from the dock head, or (STR15) from the far end of the east quays the
+                // first path piece hangs from
+                BoundingBox base = dock;
+                for (StructureLayout.Piece q : layout.pieces()) {
+                    if (com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(q.name())
+                            && paths.stream().anyMatch(p -> p.box().inflatedBy(1).intersects(q.box()))) {
+                        base = q.box();
+                    }
+                }
+                int dx = Math.abs(tower.getCenter().getX() - base.getCenter().getX());
+                int dz = Math.abs(tower.getCenter().getZ() - base.getCenter().getZ());
+                int along = dx >= dz ? dx - base.getXSpan() / 2 : dz - base.getZSpan() / 2;
+                helper.assertTrue(along >= 3 + LighthouseSites.HALF && along <= 24 + LighthouseSites.HALF + 4,
+                        "seed " + seed + ": the tower " + along + " blocks beyond the dock head's or the quays' face along the shore");
                 helper.assertTrue(water.cornersOnLand(tower), "seed " + seed + ": the tower's corners on land");
             }
             case MOLE -> {
@@ -192,7 +217,10 @@ public final class LighthouseGameTests {
                 helper.assertTrue(gap > 11 + 3, "seed " + seed + ": the mole " + mole + " keeps a ship's beam and the clearance from the pier "
                         + pier);
             }
-            case QUAY -> helper.assertTrue(touches(tower, dock), "seed " + seed + ": beside the quay");
+            // STR15: beside the dock head, or beyond the far end of the harbour front's quays
+            case QUAY -> helper.assertTrue(touches(tower, dock) || layout.pieces().stream().anyMatch(q ->
+                    com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(q.name()) && touches(tower, q.box())),
+                    "seed " + seed + ": beside the quay");
             case HEADLAND -> helper.assertTrue(tower.minY() >= seaY + WorldConfig.LIGHTHOUSE_HEADLAND_MIN_RISE.get(), "seed " + seed
                     + ": above the sea");
         }
@@ -257,14 +285,17 @@ public final class LighthouseGameTests {
         return core ? BLUFF_CORE_RISE : BLUFF_RING_RISE;
     }
 
-    /** The bluff built on the test beach: stone under grass on the sand, at the arena's columns of the plan's. */
-    static void bluff(GameTestHelper helper, int size) {
+    /**
+     * The bluff built on the test beach: stone under grass on the sand, at the arena's columns of the plan's, the beach
+     * and the site moved {@code ax} east and {@code az} south.
+     */
+    static void bluff(GameTestHelper helper, int size, int ax, int az) {
         ServerLevel level = helper.getLevel();
         int beach = VillageLayoutGameTests.SEA_Y + 1;
         for (int dx = BLUFF_X0; dx <= BLUFF_X1; dx++) {
             for (int dz = 0; dz <= BLUFF_Z1; dz++) {
                 int rise = bluffRise(dx, dz);
-                int x = size / 2 + dx, z = VillageLayoutGameTests.SHORE_Z + dz;
+                int x = size / 2 + dx + ax, z = VillageLayoutGameTests.SHORE_Z + dz + az;
                 for (int y = beach + 1; y <= beach + rise; y++) {
                     BlockState s = y == beach + rise ? Blocks.GRASS_BLOCK.defaultBlockState() : Blocks.STONE.defaultBlockState();
                     level.setBlock(helper.absolutePos(new BlockPos(x, y, z)), s, Block.UPDATE_CLIENTS);
@@ -300,13 +331,16 @@ public final class LighthouseGameTests {
         BlockPos origin = helper.absolutePos(BlockPos.ZERO);
         int seaY = origin.getY() + VillageLayoutGameTests.SEA_Y;
         boolean headland = placement == LighthouseSites.Placement.HEADLAND;
-        VillageLayoutGameTests.buildBeach(helper, size);
-        if (headland) bluff(helper, size);
+        // the headland's site on one fixed chunk alignment, whatever the arena's origin ({@link #HEADLAND_SITE_X16})
+        int ax = headland ? Math.floorMod(HEADLAND_SITE_X16 - (origin.getX() + size / 2), 16) : 0;
+        int az = headland ? Math.floorMod(HEADLAND_SITE_Z16 - (origin.getZ() + VillageLayoutGameTests.SITE_Z), 16) : 0;
+        CoastBuilder.straightBeach(helper, size, VillageLayoutGameTests.SHORE_Z + az, VillageLayoutGameTests.SEA_Y);
+        if (headland) bluff(helper, size, ax, az);
         Map.Entry<Long, List<StructurePiece>> found = seedFor(helper, level, seaY, placement, terrain(seaY, headland));
         long seed = found.getKey();
         List<StructurePiece> pieces = found.getValue();
         PlanReport report = PlanReport.latest(PortKind.SEAFARER_VILLAGE).orElseThrow();
-        BlockPos site = new BlockPos(origin.getX() + size / 2, seaY, origin.getZ() + VillageLayoutGameTests.SITE_Z);
+        BlockPos site = new BlockPos(origin.getX() + size / 2 + ax, seaY, origin.getZ() + VillageLayoutGameTests.SITE_Z + az);
         int dx = site.getX() - VillageLayoutGameTests.PLAN_X;
         int dz = site.getZ() - (VillageLayoutGameTests.PLAN_SHORE_Z + VillageLayoutGameTests.SITE_Z - VillageLayoutGameTests.SHORE_Z);
         pieces.forEach(piece -> piece.move(dx, 0, dz));

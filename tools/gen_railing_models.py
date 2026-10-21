@@ -40,8 +40,8 @@ uvlock, so the cap's grain follows the rail on every edge):
   paired leaf on from the latch post's place to the block's side (u 11..13.5): the cap, the bottom rail and a plain
   2 px meeting stile at u 11.5..13.5 (x 14..16), so the two leaves meet in the middle on a 4 px pair of stiles.
 - RAIL4 bulwark: block/bulwark_edge, a plank wall (x 0..16, y 0..14, z 0.05..2) under the same cap rail; its posts are
-  block/railing_post. block/bulwark_port: the jambs x 0..3 and 13..16 (wall and cap ends) and the sill x 3..13; the
-  notch is open from the sill up through the cap. block/bulwark_port_lid (x 3..13, y 4..16, z 0.05..1.05, two iron
+  block/railing_post. block/bulwark_port: the jambs x 0..2 and 14..16 (wall and cap ends; CAN4b, were 3 px) and the sill x 2..14; the
+  notch is open from the sill up through the cap. block/bulwark_port_lid (x 2..14, y 4..16, z 0.05..1.05, two iron
   straps and their hinge knuckles) and _lid_open (swung up and out about y 16, z 0). block/bulwark_item and
   bulwark_port_item, centred.
 - RAIL6 rope railing: block/rope_railing_edge, a 2 px stripped-log stanchion at the edge's x-0 end (x 0..2, z 0..2,
@@ -336,7 +336,7 @@ def gate_item():
 
 WALL_TOP = CAP[0]  # the plank wall; the cap rail runs on top of it
 RIM_TOP = CAP[1]
-OPENING = (3, 13)  # the gun port's notch, x
+OPENING = (2, 14)  # the gun port's notch, x (CAN4b: was 3..13, so a gun trained 15 degrees shows in it)
 LID_DEPTH = 1.0
 STRAP_X = (4.5, 10.5)  # the lid's two iron straps, 1 px wide
 STRAP_PROUD = 0.5  # how far the straps stand off the lid's outer face
@@ -389,6 +389,63 @@ def lid(open_, dz=0.0):
             f, t = swing(f, t)
             faces = ALL
         out.append(cube(name, (f[0], f[1], f[2] + dz), (t[0], t[1], t[2] + dz), {k: tex for k in faces}))
+    return out
+
+
+# CAN4b: the tall gun port, two cells high where the bulwark or the hull side is two high. The lower cell: full-height
+# jambs (no cap ends, the jambs run on into the upper cell) and the sill. The upper cell: jambs up to the cap and the
+# cap rail across the whole opening. The lid is two leaves, one per cell: the upper leaf hinged under the cap swings up
+# and out to the horizontal (14 px, inside the model's reach), the lower leaf hinged at the sill drops down and out to
+# hang against the hull under the port, so neither crosses the line of a raised or lowered shot.
+
+def jamb(name, x, y1, dz=0.0):
+    return cube(name, (x[0], 0, dz + INSET), (x[1], y1, dz + RAIL_DEPTH), {f: "planks" for f in ("north", "south", "west", "east")})
+
+
+def bulwark_port_lower():
+    out = [jamb("west_wall", (0, OPENING[0]), RIM_TOP), jamb("east_wall", (OPENING[1], 16), RIM_TOP)]
+    out.append(cube("sill", (OPENING[0], 0, INSET), (OPENING[1], SILL_TOP, RAIL_DEPTH),
+                    {f: "planks" for f in ("north", "south", "up")}))
+    return out
+
+
+def bulwark_port_upper():
+    return [jamb("west_wall", (0, OPENING[0]), WALL_TOP), jamb("east_wall", (OPENING[1], 16), WALL_TOP)] + cap_parts((0, 16))
+
+
+def tall_leaf_parts(y0, y1, hinge_top):
+    """One leaf of the tall lid, shut, in the north frame: the plank, two straps and (at its hinge) two knuckles."""
+    out = [("lid", (OPENING[0], y0, INSET), (OPENING[1], y1, INSET + LID_DEPTH), "planks", ("north", "south", "up", "down"))]
+    hinge = y1 if hinge_top else y0
+    for i, x in enumerate(STRAP_X):
+        out.append((f"strap_{i}", (x, y0 + 1, INSET - STRAP_PROUD), (x + 1, y1 - 1, INSET), "iron",
+                    ("north", "east", "west", "up", "down")))
+        out.append((f"knuckle_{i}", (x - 0.25, hinge - 0.5, -0.7), (x + 1.25, hinge + 0.5, 0.3), "iron", ALL))
+    return out
+
+
+def turn_about(f, t, hy, up):
+    """A box turned about the hinge axis (along x at y hy, z 0): up, its bottom swung up and out to the horizontal;
+    else (down) turned half round, so a leaf standing on the hinge hangs below it on the outside, its straps (now on
+    its inner face) clear of the hull's face."""
+    if up:
+        y = (hy - (t[2] - 0), hy - (f[2] - 0))
+        z = (0 + (f[1] - hy), 0 + (t[1] - hy))
+        return (f[0], y[0], z[0]), (t[0], y[1], z[1])
+    out = STRAP_PROUD + INSET
+    y = (hy - (t[1] - hy), hy - (f[1] - hy))
+    z = (-t[2] - out, -f[2] - out)
+    return (f[0], y[0], z[0]), (t[0], y[1], z[1])
+
+
+def tall_leaf(upper, open_):
+    parts = tall_leaf_parts(0, CAP[0], True) if upper else tall_leaf_parts(SILL_TOP, RIM_TOP, False)
+    out = []
+    for name, f, t, tex, faces in parts:
+        if open_:
+            f, t = turn_about(f, t, CAP[0] if upper else SILL_TOP, upper)
+            faces = ALL
+        out.append(cube(name, f, t, {k: tex for k in faces}))
     return out
 
 
@@ -596,7 +653,11 @@ def main():
               ("railing_gate_item", gate_item()),
               ("bulwark_edge", bulwark_edge()), ("bulwark_port", bulwark_port()),
               ("bulwark_port_lid", lid(False)), ("bulwark_port_lid_open", lid(True)), ("bulwark_item", bulwark_item()),
-              ("bulwark_port_item", bulwark_port_item()), ("railing_latch", latch()),
+              ("bulwark_port_item", bulwark_port_item()),
+              ("bulwark_port_lower", bulwark_port_lower()), ("bulwark_port_upper", bulwark_port_upper()),
+              ("bulwark_port_lid_lower", tall_leaf(False, False)), ("bulwark_port_lid_lower_open", tall_leaf(False, True)),
+              ("bulwark_port_lid_upper", tall_leaf(True, False)), ("bulwark_port_lid_upper_open", tall_leaf(True, True)),
+              ("railing_latch", latch()),
               ("rope_railing_edge", rope_railing_edge()), ("rope_railing_item", rope_railing_item())]
     for name, els in models:
         write(MODELS / f"block/{name}.json", block_model(els))

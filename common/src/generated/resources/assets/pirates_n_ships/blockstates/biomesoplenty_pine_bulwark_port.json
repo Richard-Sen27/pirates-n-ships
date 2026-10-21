@@ -5,7 +5,8 @@
         "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port"
       },
       "when": {
-        "facing": "north"
+        "facing": "north",
+        "height": "single"
       }
     },
     {
@@ -14,6 +15,7 @@
       },
       "when": {
         "facing": "north",
+        "height": "single",
         "open": "false"
       }
     },
@@ -23,6 +25,65 @@
       },
       "when": {
         "facing": "north",
+        "height": "single",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lower"
+      },
+      "when": {
+        "facing": "north",
+        "height": "lower"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower"
+      },
+      "when": {
+        "facing": "north",
+        "height": "lower",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower_open"
+      },
+      "when": {
+        "facing": "north",
+        "height": "lower",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_upper"
+      },
+      "when": {
+        "facing": "north",
+        "height": "upper"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper"
+      },
+      "when": {
+        "facing": "north",
+        "height": "upper",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper_open"
+      },
+      "when": {
+        "facing": "north",
+        "height": "upper",
         "open": "true"
       }
     },
@@ -32,7 +93,8 @@
         "y": 90
       },
       "when": {
-        "facing": "east"
+        "facing": "east",
+        "height": "single"
       }
     },
     {
@@ -42,6 +104,7 @@
       },
       "when": {
         "facing": "east",
+        "height": "single",
         "open": "false"
       }
     },
@@ -52,6 +115,71 @@
       },
       "when": {
         "facing": "east",
+        "height": "single",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lower",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "lower"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "lower",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower_open",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "lower",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_upper",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "upper"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "upper",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper_open",
+        "y": 90
+      },
+      "when": {
+        "facing": "east",
+        "height": "upper",
         "open": "true"
       }
     },
@@ -61,7 +189,8 @@
         "y": 180
       },
       "when": {
-        "facing": "south"
+        "facing": "south",
+        "height": "single"
       }
     },
     {
@@ -71,6 +200,7 @@
       },
       "when": {
         "facing": "south",
+        "height": "single",
         "open": "false"
       }
     },
@@ -81,6 +211,71 @@
       },
       "when": {
         "facing": "south",
+        "height": "single",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lower",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "lower"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "lower",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower_open",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "lower",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_upper",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "upper"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "upper",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper_open",
+        "y": 180
+      },
+      "when": {
+        "facing": "south",
+        "height": "upper",
         "open": "true"
       }
     },
@@ -90,7 +285,8 @@
         "y": 270
       },
       "when": {
-        "facing": "west"
+        "facing": "west",
+        "height": "single"
       }
     },
     {
@@ -100,6 +296,7 @@
       },
       "when": {
         "facing": "west",
+        "height": "single",
         "open": "false"
       }
     },
@@ -110,6 +307,71 @@
       },
       "when": {
         "facing": "west",
+        "height": "single",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lower",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "lower"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "lower",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_lower_open",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "lower",
+        "open": "true"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_upper",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "upper"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "upper",
+        "open": "false"
+      }
+    },
+    {
+      "apply": {
+        "model": "pirates_n_ships:block/biomesoplenty_pine_bulwark_port_lid_upper_open",
+        "y": 270
+      },
+      "when": {
+        "facing": "west",
+        "height": "upper",
         "open": "true"
       }
     }

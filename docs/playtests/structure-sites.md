@@ -74,3 +74,28 @@ until one has rising ground a little inland of its dock head.
 5. **Toggles.** `world.structures.hills.stairs`, `terraces`, `retaining_walls` off (new world, same seed).
    - **Expected:** streets cut into the hill a block a piece as before (no stair pieces), the ground steps up a block a
      ring round buildings, cut faces are bare earth. `terrace_cut = 0` cuts every uphill ring level.
+
+## STR21: retaining walls, not stone masses
+
+Your screenshot of 2026-10-20 showed a solid block of stone bricks beside a house on a hill. Find a village built
+against a hill (as for STR13: new world, `/locate structure pirates_n_ships:seafarer_village` until one has rising ground
+inland of its dock head), ideally also a pirate island and a village on a sandy shore.
+
+1. **One block thick.** Walk along every street and round every building cut into the slope.
+   - **Expected:** every cut taller than a block is held by a wall one block thick standing against the hill; the
+     natural hill (grass, dirt) is right behind it and on top of it. Break a wall block: earth or stone of the hill
+     behind, never more wall.
+2. **Terraces.** Find a face more than three blocks high (a building or street cut deep into the hill).
+   - **Expected:** a wall of at most three blocks, a one-block planted terrace (grass, or the shore's ground) behind it,
+     then the next wall, at most three walls up the slope; no wall taller than three.
+3. **No stone cubes.** Look over the whole village from above (spectator mode helps).
+   - **Expected:** no solid volume of stone bricks or cobblestone anywhere outside the buildings, stairs and quays; no
+     wall on a corner where the hill was never cut, none round a natural slope, none along the sides of a stair street
+     (its own walls hold it), no wall standing above the ground beside it (a wall standing over lower ground has a slab on
+     top).
+4. **Lanterns and doors.** Look at every lantern post and doorway near a wall.
+   - **Expected:** lantern posts stand on the streets, never on a wall; no wall in front of a door.
+5. **Material.** On a temperate shore some wall blocks are mossy with vines, on a cold one cracked; on a sandy shore
+   and on the pirate island the walls are cobblestone.
+6. **Config.** `world.structures.terraform.wall_max_rows = 2` (new world, same seed): lower walls, more terraces;
+   `terrace_depth = 4`: three-block-wide terraces between the walls.

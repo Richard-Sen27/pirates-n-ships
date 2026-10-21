@@ -141,7 +141,9 @@ public class Shark extends WaterAnimal implements GeoEntity {
         boolean exempt = e.isInvulnerable() || e instanceof Player p && (p.isCreative() || p.isSpectator());
         // MOB3: people that are not players (crew, sailors, pirates, navy, villagers) only with mobs.sharks_attack_npcs
         boolean person = e instanceof Npc || e instanceof SeafarerMob || e instanceof CrewMember;
-        boolean prey = e instanceof Player || e instanceof Animal || person && MobConfig.SHARKS_ATTACK_NPCS.get();
+        // MOB8: a seagull is prey only while it sits on the water
+        boolean gull = e instanceof com.richardsenger.piratesnships.mob.seagull.Seagull g && g.sitsOnWater();
+        boolean prey = e instanceof Player || e instanceof Animal || gull || person && MobConfig.SHARKS_ATTACK_NPCS.get();
         boolean inWater = e.isInWater() || e.isUnderWater();
         boolean onShip = inWater && (e.isPassenger() || ShipEntities.standingOrRiding(e) != null);
         return new SharkRules.Prey(e instanceof Shark, exempt, prey, inWater, onShip, distanceTo(e));

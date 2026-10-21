@@ -98,15 +98,30 @@ public final class LighthousePlanner {
      * (the land rule dropped it, a datapack's pools) is left as it is.
      */
     public static Applied apply(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why, Env env) {
+        return apply(pieces, nodes, keep, why, env, null);
+    }
+
+    /**
+     * As {@link #apply(List, List, boolean[], PlanReport.Reason[], Env)}; STR15: {@code quayEnd}, when the harbour front
+     * ({@link HarbourPlanner}) built quays over the dock head's east edge, is the far connector of the east quays: the shore
+     * path and the mole start there instead of at the dock head's shore connector, and a tower that falls back to the quay
+     * stands there, beyond the quays (the quay placement rolled as such keeps its place at the dock head: the quays were
+     * laid beyond it). When nothing fits, nothing changes ({@code PortStructure.arrange} cuts the quays back and tries
+     * again).
+     */
+    public static Applied apply(List<StructurePiece> pieces, List<LandFilter.Node> nodes, boolean[] keep, PlanReport.Reason[] why, Env env,
+                                StructureTemplate.@Nullable StructureBlockInfo quayEnd) {
         int t = jigsawTower(pieces, keep);
         if (t < 0 || !(pieces.get(0) instanceof PoolElementStructurePiece start)) return new Applied(keep, why, null);
         PoolElementStructurePiece tower = (PoolElementStructurePiece) pieces.get(t);
         JigsawJunction up = tower.getJunctions().get(0);
-        StructureTemplate.StructureBlockInfo dock = WallRuns.jigsawAt(start, env.templates(), up.getSourceX(), up.getSourceZ());
-        if (dock == null) return new Applied(keep, why, null);
+        StructureTemplate.StructureBlockInfo dockHead = WallRuns.jigsawAt(start, env.templates(), up.getSourceX(), up.getSourceZ());
+        if (dockHead == null) return new Applied(keep, why, null);
+        LighthouseSites.Placement rolled = LighthouseSites.roll(env.seed(), env.weights());
+        boolean beyondQuays = quayEnd != null && rolled != LighthouseSites.Placement.QUAY;
+        StructureTemplate.StructureBlockInfo dock = beyondQuays ? asShoreConnector(quayEnd, dockHead) : dockHead;
         Plan plan = new Plan(pieces, keep, t, env, keepOut(pieces, keep, env.templates()));
 
-        LighthouseSites.Placement rolled = LighthouseSites.roll(env.seed(), env.weights());
         List<LighthouseSites.Placement> order = switch (rolled) {
             case QUAY -> List.of(LighthouseSites.Placement.QUAY);
             case SHORE -> List.of(LighthouseSites.Placement.SHORE, LighthouseSites.Placement.QUAY);
@@ -118,7 +133,7 @@ public final class LighthousePlanner {
             StructurePoolElement element = element(env, VillageKeys.LIGHTHOUSES, design.template());
             if (element == null) return new Applied(keep, why, null);
             Chain chain = switch (placement) {
-                case QUAY -> plan.quay(tower, element);
+                case QUAY -> beyondQuays ? plan.quayEnd(dock, element) : plan.quay(tower, element);
                 case SHORE -> plan.shore(dock, element);
                 case MOLE -> plan.mole(dock, element);
                 case HEADLAND -> plan.headland(start, element);
@@ -127,6 +142,15 @@ public final class LighthousePlanner {
             return commit(pieces, nodes, keep, why, t, chain, new Result(rolled, placement, design, chain.paths, chain.moleLength));
         }
         return new Applied(keep, why, null);
+    }
+
+    /**
+     * STR15: the harbour front's far quay connector ({@code quay}) read as a shore connector: its cell and way out, with
+     * the dock head's shore connector's data (its name and target), so the paths, the mole and the tower attach to it.
+     */
+    static StructureTemplate.StructureBlockInfo asShoreConnector(StructureTemplate.StructureBlockInfo quay,
+                                                                 StructureTemplate.StructureBlockInfo shore) {
+        return new StructureTemplate.StructureBlockInfo(quay.pos(), quay.state(), shore.nbt() == null ? null : shore.nbt().copy());
     }
 
     /** The kept lighthouse hung from the start (its first junction starts in the start's box), or -1. */
@@ -273,6 +297,16 @@ public final class LighthousePlanner {
             for (JigsawJunction j : old.getJunctions()) swapped.addJunction(j);
             if (!free(box, List.of())) return null;
             return new Chain(List.of(swapped), 0, 0);
+        }
+
+        /**
+         * STR15: the tower at the far end of the harbour front's quays, its foundation on the quay's row, its door toward
+         * the quay, its corners on land.
+         */
+        @Nullable Chain quayEnd(StructureTemplate.StructureBlockInfo end, StructurePoolElement element) {
+            PoolElementStructurePiece tower = attach(end, element, end.pos().getY(), 1, StructureTemplatePool.Projection.RIGID, env.templates());
+            if (tower == null || !free(tower.getBoundingBox(), List.of()) || !cornersOnLand(tower.getBoundingBox())) return null;
+            return new Chain(List.of(tower), 0, 0);
         }
 
         // --- shore --------------------------------------------------------------------------------------------

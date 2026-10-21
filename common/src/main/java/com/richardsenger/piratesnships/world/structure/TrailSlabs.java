@@ -41,6 +41,21 @@ import java.util.Map;
  *     planks), else a cobblestone slab (dirt path, gravel, coarse dirt, grass).</li>
  * </ul>
  * Only cells inside the chunk being placed are touched. {@code world.structures.trail_slabs} switches it off.
+ *
+ * <p><b>Joints on a chunk border (STR9c).</b> A lower cell whose higher cell lies in the neighbouring chunk is decided
+ * when the lower cell's chunk is placed, from the higher piece's template ({@link #walkable}). Until STR9c that read
+ * took the template's rows 0 and 1 for every higher piece: right for a level trail, whose walk row at the joint is its
+ * bed row, wrong for a stair piece (STR13), whose high end walks on its template row {@code rise} and whose row 1 there
+ * is the stair's solid body, so every column of a stair's high end read as covered and a trail hung one row below a
+ * stair lost its slabs wherever that joint lay on a chunk border (the pirate island on the bumpy snowy shore, the Fabric
+ * run of batch 12). The template is now read on the higher piece's walk row at the joint (its paving there, the row
+ * above it the cover), its blocks judged as {@link #slabAt} judges the world's: a jigsaw by its final state, a plant or
+ * a snow layer on the cover row is room, a slab or a stair on the walk row is no full block.
+ * <p>Writing the slab from whichever chunk is placed second (reading the placed world on both sides) was ruled out: a
+ * chunk cannot tell whether its neighbour's pieces are placed yet (through {@code /place} and in a level of full
+ * chunks every neighbour reads as generated), and a slab written over natural ground before the lower piece is placed
+ * survives that placement (the bed processor cuts only natural ground; the trail templates carry no air). The template
+ * read gives the same slabs whichever chunk is placed first, and writes nothing outside the chunk being placed.
  */
 public final class TrailSlabs {
 
@@ -93,7 +108,7 @@ public final class TrailSlabs {
                     slab = slabAt(level, cell, step.row(), step.up(), kind);
                 } else {
                     // the higher piece's cell lies in a chunk not placed yet: read it from its template
-                    if (higher == null) higher = walkable(step.higher(), templates);
+                    if (higher == null) higher = walkable(step.higher(), step.row() + 1, templates);
                     slab = higher.contains(column(cell.relative(step.up()))) ? slabOn(level, cell, step.row(), kind) : null;
                 }
                 if (slab == null) continue;
@@ -127,43 +142,71 @@ public final class TrailSlabs {
     }
 
     /**
-     * The columns of a levelled trail piece whose template has a block on row 0 (its paving, a jigsaw's final state),
-     * or that lie within one block of one (the bed's filled margin), and none on row 1: where its bed can be walked onto.
+     * The columns of a levelled trail piece (or the start) that can be walked onto at world row {@code walkRow}, its walk
+     * row at a joint (STR9c): the template row lying there (row 0 for a level trail and the start, row {@code rise} at a
+     * stair piece's high end) holds a full block, or, when that is row 0, the column lies within one block of a row 0
+     * block (the bed's filled margin); and the row above holds nothing a walker cannot stand in. The template's blocks
+     * are judged as {@link #slabAt} judges the world's.
      */
-    static java.util.Set<Long> walkable(PoolElementStructurePiece piece, StructureTemplateManager templates) {
+    static java.util.Set<Long> walkable(PoolElementStructurePiece piece, int walkRow, StructureTemplateManager templates) {
         java.util.Set<Long> out = new java.util.HashSet<>();
         StructureTemplate template = DoorClearing.template(piece, templates).orElse(null);
         if (template == null) return out;
+        // a trail's template row 0 lies on its bed row, one below its position (STR8); the start's on its position
+        int row = walkRow - (isTrail(piece) ? piece.getPosition().getY() - 1 : piece.getPosition().getY());
         net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings =
                 new net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings().setRotation(piece.getRotation());
         net.minecraft.nbt.CompoundTag saved = template.save(new net.minecraft.nbt.CompoundTag());
         net.minecraft.nbt.ListTag palette = saved.getList("palette", net.minecraft.nbt.Tag.TAG_COMPOUND);
         net.minecraft.nbt.ListTag blocks = saved.getList("blocks", net.minecraft.nbt.Tag.TAG_COMPOUND);
-        java.util.Set<Long> ground = new java.util.HashSet<>();
+        java.util.Set<Long> bed = new java.util.HashSet<>();
+        java.util.Set<Long> solid = new java.util.HashSet<>();
         java.util.Set<Long> covered = new java.util.HashSet<>();
         for (int i = 0; i < blocks.size(); i++) {
             net.minecraft.nbt.CompoundTag block = blocks.getCompound(i);
             net.minecraft.nbt.ListTag pos = block.getList("pos", net.minecraft.nbt.Tag.TAG_INT);
             int y = pos.getInt(1);
-            if (y > 1) continue;
-            String name = palette.getCompound(block.getInt("state")).getString("Name");
-            if (name.equals("minecraft:air") || name.equals("minecraft:cave_air") || name.equals("minecraft:structure_void")) continue;
-            BlockPos world = StructureTemplate.calculateRelativePosition(settings, new BlockPos(pos.getInt(0), 0, pos.getInt(2)))
-                    .offset(piece.getPosition());
-            (y == 0 ? ground : covered).add(column(world));
+            if (y != 0 && y != row && y != row + 1) continue;
+            BlockState state = placedState(palette.getCompound(block.getInt("state")), block.getCompound("nbt"));
+            if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) continue;
+            long column = column(StructureTemplate.calculateRelativePosition(settings, new BlockPos(pos.getInt(0), 0, pos.getInt(2)))
+                    .offset(piece.getPosition()));
+            if (y == 0) bed.add(column);
+            if (y == row && state.getFluidState().isEmpty()
+                    && fullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)) solid.add(column);
+            if (y == row + 1 && !state.canBeReplaced()) covered.add(column);
         }
-        // the bed processor fills the bed row within one block of the bed with ground as well
-        for (Long c : ground) {
-            int x = (int) (c >> 32);
-            int z = (int) (long) c;
-            for (int dx = -1; dx <= 1; dx++) {
-                for (int dz = -1; dz <= 1; dz++) {
-                    long n = column(new BlockPos(x + dx, 0, z + dz));
-                    if (!covered.contains(n)) out.add(n);
+        out.addAll(solid);
+        if (row == 0) {
+            // the bed processor fills the bed row within one block of the bed with ground as well
+            for (Long c : bed) {
+                int x = (int) (c >> 32);
+                int z = (int) (long) c;
+                for (int dx = -1; dx <= 1; dx++) {
+                    for (int dz = -1; dz <= 1; dz++) {
+                        long n = column(new BlockPos(x + dx, 0, z + dz));
+                        if (!bed.contains(n)) out.add(n);
+                    }
                 }
             }
         }
+        out.removeAll(covered);
         return out;
+    }
+
+    /** A template block's state as placed: a jigsaw becomes its final state (air when that cannot be read). */
+    private static BlockState placedState(net.minecraft.nbt.CompoundTag paletteEntry, net.minecraft.nbt.CompoundTag nbt) {
+        BlockState state = net.minecraft.nbt.NbtUtils.readBlockState(
+                net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), paletteEntry);
+        if (!state.is(Blocks.JIGSAW)) return state;
+        String finalState = nbt.getString("final_state");
+        if (finalState.isEmpty()) return Blocks.AIR.defaultBlockState();
+        try {
+            return net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(
+                    net.minecraft.core.registries.BuiltInRegistries.BLOCK.asLookup(), finalState, true).blockState();
+        } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) {
+            return Blocks.AIR.defaultBlockState();
+        }
     }
 
     private static long column(BlockPos pos) {

@@ -121,6 +121,15 @@ public final class WorldConfig {
                     + "beaches and in deserts, stone on stony shores, red sand in badlands, under a snow layer where it snows "
                     + "(off = the block the ground had, and sand where water was filled)");
 
+    /**
+     * STR20: read by {@code world.structure.SurfaceLava} in {@code PortStructure.afterPlace} and by the site score
+     * ({@code world.structure.SiteScore}).
+     */
+    public static final ConfigValue<Integer> STRUCTURE_LAVA_MARGIN = STRUCTURES.intRange("lava_margin", 12, 0, 24,
+            "Lava pools on the surface within this many blocks of a new port are filled with the ground of the land round "
+                    + "them before anything can catch fire (lava in caves is left), and a site with much lava nearby is "
+                    + "passed over for a better one; 0 = lava is left as it lies");
+
     private static final ConfigSection SITE_SEARCH = STRUCTURES.section("site_search",
             "Where in its spread cell a new port is built (read at placement)");
     /** STR10: read by {@code world.structure.PortStructure.findGenerationPoint} ({@code world.structure.SiteSearch}). */
@@ -252,6 +261,22 @@ public final class WorldConfig {
     public static final ConfigValue<Boolean> SEAFARER_VILLAGE_TOWN_MUST_OUTGROW = VILLAGE.bool("town_must_outgrow", true,
             "A town is kept only when it keeps at least as many pieces as the village planned on the same site "
                     + "(off = a town that keeps its share is kept even when smaller)");
+    private static final ConfigSection ROADS = VILLAGE.section("roads",
+            "The streets of a new village or town where they meet water and where they end (read at placement)");
+    /** STR20: read by {@code world.structure.StreetWater} in {@code PortStructure.plan}. */
+    public static final ConfigValue<Boolean> ROADS_FILL_PONDS = ROADS.bool("fill_ponds", true,
+            "A small pond under a street or a building is filled with the ground of the land round it (off = the street "
+                    + "or building over it is left out like over a lake)");
+    public static final ConfigValue<Integer> ROADS_POND_FILL_COLUMNS = ROADS.intRange("pond_fill_columns", 48, 1, 256,
+            "The largest pond (in water blocks seen from above) that is filled; a larger lake, a river or the sea ends the "
+                    + "street before it, and a building that would stand in it is left out");
+    /** STR20: read by {@code world.structure.RoadEnds} in {@code PortStructure.plan}. */
+    public static final ConfigValue<Boolean> ROADS_ROAD_ENDS = ROADS.bool("road_ends", true,
+            "A street that ends at the edge of a village or town runs out from cobbles into gravel and a dirt path and ends "
+                    + "at a signpost, a gate before a field, a bench under a tree, a wayside shrine, a woodpile or a turning "
+                    + "place with a cart (off = the old turning places)");
+    public static final ConfigValue<Integer> ROADS_FADE_BLOCKS = ROADS.intRange("fade_blocks", 8, 6, 10,
+            "How many blocks the cobbles take to fade into gravel and a dirt path before a street's end");
     private static final ConfigSection LIGHTHOUSE = VILLAGE.section("lighthouse",
             "Where the lighthouse of a new village stands and which tower it is (read at placement); the four weights are "
                     + "drawn against each other, so with all but quay_weight at 0 every lighthouse stands beside the quay");

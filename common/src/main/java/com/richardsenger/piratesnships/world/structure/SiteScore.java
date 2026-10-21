@@ -58,10 +58,19 @@ public final class SiteScore {
 
     /** The score of the point ({@code x}, {@code z}); {@code dx}, {@code dz}: its offset from the chunk's middle. */
     public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p) {
+        return score(terrain, seaSurface, x, z, dx, dz, p, LavaRules.Lava.NONE, 0);
+    }
+
+    /**
+     * As {@link #score(PortStructure.Terrain, int, int, int, int, int, Params)}; STR20: each side's score multiplied by
+     * {@link LavaRules#factor} of the {@code lava} samples over its footprint box grown by {@code lavaMargin}.
+     */
+    public static SiteCandidate score(PortStructure.Terrain terrain, int seaSurface, int x, int z, int dx, int dz, Params p,
+                                      LavaRules.Lava lava, int lavaMargin) {
         if (water(terrain, seaSurface, x, z)) return SiteCandidate.none(x, z, dx, dz);
         Side best = null;
         for (Direction d : List.of(Direction.NORTH, Direction.EAST, Direction.SOUTH, Direction.WEST)) {
-            Side side = side(terrain, seaSurface, x, z, d, p);
+            Side side = side(terrain, seaSurface, x, z, d, p, lava, lavaMargin);
             if (side != null && (best == null || side.score() > best.score())) best = side;
         }
         if (best == null) return SiteCandidate.none(x, z, dx, dz);
@@ -70,6 +79,12 @@ public final class SiteScore {
 
     /** One side's score, or null when its shore is too far (no water within {@code maxDistanceFromWater}). */
     static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p) {
+        return side(terrain, seaSurface, x, z, d, p, LavaRules.Lava.NONE, 0);
+    }
+
+    /** As {@link #side(PortStructure.Terrain, int, int, int, Direction, Params)} with STR20's lava factor. */
+    static Side side(PortStructure.Terrain terrain, int seaSurface, int x, int z, Direction d, Params p, LavaRules.Lava lava,
+                     int lavaMargin) {
         int sx = d.getStepX();
         int sz = d.getStepZ();
         int first = -1;
@@ -141,8 +156,27 @@ public final class SiteScore {
         double land = n == 0 ? 0 : landSum / n;
         double flat = flatness(height, dry, heights);
         double shore = 1.0 - 0.25 * Math.max(0, h) / (p.maxShoreHeight() + 1.0);
-        double score = land * (0.45 * sea + 0.2 * berth + 0.35 * flat) * shore;
+        double score = land * (0.45 * sea + 0.2 * berth + 0.35 * flat) * shore * lavaFactor(lava, lavaMargin, ex, ez, sx, sz, p);
         return new Side(d, clamp01(score), sea, berth, land, flat);
+    }
+
+    /**
+     * STR20: {@link LavaRules#factor} over the footprint box behind the shore ({@code landDepth} inland, {@code halfWidth}
+     * either side) grown by {@code margin} every way, sampled on the {@link #LATTICE}; 1 without lava or margin.
+     */
+    static double lavaFactor(LavaRules.Lava lava, int margin, int ex, int ez, int sx, int sz, Params p) {
+        if (margin <= 0 || lava == LavaRules.Lava.NONE) return 1.0;
+        int lx = -sz;
+        int lz = sx;
+        int samples = 0;
+        int hot = 0;
+        for (int k = -margin; k <= p.landDepth() + margin; k += LATTICE) {
+            for (int off = -p.halfWidth() - margin; off <= p.halfWidth() + margin; off += LATTICE) {
+                samples++;
+                if (lava.at(ex - sx * k + lx * off, ez - sz * k + lz * off)) hot++;
+            }
+        }
+        return LavaRules.factor(hot, samples);
     }
 
     /** {@code (1 - σ/8)·(1 - slope)}, clamped to 0..1; 0 without land. */

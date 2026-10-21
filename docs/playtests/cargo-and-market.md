@@ -127,3 +127,29 @@ old bulk cargo and buying into and selling from a crate (`CargoScreenGameTests`)
      and cannot be put into another crate.
 9. Server config `cargo_trade.containers.crate_slots` = 18, restart the world.
    - **Expected:** crates show two rows. With 4, one row whose last five slots take nothing.
+
+## CARGO3b: the cargo screen in the mod's style
+
+Since CARGO3b a crate or barrel opens the mod's own screen instead of vanilla's chest screen (step 1 above). GameTests
+cover the menu type, the synced weight, the locked tail slots and the client's copy of the menu
+(`CargoScreenGameTests`); the look needs your eyes. Run every step on **NeoForge** (`./gradlew :neoforge:runClient`)
+and on **Fabric** (`./gradlew :fabric:runClient`).
+
+1. Place a Cargo Crate and right-click it.
+   - **Expected:** a wooden frame around parchment, the block's name (`Oak Cargo Crate`) in brass on the header plaque,
+     one row of nine slot wells, `Weight: 0 of 576` under them, then a second parchment panel with `Inventory`, your
+     three inventory rows and the hotbar. No vanilla grey chest texture, no stray title text over the slots.
+2. Shift-click a stack of iron blocks in, then nine stacks of sugar into an empty crate.
+   - **Expected:** the line reads `Weight: 64 of 576` for the iron blocks (it updates while the screen is open), and
+     `Weight: 144 of 576` for nine stacks of sugar. Item tooltips, the hover highlight, dragging and double-click
+     collecting work as in a chest.
+3. Right-click a Cargo Barrel of another wood.
+   - **Expected:** the same screen, titled with the barrel's name.
+4. Server config `cargo_trade.containers.crate_slots` = 12, restart, place a new crate and open it.
+   - **Expected:** two rows; the last six slots are closed hatches (dark planks, a batten and two nails), with no hover
+     highlight; nothing can be placed or shift-clicked into them. The player inventory sits right under the taller
+     cargo panel. With 27 the screen has three rows and no hatch.
+5. Fill a crate past its full weight (config `crate_slots` = 18, eighteen stacks of iron blocks).
+   - **Expected:** `Weight: 1152 of 576` in red.
+6. Open the screen at GUI scale 1, 2, 3 and auto, and in a small window.
+   - **Expected:** the panel stays centred and nothing overlaps.

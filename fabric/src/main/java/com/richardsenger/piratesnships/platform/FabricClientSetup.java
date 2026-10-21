@@ -21,6 +21,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.api.ModContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.LayeredDraw;
+import net.minecraft.client.gui.screens.MenuScreens;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 import net.minecraft.client.resources.model.ModelResourceLocation;
@@ -80,6 +84,7 @@ public final class FabricClientSetup {
 
         // Registrations (NeoForge: the mod bus registration events)
         ClientEvents.keyMappings().forEach(KeyBindingHelper::registerKeyBinding);
+        ClientEvents.menuScreens().forEach(FabricClientSetup::registerMenuScreen);
         ClientEvents.entityRenderers().forEach(FabricClientSetup::registerEntity);
         ClientEvents.blockEntityRenderers().forEach(FabricClientSetup::registerBlockEntity);
         ClientEvents.modelLayers().forEach(l -> EntityModelLayerRegistry.registerModelLayer(l.location(), () -> l.definition().get()));
@@ -175,6 +180,15 @@ public final class FabricClientSetup {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /**
+     * CARGO3b: the screen of a menu type of ours, straight into vanilla's table (NeoForge: {@code RegisterMenuScreensEvent});
+     * {@code MenuScreens.register} is access-widened ({@code pirates_n_ships.accesswidener}).
+     */
+    private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerMenuScreen(ClientEvents.MenuScreen<M, S> s) {
+        ClientEvents.MenuScreenFactory<M, S> factory = s.factory();
+        MenuScreens.register(s.type().get(), factory::create);
     }
 
     @SuppressWarnings("unchecked")

@@ -1678,8 +1678,10 @@ the chest while sitting on it: get off first, then use it. Server config `sea_ch
 ## 7. Cargo and trade
 
 ### Cargo crate and cargo barrel
-Containers with slots like a small chest's. Use one to open its screen (titled with the block's name) and move stacks
-in and out as in a chest; shift-click works.
+Containers with slots like a small chest's. Use one to open its screen (parchment in a wooden frame, titled with the
+block's name) and move stacks in and out as in a chest; shift-click works. Under the slots the screen shows the
+cargo's weight against a full container's (`Weight: 64 of 576`; nine stacks of heavy cargo fill it). When the slot
+count is no multiple of nine, the rest of the last row is boarded up with a closed hatch.
 
 | | Holds |
 |---|---|

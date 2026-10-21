@@ -16,7 +16,7 @@ Buy cheap, carry it where it is wanted, and sell it dear. That is the whole of h
 
 ## Crates and barrels
 show_me: cargo_and_weight | Show me: stowing cargo
-Cargo goes in crates and barrels that hold it like a small chest: **nine slots** each, any items you like, never more than a chest of the same size.
+Cargo goes in crates and barrels that hold it like a small chest: **nine slots** each, any items you like, never more than a chest of the same size. Under the slots the crate tells you its weight against a full one's: nine stacks of iron, ore or shot fill it, a crate full of sugar weighs a quarter of that.
 
 - {item:pirates_n_ships:cargo_crate}**Cargo crate:** 9 slots.
 - {item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 9 slots, for rum, food and drink as much as anything.

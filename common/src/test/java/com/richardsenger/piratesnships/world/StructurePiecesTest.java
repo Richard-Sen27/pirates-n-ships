@@ -91,7 +91,10 @@ class StructurePiecesTest {
                     "lighthouse_stone", "shore_path", "shore_path_bend_left", "shore_path_bend_right", "mole_8", "mole_11",
                     "mole_14",
                     // STR15: the harbour front's quay runs, its piers and the boathouse
-                    "quay_run", "quay_crane", "quay_stairs", "quay_end", "pier_stone", "jetty_small", "boathouse"),
+                    "quay_run", "quay_crane", "quay_stairs", "quay_end", "pier_stone", "jetty_small", "boathouse",
+                    // STR20: the road fades and road ends
+                    "road_fade_6", "road_fade_7", "road_fade_8", "road_fade_9", "road_fade_10", "road_end_signpost",
+                    "road_end_field", "road_end_bench", "road_end_shrine", "road_end_woodpile", "road_end_cart"),
             withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
@@ -118,6 +121,9 @@ class StructurePiecesTest {
         out.put(MOD + ":quay_run", List.of(MOD + ":quay_run", EMPTY, "aligned"));
         out.put(MOD + ":quay_pier_out", List.of(MOD + ":pier_in", MOD + ":village/quay_piers", "aligned"));
         out.put(MOD + ":quay_building_out", List.of(MOD + ":building_in", MOD + ":village/quay_buildings", "rollable"));
+        // STR20: a fade's far end and its road end (read by the road planner only)
+        out.put(MOD + ":road_end_out", List.of(MOD + ":road_end_in", MOD + ":village/road_ends", "aligned"));
+        out.put(MOD + ":road_end_in", List.of(MOD + ":road_end_out", EMPTY, "aligned"));
         return Map.copyOf(out);
     }
 
@@ -468,6 +474,24 @@ class StructurePiecesTest {
                     .findFirst().orElseThrow();
             assertEquals(plain.pos().offset(0, 0, 3), dock.pos(), fork + ": three rows farther from the quay than the plain fork's building");
             assertEquals(1, dock.nbt().getInt("selection_priority"), fork);
+        }
+        // STR20: a fade leads from a street's way on to its road end; a road end spawns nothing
+        for (int rows = 6; rows <= 10; rows++) {
+            String fade = "road_fade_" + rows;
+            List<Jigsaw> jigsaws = jigsaws(village(fade));
+            assertEquals(Map.of("street_in", 1, "road_end_out", 1), countNames(jigsaws), fade);
+            Jigsaw in = jigsaws.stream().filter(j -> j.name().endsWith(":street_in")).findFirst().orElseThrow();
+            Jigsaw out = jigsaws.stream().filter(j -> j.name().endsWith(":road_end_out")).findFirst().orElseThrow();
+            assertEquals(new net.minecraft.core.BlockPos(3, 0, 0), in.pos(), fade);
+            assertEquals(new net.minecraft.core.BlockPos(3, 0, rows - 1), out.pos(), fade + ": the road end hangs from its far end");
+        }
+        for (String name : VILLAGE.pieces()) {
+            if (!name.startsWith("road_end_")) continue;
+            List<Jigsaw> jigsaws = jigsaws(village(name));
+            assertEquals(Map.of("road_end_in", 1), countNames(jigsaws), name);
+            assertEquals("north", jigsaws.get(0).front(), name + " faces north");
+            assertEquals(0, jigsaws.get(0).pos().getZ(), name + ": the connector is on the north edge");
+            assertEquals(0, jigsaws.get(0).pos().getY(), name + ": the connector is on the ground row");
         }
         for (String end : List.of("street_end", "street_end_green", "street_end_loop")) {
             assertEquals(Map.of("street_in", 1), countNames(jigsaws(village(end))), end + ": the terminator spawns nothing");

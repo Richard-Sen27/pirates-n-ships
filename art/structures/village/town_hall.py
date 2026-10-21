@@ -9,8 +9,8 @@ beam out of the front gable, under a little hood. The box is 15 high (bell and c
 Look (ST4a): a mossy cobblestone plinth, white render between stripped spruce posts and the stripped oak door posts, a
 spruce band at the upper floor, framed windows with shutters and sills, a red tile roof with the ridge along z
 overhanging both eaves on rafter ends, boarded gables over a spruce band, a brick chimney on the east wall."""
-from _style import (PALETTE, TILE, bench, chimney, corner_post, door_frame, hanging_sign, hearth, lantern_post, plinth,
-                    rafter_ends, stairs_state, table, trim_band, window)
+from _style import (PALETTE, TILE, bench, chimney, corner_post, door_frame, flagpole, hanging_sign, hearth, lantern_post,
+                    plinth, rafter_ends, stairs_state, table, trim_band, window)
 from buildspec import Piece
 
 X0, X1, Z0, Z1 = 1, 11, 1, 11      # walls
@@ -121,6 +121,10 @@ p.put(X1 - 2, FLOOR2 + 2, Z1 - 1, "lantern")
 p.fill(X0 + 1, ROOF, 6, X1 - 1, ROOF, 6, "beam_x")              # a tie beam under the ridge
 for x in (3, DOOR, 9):
     p.put(x, TOP, 6, "lantern_hanging")
+
+# FLG5: the village's flag on a tall pole on a pedestal at the porch's east end, over the eaves
+p.fill(10, 0, 0, 12, 0, 0, "cobble")
+flagpole(p, 11, 2, 0, 9, "west")
 
 p.connector(DOOR, 0, 0, "building_in", "north", "minecraft:cobblestone")
 p.emit("a two-storey town hall, gable-end to the street, with the town bell on the front gable",

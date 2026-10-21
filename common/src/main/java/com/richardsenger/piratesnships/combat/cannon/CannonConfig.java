@@ -25,9 +25,9 @@ public final class CannonConfig {
             "Downward acceleration of a cannonball in blocks per tick squared (arrows: 0.05)");
     public static final ConfigValue<Integer> RELOAD_TICKS = S.intRange("reload_ticks", 100, 0, 6000,
             "Ticks after a shot before powder can go into the cannon again");
-    public static final ConfigValue<Integer> ELEVATION_STEPS = S.intRange("elevation_steps", 6, 1, 32,
+    public static final ConfigValue<Integer> ELEVATION_STEPS = S.intRange("elevation_steps", 9, 1, 32,
             "Number of elevation steps from min_elevation_degrees to max_elevation_degrees");
-    public static final ConfigValue<Double> MIN_ELEVATION = S.doubleRange("min_elevation_degrees", -5.0, -45.0, 45.0,
+    public static final ConfigValue<Double> MIN_ELEVATION = S.doubleRange("min_elevation_degrees", -20.0, -45.0, 45.0,
             "Lowest barrel elevation in degrees (negative = pointing down)");
     public static final ConfigValue<Double> MAX_ELEVATION = S.doubleRange("max_elevation_degrees", 20.0, -45.0, 60.0,
             "Highest barrel elevation in degrees");
@@ -52,11 +52,23 @@ public final class CannonConfig {
     // ---- guns on wheels (CAN4a) ------------------------------------------------------------------------------------
 
     public static final ConfigValue<Double> RECOIL_BLOCKS = S.doubleRange("recoil_blocks", 0.6, 0.0, 1.5,
-            "How far a carriage gun jumps back on its wheels when it fires or its port is closed, in blocks (drawn only)");
-    public static final ConfigValue<Integer> RUNOUT_TICKS = S.intRange("runout_ticks", 80, 0, 6000,
-            "Ticks a gun takes to run out to its port again after a shot or after its port opens; it cannot fire before");
+            "How far a carriage gun jumps back on its wheels when it fires, in blocks (at most 0.95). It stays there until "
+                    + "it is run out again by hand or by its gunner");
+    // CAN5: runout_ticks (the automatic run-out) is gone; an old config keeps the line, which is ignored
     public static final ConfigValue<Integer> CREW_RUNOUT_TICKS = S.intRange("crew_runout_ticks", 30, 0, 6000,
-            "The same while a gunner mans the gun");
+            "Ticks a gunner manning a gun takes to run it out again after a shot, before loading or firing it");
+    public static final ConfigValue<Boolean> HANDLING = S.bool("handling", true,
+            "A carriage gun stays where its recoil threw it until it is run out again, and a player can take hold of a gun "
+                    + "and walk it across the deck. Off = guns stand ready at once after a shot and cannot be moved by hand");
+    public static final ConfigValue<Double> HANDLING_SPEED = S.doubleRange("handling_speed", 0.4, 0.0, 10.0,
+            "How fast one pair of hands moves a carriage gun along its barrel, in blocks per second (sideways at half that)");
+    public static final ConfigValue<Double> HAND_BONUS = S.doubleRange("hand_bonus", 0.5, 0.0, 10.0,
+            "Each further player or gunner on the same gun adds this share of the speed");
+    public static final ConfigValue<Integer> MAX_HANDS = S.intRange("max_hands", 4, 1, 16,
+            "Most hands that count on one gun");
+    public static final ConfigValue<Double> RUNOUT_TOLERANCE = S.doubleRange("runout_tolerance", 0.15, 0.0, 0.5,
+            "A gun fires only within this many blocks of its run-out position (against its port, or the middle of its "
+                    + "block when it stands loose)");
     public static final ConfigValue<Boolean> LOOSE_GUNS = S.bool("loose_guns", true,
             "A gun that is not lashed (no rope on it and no bulwark, gun port or railing in front of its muzzle) rolls "
                     + "on its wheels aboard a ship: downhill when the deck tilts along its barrel, backwards after it fires. "
@@ -73,6 +85,19 @@ public final class CannonConfig {
             "A gun that rolls overboard drops as an item into the sea. Off = it is lost");
     public static final ConfigValue<Boolean> PORTS_CLOSE_IN_STORM = S.bool("ports_close_in_storm", true,
             "The crew closes the gun ports when a storm sets in; they open again on order or when the guns engage");
+
+    // ---- traverse and the line through the port (CAN4b) -----------------------------------------------------------
+
+    public static final ConfigValue<Double> TRAVERSE_STEP_DEGREES = S.doubleRange("traverse_step_degrees", 5.0, 0.5, 45.0,
+            "How far one push with the handspike turns a carriage gun left or right, in degrees");
+    public static final ConfigValue<Double> TRAVERSE_MAX_DEGREES = S.doubleRange("traverse_max_degrees", 30.0, 0.0, 90.0,
+            "How far a carriage gun turns left or right of straight out at most, in degrees (0 = the guns never turn); "
+                    + "a gun never turns its barrel into a block beside it");
+    public static final ConfigValue<Integer> TRAVERSE_TICKS = S.intRange("traverse_ticks", 10, 0, 200,
+            "Ticks a carriage gun takes to turn to a new direction on screen (0 = at once)");
+    public static final ConfigValue<Integer> PORT_CLEAR_BLOCKS = S.intRange("port_clear_blocks", 3, 0, 16,
+            "A carriage gun refuses an elevation whose shot would hit a block of its own ship within this many blocks of "
+                    + "the muzzle (the hull above or below its gun port). 0 = every elevation may be chosen");
 
     // ---- world rules, drops and glancing hits (Q2) -----------------------------------------------------------------
 
@@ -200,6 +225,16 @@ public final class CannonConfig {
 
     public static double elevationDegrees(int index) {
         return CannonRules.elevationDegrees(index, ELEVATION_STEPS.get(), MIN_ELEVATION.get(), MAX_ELEVATION.get());
+    }
+
+    /** CAN4b: the largest traverse step either way. */
+    public static int traverseMaxStep() {
+        return CannonTraverse.maxStep(TRAVERSE_STEP_DEGREES.get(), TRAVERSE_MAX_DEGREES.get());
+    }
+
+    /** CAN4b: the angle of traverse step {@code step}, in degrees (positive clockwise from above). */
+    public static double traverseDegrees(int step) {
+        return CannonTraverse.degrees(step, TRAVERSE_STEP_DEGREES.get());
     }
 
     public static int levelStep() {

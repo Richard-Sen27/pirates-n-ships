@@ -684,9 +684,12 @@ the ball is spent at once and breaks the wall (server config `cannons.walls_bloc
 bulwark and an iron nugget) has a square notch from a low sill up through the cap rail and a lid hinged at the top:
 the lid swings up and out by itself when a carriage cannon stands right behind the port facing it (and shuts when the
 gun goes), and with an empty hand you prop it open or shut it. With a gun behind it you shut the lid over the gun:
-the gun runs in and cannot fire ("The gun port is closed") until you open the lid again (see [Cannons](#cannons),
-guns on wheels). The cannon fires through an open port at every elevation, and a boarding plank used on its sill while
-facing out lays the gangway, as from a railing port, while the lid is open.
+the gun is drawn in and cannot fire ("The gun port is closed") until you open the lid again (see [Cannons](#cannons),
+guns on wheels). The cannon fires through an open port at every elevation unless the hull above it is in the way, and
+a boarding plank used on its sill while facing out lays the gangway, as from a railing port, while the lid is open.
+Place a second gun port facing the same way on top of one and the two make a **two-high port**: one opening through
+both blocks with the cap rail across its top and a lid of two leaves (the upper swings up, the lower drops down),
+worked from either block; use it where the wall over a gun is two blocks high, so a raised barrel's shot clears it.
 
 **Ratline nets (RL2).** For a longer or steeper climb, string a net between two iron fittings. A **chainplate** (two
 from an iron ingot under a ring of three iron nuggets) goes on top of the rail or on its side (any solid face, or a
@@ -871,7 +874,23 @@ on a terraced pad with a cobbled footpath and lamp posts down to the nearest str
 either the timber beacon or a round stone tower with a battered plinth and an iron-railed gallery; the stone one is
 more common on cold shores, moles and headlands. The lamplighter lives in either and lights the path's and the mole's
 lamps on his round. Server config `world.structures.seafarer_village.lighthouse` (the four placement weights, the
-headland's search and rise, the stone tower's chances). A village's market square has the big market
+headland's search and rise, the stone tower's chances).
+
+Harbour fronts (STR15): beside the harbor master's quay the shore is paved on as quays, stretches of 7 blocks at the
+same height on stone pillars, with bollards, mooring rings and a lamp post each, now and then a timber hoist crane or
+stone stairs down to the water with a rowing boat moored in a slip, and a low parapet with a lamp at the end. A
+village gets one stretch on a side about half the time, and now and then a small plank jetty with two more berths at
+the end of two stretches. A town on a shore that runs straight for at least 24 blocks gets three to five stretches on
+each side, two or three piers in all (the stone pier, a second timber pier or the small jetty, always with open water
+between them), a stone mole at the end of its western quays, and a row of buildings facing the harbour behind its
+quays: warehouses, the chandlery, the customs house (moved down from the first street fork), the fish market and a
+boathouse with a rowing boat on trestles; houses or short street ends standing where the waterfront goes make way for
+it. The quays end before a bank higher than a block or water deeper than 6. The lighthouse stands beyond the harbour:
+its shore path or mole starts at the far end of the eastern quays (or the tower stands right there), unless it stands
+by the harbor master's quay, in which case the quays start beyond it. Every pier's berths belong to the port: a ship you order or are granted, and the merchant and navy ships
+calling, take any free berth. Server config `world.structures.seafarer_village.harbour` (`enabled`,
+`village_quay_chance`, `village_jetty_chance`, the town's runs and piers, `town_min_sea_run`, `town_mole`,
+`town_buildings`, `max_quay_depth`, `pier_spacing`). A village's market square has the big market
 notice board beside its west stall (see [Law](#law), Notice board). The harbor master's desk belongs to the village's
 port: use it to open the port's market. A desk you place anywhere inside a village joins that port too. Operators can
 list ports with `/pirates world ports` and find the nearest with `/pirates world port nearest`. Server config
@@ -901,7 +920,7 @@ building, a street piece becomes a straight one that keeps the houses on its sid
 so its tower stands on land; each side of a site that faces the sea is tried, and a site where every side would lose
 more than half its port (`min_port_share`, 0.5: a spit with a lagoon behind it) gets no port at all, so ports are a
 little rarer but whole again. The two cells in front of every door, on both sides, are cleared of ground, plants,
-snow and decorations when the port generates (`world.structures.clear_doors`). Pier piles, jetty posts and quay pillars stand on the sea floor however deep the water is, and the navy quay is a deck on stone pillars with open water under it (`world.structures.piles_to_floor`). Since STR10 a port looks round its rough location for the best spot (open sea in front of the pier, deep water at the berths, flat land behind; `world.structures.site_search`, a chunk whose best spot scores under `min_score` gets no port), and its buildings stand on pads of natural ground: filled under the floor, cleared inside and one block round the walls, stepping a block a ring down to the terrain (`world.structures.terraform`); a house planned over water at most four blocks deep stands on reclaimed ground, and the water straight ahead of the pier is dug deep enough for ships. Since STR17 the levelled ground round a building is at most two blocks wide (`world.ports.apron_width`) and takes the ground of the land beside it: grass inland, sand on beaches and in deserts, stone on stony shores, red sand in badlands, and a snow layer where the land round it lies under snow, never on the streets (`world.structures.biome_ground`). Since STR13 a port uses the hills it is built on instead of cutting them away (`world.structures.hills`): a street, trail or lane that climbs (or falls) two to four blocks becomes a flight of stone steps between retaining walls with a lamp at the top, a street that would end against the hill gets a stair or a ramp up the slope beyond it, a building on a slope stands on a terrace cut level into the hill with a wall behind it and stone steps down to its street, and every cut face more than a block high is built as a wall of the port's stone (mossy and hung with vines on mild shores). Ports keep off snowy and frozen shores
+snow and decorations when the port generates (`world.structures.clear_doors`). Pier piles, jetty posts and quay pillars stand on the sea floor however deep the water is, and the navy quay is a deck on stone pillars with open water under it (`world.structures.piles_to_floor`). Since STR10 a port looks round its rough location for the best spot (open sea in front of the pier, deep water at the berths, flat land behind; `world.structures.site_search`, a chunk whose best spot scores under `min_score` gets no port), and its buildings stand on pads of natural ground: filled under the floor, cleared inside and one block round the walls, stepping a block a ring down to the terrain (`world.structures.terraform`); a house planned over water at most four blocks deep stands on reclaimed ground, and the water straight ahead of the pier is dug deep enough for ships. Since STR17 the levelled ground round a building is at most two blocks wide (`world.ports.apron_width`) and takes the ground of the land beside it: grass inland, sand on beaches and in deserts, stone on stony shores, red sand in badlands, and a snow layer where the land round it lies under snow, never on the streets (`world.structures.biome_ground`). Since STR13 a port uses the hills it is built on instead of cutting them away (`world.structures.hills`): a street, trail or lane that climbs (or falls) two to four blocks becomes a flight of stone steps between retaining walls with a lamp at the top, a street that would end against the hill gets a stair or a ramp up the slope beyond it, a building on a slope stands on a terrace cut level into the hill with a wall behind it and stone steps down to its street, and every cut face more than a block high is built as a wall of the port's stone (mossy and hung with vines on mild shores). Since STR20 a village's streets never run through water: a small pond under a street or a house is filled with the ground of the land round it (`world.structures.seafarer_village.roads.fill_ponds`, up to `pond_fill_columns` water blocks), while a larger lake, a river or the harbour's shallows end the street before the water and keep the houses out of it (there are no bridges yet). A street that ends at the edge of a village fades from cobbles into gravel and a dirt path (`fade_blocks`) and ends at a signpost with a lantern, a gate in a fence before a field with a scarecrow, a bench under a tree, a wayside shrine, a woodpile or a turning place with a cart, always on level natural ground and away from the doors (`road_ends`). Lava pools on the surface within `world.structures.lava_margin` blocks of any port are filled before anything can catch fire, and a site with much lava nearby is passed over. Ports keep off snowy and frozen shores
 (the biome tag `pirates_n_ships:cold_shores`: snowy beaches, frozen seas): each kind has a second structure for those
 shores (`seafarer_village_cold`, `pirate_island_cold`, `navy_outpost_cold`) on the same grid, which generates at only
 `cold_frequency` (0.1) of its sites.
@@ -1052,8 +1071,12 @@ under `ship_hud`: on/off, `compass_corner` and `hull_corner` (put both in one co
 `ships.ship_status_hud`.
 
 ### Cargo weight
-What you carry weighs the ship down. Crates, cargo barrels, pantries and water barrels get heavier as they fill: a full
-crate weighs as much as forty planks. Chests and other vanilla containers press down where they stand, so a heavy
+What you carry weighs the ship down. Crates, cargo barrels, pantries and water barrels get heavier as they fill: a crate
+full of iron weighs as much as twenty-three planks. Weight goes by the stack: a full stack of most items weighs 16 units
+whatever its size (`cargo_trade.weight_per_stack`), a full stack of **heavy cargo** (ingots, ore, raw metal, metal
+blocks, anvils, iron bars, chains, cannonballs: the item tag `pirates_n_ships:heavy_cargo`) 64 units
+(`heavy_weight_per_stack`), and trade goods weigh their own kind's weight per item (sugar 0.25, iron 1). A ship can
+carry `load_levels.capacity_per_block` (5.1) units for every block of her. Chests and other vanilla containers press down where they stand, so a heavy
 chest in the bow trims the ship by the bow. Spread heavy cargo and keep it low and central. The
 [ship screen](#ship-screen) shows the load: Light, Laden, Heavily laden or Overloaded (`/pirates ship info` shows the
 numbers); the rudder line at the wheel and the HUD do not. A laden ship
@@ -1291,7 +1314,7 @@ calm and moderate seas a thin line of foam laps up the waterline and back; in ro
 break with foam and spray and throw water up quay walls and cliffs (`shore_break`, `shore_break_min_height`,
 `shore_break_density`). You hear the shore from up to 48 blocks: lapping waves in calm and moderate seas, surf and now
 and then a breaking wave in rough and stormy ones, from the nearest stretches of waterline and silent with your head
-under water (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
+under water, the lapping always clearly louder than the gulls at the waterline (`shore_sounds`, `shore_sound_volume`, `shore_sound_points`; the surf and breaking-wave recordings are
 still to come, so a rough shore is quiet for now).
 
 ### Sea hazards
@@ -1519,6 +1542,18 @@ bite for a while, it gives up. Sharks fight back when hurt. Drops: sometimes a c
 config `mobs.shark.*`, including `enabled`, `peaceful` and the spawn weight, which takes effect at the next server
 start. Operators: `/pirates mob spawn shark` or the spawn egg.
 
+### Seagulls
+By day flocks of 3 to 8 gulls gather over the water of a port, around a ship at sea and over a wreck, circling 8 to
+20 blocks up, gliding with a flap now and then; about one in five is a brown-speckled young bird. They land on pier
+piles, bollards, lamp posts, roofs and the beach for 10 to 60 seconds, follow a ship out to sea for a while
+(`follow_ship_blocks`, 400) and sit on its mastheads, yards and crow's nest while it lies still (not under sail), dive
+for fish thrown into the water and now and then float on the sea, where a shark may take them. Come within 3 blocks
+or shoot at them and they fly off. At dusk they fly to a perch and fall silent; in a storm they sit it out or leave.
+Each cry comes from a gull, and with three or more of them around you a soft murmur of the flock plays; with no gulls
+near, there is no gull sound. A killed gull sometimes drops a feather. Server config `mobs.seagulls.*` (`enabled`,
+`spawn_chance_per_minute`, `max_per_anchor`, `max_near_player`, `follow_ship_blocks`, `feather_chance`,
+`call_interval_seconds`). Operators: `/pirates mob spawn seagull` or the spawn egg.
+
 ## 5. Flags
 
 The **flagpole** flies a flag that shows a ship's allegiance.
@@ -1654,20 +1689,24 @@ the chest while sitting on it: get off first, then use it. Server config `sea_ch
 ## 7. Cargo and trade
 
 ### Cargo crate and cargo barrel
-Bulk containers that hold **one kind of item** in large amounts.
+Containers with slots like a small chest's. Use one to open its screen (parchment in a wooden frame, titled with the
+block's name) and move stacks in and out as in a chest; shift-click works. Under the slots the screen shows the
+cargo's weight against a full container's (`Weight: 64 of 576`; nine stacks of heavy cargo fill it). When the slot
+count is no multiple of nine, the rest of the last row is boarded up with a closed hatch.
 
 | | Holds |
 |---|---|
-| Cargo Crate | 32 stacks of the item (2048 sugar, 512 rum) |
-| Cargo Barrel | 1536 items, whatever the stack size (better for rum and other small stacks) |
+| Cargo Crate | 9 slots (server config `cargo_trade.containers.crate_slots`, 1 to 27) |
+| Cargo Barrel | 9 slots (`barrel_slots`, 1 to 27) |
 
-- **Use it with a stack:** puts the stack in.
-- **Use it with an empty hand:** takes one stack out.
-- **Sneak-use with an empty hand:** puts in everything of that kind from your inventory.
-- The action bar shows what it holds. Items that don't stack (tools, filled crates) are refused.
-- Plundered and clean goods of the same item never mix in one container.
-- A broken container keeps its content in the item, like a shulker box.
-- Hoppers work, and other mods' pipes can connect to it and to the pantry.
+- Any item fits, plundered goods beside clean ones (each keeps its mark; a market sells plunder only as plunder).
+  `cargo_trade.containers.accepts` = `TRADE_GOODS_ONLY` limits the slots to trade goods.
+- A container never holds more than a vanilla chest of the same size: nine slots of sugar are 576 sugar.
+- Breaking one spills its contents like a chest; the crate or barrel itself drops empty.
+- Hoppers fill and empty it, other mods' pipes connect to it and to the pantry, and a comparator reads how full it is.
+- **Older worlds:** a crate or barrel that held up to 2,048 items of one kind in bulk keeps every item. What fits fills
+  its slots; the rest waits out of sight and moves into the slots as you empty them, and it all drops if you break the
+  crate. An old filled crate item unpacks the same way when placed, and cannot be put into another crate.
 
 ### Doubloons
 The gold doubloon is the currency. It has no recipe: it comes from trade, contracts and quests, bounties and
@@ -1918,7 +1957,7 @@ chance in `combat`).
 Craft a cannon (2 iron ingots, 1 iron block, 2 logs, 1 planks) and place it on a deck or on land; the muzzle points
 the way you face. **Load** it by using it with gunpowder, then with a cannonball (powder first, always). **Aim** by
 sneaking and using it with an empty hand: the upper half of the block raises the barrel, the lower half lowers it,
-from −5° to +20° in 5° steps (the action bar shows the angle). **Fire** by using it with an empty hand. The barrel
+from −20° to +20° in 5° steps (the action bar shows the angle). **Fire** by using it with an empty hand. The barrel
 needs 5 seconds to cool before new powder goes in. A ball hits for 20 damage and smashes the wooden block it hits; a
 hole below a ship's waterline lets the sea in, so pump and patch. From a moving ship the shot carries the ship's speed,
 and each shot pushes your ship back a little; a hit pushes the other ship. Balls that hit water splash and sink. A crew
@@ -1929,20 +1968,45 @@ gravity, reload, elevations, blocks per hit, recoil and impact push) and `combat
 
 Placing a cannon: click the deck block where the **front** of the carriage should stand; the rear takes the block
 toward you and the barrel overhangs one block ahead, so click the spot by the rail. Both halves need a block
-underneath. Load, aim and fire on either half; breaking either half gives the whole cannon back.
+underneath. Load and aim on either half, fire on the front half; breaking either half gives the whole cannon back.
 
-**Guns on wheels.** Each shot throws the carriage 0.6 blocks back and the gun runs out to its port again over 4
-seconds (1.5 seconds while a gunner mans it); until then it does not fire ("The gun has not run out"), and a gunner
-given **Fire!** waits for it. A gun is **lashed** when a bulwark, a gun port, a railing or a rope railing stands in the
+**Training the gun.** Use the gun's **rear** half with an empty hand on its left or right side (as you stand behind
+the gun looking out) and the gun turns one 5° step that way, carriage and barrel together; hold the sprint key (the
+handspike) while you use it and it turns three steps at once. It turns up to 30° either way ("Trained 10° to the
+right"); sneak and use the rear of a trained gun to train it straight out again. A gun never turns its barrel into a
+block beside it: behind a gun port the bulwark next to the port stops it at 15°, and a mast or a crate beside the
+muzzle sooner ("The gun cannot turn further"). Raising or lowering the barrel stops at the last elevation whose shot
+clears your own hull for three blocks ("The shot would hit the hull"): a gun behind a one-block port under a plank
+cannot reach its highest steps. The gun ports of the brig's gun deck are two blocks high, so their guns reach every
+elevation; their lid opens in two leaves, the upper one swinging up, the lower one dropping down. Gun crews firing at
+will train their guns onto a target up to 30° off the gun's line before they fire, never choose a step whose shot
+would hit their own hull, and train their guns straight out again when they have nothing to aim at. Server options:
+`cannons.traverse_step_degrees`, `traverse_max_degrees`, `traverse_ticks`, `port_clear_blocks`.
+
+**Guns on wheels.** Each shot throws the carriage 0.6 blocks back (only where the block behind the gun is free and has
+deck under it) and the gun **stays there**: it does not fire again until it is run out ("The gun has not been run
+out"), that is back within 0.15 blocks of its place. **Handling a gun by hand:** with an empty hand, hold use on either
+side of the gun's front half or on the end of its trail (the rear half's back face); the top and muzzle end of the front
+still fire, the rear's top and sides still train. While you hold use, walk: the gun rolls the way you walk, 0.4 blocks a
+second along its barrel and half that sideways, and you walk about as slowly ("Walk to move the gun"). A second player
+on the same gun (or a gunner manning it) adds half the speed again, up to four hands. The carriage slides smoothly
+within its block and moves to the next block once it is half a block into a free one; it never moves into a block, a
+door, a railing or over an open deck edge, and stops touching it. Pushed home against its gun port, bulwark or railing
+it is lashed again ("The gun is run out") and the hold ends. Walking more than 1.5 blocks away or letting go of use ends
+the hold. A gun **made fast** (lashed and run out) will not move ("The gun is lashed"): sneak-use its rear to cast off
+the rope, or, at a port, the breeching ("Breeching cast off"). A gun on a rope only runs forward to its rope's block.
+The **gunner** at a manned gun runs it out before he loads or fires (1.5 seconds, `crew_runout_ticks`), so **Fire!**
+and the crew's reload wait for it. A gun moved to another block loses its gunner (he stands down). A gun is **lashed** when a bulwark, a gun port, a railing or a rope railing stands in the
 block right in front of its muzzle (its breeching is made fast there), or when you use a **rope** on it (the rope is
 used up; "The gun is lashed"). Sneak and use the gun's **rear** half with an empty hand to cast the rope off and take
-it back. A gun you place yourself starts loose; the guns of generated ships and forts come lashed. Aboard a ship a
+it back. A gun you place yourself starts loose; the guns of generated ships stand behind gun ports that hold them,
+and a generated gun with nothing in front of its muzzle comes with a rope on. Aboard a ship a
 **loose** gun rolls on its wheels, one block every half second: backwards for a second after it fires, and downhill
 along its barrel while the deck tilts more than 6° that way (a heel for a gun at the side, the trim for one along the
 ship). It stops at any block, hurts whoever stands in its way for 4 and shoves them aside, and goes overboard where the
 deck ends (the cannon drops as an item into the sea). A gunner at a loose gun lashes it with a rope from a chest,
 barrel or crate within 4 blocks. Close a **gun port** over a gun by using the lid with an empty hand: the gun runs in
-and cannot fire ("The gun port is closed"); open it and the gun runs out again. When a storm sets in the crew closes
+and cannot fire ("The gun port is closed"); open it and the gun is ready again where it stood. When a storm sets in the crew closes
 every gun port of the ship once; open them again whenever you like, in any weather: by hand, with the whistle's (or
 the helm screen's) **Gun ports** order (closes every port while one with a gun behind it stands open, otherwise opens
 them), or by **Fire!** (each gunner opens his own port) and **Fire at will** (the gunnery opens them all). Only a
@@ -2062,8 +2126,8 @@ on by default; vanilla weapons are untouched):
 | Flag Pedestal | 1 log over 1 wooden slab (gives 2) | A plinth carved from a log that a flagpole stands in; the pole's foot with its cleat. See [Flags](#5-flags). |
 | Pantry | 8 planks, 1 wheat | Food store with spoilage. See [Provisions](#6-provisions). |
 | Water Barrel | 6 planks, 4 iron nuggets, 1 water bucket | Holds 16 rations of water. Crafted full. |
-| Cargo Crate | 4 planks, 4 sticks | Bulk container for 32 stacks of one item. |
-| Cargo Barrel | 6 planks, 4 iron nuggets | Bulk container for 1536 items of one kind. |
+| Cargo Crate | 4 planks, 4 sticks | Container with 9 slots. |
+| Cargo Barrel | 6 planks, 4 iron nuggets | Container with 9 slots. |
 | Brig Bars | 4 iron bars, 2 planks (gives 6) | Bars for cells. |
 | Brig Door | 4 iron ingots, 2 iron bars | Lockable door for cells. |
 | Notice Board | 4 planks, 2 paper | Lists every bounty and places new ones for doubloons. |
@@ -2272,13 +2336,13 @@ switch and every strength or rate has a value. One row per top-level section, as
 | `reputation` | Reputation on/off, decay, thresholds (pirates friendly, navy hostile, villagers trading), price swing, the daily village trade cap; `deeds` (what each deed is worth to each side). |
 | `careers` | Careers on/off, enlistment, desertion, the officer's reach, name prefixes and titles on ships, prize money; `navy.*` and `infamy.*` (what each rank needs), `letter` (letter of marque), `rewards` (gifts, fee waiver, flag right, navy shipyard prices in `navy_ship_price`, infamy prices), `ship_grants`. |
 | `quests` | Quests on/off, offers per port, deadlines, active cap, counts, sea quests, escort rules, the captain hunt radius; `types` (which port kind offers which quest), `rewards`. |
-| `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`); STR11: `seafarer_village.towns`, `town_min_score`, `town_min_share`; STR10b: `town_must_outgrow`; STR13: `hills` (`stairs`, `terraces`, `terrace_cut`, `retaining_walls`); STR17: `biome_ground`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`; STR16: `basin_slope`, `basin_step`, `basin_floor_finish`; STR17: `apron_width`, `natural_water_only`, `pier_sea_run`; WG8: `sea_connected_only`, `sea_reach_cells`, `sea_check_budget`). |
+| `world` | `structures.*` (seafarer villages, navy outposts with their garrison, pirate islands with buried treasure, wrecks: on/off, frequency, `spacing` and `separation` in chunks, read when new chunks generate; `loot` and `loot_rolls` for the chests in the ports' buildings; STR8: `level_trails`, `clear_doors`, `piers_end_in_water`, and each port kind's `cold_frequency` for snowy and frozen shores; STR9: `resite_pieces`, `min_port_share`, `max_trail_step_rows`, `trail_slabs`; STR10: `site_search` (`enabled`, `radius`, `step`, `min_score`, `candidates`) and `terraform` (`enabled`, `apron`, `max_fill`, `max_cut`, `max_fill_depth`, `max_basin_cut`, `max_pad_step`); STR11: `seafarer_village.towns`, `town_min_score`, `town_min_share`; STR10b: `town_must_outgrow`; STR13: `hills` (`stairs`, `terraces`, `terrace_cut`, `retaining_walls`); STR217: `terraform.wall_max_rows` (3: the most blocks a retaining wall stands, one block thick against the hill) and `terraform.terrace_depth` (2: how far back the next wall up a taller face stands, a planted terrace between); STR17: `biome_ground`; STR20: `seafarer_village.roads` (`fill_ponds`, `pond_fill_columns`, `road_ends`, `fade_blocks`) and `lava_margin`), `spawn_weights` (only `pirate` is read; the shark's weight lives in `mobs`), `treasure_maps`, `ports` (`names`: ports show their proper names, off shows the readable ids; STR7: where a delivered or arriving ship appears, `ship_clearance`, `berth_depth`, `ship_spot_search`; new ports' `pier_extension` and `carve_berths`; STR16: `basin_slope`, `basin_step`, `basin_floor_finish`; STR17: `apron_width`, `natural_water_only`, `pier_sea_run`; WG8: `sea_connected_only`, `sea_reach_cells`, `sea_check_budget`). |
 | `world_simulation` | The off-screen world on/off, convoys and patrols per day, voyage cap, materialize radius, retaliation; `factions`, `lanes`, `voyages`, `materialize` (crews, fighters, guns and shot lockers of NPC ships), `navy` (patrols), `raids`, `captain` (pirate captains at sea). |
 | `mobs` | Hostility, detection and fight ranges, duelist behaviour, skill tiers, musket timings and ammo, shove, drops; `pirate`, `sailor`, `navy_soldier`, `navy_officer` (on/off, peaceful), `captain` (pirate captains, duels, drops, respawn), `harbor_master` (also whether the island's fence fears pirates), `sailors` (armed sailors and looks: `arms_enabled`, `armed_fraction`, `musket_share`, `looks_enabled`, `skill`, `infinite_ammo`, `defend_range`, `defend_players`, `hire_confirm_ticks`), `villagers` (the village people: `roles`, `routines`, `vendor_price_scale`, `vendor_buyback`, `respawn_days`, `max_lamps`, `stuck_ticks`, `hire_confirm_ticks`, `voices`, `voice_volume`), `squad` (the outpost's watch), `village_watch` (the village watch: `enabled`, `count`, `town_count`, `musket_share`, `defend_range`, `patrol_from`, `patrol_until`, `respawn_days`, `lantern`, `day_rounds`, `day_round_speed`, `day_pause_ticks`, `day_shift_ticks`, `yield_distance`, `yield_ticks`), `kraken` (with `kraken.elder`, the elder kraken), `shark`; monsters and the mod's people (`monsters_attack_npcs`, `crew_fight_monsters`, `crew_defence_range`, `sharks_attack_npcs`, `kraken_takes_crew`). |
 | `melee` | Skill-based sword fighting (`skill_based_combat`, on by default): parry and riposte windows, guard, stamina, stagger, feint recovery, NPC feints and skill, `directional_mode` (declared, no effect yet); `sounds`. |
 | `firearms` | Firearms on/off, `fire_on_attack`, ball lifetime and gravity, cooldown, gunpowder use; `aim` (hold and steady times, aimed spread, sneak lowers the gun), `pistol` and `musket` (damage, muzzle velocity, spread, reload, recoil, sound). |
 | `combat` | Cannon block damage, rain misfires; `damage_multipliers` (cannon on blocks and entities, firearms). |
-| `cannons` | Cannons on/off, damage, muzzle speed, gravity, reload, elevations, blocks per hit, recoil and impact, ball lifetime and water, `mobGriefing` and spawn protection, drops, a barrel run into a bulwark (`walls_block_barrel`), glancing hits; guns on wheels (`recoil_blocks`, `runout_ticks`, `crew_runout_ticks`, `loose_guns`, `loose_angle`, `roll_interval`, `recoil_roll_ticks`, `loose_damage`, `loose_drops_item`, `ports_close_in_storm`); `swivel`, `chain_shot`, `grapeshot`, `crew` (loading by the crew, load preference), `npc` (fire at will). |
+| `cannons` | Cannons on/off, damage, muzzle speed, gravity, reload, elevations, traverse (`traverse_step_degrees`, `traverse_max_degrees`, `traverse_ticks`), the shot's clearance of the own hull (`port_clear_blocks`), blocks per hit, recoil and impact, ball lifetime and water, `mobGriefing` and spawn protection, drops, a barrel run into a bulwark (`walls_block_barrel`), glancing hits; guns on wheels (`recoil_blocks`, `crew_runout_ticks`, `handling`, `handling_speed`, `hand_bonus`, `max_hands`, `runout_tolerance`, `loose_guns`, `loose_angle`, `roll_interval`, `recoil_roll_ticks`, `loose_damage`, `loose_drops_item`, `ports_close_in_storm`); `swivel`, `chain_shot`, `grapeshot`, `crew` (loading by the crew, load preference), `npc` (fire at will). |
 | `grapple` | Grappling hook on/off, throw speed and arc (`hand_throw_velocity`, `hand_throw_gravity` by hand), rope length, haul force and damping, hold distance and slack, shore haul, entity damage, lost hooks, latching on world blocks and on your own ship, cleats and rings, railings holding the hook and tearing out (`latches_hold`, `railing_break_force`), climbing (`pull_cooldown_ticks`, `rope_climb_step`), hanging and swinging on the rope (`swing`, `swing_push`, `swing_push_sideways`, `swing_max_speed`, `swing_damping`); `launch` (from the musket), `slide` (sliding along a rope). |
 | `boarding` | The "Board!" order on/off (`board_order`), the widest gap jumped (`board_gap`, 2), gunners and helmsman staying (`boarders_keep_stations`), the clear deck's hold before "Her deck is yours" (`capture_seconds`), NPC boarding on/off and its delay (`npc_boarding`, `npc_board_delay`), the NPC recall (`npc_recall_outnumbered`, `npc_recall_flooded`), swords from the chests (`take_arms`), the punch (`unarmed_damage`), the crew's sword skill (`crew_skill`), the crossing's fallback (`cross_timeout_ticks`), how often boarders look around (`order_check_ticks`); `plank`: the boarding plank on/off, length, steepest pitch (`max_pitch`, 45 degrees), pick-up, break distance and rise. |
 | `apparel` | Armour of the hats, coats, breeches and boots. |
@@ -2290,7 +2354,7 @@ switch and every strength or rate has a value. One row per top-level section, as
 
 | Section | What it controls |
 |---|---|
-| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (the gulls by the coast: `seagulls`, `seagull_volume`, `seagull_range`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
+| `audio` | Music on/off and volume, the gap between tracks, shanties aboard; `ambience_volume` scales the gulls and the tavern; `ambience` (`seagull_volume` (0.35), how loud the seagulls' cries and a flock around you are, quiet by default so the shore carries over them; whether gulls exist at all is the server's `mobs.seagulls.enabled`; the tavern's chatter: `tavern`, `tavern_volume`, `tavern_min_residents`). |
 | `ship_hud` | The ship HUD on/off, corners of the compass and the hull strip, margin, scale, speed unit. |
 | `helm_view` | The rudder angle line at the wheel. |
 | `dry_hull_view` | The flood water surface, hiding water plants inside dry hulls. |

@@ -158,7 +158,8 @@ final class CrewLoading {
         if (!supplied(supply(level, station, gun), gun, need)) return -1;
         StationState<Object> st = state(station);
         if (st != null && st.order() == CannonOrder.LOAD) return st.remaining();
-        return CrewSupplyRules.loadTicks(gun.workTicks(), gun.reloadLeft());
+        // CAN5: the gunner runs the gun out before loading it
+        return CrewSupplyRules.loadTicks(gun.workTicks(), gun.reloadLeft()) + CannonStation.runOutWait(level, gun.pos());
     }
 
     /**

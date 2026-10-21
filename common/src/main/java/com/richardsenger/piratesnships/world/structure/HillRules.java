@@ -15,7 +15,8 @@ package com.richardsenger.piratesnships.world.structure;
  *     instead of stepping up a row a ring; the face it leaves gets a retaining wall.</li>
  *     <li><b>Retaining walls</b> ({@link #wallRows}): a column of natural ground standing two rows or more above a
  *     worked neighbour (a trail's bed, a pad's cut) is finished with wall blocks from the neighbour's floor up, at most
- *     {@code cap} rows ({@code max_cut}).</li>
+ *     {@code cap} rows ({@code max_cut}). Since STR21 the walls follow {@link RetainingWallRules} (one block thick,
+ *     only in a natural column, terraces over a taller face); this rule stays for the old tests.</li>
  *     <li><b>Door steps</b> ({@link #doorSteps}): a building whose foundation stands two to four rows above its street's
  *     row at the joint gets one to three steps down into the street, so its door is reached by steps of a block.</li>
  * </ul>

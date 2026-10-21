@@ -17,6 +17,9 @@ import net.createmod.ponder.api.scene.Selection;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import com.richardsenger.piratesnships.crew.npc.CrewMember;
+import com.richardsenger.piratesnships.station.StationContent;
+import java.util.concurrent.atomic.AtomicReference;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
@@ -31,12 +34,17 @@ import net.minecraft.world.phys.Vec3;
  * <p>The cannon steps through its real block states ({@link CannonBlock#LOAD}: empty, powder, loaded, empty again
  * after the shot; {@link CannonBlock#SHOT} ball), so the carriage model shows the rammer once powder is in, exactly as
  * in the game; the aim step tilts the barrel through the block entity's elevation step. The muzzle flash and smoke
- * sit where {@link CannonRules#muzzle} puts the muzzle. About 30 seconds (600 ticks).
+ * sit where {@link CannonRules#muzzle} puts the muzzle; CAN4b: a push on the rear trains the gun a step and a sneak-use
+ * centres it. CAN5: the shot throws the carriage back on its block entity's offset and a gunner pushes it home, the
+ * offset easing back to the port step by step. About 40 seconds (800 ticks).
  */
 final class CannonLoadingScene {
 
     /** The gun's master ({@code cannon_loading.py}): it fires to port, west. */
     static final BlockPos MASTER = new BlockPos(4, 6, 6);
+    /** CAN5: the drawn recoil ({@code cannons.recoil_blocks}' default) and the gunner's run-out in scene ticks. */
+    static final double RECOIL = 0.6;
+    static final int RUN_OUT_TICKS = 60;
     /** The set is 13 blocks square: the view is scaled to keep it and the text on the screen. */
     static final float SCALE = 0.7f;
 
@@ -113,6 +121,21 @@ final class CannonLoadingScene {
         stepElevation(scene, master, false);
         scene.idle(15);
 
+        // traverse (CAN4b): a push on the rear's side trains the gun a step that way, a sneak-use centres it
+        Vec3 rearSide = util.vector().of(MASTER.getX() + 1.5, MASTER.getY() + 0.6, MASTER.getZ() + 0.9);
+        scene.overlay().showControls(rearSide, Pointing.DOWN, 40).rightClick();
+        scene.idle(10);
+        stepTraverse(scene, master, -1);
+        say(scene.overlay().showText(70), Line.TRAVERSE)
+                .pointAt(rearSide)
+                .placeNearTarget()
+                .attachKeyFrame();
+        scene.idle(50);
+        scene.overlay().showControls(rearSide, Pointing.DOWN, 30).rightClick().whileSneaking();
+        scene.idle(10);
+        stepTraverse(scene, master, 0);
+        scene.idle(20);
+
         // fire
         scene.overlay().showControls(gunTop, Pointing.DOWN, 30).rightClick();
         scene.idle(15);
@@ -131,6 +154,27 @@ final class CannonLoadingScene {
                 .pointAt(breech.add(2.5, 0, 0))
                 .placeNearTarget();
         scene.idle(60);
+
+        // CAN5: the gun stays back; a gunner behind the trail runs it out to the port again
+        AtomicReference<CrewMember> gunner = new AtomicReference<>();
+        Vec3 trail = new Vec3(MASTER.getX() + 2.0 + RECOIL + 0.4, MASTER.getY(), MASTER.getZ() + 0.5);
+        scene.world().createEntity(level -> {
+            CrewMember c = new CrewMember(StationContent.CREW_MEMBER.get(), level);
+            SceneKit.place(c, trail, SceneKit.yaw(-1, 0));
+            gunner.set(c);
+            return c;
+        });
+        scene.idle(10);
+        say(scene.overlay().showText(90), Line.RUN_OUT)
+                .pointAt(gunTop)
+                .placeNearTarget()
+                .attachKeyFrame();
+        SceneKit.walk(scene, gunner, trail, trail.add(-RECOIL, 0, 0), RUN_OUT_TICKS);
+        SceneKit.everyTick(scene, RUN_OUT_TICKS, (s, t, total) -> {
+            double along = -RECOIL * (1.0 - (t + 1) / (double) total);
+            SceneKit.editBlockEntity(s, master, tag -> tag.putFloat("offset_along", (float) along));
+        });
+        scene.idle(RUN_OUT_TICKS + 30);
         scene.markAsFinished();
     }
 
@@ -143,6 +187,11 @@ final class CannonLoadingScene {
     private static void stepElevation(SceneBuilder scene, BlockPos master, boolean up) {
         scene.world().modifyBlockEntity(master, CannonBlockEntity.class, be -> be.setElevationStep(
                 CannonRules.stepElevation(be.elevationStep(), CannonConfig.ELEVATION_STEPS.get(), up)));
+    }
+
+    /** CAN4b: trains the gun to traverse step {@code step} on its block entity (the renderer turns it there). */
+    private static void stepTraverse(SceneBuilder scene, BlockPos master, int step) {
+        scene.world().modifyBlockEntity(master, CannonBlockEntity.class, be -> be.setTraverseStep(step));
     }
 
     /** The shot: the barrel empties, flash, flame and smoke at the muzzle, and the ball leaves to port (west). */
@@ -162,5 +211,7 @@ final class CannonLoadingScene {
         scene.effects().emitParticles(muzzle, smoke, 6, 6);
         scene.world().createItemEntity(muzzle, util.vector().of(-0.6, 0.08, 0),
                 SceneKit.item("cannonball"));
+        // CAN5: the carriage jumps back on its wheels and stays there
+        scene.world().modifyBlockEntity(master, CannonBlockEntity.class, be -> be.setOffset(-RECOIL, 0));
     }
 }

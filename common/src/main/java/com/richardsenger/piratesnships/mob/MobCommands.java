@@ -33,7 +33,7 @@ import java.util.Optional;
 import java.util.stream.Stream;
 
 /**
- * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|kraken> [count]} (permission 2; a sailor also
+ * {@code /pirates mob spawn <pirate|sailor|navy_soldier|navy_officer|shark|seagull|kraken> [count]} (permission 2; a sailor also
  * {@code sailor <unarmed|cutlass|musket> [look]}, MOB5; a pirate also {@code pirate [<kind>] [count]}, MOB4): spawns mobs
  * around the source position, up to {@link #MAX_COUNT} at once. Disabled types ({@code mobs.<type>.enabled}) are
  * refused. The humanoids' natural spawning waits for the world structures (docs/design.md §10.1); sharks also spawn
@@ -52,6 +52,8 @@ public final class MobCommands {
     public static final String SHARK = "shark";
     /** The kraken's command argument (K1a); its toggle is {@code hazards.kraken.enabled}. */
     public static final String KRAKEN = KrakenContent.ID;
+    /** The seagull's command argument (MOB8); its toggle is {@code mobs.seagulls.enabled}. */
+    public static final String SEAGULL = "seagull";
     private static final double SPREAD = 1.5;
 
     private MobCommands() {
@@ -61,7 +63,7 @@ public final class MobCommands {
         dispatcher.register(Commands.literal("pirates").then(Commands.literal("mob").requires(s -> s.hasPermission(2))
                 .then(Commands.literal("spawn").then(sailor()).then(pirateSpawn()).then(krakenSpawn()).then(Commands.argument("type", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(
-                                Stream.concat(Arrays.stream(MobKind.values()).map(MobKind::id), Stream.of(SHARK, KRAKEN)), b))
+                                Stream.concat(Arrays.stream(MobKind.values()).map(MobKind::id), Stream.of(SHARK, SEAGULL, KRAKEN)), b))
                         .executes(c -> spawn(c, 1))
                         .then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_COUNT))
                                 .executes(c -> spawn(c, IntegerArgumentType.getInteger(c, "count"))))))
@@ -210,6 +212,15 @@ public final class MobCommands {
                 return 0;
             }
             int n = spawn(c.getSource().getLevel(), MobContent.SHARK.get(), c.getSource().getPosition(), count);
+            c.getSource().sendSuccess(() -> Component.translatable(KEY_SPAWNED, n, id), true);
+            return n;
+        }
+        if (SEAGULL.equals(id)) {
+            if (!com.richardsenger.piratesnships.mob.seagull.SeagullConfig.ENABLED.get()) {
+                c.getSource().sendFailure(Component.translatable(KEY_DISABLED, id));
+                return 0;
+            }
+            int n = spawn(c.getSource().getLevel(), MobContent.SEAGULL.get(), c.getSource().getPosition(), count);
             c.getSource().sendSuccess(() -> Component.translatable(KEY_SPAWNED, n, id), true);
             return n;
         }

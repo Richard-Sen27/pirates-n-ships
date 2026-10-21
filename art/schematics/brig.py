@@ -311,6 +311,11 @@ JIB_TACK = (CX, DECK + 2, 1)
 fit(*JIB_HEAD, "cleat_mast")
 fit(*JIB_CLEW, "cleat_mast")
 fit(*JIB_TACK, "cleat_floor")
+# SHIP5: the template definition names the stay (ShipTemplates.BRIG_STAYS), so the jib is rigged when the ship is
+# placed; before, its cleats stood bare and no brig ever showed her jib. A boomed spanker abaft the main mast (60
+# blocks², tried) heeled her past SHIP2's bound of 12 degrees on a moderate beam reach (12.4 with the courses, 13.8 with
+# the jib too), so she carries none.
+STAYS = [(JIB_HEAD, JIB_TACK)]
 
 # ---------------------------------------------------------------- stations, crew and gear
 
@@ -401,12 +406,16 @@ fit(CX + 1, DECK + 2, OFF, "ring_e")
 for x in (2, 6):
     fit(x, DECK + 1, STERN + 1, "ring_s")
 
-# the guns (SHIP2: the ordered brig carries them too): a carriage cannon behind every gun port, its lid held open
+# the guns (SHIP2: the ordered brig carries them too): a carriage cannon behind every gun port, its lid held open.
+# CAN4b: the port is two blocks high, through the hull side's row above it as well (the plank there was the lintel a
+# raised barrel's shot struck), so the gun's shot clears the port at every elevation from -20 to 20 degrees.
 for zs in GUN_ZS:
     for x, side in ((0, "w"), (8, "e")):
         step = 1 if x == 0 else -1
         assert blocks.get((x, GUN_Y, zs)) == "band", (x, zs, blocks.get((x, GUN_Y, zs)))
+        assert blocks.get((x, GUN_Y + 1, zs)) in ("top", "lower"), (x, zs, blocks.get((x, GUN_Y + 1, zs)))
         put(x, GUN_Y, zs, "port_%s_open" % side)
+        put(x, GUN_Y + 1, zs, "port_%s_upper" % side)
         fit(x + step, GUN_Y, zs, "gun_" + side)
         fit(x + 2 * step, GUN_Y, zs, "gun_rear_" + side)
 for cell in LOCKERS:
@@ -551,8 +560,10 @@ palette = {
     "gun_rear_w": "pirates_n_ships:cannon[facing=west,load=empty,part=rear]",
     "gun_e": "pirates_n_ships:cannon[facing=east,load=empty,part=front]",
     "gun_rear_e": "pirates_n_ships:cannon[facing=east,load=empty,part=rear]",
-    "port_w_open": "pirates_n_ships:dark_oak_bulwark_port[facing=west,open=true,propped=false,waterlogged=false]",
-    "port_e_open": "pirates_n_ships:dark_oak_bulwark_port[facing=east,open=true,propped=false,waterlogged=false]",
+    "port_w_open": "pirates_n_ships:dark_oak_bulwark_port[facing=west,height=lower,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_e_open": "pirates_n_ships:dark_oak_bulwark_port[facing=east,height=lower,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_w_upper": "pirates_n_ships:dark_oak_bulwark_port[facing=west,height=upper,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_e_upper": "pirates_n_ships:dark_oak_bulwark_port[facing=east,height=upper,open=true,propped=false,shut=false,waterlogged=false]",
     "locker": "minecraft:barrel[facing=up,open=false]",
     **{key: state for state, key in RAIL_KEYS.items()},
 }
@@ -625,7 +636,8 @@ NOTES = ["Bow toward -Z. Helm on the quarterdeck at [4, 10, 27], facing south.",
          "Guns: four a side on the lower gun deck at z=13, 17, 21, 25, muzzles at x=1 (west) and x=7 (east) behind open "
          "gun ports; shot lockers (barrels) at [1|7, 6, 15] and [1|7, 6, 23].",
          "Fore mast z=11 (top y=23), yards at z=10, y=12/17/21; main mast z=19 (top y=25), yards at z=18, y=12/18/23.",
-         "Jib: rope on the head cleat [4, 22, 10], then on the bowsprit cleat [4, 10, 1]; clew cleat [4, 11, 10].",
+         "Jib: the template rigs a rope from the head cleat [4, 22, 10] to the bowsprit cleat [4, 10, 1]; clew cleat "
+         "[4, 11, 10].",
          "Fittings (SHIP3): ship's lanterns on the hold bulkheads [4, 4, 13|22|25], rope coils beside the flag "
          "pedestal [3|5, 10, 29], mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail [2|6, 9, 31]."]
 ARMED_NOTES = NOTES + [

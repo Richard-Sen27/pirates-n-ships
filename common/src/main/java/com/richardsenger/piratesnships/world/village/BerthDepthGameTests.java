@@ -125,10 +125,10 @@ public final class BerthDepthGameTests {
         int dz = site.getZ() - (PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         pieces.forEach(piece -> piece.move(dx, 0, dz));
         StructureLayout layout = StructureLayout.of(pieces);
-        helper.assertValueEqual(layout.named("pier").size(), 1, "one pier");
-        helper.assertValueEqual(layout.named("pier_extension").size(), 2, "two extension sections");
-        BoundingBox pier = layout.named("pier").get(0).box();
-        List<BoundingBox> sections = layout.named("pier_extension").stream().map(p -> p.box())
+        // STR15: the dock head's pier (a harbour front may add piers of its own)
+        BoundingBox pier = VillageLayoutGameTests.dockPier(helper, layout, SEED);
+        helper.assertValueEqual(VillageLayoutGameTests.sectionsOf(layout, pier).size(), 2, "two extension sections");
+        List<BoundingBox> sections = VillageLayoutGameTests.sectionsOf(layout, pier).stream().map(p -> p.box())
                 .sorted(java.util.Comparator.comparingInt(BoundingBox::maxZ).reversed()).toList();
         BoundingBox section = sections.get(0);
         helper.assertValueEqual(section.maxZ(), pier.minZ() - 1, "the section hangs from the pier's seaward end");
@@ -140,7 +140,8 @@ public final class BerthDepthGameTests {
         Port port = PortRegistry.get(level.getServer()).index()
                 .byId(PortService.portId(PortKind.SEAFARER_VILLAGE, PortService.centreOf(new PiecesContainer(pieces)))).orElse(null);
         helper.assertTrue(port != null, "the port is registered");
-        helper.assertValueEqual(port.berths().size(), 6, "berths of the pier and the two sections");
+        helper.assertValueEqual(port.berths().size(), VillageLayoutGameTests.berthsOf(layout),
+                "berths of the pier and the two sections (and of the harbour front's piers, STR15)");
 
         // every berth's own mooring meets the depth rule for the largest shipped template, with the ground cleared
         ShipSpots.Shape largest = ShipSpots.shape(level, ShipTemplates.NAVY_BRIG_ARMED_ID).orElseThrow();

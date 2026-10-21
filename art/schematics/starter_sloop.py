@@ -170,6 +170,10 @@ JIB_TACK = (CX, 7, 1)
 put(*JIB_HEAD, "cleat_mast")
 put(*JIB_CLEW, "cleat_mast")
 put(*JIB_TACK, "cleat_floor")
+# SHIP5: the template definition names the stay (ShipTemplates.SLOOP_STAYS), so the jib is rigged when the ship is
+# placed; before, its cleats stood bare and no sloop ever showed her jib. A boomed mainsail abaft the mast (52 blocks²,
+# tried) heeled her 8.9 degrees on a moderate beam reach against SH1's target of 6, so she carries none.
+STAYS = [(JIB_HEAD, JIB_TACK)]
 
 # hatch with a ladder down the mast into the hold
 put(CX, 4, MZ - 1, "hatch")
@@ -359,6 +363,8 @@ ARMED_PALETTE = {
     "gun_rear_w": "pirates_n_ships:cannon[facing=west,load=empty,part=rear]",
     "gun_e": "pirates_n_ships:cannon[facing=east,load=empty,part=front]",
     "gun_rear_e": "pirates_n_ships:cannon[facing=east,load=empty,part=rear]",
+    "port_w": "pirates_n_ships:dark_oak_bulwark_port[facing=west,height=single,open=true,propped=false,shut=false,waterlogged=false]",
+    "port_e": "pirates_n_ships:dark_oak_bulwark_port[facing=east,height=single,open=true,propped=false,shut=false,waterlogged=false]",
     "locker": "minecraft:barrel[facing=up,open=false]",
     "locker_stand": "minecraft:spruce_planks",
 }
@@ -368,8 +374,9 @@ def armed(base):
     """The hull of ``base`` with four guns and the shot locker; nothing else changes.
 
     Each gun stands on the waist deck (y 5) facing outboard, its muzzle (master, part=front) next to the bulwark and
-    its carriage's rear one block inboard; the bulwark block in front of the muzzle is cut out as the gun port (the
-    waist bulwark is one block high, the barrel sits at 12..20 px and would run into it). The locker is a vanilla
+    its carriage's rear one block inboard; the bulwark block in front of the muzzle is replaced by a dark oak bulwark gun
+    port (CAN4b; it was a bare gap: the waist bulwark is one block high, the barrel sits at 12..20 px and would run into
+    it), whose lid stands open over the gun and which holds the gun's breeching. The locker is a vanilla
     barrel (any container within cannons.crew.supply_range = 4 of a gun feeds its crew; a barrel opens under the
     deck where a chest would not) on a plank stand on the hold floor.
     """
@@ -380,7 +387,7 @@ def armed(base):
             assert out.get((x, 5, zs)) == "top", (x, zs)  # the waist bulwark
             for cell in ((x + step, 5, zs), (x + 2 * step, 5, zs)):
                 assert cell not in out, cell  # free deck
-            out.pop((x, 5, zs))
+            out[(x, 5, zs)] = "port_" + side  # CAN4b: a gun port, not a bare gap (it lashes the gun's breeching)
             out[(x + step, 5, zs)] = "gun_" + side
             out[(x + 2 * step, 5, zs)] = "gun_rear_" + side
     lx, ly, lz = LOCKER
@@ -473,14 +480,14 @@ def spec(cells, pal, spec_id, name, style, notes):
 
 NOTES = ["Bow toward -Z. Helm faces south.",
          "Square sail: yards at y=10 (9 long) and y=16 (7 long) at z=12, one block forward of the mast at z=13.",
-         "Jib: use a rope on the head cleat above the upper yard [4, 17, 12], then on the bowsprit cleat [4, 7, 1]; "
-         "the clew cleat sits below the lower yard [4, 9, 12].",
+         "Jib: the template rigs a rope from the head cleat above the upper yard [4, 17, 12] to the bowsprit cleat "
+         "[4, 7, 1]; the clew cleat sits below the lower yard [4, 9, 12].",
          "Fittings (SHIP3): dark oak railings on the forecastle and quarterdeck, ship's lanterns on the rails' end "
          "posts, the ship's bell on the mast's fore face [4, 7, 12], rope coils on the forecastle, mooring rings on "
          "the bulwark and the stem head, a cargo hatch [4, 4, 17]; cabin: two hammocks, chart table, pantry, sea chest, "
          "lanterns, three stern windows; hold: crates, barrels, water barrel, lanterns; name boards on the transom."]
 ARMED_NOTES = NOTES + ["Guns: two a side in the waist at z=13 and z=15, muzzles at x=1 (west) and x=7 (east) "
-                       "through gun ports cut in the bulwark; shot locker (barrel) in the hold at [4, 3, 14].",
+                       "through bulwark gun ports in the bulwark at x=0 and x=8; shot locker (barrel) in the hold at [4, 3, 14].",
                        "Crow's nest on the mast top at [4, 20, 13]; mast hoops at [3|5, 19, 13]; railing latches at "
                        "[0|8, 9, 19|21|23] on the quarterdeck rails: the template strings a net from every latch to "
                        "its side's hoop when it is placed. The flag on an ensign staff on the taffrail at "

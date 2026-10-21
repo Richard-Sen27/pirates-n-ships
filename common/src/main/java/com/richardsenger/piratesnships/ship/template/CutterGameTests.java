@@ -165,14 +165,14 @@ public final class CutterGameTests {
     private static final BlockPos JIB_HEAD = ShipTemplates.CUTTER_STAYS.get(1).head();
     private static final BlockPos BOOM = new BlockPos(3, 10, 9);
 
-    /** Her two sails in the sailing runtime: the boomed mainsail (45 blocks²) and the jib (36). */
+    /** Her two sails in the sailing runtime: the boomed mainsail (45 blocks²) and the jib (42 since SHIP5). */
     private static void assertSails(GameTestHelper h, ShipBody ship) {
         SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
         h.assertTrue(rt != null && rt.sailCount() == 2, "sails " + (rt == null ? "-" : rt.sailPositions()));
         h.assertTrue(rt.boomedSails().size() == 1, "boomed sails " + rt.boomedSails().size());
         BlockPos main = plot(ship, MAIN_HEAD), jib = plot(ship, JIB_HEAD);
         h.assertTrue(rt.typeAt(main) == SailTypes.BOOMED && rt.areaAt(main) == 45.0, "mainsail " + rt.typeAt(main) + " " + rt.areaAt(main));
-        h.assertTrue(rt.typeAt(jib) == SailTypes.FORE_AND_AFT && rt.areaAt(jib) == 36.0, "jib " + rt.typeAt(jib) + " " + rt.areaAt(jib));
+        h.assertTrue(rt.typeAt(jib) == SailTypes.FORE_AND_AFT && rt.areaAt(jib) == 42.0, "jib " + rt.typeAt(jib) + " " + rt.areaAt(jib));
     }
 
     // ------------------------------------------------------------------ placing and assembling
@@ -235,6 +235,13 @@ public final class CutterGameTests {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
             h.assertTrue(rt != null && rt.sailCount() == 2 && rt.boomedSails().size() == 1,
                     "sails " + (rt == null ? "-" : rt.sailPositions()));
+            // CAN4b: both guns are held by their gun ports alone, no rope on them
+            for (BlockPos p : ship.plotBlocks()) {
+                if (CannonBlock.isMaster(level.getBlockState(p))) {
+                    h.assertTrue(com.richardsenger.piratesnships.combat.cannon.CannonWheels.heldByItsPort(level, p),
+                            "the gun at " + p + " is not held by its port alone");
+                }
+            }
             h.succeed();
         });
     }

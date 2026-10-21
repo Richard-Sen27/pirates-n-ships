@@ -47,10 +47,13 @@ MAIN_HEAD = (CX, MAST_TOP - 1, MZ + 1)
 BOOM = (CX, 10, MZ + 1)
 TACK_POST = [(CX, 8, STERN)]
 MAIN_TACK = (CX, 9, STERN)
-# the jib: head and clew on the mast's fore face, the tack on the bowsprit one block in from its tip
+# the jib: head and clew on the mast's fore face, the tack on the bowsprit's tip (SHIP5: one block further out, 0.5 x 12
+# x 7 = 42 blocks², 36 before). SHIP5 tried more (a 60 blocks² mainsail on a boomkin, a 45.5 jib, a 22 staysail on the
+# mast's port face): she already heeled 23 degrees in the strongest wind, and with the larger plan 30 to 33, past
+# stability.max_heel_degrees, so her plan grew by the jib's one block only.
 JIB_HEAD = (CX, MAST_TOP - 1, MZ - 1)
 JIB_CLEW = (CX, 7, MZ - 1)
-JIB_TACK = (CX, 7, 1)
+JIB_TACK = (CX, 7, 0)
 # the stays the template rigs on placement (the head first): the mainsail and the jib
 STAYS = [(MAIN_HEAD, MAIN_TACK), (JIB_HEAD, JIB_TACK)]
 
@@ -444,8 +447,8 @@ def spec(cells, pal, spec_id, name, style, notes):
 NOTES = ["Bow toward -Z. Helm [3, 8, 16] faces south.",
          "Mainsail (boomed): head cleat [3, 19, 9] and boom [3, 10, 9] on the mast's after face, tack cleat [3, 9, 19] "
          "on the taffrail post; the template rigs the stay from the head to the tack.",
-         "Jib: head cleat [3, 19, 7] and clew cleat [3, 7, 7] on the mast's fore face, tack cleat [3, 7, 1] on the "
-         "bowsprit; the template rigs the stay from the head to the tack.",
+         "Jib: head cleat [3, 19, 7] and clew cleat [3, 7, 7] on the mast's fore face, tack cleat [3, 7, 0] on the "
+         "bowsprit's tip; the template rigs the stay from the head to the tack.",
          "Crow's nest on the masthead [3, 21, 8]; mast hoops at [2|4, 20, 8]; railing latches at [0|6, 9, 14|16|18] on "
          "the quarterdeck rails: the template strings a net from every latch to its side's hoop when it is placed.",
          "Fittings: dark oak railings round the quarterdeck, ship's lanterns, the bell [3, 7, 9], rope coils, mooring "

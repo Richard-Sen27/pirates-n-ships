@@ -59,14 +59,26 @@ public class CannonBarrelRenderer implements BlockEntityRenderer<CannonBlockEnti
         ModelBlockRenderer models = Minecraft.getInstance().getBlockRenderer().getModelRenderer();
 
         pose.pushPose();
-        // CAN4a: the whole gun jumps back on its wheels after a shot (or stands run in behind a shut port) and runs out
+        // CAN5: the whole gun stands where its recoil, the hands or the gunner left it in its cell (eased between the synced
+        // offsets), drawn run in behind a shut lid; CAN4a drew an automatic run-out here
         if (be.getLevel() != null) {
             boolean shut = GunPorts.closedAhead(be.getLevel(), be.getBlockPos(), facing);
-            double now = be.getLevel().getGameTime() + partialTick;
-            // the distance comes with the block entity (a server value); a gun never fired nor shut by a crew has none yet
-            double recoil = be.recoilBlocks() > 0 || !shut ? be.recoilBlocks() : CannonCarriage.DEFAULT_RECOIL_BLOCKS;
-            float back = (float) CannonCarriage.drawnRecoil(be.runOut(now, shut), recoil);
-            pose.translate(-facing.getStepX() * back, 0f, -facing.getStepZ() * back);
+            double[] off = be.drawnOffset(be.getLevel().getGameTime() + partialTick);
+            double recoil = be.recoilBlocks() > 0 ? be.recoilBlocks() : CannonCarriage.DEFAULT_RECOIL_BLOCKS;
+            float along = (float) CannonCarriage.drawnAlong(off[0], shut, recoil);
+            float side = (float) off[1];
+            Direction right = facing.getClockWise();
+            pose.translate(facing.getStepX() * along + right.getStepX() * side, 0f,
+                    facing.getStepZ() * along + right.getStepZ() * side);
+        }
+        // CAN4b: the whole gun, carriage and barrel, trained about the pivot (the master's centre) by the traverse, eased
+        // between steps; positive is clockwise seen from above, Axis.YP turns counter-clockwise, so the sign flips
+        double now0 = be.getLevel() == null ? 0.0 : be.getLevel().getGameTime() + partialTick;
+        double trained = be.turn().angle(CannonConfig.traverseDegrees(be.traverseStep()), now0, CannonConfig.TRAVERSE_TICKS.get());
+        if (trained != 0.0) {
+            pose.translate(0.5f, 0f, 0.5f);
+            pose.mulPose(Axis.YP.rotationDegrees((float) -trained));
+            pose.translate(-0.5f, 0f, -0.5f);
         }
         // the carriage (the block state's model, turned by the state): the chunk draws nothing for the master
         models.renderModel(pose.last(), buffers.getBuffer(Sheets.solidBlockSheet()), state,
@@ -115,10 +127,11 @@ public class CannonBarrelRenderer implements BlockEntityRenderer<CannonBlockEnti
     /**
      * NeoForge's culling box ({@code IBlockEntityRendererExtension#getRenderBoundingBox}, overridden by this method in
      * the NeoForge module): the barrel reaches one block past the master in front, into the rear block behind and,
-     * raised, up to 1.6 blocks high; one block all round and two up covers every facing.
+     * raised, up to 1.6 blocks high, and (CAN5) the carriage stands up to a block off its cell; two blocks all round and two up
+     * cover every facing.
      */
     public AABB getRenderBoundingBox(CannonBlockEntity be) {
         BlockPos p = be.getBlockPos();
-        return new AABB(p.getX() - 1, p.getY(), p.getZ() - 1, p.getX() + 2, p.getY() + 2, p.getZ() + 2);
+        return new AABB(p.getX() - 2, p.getY(), p.getZ() - 2, p.getX() + 3, p.getY() + 2, p.getZ() + 3);
     }
 }

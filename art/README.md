@@ -1918,6 +1918,28 @@ Flag bundle devices on the back face (ART18, after ART17's finding that the off 
   (the player model from the outside three-quarter of that hand). In the off hand the skull, cross and band now face
   out; the main hand is unchanged.
 
+Flagpoles in structures (FLG5):
+- **One rule:** a flag in a structure piece is a flagpole of 7 to 10 rows on a `flag_pedestal` (`pole=true`), flying the
+  faction's flag from the top block (block state `flag=<kind>` and the block entity `flagpole.kind` / `flagpole.item`,
+  so no fix-up at placement); the lower blocks fly nothing. Each group's `_style.flagpole(piece, x, y, z, height, facing)`
+  puts the pedestal at `y - 1` (the caller needs a solid block under it, which `check_structures.py` checks) and the
+  pole from `y`. No standing banner is a flag anywhere; wall banners stay as trim (gate faces, doors, the hearth and
+  the chapel altar, interior hangings). `StructurePiecesTest.everyFlagIsATallPoleOnAPedestal` pins all of it.
+- **Seafarer village (merchant flag):** `dock_head` (8-row pole on the quay's seaward west corner, at [1, 2, 1]) and
+  `town_hall` (9-row pole at the porch's east end, [11, 2, 0], over the eaves). Renders `renders/structures/village/dock_head.png`,
+  `town_hall.png`.
+- **Pirate island (Jolly Roger):** the camp's centre (`camp_start`, 8 rows at [3, 2, 2]), the lookout (`captains_lookout`,
+  8 rows on top of the mast at [11, 14, 4], replacing the black banner), the beached stern's quarterdeck (`captains_cabin`,
+  8 rows at [7, 8, 8], replacing the black banner) and the `deco_jolly_roger` decoration (8 rows). The red pennants on
+  the tents' ridge poles are gone (a tent is too low for a tall pole). Renders `renders/structures/pirate_island/camp_start.png`,
+  `captains_lookout.png`, `captains_cabin.png`, `deco_jolly_roger.png`, `tent.png`, `tent_large.png`.
+- **Navy outpost (navy ensign):** the fort gate's court (8 rows at [10, 2, 9]), the wall tower's roof (7 rows), the
+  signal tower's gallery (7 rows beside the signal fire), the gun battery (7 rows, replacing a bare fence staff) and the
+  parade ground (8 rows on its stepped brickwork). Renders `renders/structures/navy_outpost/fort_gate.png`, `wall_tower.png`,
+  `signal_tower.png`, `gun_battery.png`, `parade_ground.png`.
+- **Wrecks:** none flies a flag (there is no tattered-flag kind), so none was added.
+- The textured renders show the poles but not the cloth (the cloth is a block entity renderer).
+
 ## Entities
 
 Animated mobs and NPCs (crew member, pirate, sailor, navy soldier and officer; design.md §9) are GeckoLib models
@@ -3030,6 +3052,57 @@ painted sheets.
   a map_sea_dark rim, flag_white glint): a pale ball of three crossed boxes with red veins, the lid ring, the iris and a
   slit pupil on the front.
 
+### Seagulls (MOB8)
+
+The seagull (design.md "Real seagulls") is a GeckoLib bird on its own rig: about 0.6 blocks from bill to tail
+(11 px body, 23 px wingspan spread), 0.54 blocks tall standing; the hitbox is 0.5 × 0.4. Sources:
+`art/models/entity/seagull.bbmodel` (23 cubes), `seagull_model.js` (part list, UV packer, both skins' painter,
+export; built after `shark_model.js`) and `seagull_animations.js` (keyframe table). Renders: `renders/seagull.png`
+(adult spread and perched, juvenile perched from two sides) and `renders/anim_seagull_<name>.png` (front
+three-quarter frames; `fly` also from the side).
+
+- **Rebuild.** New GeckoLib project (`setupProject(Formats.geckolib_model)`, name/geometry/identifier `seagull`,
+  texture 64×32), then in `risky_eval`: `window.GU = {REPO: '<repo>'}`, eval `seagull_model.js`, `GU.build()`,
+  `GU.paint()`, eval `seagull_animations.js`, `GUA.build()`, `GU.export()` (writes the geo, the animation file, both
+  PNGs and the project). `GU.paint(true)` shows the juvenile skin in the project (the texture loads asynchronously:
+  render in the next call).
+- **Files:** `geo/seagull.geo.json` (1.12.0, `geometry.seagull`, 64×32), `animations/seagull.animation.json`,
+  `textures/entity/seagull.png` (adult: white body and head, grey mantle on the back and wings, black wingtips with
+  white spots, yellow bill with the red spot on the lower bill, pink legs) and `textures/entity/seagull_juvenile.png`
+  (the same layout, brown speckled with pale-edged wing coverts, dark tips and tail band, dark bill), 20 % of gulls.
+- **Rest pose:** wings spread level (the glide); the perch animation folds them.
+
+| Bone | Parent | Pivot (file) | Cubes |
+|---|---|---|---|
+| `root` | | 0, 0, 0 | none; code pitches it with the flight |
+| `body` | `root` | 0, 4, 0 | body, breast, mantle strip on the back, rump |
+| `head` | `body` | 0, 6, −2.5 | neck, head, crown, two eyes (black 2×2 patch at u 62, v 30) |
+| `bill` | `head` | 0, 6.6, −5 | upper bill and its hooked tip |
+| `jaw` | `head` | 0, 6.2, −5 | lower bill with the red spot (opens for the call) |
+| `wing_left` / `wing_right` | `body` | ±1.5, 6.4, −1 | inner wing, 4.5 × 4 px |
+| `wing_left_tip` / `wing_right_tip` | the wing | ±6, 6.4, −1 | outer wing and its pointed end (black) |
+| `tail` | `body` | 0, 5.5, 3 | tail, 3 × 3.2 px |
+| `leg_left` / `leg_right` | `body` | ±1, 3, 0.5 | shank and webbed foot |
+
+File +x is the gull's left (as for every rig here). **Code drives** `root`'s x rotation (flight pitch,
+`SeagullPose.rootRotX`: Minecraft's pitch negated once, clamped to 50°; level when perched) and, perched, `head`'s y
+rotation (`EntityModelData`'s yaw, already in bone space, within 60°). Animations never key either (the head's x is
+theirs: the peck and the call).
+
+**Animations** (file values; the signs are proven in the world by `SeagullRigTest`, see the header of
+`seagull_animations.js`):
+
+| Name | Loop | When | Content |
+|---|---|---|---|
+| `fly` | loop, 0.6 s | flapping: climbing, slow, landing, fleeing, and now and then in a glide | wings z from 22° down to 38° up (left negative z is up, the right mirrored), tips trailing, body bobbing 0.3 px, legs tucked back (x 75°) |
+| `glide` | loop, 2 s | flying level | wings held out with the tips 6–9° up, the body rolling ±3°, the tail steering ±6°, legs tucked |
+| `perch` | loop, 3 s | perched, and floating on the water | wings folded back along the body (y −86° / +86°, tips crossed 6° over the tail), breathing, a small nod |
+| `peck` | once, 0.6 s | triggered (perched, and after eating a fish) | head down 45° twice, the bill opening a little |
+| `call` | once, 1 s | triggered with each cry | head thrown up 40°, the bill opening three times |
+
+One controller (`body`, 6-tick blend) plays the pose the server syncs (flap, glide, perch, swim); a second one
+(`action`) plays the triggered peck and call on top, from two synced counters.
+
 ## The Captain's Almanac (ART14)
 
 The tome, its item and the book screen replace the ALM1/ALM3 placeholders (design.md §3.4: "a thick leather-bound tome
@@ -3221,7 +3294,7 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
 | `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
 | `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
-| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with six ratline nets, no guns, 1051 blocks | shipwright (625), merchant convoys |
+| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib (rigged on placement since SHIP5), a crow's nest with six ratline nets, no guns, 1053 blocks | shipwright (625), merchant convoys |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3587,6 +3660,50 @@ and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the cen
   before SHIP4b keep basins carved for 9.
 - **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
   `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
+
+**Sail plans (SHIP5).** The human (2026-10-20): "equip the ships with larger sails ... i also didn't see any
+triangular sails yet on any boat." design.md §4.1 "Fuller sail plans on every template, with jibs".
+
+- **Why no triangular sail showed:** a template cannot carry a rigged rope (its ends live in the cleats' block entities,
+  which the lab does not write), so a triangular sail exists on a placed ship only when its template definition names
+  the stay (`ShipTemplate.stays`, SHIP4a) and `ShipTemplatePlacer.rigStays` rigs it. Only the three cutters named any.
+  The sloops (TPL3), the brigs (SHIP1) and the cog (SHIP4b) carried a jib's three cleats but no stay, so every one of
+  them put to sea with bare cleats and no jib; `ArmedShipGameTests` rigged the sloop's jib by hand, which hid it. The
+  cutter's sails did show. Fix: every template names its stays (`SLOOP_STAYS`, `SLOOP_BASIC_STAYS`, `BRIG_STAYS`,
+  `CUTTER_STAYS`, `MERCHANT_COG_STAYS`); `SailPlanGameTests` checks on every placed template that each named stay heads
+  a sail in the sailing runtime and that its head cleat holds the cloth the renderer draws, and `ShipTemplateCodecTest`
+  that no shipped template lacks stays.
+- **The plans** (template coordinates, areas in blocks²):
+  - **Sloops** (`starter_sloop`, both armed): TPL3's square sail (yards y 10, 9 long, and y 16, 7 long, z 12: 48) and
+    the jib, now rigged: head [4, 17, 12], clew [4, 9, 12], tack [4, 7, 1]: 44. No block changed.
+  - **Basic sloop** (the human's own schematic, patched by `starter_sloop_basic_rig.py`, idempotent): her square sail
+    unchanged (48) and a jib in the same three cells as the sloop's: 44. 682 → 685 blocks, 300 doubloons.
+  - **Brigs:** SHIP2's courses and topsails (fore 40 and 24, main 48 and 30) and the jib, now rigged: head
+    [4, 22, 10], clew [4, 11, 10], tack [4, 10, 1]: 49.5. No block changed.
+  - **Cutters:** SHIP4a's boomed mainsail (45) and the jib, its tack moved to the bowsprit's tip [3, 7, 0]: 42 (36).
+    449 blocks, 250 doubloons.
+  - **Cog:** her square sail between yards at y 11 and y 19, both 11 long: 88 (60); her jib, now rigged, head
+    [5, 20, 11], clew [5, 10, 11], tack [5, 9, 1]: 50 (40). 1051 → 1053 blocks, 625 doubloons, 22 wool to order.
+- **The heel decided the plans (reduce the plan, not the cap).** Larger plans were built and measured first: the
+  sloop's square sail 9 x 8 (72), a 55 jib and a 52 boomed mainsail abaft the mast; the brig's courses and topsails
+  94 + 111, a 58.5 jib and a 60 boomed spanker on the main mast's after face; the cutter's mainsail 60 on a boomkin over
+  the transom, a 45.5 jib and a 22 staysail on the mast's port face. The sloop heeled 7.7 to 8.9° at full sail in a
+  moderate beam wind (SH1's target 6), the brig 14.5 to 15.2° (SHIP2's bound 12), the cutters 30 to 33° in the
+  strongest wind (`stability.max_heel_degrees` 25). A sail-by-sail measurement (beam reach, wind 6, steady heel and
+  speed): sloop square 1.1° 0.23 blocks/s, square and jib 5.1° 0.84, square and boomed main 7.6° 0.88, all three 9.0°
+  1.46; brig courses and topsails 9.4° 0.29, with the jib 11.1° 0.58, with the spanker 12.4° 0.59, all 13.8° 0.87. The
+  fore-and-aft sails drive on a reach and heel far more per block² than the square ones (a boom auto-trimmed to the
+  wind gives the most side force), and the sloop's and the brig's bounds leave room for the jib only. The boomed
+  mainsail and the spanker wait for the sail model (SAIL7) or new heel bounds.
+- **What did not fit, and why:** a second headsail. F5b puts a triangular sail's vertical edge (head over clew) in one
+  column; the fore mast's only column forward of the yards is the yards' own, where a cleat between the yards breaks the
+  square sails and a cleat between the jib's head and clew becomes the jib's clew, and any other column lies abaft the
+  yards, so its cloth runs through them. A staysail whose luff is its stay needs a sail rule change.
+- **Renders:** `art/renders/ships/<template>_before_{se,nw}.png` and `<template>_after_{se,nw}.png` by
+  `tools/render_ship_sails.py` (new: `mc_render` plus every sail at full trim as flat cloth, square sails from the yards
+  by F5a, triangular ones from the definition's stays by F5b) for the starter, basic and navy sloops, the brig and the
+  navy brig, the cutter and the navy cutter, and the cog.
+- **Speeds and heel:** docs/audit/sail-plans.md (`SailPlanGameTests`).
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never
@@ -4691,6 +4808,8 @@ Grapple and anchor poses (GR4):
 
 ### Textured renders (REL8)
 
+REL10: the `*_smoke_{top,iso}.png` renders under `art/renders/structures/` are textured renders of three real-terrain region dumps of the smoke seed (`art/schematics/regions/*_smoke.schem`; how they are cut: docs/releasing.md "Store banners"), and the store page's coast banner uses the island dump. The older `pirate_island_smoke` note under "Natural layout (STR2)" describes a different, earlier island.
+
 `tools/mc_render.py` draws a schematic or region dump through the game's own blockstates, block models and textures:
 vanilla's read at render time from the Minecraft 1.21.1 client jar in the Gradle cache (never copied into the
 repository), ours from `common/src/generated/resources/assets` and `common/src/main/resources/assets`. It needs numpy
@@ -4840,6 +4959,48 @@ python3 tools/render_generated_structure.py /tmp/str13/str13_*.schem --out art/r
 
 Known: the hill test coast is regular (one ridge); on real terrain a crossroads or fork that meets a hill keeps its
 ramp (only straights and ends become stairs); a stair has no side connectors, so a hill street has fewer houses.
+
+### Retaining walls, not stone masses (STR21)
+The human, 2026-10-20 (a solid block of stone bricks several blocks thick beside a house on a hill): "what is that??".
+design.md §10.1 "Retaining walls, not stone masses"; rule in `world/structure/RetainingWallRules`, placed by
+`RetainingWalls`.
+
+**Why the masses.** STR13 walled every column outside the boxes beside a worked column, worked columns included: where
+two pads at different levels overlapped, or a pad's apron stood over its street, every apron column was a "face" of
+its lower neighbour and the whole apron turned to stone.
+
+**The rule.** Only a natural column (outside every box, not worked) is ever walled or cut. Its source is the nearest
+worked column straight along a side (north, south, east, west; the nearest, then the lowest floor), with only natural
+columns between, at most `1 + 2 · terrace_depth` away; a stair street is no source (its own walls hold its sides).
+- distance 1: the wall, rows `floor + 1` up to the ground's top, at most `wall_max_rows` (3); nothing when the face is
+  under two rows. Where the ground goes on above the wall, the column is cut level with the wall's top;
+- distance 2 to `terrace_depth`: the terrace, cut level with the wall's top and planted with the land's surface
+  (`PadGround`, STR17: grass, sand, snow);
+- distance `1 + terrace_depth`: the second wall, from the terrace up, and so on: three tiers at most, the hill stands
+  on above the third wall;
+- the wall's top row is the surface where the ground behind reaches it (it meets the terrace or the hill), a slab of its
+  stone where it does not (a ridge), so no wall top stands above the ground beside it.
+- a pad's ring column too high for the pad is never cut to its `max_cut` or below (the pad would read it as worked in
+  the next chunk); a column with a log, leaves or another structure's block over its ground is walled, never cut; ground
+  hanging over a hollow is not walled.
+
+Material as STR13 (stone bricks, 25 % mossy and vines on a mild shore, cracked on a cold one; the island cobblestone),
+and cobblestone where the column's top was sand.
+
+**Measured** (`WallChecks`, in `HillGameTests` and `TerraformGameTests`): no 3×3×3 volume of wall stone outside the
+pieces, every wall column beside a worked column or at a terrace's distance with no wall in front of it. Wall blocks
+outside the pieces on the hill fixtures, before and after: village 7 about 460 → 312, village 1234 about 422 → 252, village 5150 about 577 → 350,
+island 11 about 809 → 396, outpost 2024 about 352 → 337 (before: the after count plus the blocks the dumps lost).
+
+**Renders** (`renders/structures/str21/`, textured): `before_*` from STR13's walls, `after_*` from STR21's, through the
+hill fixtures' dumps (village 7, 1234, island 11; renamed `before_`/`after_` and scaled to 1200 and 700 pixels wide,
+256 colours, to keep them small):
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HillGameTests -Ppirates_n_ships.layout.dir=/tmp/str21
+tools/.venv/bin/python tools/render_generated_structure.py /tmp/str21/str13_seafarer_village_{7,1234}.schem \
+    /tmp/str21/str13_pirate_island_11.schem --textured --out art/renders/structures/str21
+```
 
 ### A town tier (STR11)
 The human, 2026-10-19: "actually living cities/villages, meaning it could be also beneficiary to get more structures".
@@ -4995,6 +5156,98 @@ python3 tools/render_generated_structure.py /tmp/str12c/str12c_*.schem --out art
 Known: a shore path never becomes a stair (STR13's stairs are street pieces; a path piece off its ground by more than
 `max_trail_step_rows` ends the path); the headland's footpath follows the ground column by column, not levelled; the
 mole is judged against the plan's berths (a datapack's extra berths later are not).
+
+Since STR15 the harbour front is planned first: unless the roll keeps the tower by the quay, the shore path, the mole
+and a tower falling back to the quay start at the far end of the east quays, not at the dock head's shore connector
+(see "Harbour fronts (STR15)", "The lighthouse beyond the quays").
+
+### Harbour fronts (STR15)
+The human, 2026-10-19: "the overall harbours (especially then for larger settlements, if not even cities) need to be
+generally larger, not just one pier". design.md §10.1 "Harbour fronts".
+
+**Pieces** (lab, `_quay.py`, `pier_stone.py`, `jetty_small.py`, `boathouse.py`; renders in `renders/structures/village/`):
+
+| piece | size | what |
+|---|---|---|
+| `quay_run` | 7×10×6 | a paved quay along the shore, sea to the north: paving on row 5 (the dock head's row, a row over the sea surface row 4; a chiseled sea edge, an andesite land edge), stone brick pillars on cobblestone footings at row 0 (x 1 and 5, z 0 and 3; carried to the floor by `PileFootings`), an edge course at the waterline, two bollards (a wall under a slab) and a mooring ring on the sea edge, a lamp post on the land edge, cargo; cave air over the paving for three rows (a bank one row higher is cut back); `quay_run` on both side faces [0, 5, 3] west and [6, 5, 3] east (so a run hangs either way without a mirror), `quay_pier_out` [3, 5, 0] north (pool `village/quay_piers`), `quay_building_out` [3, 5, 5] south (pool `village/quay_buildings`) |
+| `quay_crane` | 7×10×6 | the run with a timber hoist crane (a spruce post braced by stairs, a fence jib to the sea edge, the hoist chain and a crate, a lantern) and stacked cargo; no pier connector |
+| `quay_stairs` | 7×10×6 | the run with a slip cut into the sea edge (x 2..4, z 0..2): stone stairs down to the water on its west side, a rowing boat of slabs moored in it, tied to a ring; no pier connector |
+| `quay_end` | 3×10×6 | the end cap: the quay's rows, a low parapet on the sea edge and a lamp; `quay_run` both sides |
+| `pier_stone` | 7×9×20 | the village pier's frame in the quay's masonry: a stone brick deck between polished andesite kerbs on stone pillars every four blocks, an edge course at the waterline, bollards, rings and cleats, lamps at both ends, a ladder; `pier_in` [3, 5, 19], berths [0, 4, 9] and [6, 4, 9]; never extended |
+| `jetty_small` | 5×9×12 | a 3 wide plank jetty on spruce piles, a lamp and a ladder at the end, cleats and a ring; `pier_in` [2, 5, 11], berths [0, 4, 6] and [4, 4, 6]; never extended |
+| `boathouse` | 11×12×10 | a timber shed gable-end to the quay: plinth, boards between posts, dark roof, a 5 wide boat way under a lintel and a hoist beam, windows; a rowing boat on trestles, oars, nets, a workbench, a tar pot; `building_in` [5, 0, 0] |
+
+The pools `village/quay_runs`, `village/quay_piers` (the stone pier 3, the village pier 2, the small jetty 1) and
+`village/quay_buildings` (warehouse 2, large warehouse 2, chandlery 1, customs house 1, fish market 2, boathouse 2) are
+read only by the planner.
+
+**The tier** (`world/village/HarbourTier`, pure, `HarbourTierTest`): a village gets a run on each side at
+`village_quay_chance` (0.5); at `village_jetty_chance` (0.3) the small jetty instead, on the second run of one side
+(the first run's pier connector is 9 blocks from the dock head's pier; the jetty needs `pier_spacing` 12 of open water
+between the decks), the other side none. A town whose shore runs straight for `town_min_sea_run` (24) blocks past the
+dock head (`SiteScore.shoreRun`: the shoreline within 3 blocks of the dock head's line, sampled every second block up
+to 48 each way) gets `town_min_runs`..`town_max_runs` (3..5; the brief's 2..4 read as a village with one more pier) runs
+a side, `town_min_piers`..`town_max_piers` (2..3) piers in all, the mole and the buildings; a town on a shorter shore
+keeps the village's harbour.
+
+**The planner** (`world/structure/HarbourPlanner`, rules in `HarbourRules`), in `PortStructure.arrange` after the
+plan's rules and **before the lighthouse**, so the quays claim both sides of the dock head:
+1. plain runs, the sides taking turns outward from the dock head, each on the paving row, rigid and unbearded, while
+   `HarbourRules.runFits` holds (every column land at most a row over the paving or water at most `max_quay_depth` 6
+   deep, the sea within 3 blocks of the sea edge). The harbour comes first: a building, decoration or short street end
+   of the jigsaw standing on the shore there gives way (as for the buildings, below).
+2. a town's mole (`mole_14`, `_11`, `_8`) at the end of the west quays, its landward rows beside the last run, its
+   walkway on the quay's row, out of the dock head's pier's basins, front and run (`LighthousePlanner.keepOut`), mostly
+   over water; placed before the piers so their fronts do not squeeze it out.
+3. the piers, the east side's runs first (so the mole's side gets fewer), nearest the dock head first, a town's stone
+   and timber piers before the jetties (a jetty fits closer and would take a big pier's place), each with
+   `pier_spacing` of open water to every other deck, out of every other pier's front (where arriving ships are put; the
+   timber pier stretched by its extension sections' reach), its basins and run off the mole, its berths over natural
+   water and the run in front of its root open natural water (STR17's `pier_sea_run`).
+4. a town's runs without a pier become a crane (1 in 5) or stairs (1 in 5); end caps where no mole stands.
+5. a town's buildings, packed along the land edge of each side's quays outward from the dock head: at every column of
+   the quays' land edge the kinds are tried in a weighted order (never the kind just placed on that side; one
+   chandlery per town; the customs house first while the town's one still stands at its dock fork, which it then
+   replaces), the first that fits stands there with its door on the quay, and the next is looked for beyond it. A
+   building needs land (reclaimable water counted), the ground at most `terraform.max_cut` over its floor, and a block
+   clear round it of every other building (streets and the dock head may run along it). The harbour comes first: up to
+   three of the jigsaw's buildings or decorations in the way give way (rigid pieces on a trail with nothing hanging from
+   them; never the town hall, the dock fork's customs house unless the quay's own replaces it, or the lighthouse), and
+   up to two streets with what hangs from them (12 pieces at most each; never the dock head's first street), all
+   counted as `overlap` in the plan's report and as "pieces gave way" in its `STR15` part. The streets are cut, not
+   re-routed or ended with a terminator: the street before them ends at its connector's cobbles. The quay buildings are
+   unbearded and get a pad (`Terraform.padded`, `HarbourPlanner.isQuayBuilding`); the residents of their templates move
+   in as anywhere.
+
+**The dock head's connectors.** The brief asked for `quay_out` jigsaws on the dock head; the dock head carries none:
+one more jigsaw block in its template changes vanilla's jigsaw random and so every village's and town's layout (STR7
+kept the pier's extension connector out of the templates for the same reason). The two side connectors are the
+dock head's west face and east face at row z 3 (`HarbourPlanner.DOCK_SIDES`), the east one the cell of its
+`shore_out`.
+
+**The lighthouse beyond the quays.** The lighthouse's roll is read first (`LighthouseSites.roll`): when it keeps the
+tower by the quay (STR12c's quay placement) the east quays start beyond the jigsaw's tower; otherwise the quays are
+laid over its place and `LighthousePlanner` starts its shore path or mole at the far connector of the last east quay
+piece (the run or its cap, read as a shore connector), and a tower falling back to the quay stands there, beyond the
+quays, its door toward them. When nothing fits there, `PortStructure.arrange` cuts the east quays back one piece at a
+time (with their piers and buildings, reason `lighthouse`) and tries again, down to the dock head's own connector. A
+headland tower is unaffected. A headland's footpath (`HeadlandPath`) ends at the nearest street, dock head or quay.
+
+**Renders** (`renders/structures/str15/`, textured, `_top` and `_iso`): `HarbourGameTests` places towns 202 and 808
+on `VillageLayoutGameTests`' 224 beach (`str15_town_202`: five runs west ending in the mole, three east, a stone pier,
+a warehouse, the fish market, the customs house (moved from its dock fork), another fish market and a warehouse;
+`str15_town_808`: three runs west ending in the mole, four east beyond the quay lighthouse, a stone pier, three
+buildings: its west quays end at a square of the jigsaw six blocks behind them, too big to cut back) and villages 1234
+(one run west) and 5150 (two runs west with the small jetty) on the 160 beach. Of the eleven towns `townsGetHarbourFronts`
+plans (202, 808, 404 and eight scan seeds), every one has quays on both sides (3 to 5 runs west, 2 to 5 east) and the
+mole at the end of the west quays, and six have four quay buildings or more (two to five each; 3333's harbour pier went
+with the east quays cut back for its lighthouse). To regenerate:
+
+```sh
+./gradlew :neoforge:runGameTestServer -Ppirates_n_ships.gametest.only=HarbourGameTests \
+    -Ppirates_n_ships.layout.dir=/tmp/str15
+python3 tools/render_generated_structure.py /tmp/str15/str15_*.schem --out art/renders/structures/str15 --textured
+```
 
 ## The boom and the triangular-sail scene (SAIL5)
 
@@ -5159,6 +5412,66 @@ natural column lies within 8 blocks (the test level's plains biome). The real-co
     -Ppirates_n_ships.layout.dir=/tmp/str17
 python3 tools/render_generated_structure.py /tmp/str17/str17_*.schem --out art/renders/structures/str17 --textured
 ```
+
+### Streets never over water, road ends that go somewhere (STR20)
+The human, 2026-10-20 (a screenshot of a village street piece standing in a small pond, its lantern post and chest in
+the water): "a village that had a path just through a little lake ... the ends of the roads need some rework too,
+because it just looks unfinished if the roads just end somewhere in the nowhere"; and a village whose houses burned
+beside a lava lake. design.md §10.1 "Streets never over water, road ends that go somewhere".
+
+**Water under the plan** (`world/structure/PondRule`, pure, `PondRuleTest`; `StreetWater` applies it). The plan's water
+map comes from the generator's noise (`PortStructure.noiseWater`: a column holds water when its surface row, fluids
+counted, lies at or above its first free row over solid ground), never from the world. The water body of a wet column
+is its side-by-side connected wet columns; it is a **pond** when it has at most `roads.pond_fill_columns` (48) columns
+and is not a sea-level body wider than 3 (the sea, a river mouth, a lagoon arm; a sea-level creek up to 3 wide counts
+as a pond), else **large**. In a village's plan (after the land rule, before the levelling) every street piece with a
+sampled column (every second block and the edges) in a large body is left out with what hangs from it (reason
+`WATER`): the street ends before a lake, a river or the harbour's shallows, never on boards across them. A building
+whose footprint or apron stands in a large body above the sea is left out too (the sea's shallows stay the land rule's:
+a pad may reclaim them). Only the roadway counts (the box less its one-block verge ring), and a street over water is first swapped for a straight on the same connector that stays dry (`PlanRepair.swapTrail`, as the land rule re-sites one) before it is cut. Shallow sea behind the harbour (a lagoon arm at most `terraform.max_fill_depth` deep, farther than `ports.basin_slope` from every berth's basin and pier front) does not end a street: it is reclaimed under the street's whole box by a fill of its own (without it a village on STR10's lagoon coast lost its network to the first street over the lagoon). Every pond under a kept street or under a building's footprint and apron becomes a
+`GroundFillPiece` (piece type `pirates_n_ships:ground_fill`, saved with the start), placed right after the start so the
+trail bed and the pads find ground: each column's water, water plants and ice from its water top down to the floor
+become the biome's ground (`GroundPalette` by the biome, the top level with the old water surface, a snow layer where it
+snows). No bridges in this package: water under a street is filled or the street ends. `BerthBasins.carve` no longer
+counts a street's cells as reclaimed ground beside a basin.
+
+**Road ends** (`world/structure/RoadEnds`, rules `RoadEndRules`, `RoadEndRulesTest`). After the levelling, the harbour
+front and the lighthouse, every way on of a kept street piece with nothing on it, and every turning place
+(`street_end`, `street_end_green`, `street_end_loop`) on one, gets a **fade** (`road_fade_<fade_blocks>`) and a **road
+end** (drawn from `village/road_ends` by weight, from a seed of the village and the end's column) where both fit: the bed
+within a row of the one before and the natural ground under every sampled column within a row of the bed (no cut face
+for a retaining wall), dry, overlapping no kept piece, in the reference window, the road end more than four blocks from
+every building's door. A turning place they replace is left out (`ROAD_END`, not counted as dropped). Where the fade
+does not fit the road end alone is tried; where neither fits (a building, a square, a stair or the water's edge ahead)
+the end stays as it was. Squares, stairs and the lighthouse's shore path are never ends. Both pieces are trail pieces on
+the streets' processors: the trail bed lays them on the ground, cutting or filling at most the one-block margin.
+
+| piece | size | what |
+|---|---|---|
+| `road_fade_6`..`road_fade_10` | 7×1×6..10 | the street's last row (crown, kerbs, verges), the crown into gravel over the first quarter, then a dirt path three wide narrowing to one, the grass showing through; `street_in` [3, 0, 0] north, `road_end_out` [3, 0, L−1] south |
+| `road_end_signpost` | 5×5×5 | a stripped spruce post on a mossy footing, a lantern on top, wall signs "Harbour", "Fields", "Woods", a barrel |
+| `road_end_field` | 9×5×9 | a fence with a spruce gate across the path, a plot of wheat and carrots on farmland behind it, fenced round, a scarecrow (fence, hay bale, carved pumpkin, fence arms) |
+| `road_end_bench` | 7×8×6 | three stair benches with a slab back and trapdoor arms under a young oak, a lantern post, flowers |
+| `road_end_shrine` | 5×5×5 | a stone brick niche on a plinth under a slab roof, a lantern inside, potted flowers before it |
+| `road_end_woodpile` | 7×4×5 | split logs stacked between two stakes, a chopping block, a sawhorse, coarse dirt |
+| `road_end_cart` | 11×4×8 | a round of trodden dirt and gravel to turn on, a hand cart parked at its side, a lantern post |
+
+Every road end has `road_end_in` [middle, 0, 0] facing north (`road_end_out` → `road_end_in`, pool
+`village/road_ends`). Built through the lab on port 8791 with its own npm cache (`build_structures.py --lab-cmd "npx
+--cache <dir> -y ..."`), generators in `art/structures/village/_roads.py`. `tools/check_structures.py`: no findings.
+
+**Lava** (`world/structure/SurfaceLava`, rules `LavaRules`, `LavaRulesTest`). `PortStructure.afterPlace` first fills, in
+its chunk and the eight round it (where vanilla's surface lava lakes, features of the chunk they start in, reach), every
+column within `world.structures.lava_margin` (12) of a piece whose topmost block is lava, down to the first block that is
+not lava, with the biome's ground; lava under a roof (a cave) is left. The structure's box grows by the margin and a
+chunk, so the chunk a lake starts in also places the port's part and fills it after the lake is laid. The site score
+multiplies each side by `1 − 5 · share` of the lava over its footprint box and the margin (`LavaRules.factor`), where the
+lava is where vanilla's `minecraft:lake_lava_surface` will start (its rarity and square worked out from the world seed
+as vanilla seeds the chunk's decoration, the biome at the spot, each counted as its 14 by 14 square). One lake behind a
+good site costs about a fifth of its score; a site among lakes scores nothing and is passed over.
+
+**Renders:** `renders/structures/village/road_*.png` (the lab's previews). The pond village is written by
+`RoadEndGameTests.aPondUnderAStreetIsFilled` as `str20_pond_1234.schem`.
 
 ### Names follow the look (LIFE6)
 

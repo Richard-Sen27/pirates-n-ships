@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.function.Predicate;
 
 /**
- * AUD2's sound events (docs/design.md, "Coast and village ambience, the villagers' own voices"): the coast's gulls, the
+ * AUD2's sound events (docs/design.md, "Coast and village ambience, the villagers' own voices"): the
  * tavern's murmur and the seafarer villagers' voices and work sounds. Files from {@code tools/sounds/village.json}.
  *
  * <p>The voice and work files do not exist until the human downloads them ({@code "pending": true} rows): datagen lists
@@ -31,12 +31,8 @@ public final class VillageSounds {
     /** Variants per voice and work event ({@code hum_1} .. {@code hum_3}); the manifest has the same rows. */
     public static final int VARIANTS = 3;
 
-    public static final RegistryEntry<SoundEvent, SoundEvent> SEAGULLS = ModRegistry.sound("ambience.seagulls");
-    public static final RegistryEntry<SoundEvent, SoundEvent> SEAGULL_CRY = ModRegistry.sound("ambience.seagull_cry");
+    /** The tavern's murmur. (The gulls' events moved to {@code mob.seagull.SeagullSounds} with MOB8.) */
     public static final RegistryEntry<SoundEvent, SoundEvent> TAVERN = ModRegistry.sound("ambience.tavern");
-
-    /** Cut from the seagull recording ({@code ambience/seagull_cry_<n>}). */
-    public static final int SEAGULL_CRIES = 4;
 
     private static final Map<VoiceSet, Map<Voice, RegistryEntry<SoundEvent, SoundEvent>>> VOICES = new EnumMap<>(VoiceSet.class);
     private static final Map<WorkSound, RegistryEntry<SoundEvent, SoundEvent>> WORK = new EnumMap<>(WorkSound.class);
@@ -121,8 +117,6 @@ public final class VillageSounds {
     /** Every subtitle key with its English text, in a stable order. */
     public static Map<String, String> subtitles() {
         Map<String, String> m = new LinkedHashMap<>();
-        m.put(subtitle("ambience.seagulls"), "Seagulls call");
-        m.put(subtitle("ambience.seagull_cry"), "Seagull cries");
         m.put(subtitle("ambience.tavern"), "Tavern chatter");
         for (Voice v : Voice.values()) m.put(subtitle(v), v.subtitle());
         for (WorkSound w : WorkSound.values()) m.put(subtitle(w), w.subtitle());
@@ -144,9 +138,6 @@ public final class VillageSounds {
 
     /** The sounds.json entries; {@code exists} says which voice and work variants have a file yet. */
     static void sounds(SoundEntries s, Predicate<String> exists) {
-        s.event(SEAGULLS).subtitle(subtitle("ambience.seagulls")).sound(SoundEntries.file(Constants.MOD_ID + ":ambience/seagulls").stream());
-        SoundEntries.Event cry = s.event(SEAGULL_CRY).subtitle(subtitle("ambience.seagull_cry"));
-        for (int n = 1; n <= SEAGULL_CRIES; n++) cry.sound(SoundEntries.file(Constants.MOD_ID + ":ambience/seagull_cry_" + n));
         s.event(TAVERN).subtitle(subtitle("ambience.tavern")).sound(SoundEntries.file(Constants.MOD_ID + ":ambience/tavern").stream());
         for (VoiceSet set : VoiceSet.values()) {
             for (Voice v : Voice.values()) {
@@ -175,7 +166,7 @@ public final class VillageSounds {
 
     /** Every event path of this class (tests). */
     public static List<String> eventPaths() {
-        List<String> out = new ArrayList<>(List.of(SEAGULLS.id().getPath(), SEAGULL_CRY.id().getPath(), TAVERN.id().getPath()));
+        List<String> out = new ArrayList<>(List.of(TAVERN.id().getPath()));
         for (VoiceSet set : VoiceSet.values()) for (Voice v : Voice.values()) out.add(eventPath(set, v));
         for (WorkSound w : WorkSound.values()) out.add(eventPath(w));
         return out;

@@ -16,23 +16,23 @@ Buy cheap, carry it where it is wanted, and sell it dear. That is the whole of h
 
 ## Crates and barrels
 show_me: cargo_and_weight | Show me: stowing cargo
-Bulk cargo goes in containers that hold great amounts of **one kind of item**.
+Cargo goes in crates and barrels that hold it like a small chest: **nine slots** each, any items you like, never more than a chest of the same size. Under the slots the crate tells you its weight against a full one's: nine stacks of iron, ore or shot fill it, a crate full of sugar weighs a quarter of that.
 
-- {item:pirates_n_ships:cargo_crate}**Cargo crate:** 32 stacks.
-- {item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 1536 items, whatever their stack size; best for rum.
+- {item:pirates_n_ships:cargo_crate}**Cargo crate:** 9 slots.
+- {item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 9 slots, for rum, food and drink as much as anything.
 
 {recipe:cargo_crate}
 {recipe:cargo_barrel}
 
 ## Stowing
-- Use with a stack to put it in, with an empty hand to take a stack out.
-- Sneak-use with an empty hand to put in everything of that kind you carry.
-- A broken container keeps its cargo, and hoppers work on it.
+- Use a crate or a barrel to open it, and move stacks in and out as in a chest. Shift-click works.
+- Hoppers and pipes fill and empty it, and a comparator reads how full it is.
+- Break it and its cargo spills out like a chest's; the crate itself is empty.
 
-Items that do not stack are refused, and stolen and clean goods never share a container.
+Stolen goods keep their mark in a crate, and a market buys them only as stolen goods.
 
 ## Weight and trim
-Cargo weighs: containers grow heavier as they fill, and a chest presses down where it stands.
+Cargo weighs by the stack: a full stack of most things weighs the same, whatever its size, and **heavy cargo** (ingots, ore, metal blocks, anvils and cannonballs) weighs four times as much. Trade goods weigh what their kind weighs. Crates and barrels grow heavier as they fill, and a chest presses down where it stands.
 
 >! Keep heavy cargo low, spread and amidships. A laden ship sits deeper, floods sooner and is slower to turn.
 

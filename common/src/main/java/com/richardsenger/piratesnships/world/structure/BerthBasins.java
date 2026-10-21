@@ -215,10 +215,14 @@ public final class BerthBasins {
             // and the ground a building's pad may reclaim round it (Terraform, run per chunk before the carve: a
             // neighbouring chunk's pad may not be there yet), its footprint and apron
             List<BoundingBox> reclaimed = new ArrayList<>();
+            // STR20: never the cells of a street (the dock head's streets inland and every other; a street never reaches into
+            // the shallows)
+            List<BoundingBox> streets = new ArrayList<>();
             TerraformRules.Rules padRules = Terraform.rules();
             for (int k = 0; k < pieces.size(); k++) {
                 StructurePiece p = pieces.get(k);
                 BoundingBox b = p.getBoundingBox();
+                if (StreetWater.isTrail(p)) streets.add(b);
                 if (!shorePiece(p) || !b.inflatedBy(padRules.outerRing()).intersects(chunkBox.inflatedBy(shoreReach))) continue;
                 if (b.minY() <= surface && b.maxY() >= surface) {
                     pads.add((PoolElementStructurePiece) p);
@@ -243,6 +247,10 @@ public final class BerthBasins {
                     for (int k = 0; k < reclaimed.size() && !reclaim; k++) {
                         BoundingBox b = reclaimed.get(k);
                         reclaim = x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ();
+                    }
+                    for (int k = 0; k < streets.size() && reclaim; k++) {
+                        BoundingBox b = streets.get(k);
+                        if (x >= b.minX() && x <= b.maxX() && z >= b.minZ() && z <= b.maxZ()) reclaim = false;
                     }
                     // or natural ground at the surface (the beach, a bank); outside a pad's reach it is the beach
                     boolean ground = level.hasChunk(x >> 4, z >> 4) && (ShipSpots.isGround(level.getBlockState(at.set(x, surface, z)))

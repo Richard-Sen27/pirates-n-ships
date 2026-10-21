@@ -14,6 +14,8 @@ import net.minecraft.world.level.levelgen.structure.StructurePiece;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.jetbrains.annotations.Nullable;
+
 /**
  * STR12c: the footpath from a lighthouse on a headland to the village (design.md §10.1 "Where the lighthouse stands"). A
  * headland's tower stands on its own ({@link LighthousePlanner}: no junction, no parent); per chunk, after the pads,
@@ -95,7 +97,8 @@ public final class HeadlandPath {
             int best = Integer.MAX_VALUE;
             for (int i = 0; i < pieces.size(); i++) {
                 StructurePiece p = pieces.get(i);
-                if (!(i == 0 || TrailSlabs.isTrail(p))) continue;
+                // STR15: or a quay of the harbour front (the footpath comes down to the quay)
+                if (!(i == 0 || TrailSlabs.isTrail(p) || HarbourPlanner.isQuayPiece(p))) continue;
                 int[] c = nearestCell(p.getBoundingBox(), from.getX(), from.getZ());
                 int d = Math.abs(c[0] - from.getX()) + Math.abs(c[1] - from.getZ());
                 if (d < best) {
@@ -110,22 +113,33 @@ public final class HeadlandPath {
             for (int i = 0; i < cells.size(); i++) {
                 int x = cells.get(i)[0], z = cells.get(i)[1];
                 if (target.isInside(new BlockPos(x, target.minY(), z))) break;
-                if (insideOther(pieces, x, z) || !insideXZ(chunkBox, x, z)) continue;
-                Integer top = ground(level, x, z, y0);
-                if (top == null) continue;
-                changed += pave(level, x, top, z);
-                if (i > 0 && i % LAMP_EVERY == 0) {
-                    // the post beside the path, on its left walking down from the tower
-                    int[] next = cells.get(Math.min(cells.size() - 1, i + 1));
-                    int ax = next[0] - x, az = next[1] - z;
-                    int lx = x + az, lz = z - ax;
-                    if (insideOther(pieces, lx, lz) || !insideXZ(chunkBox, lx, lz)) continue;
-                    Integer side = ground(level, lx, lz, y0);
-                    if (side != null) changed += lampPost(level, lx, side, lz);
+                if (insideOther(pieces, x, z)) continue;
+                if (insideXZ(chunkBox, x, z)) {
+                    Integer top = ground(level, x, z, y0);
+                    if (top != null) changed += pave(level, x, top, z);
                 }
+                // FIXHEAD: the post is placed by the chunk that holds its own column, whichever chunk holds the path's
+                // cell (a post across a chunk border from its cell was lost: neither chunk placed it)
+                int[] post = lampColumn(cells, i);
+                if (post == null || insideOther(pieces, post[0], post[1]) || !insideXZ(chunkBox, post[0], post[1])) continue;
+                Integer side = ground(level, post[0], post[1], y0);
+                if (side != null) changed += lampPost(level, post[0], side, post[1]);
             }
         }
         return changed;
+    }
+
+    /**
+     * The column of the lamp post beside path cell {@code i} of {@code cells} (pure), or null: every {@link #LAMP_EVERY}th
+     * cell after the first, on the path's left walking down from the tower. It depends on the route alone, never on the
+     * chunk being placed.
+     */
+    public static int @Nullable [] lampColumn(List<int[]> cells, int i) {
+        if (i <= 0 || i % LAMP_EVERY != 0 || i >= cells.size()) return null;
+        int[] cell = cells.get(i);
+        int[] next = cells.get(Math.min(cells.size() - 1, i + 1));
+        int ax = next[0] - cell[0], az = next[1] - cell[1];
+        return new int[] {cell[0] + az, cell[1] - ax};
     }
 
     private static boolean insideXZ(BoundingBox box, int x, int z) {

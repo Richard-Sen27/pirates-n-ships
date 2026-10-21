@@ -89,7 +89,12 @@ class StructurePiecesTest {
                     "street_stairs_2", "street_stairs_3", "street_stairs_4",
                     // STR12c: the stone lighthouse, the shore path and its bends, the moles
                     "lighthouse_stone", "shore_path", "shore_path_bend_left", "shore_path_bend_right", "mole_8", "mole_11",
-                    "mole_14"),
+                    "mole_14",
+                    // STR15: the harbour front's quay runs, its piers and the boathouse
+                    "quay_run", "quay_crane", "quay_stairs", "quay_end", "pier_stone", "jetty_small", "boathouse",
+                    // STR20: the road fades and road ends
+                    "road_fade_6", "road_fade_7", "road_fade_8", "road_fade_9", "road_fade_10", "road_end_signpost",
+                    "road_end_field", "road_end_bench", "road_end_shrine", "road_end_woodpile", "road_end_cart"),
             withDock(Map.of(
                     MOD + ":street_out", List.of(MOD + ":street_in", MOD + ":village/streets", "aligned"),
                     MOD + ":street_in", List.of(MOD + ":street_out", EMPTY, "aligned"),
@@ -103,7 +108,7 @@ class StructurePiecesTest {
                     MOD + ":deco_in", List.of(MOD + ":deco_out", EMPTY, "rollable"))));
     private static final Set<String> BUILDINGS = Set.of("chapel", "fish_market", "house_fisher", "house_garden",
             "house_small", "house_tall", "inn", "net_loft", "shipwright", "slipway", "tavern", "warehouse", "well",
-            "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house");
+            "town_hall", "warehouse_large", "chandlery", "bakery", "smithy", "customs_house", "row_houses", "tower_house", "boathouse");
 
     /** STR11: the village's convention with the dock forks' connector (the customs house) and the pier extension's pair. */
     private static Map<String, List<String>> withDock(Map<String, List<String>> convention) {
@@ -112,6 +117,13 @@ class StructurePiecesTest {
         // STR12a: the dock head's shore connector and the lighthouse
         out.put(MOD + ":shore_out", List.of(MOD + ":shore_in", MOD + ":village/shore_buildings", "rollable"));
         out.put(MOD + ":shore_in", List.of(MOD + ":shore_out", EMPTY, "rollable"));
+        // STR15: the quay runs' connectors (read by the harbour planner only)
+        out.put(MOD + ":quay_run", List.of(MOD + ":quay_run", EMPTY, "aligned"));
+        out.put(MOD + ":quay_pier_out", List.of(MOD + ":pier_in", MOD + ":village/quay_piers", "aligned"));
+        out.put(MOD + ":quay_building_out", List.of(MOD + ":building_in", MOD + ":village/quay_buildings", "rollable"));
+        // STR20: a fade's far end and its road end (read by the road planner only)
+        out.put(MOD + ":road_end_out", List.of(MOD + ":road_end_in", MOD + ":village/road_ends", "aligned"));
+        out.put(MOD + ":road_end_in", List.of(MOD + ":road_end_out", EMPTY, "aligned"));
         return Map.copyOf(out);
     }
 
@@ -463,6 +475,24 @@ class StructurePiecesTest {
             assertEquals(plain.pos().offset(0, 0, 3), dock.pos(), fork + ": three rows farther from the quay than the plain fork's building");
             assertEquals(1, dock.nbt().getInt("selection_priority"), fork);
         }
+        // STR20: a fade leads from a street's way on to its road end; a road end spawns nothing
+        for (int rows = 6; rows <= 10; rows++) {
+            String fade = "road_fade_" + rows;
+            List<Jigsaw> jigsaws = jigsaws(village(fade));
+            assertEquals(Map.of("street_in", 1, "road_end_out", 1), countNames(jigsaws), fade);
+            Jigsaw in = jigsaws.stream().filter(j -> j.name().endsWith(":street_in")).findFirst().orElseThrow();
+            Jigsaw out = jigsaws.stream().filter(j -> j.name().endsWith(":road_end_out")).findFirst().orElseThrow();
+            assertEquals(new net.minecraft.core.BlockPos(3, 0, 0), in.pos(), fade);
+            assertEquals(new net.minecraft.core.BlockPos(3, 0, rows - 1), out.pos(), fade + ": the road end hangs from its far end");
+        }
+        for (String name : VILLAGE.pieces()) {
+            if (!name.startsWith("road_end_")) continue;
+            List<Jigsaw> jigsaws = jigsaws(village(name));
+            assertEquals(Map.of("road_end_in", 1), countNames(jigsaws), name);
+            assertEquals("north", jigsaws.get(0).front(), name + " faces north");
+            assertEquals(0, jigsaws.get(0).pos().getZ(), name + ": the connector is on the north edge");
+            assertEquals(0, jigsaws.get(0).pos().getY(), name + ": the connector is on the ground row");
+        }
         for (String end : List.of("street_end", "street_end_green", "street_end_loop")) {
             assertEquals(Map.of("street_in", 1), countNames(jigsaws(village(end))), end + ": the terminator spawns nothing");
         }
@@ -526,6 +556,54 @@ class StructurePiecesTest {
                 } else {
                     assertEquals(new BlockPos(2, 3, 0), j.pos(), "mole_" + length + ": shore_out at the tip");
                     assertEquals("north", j.front(), "mole_" + length + ": shore_out");
+                }
+            }
+        }
+    }
+
+    /**
+     * STR15: the quay runs hang either way along the shore (a quay_run connector on both side faces at row z 3, the dock
+     * head's shore connector's row, on the paving row 5); the plain run hangs a pier north at [3, 5, 0], every run a
+     * building south at [3, 5, 5]; the stone pier and the small jetty hang by pier_in with two berths at the sea row 4.
+     */
+    @Test
+    void harbourFrontPiecesConnectAlongTheShore() throws IOException {
+        Map<String, Integer> runs = Map.of("quay_run", 7, "quay_crane", 7, "quay_stairs", 7, "quay_end", 3);
+        for (Map.Entry<String, Integer> run : runs.entrySet()) {
+            String name = run.getKey();
+            int length = run.getValue();
+            List<Jigsaw> js = jigsaws(village(name));
+            Map<String, Integer> expected = name.equals("quay_run") ? Map.of("quay_run", 2, "quay_pier_out", 1, "quay_building_out", 1)
+                    : name.equals("quay_end") ? Map.of("quay_run", 2) : Map.of("quay_run", 2, "quay_building_out", 1);
+            assertEquals(expected, countNames(js), name);
+            for (Jigsaw j : js) {
+                assertEquals(5, j.pos().getY(), name + ": " + j.name() + " on the paving row");
+                if (j.name().endsWith("quay_run")) {
+                    assertEquals(3, j.pos().getZ(), name + ": side connector row");
+                    assertEquals(j.pos().getX() == 0 ? "west" : "east", j.front(), name + ": side connector");
+                    assertTrue(j.pos().getX() == 0 || j.pos().getX() == length - 1, name + ": side connector on a side face");
+                } else if (j.name().endsWith("quay_pier_out")) {
+                    assertEquals(new BlockPos(3, 5, 0), j.pos(), name + ": pier connector");
+                    assertEquals("north", j.front(), name);
+                } else {
+                    assertEquals(new BlockPos(3, 5, 5), j.pos(), name + ": building connector");
+                    assertEquals("south", j.front(), name);
+                }
+            }
+        }
+        Map<String, List<BlockPos>> piers = Map.of(
+                "pier_stone", List.of(new BlockPos(3, 5, 19), new BlockPos(0, 4, 9), new BlockPos(6, 4, 9)),
+                "jetty_small", List.of(new BlockPos(2, 5, 11), new BlockPos(0, 4, 6), new BlockPos(4, 4, 6)));
+        for (Map.Entry<String, List<BlockPos>> pier : piers.entrySet()) {
+            List<Jigsaw> js = jigsaws(village(pier.getKey()));
+            assertEquals(Map.of("pier_in", 1, "berth", 2), countNames(js), pier.getKey());
+            for (Jigsaw j : js) {
+                if (j.name().endsWith("pier_in")) {
+                    assertEquals(pier.getValue().get(0), j.pos(), pier.getKey() + ": pier_in");
+                    assertEquals("south", j.front(), pier.getKey());
+                } else {
+                    assertTrue(pier.getValue().subList(1, 3).contains(j.pos()), pier.getKey() + ": berth at " + j.pos());
+                    assertEquals("north", j.front(), pier.getKey() + ": berth bow");
                 }
             }
         }
@@ -955,6 +1033,68 @@ class StructurePiecesTest {
                 if (pole != flying.get(0)) {
                     assertEquals("none", pole.props().getString("flag"), name + ": the lower poles fly nothing");
                     assertFalse(pole.nbt().contains("flagpole"), name + ": the lower poles hold no flag");
+                }
+            }
+        }
+    }
+
+    /**
+     * FLG5: every flag in a committed piece is a flagpole of at least seven rows standing on a flag pedestal, the
+     * faction's flag held by the top block (block state and block entity), the lower blocks flying nothing; no standing
+     * banner is a flag anywhere (wall banners stay as trim); and the pieces named here fly one.
+     */
+    @Test
+    void everyFlagIsATallPoleOnAPedestal() throws IOException {
+        Map<String, Map<String, String>> kinds = Map.of(
+                "village", Map.of("dock_head", "merchant", "town_hall", "merchant"),
+                "pirate_island", Map.of("camp_start", "jolly_roger", "captains_lookout", "jolly_roger",
+                        "captains_cabin", "jolly_roger", "deco_jolly_roger", "jolly_roger"),
+                "navy_outpost", Map.of("fort_gate", "navy", "wall_tower", "navy", "parade_ground", "navy",
+                        "signal_tower", "navy", "gun_battery", "navy"));
+        Map<String, String> factionOfGroup = Map.of("village", "merchant", "pirate_island", "jolly_roger",
+                "navy_outpost", "navy");
+        for (Group group : GROUPS) {
+            for (String name : group.pieces()) {
+                String where = group.name() + "/" + name;
+                CompoundTag structure = piece(group, name);
+                ListTag palette = structure.getList("palette", Tag.TAG_COMPOUND);
+                for (int i = 0; i < palette.size(); i++) {
+                    String id = palette.getCompound(i).getString("Name");
+                    // (a standing banner is never trim: a flag is a pole)
+                    assertFalse(id.startsWith("minecraft:") && id.endsWith("_banner") && !id.endsWith("_wall_banner"),
+                            where + ": a standing banner " + id);
+                }
+                List<PieceBlock> poles = blocks(structure, MOD + ":flagpole");
+                Map<Long, List<PieceBlock>> columns = new TreeMap<>();
+                for (PieceBlock pole : poles) {
+                    columns.computeIfAbsent(((long) pole.pos().getX() << 32) | pole.pos().getZ(), k -> new ArrayList<>())
+                            .add(pole);
+                }
+                String expected = kinds.get(group.name()).get(name);
+                assertEquals(expected == null ? 0 : 1, columns.size(), where + ": the poles it flies");
+                for (List<PieceBlock> column : columns.values()) {
+                    column.sort(java.util.Comparator.comparingInt(b -> b.pos().getY()));
+                    PieceBlock base = column.get(0);
+                    assertTrue(column.size() >= 7, where + ": a pole of at least seven rows, was " + column.size());
+                    for (int i = 0; i < column.size(); i++) {
+                        assertEquals(base.pos().getY() + i, column.get(i).pos().getY(), where + ": one unbroken pole");
+                    }
+                    List<PieceBlock> below = blocks(structure, MOD + ":flag_pedestal").stream()
+                            .filter(b -> b.pos().equals(base.pos().below())).toList();
+                    assertEquals(1, below.size(), where + ": the pole stands on a flag pedestal");
+                    assertEquals("true", below.get(0).props().getString("pole"), where + ": the pedestal holds the pole");
+                    PieceBlock top = column.get(column.size() - 1);
+                    assertEquals(factionOfGroup.get(group.name()), expected, where + ": the group's flag");
+                    assertEquals(expected, top.props().getString("flag"), where);
+                    CompoundTag flag = top.nbt().getCompound("flagpole");
+                    assertEquals(expected, flag.getString("kind"), where);
+                    assertEquals(MOD + ":" + expected + "_flag", flag.getCompound("item").getString("id"), where);
+                    for (PieceBlock pole : column) {
+                        if (pole != top) {
+                            assertEquals("none", pole.props().getString("flag"), where);
+                            assertFalse(pole.nbt().contains("flagpole"), where);
+                        }
+                    }
                 }
             }
         }

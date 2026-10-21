@@ -209,6 +209,7 @@ public final class AssemblyModule implements ModModule {
                 com.richardsenger.piratesnships.ship.template.BrigTrimGameTests.class,
                 com.richardsenger.piratesnships.ship.template.ShipNetClimbGameTests.class,
                 com.richardsenger.piratesnships.ship.template.CutterGameTests.class,
-                com.richardsenger.piratesnships.ship.template.MerchantCogGameTests.class);
+                com.richardsenger.piratesnships.ship.template.MerchantCogGameTests.class,
+                com.richardsenger.piratesnships.ship.template.SailPlanGameTests.class);
     }
 }

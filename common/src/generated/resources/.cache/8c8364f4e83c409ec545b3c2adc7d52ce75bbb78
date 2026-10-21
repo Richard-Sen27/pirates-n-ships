@@ -1,4 +1,4 @@
-// 1.21.1	2026-10-10T15:38:34.629093	Tags for minecraft:item mod id vanilla
+// 1.21.1	2026-10-20T19:35:08.825082	Tags for minecraft:item mod id vanilla
 2c8eb52bdd56b61e29cd0f2efc460d97112cd559 data/c/tags/item/chests.json
 791e79cd83476b7ba87ecc885196eaa5364463fd data/c/tags/item/drinks.json
 0dfa7bb3735796e28b32944f14d9b6d5ca3eb866 data/c/tags/item/foods.json
@@ -11,6 +11,7 @@ d7c596d9bd2066f3cf48979fe8f153346a25e949 data/minecraft/tags/item/swords.json
 df070dbddfde6d907303b911036f97efde049d30 data/pirates_n_ships/tags/item/cannon_shot.json
 5ad97abe7fb6320d9e6e0b987487fb78e4d2672d data/pirates_n_ships/tags/item/chart_ink.json
 c0bd5bbd8e967b153d06e7b6139d0188fbf64135 data/pirates_n_ships/tags/item/flags.json
+417a5e2e41a1c11dfbadbe29b9e1091772c9e0ff data/pirates_n_ships/tags/item/heavy_cargo.json
 712cf6d10ba7bede9b7db2f7dab2ee872fca8b39 data/pirates_n_ships/tags/item/provisions/anti_scurvy.json
 2a0d78173d4a84223c01898ef26abb6a2c5d434b data/pirates_n_ships/tags/item/provisions/excluded.json
 c62b9be8a52938b166add3c15cf8fe7b6021f08a data/pirates_n_ships/tags/item/provisions/fresh_water.json

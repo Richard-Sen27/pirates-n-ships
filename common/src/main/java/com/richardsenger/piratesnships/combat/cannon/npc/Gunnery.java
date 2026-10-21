@@ -7,6 +7,7 @@ import com.richardsenger.piratesnships.combat.cannon.CannonLoad;
 import com.richardsenger.piratesnships.combat.cannon.CannonRules;
 import com.richardsenger.piratesnships.combat.cannon.CannonService;
 import com.richardsenger.piratesnships.combat.cannon.CannonStation.CannonOrder;
+import com.richardsenger.piratesnships.combat.cannon.CannonTraverse;
 import com.richardsenger.piratesnships.combat.cannon.ShotKind;
 import com.richardsenger.piratesnships.station.winch.CaptainsWhistleItem;
 import net.minecraft.world.entity.Mob;
@@ -314,14 +315,19 @@ public final class Gunnery {
         BlockPos pos = ref.pos();
         BlockState state = level.getBlockState(pos);
         if (!(level.getBlockEntity(pos) instanceof CannonBlockEntity be)) return;
-        List<GunCrewAim.Shot> steps = steps(self, pos, state.getValue(CannonBlock.FACING));
+        Direction facing = state.getValue(CannonBlock.FACING);
         GunCrewAim.Ballistics ballistics = ballistics();
         GunCrewAim.Rules rules = rules();
+        // CAN4b: the crew sees every target the gun can train onto: its arc either side of the furthest traverse
+        int maxTraverse = CannonConfig.traverseMaxStep();
+        List<GunCrewAim.Shot> centred = steps(self, pos, facing, 0);
+        GunCrewAim.Rules wide = new GunCrewAim.Rules(rules.arcDegrees() + CannonConfig.traverseDegrees(maxTraverse),
+                rules.rangeBlocks(), rules.aimHeight());
 
         Candidate chosen = null;
         GunCrewAim.Solution solution = null;
         for (Candidate c : candidates) {
-            GunCrewAim.Solution s = GunCrewAim.solve(steps, c.target(), ballistics, rules);
+            GunCrewAim.Solution s = GunCrewAim.solve(centred, c.target(), ballistics, wide);
             if (!s.engageable()) continue;
             if (c.id().equals(gun.target)) { // stay on the target already engaged while it is in the arc
                 chosen = c;
@@ -334,16 +340,30 @@ public final class Gunnery {
             }
         }
         gun.target = chosen == null ? null : chosen.id();
-        if (chosen == null) return;
+        if (chosen == null) {
+            // CAN4b: an idle crew trains its gun straight out again, a step at a time
+            int t = be.traverseStep();
+            if (t != 0) CannonService.traverse(level, pos, -Integer.signum(t), 1);
+            return;
+        }
         e.lastTarget = chosen.id();
         gun.wanted = wantedShot(level, self, e.state.mode(), chosen.id());
+        // CAN4b: train toward the led target, a step per move, as far as the gun's traverse and its port allow
+        int want = CannonTraverse.nearestStep(solution.bearingDegrees(), CannonConfig.TRAVERSE_STEP_DEGREES.get(), maxTraverse);
+        if (want != be.traverseStep()) {
+            CannonService.Outcome turned = CannonService.traverse(level, pos, Integer.signum(want - be.traverseStep()), 1).outcome();
+            if (turned == CannonService.Outcome.TRAINED_LEFT || turned == CannonService.Outcome.TRAINED_RIGHT
+                    || turned == CannonService.Outcome.CENTRED) {
+                return;
+            }
+        }
+        int traverse = be.traverseStep();
+        List<GunCrewAim.Shot> steps = steps(self, pos, facing, traverse);
+        boolean[] clear = clearSteps(level, pos, facing, traverse);
         CannonLoad load = state.getValue(CannonBlock.LOAD);
         ShotKind shot = CannonRules.canFire(load) ? state.getValue(CannonBlock.SHOT) : gun.wanted;
-        if (shot != ShotKind.BALL) {
-            // CAN3: chain shot and grapeshot fly slower; aim and judge the hit with their own start speed
-            GunCrewAim.Solution own = GunCrewAim.solve(steps, chosen.target(), ballistics(shot), rules);
-            if (own.engageable()) solution = own;
-        }
+        // CAN4b: the elevation among the steps whose shot clears the own hull, judged from the trained barrel
+        solution = GunCrewAim.solve(steps, i -> clear[i], chosen.target(), ballistics(shot), rules);
 
         int step = GunCrewAim.stepToward(be.elevationStep(), solution.bestStep());
         if (step != 0) {
@@ -356,7 +376,7 @@ public final class Gunnery {
             if (CannonConfig.CREW_ENABLED.get()) Stations.order(level, ref, CannonOrder.LOAD);
             return;
         }
-        if (!solution.hits() || now < gun.nextFire) return;
+        if (!solution.fires() || !clear[be.elevationStep()] || now < gun.nextFire) return;
         if (Stations.order(level, ref, CannonOrder.FIRE) == Stations.OrderResult.STARTED) {
             OWN_SHOTS.add(ref);
             gun.nextFire = now + GunneryConfig.FIRE_INTERVAL_TICKS.get();
@@ -365,10 +385,23 @@ public final class Gunnery {
 
     /** Every elevation step of the cannon at {@code pos} as a world-space shot from the moving ship. */
     static List<GunCrewAim.Shot> steps(ShipBody self, BlockPos pos, Direction facing) {
+        return steps(self, pos, facing, 0);
+    }
+
+    /** CAN4b: which elevation steps of the gun, trained to {@code traverse}, have a clear barrel and shot. */
+    static boolean[] clearSteps(ServerLevel level, BlockPos pos, Direction facing, int traverse) {
+        boolean[] out = new boolean[CannonConfig.ELEVATION_STEPS.get()];
+        for (int i = 0; i < out.length; i++) out[i] = CannonService.clear(level, pos, facing, i, traverse).both();
+        return out;
+    }
+
+    /** CAN4b: the elevation steps of the gun trained to traverse step {@code traverse}. */
+    static List<GunCrewAim.Shot> steps(ShipBody self, BlockPos pos, Direction facing, int traverse) {
         int n = CannonConfig.ELEVATION_STEPS.get();
         List<GunCrewAim.Shot> out = new ArrayList<>(n);
+        double trained = CannonConfig.traverseDegrees(traverse);
         for (int i = 0; i < n; i++) {
-            CannonService.Barrel local = CannonService.barrel(pos, facing, CannonConfig.elevationDegrees(i));
+            CannonService.Barrel local = CannonService.barrel(pos, facing, CannonConfig.elevationDegrees(i), trained);
             out.add(GunCrewAim.worldShot(local.muzzle(), local.direction(), self::toWorld, self.orientation(),
                     self.velocityAt(local.muzzle())));
         }

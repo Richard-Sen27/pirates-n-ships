@@ -168,6 +168,85 @@ public final class PortTerrainGameTests {
         }
     }
 
+    // --- a trail joint on a chunk border (STR9c) ----------------------------------------------------------------
+
+    /**
+     * STR9c: a path hung one row below a stair piece's high end, the joint on a chunk border (the path's first row is a
+     * chunk's first row, the stair's last row the last row of the chunk north of it), placed chunk by chunk as worldgen
+     * does: once the stair's chunk first, once the path's chunk first. Either way every cell of the joint a walker
+     * would have to jump carries its half slab ({@link #slabSteps}' rule), and at least three do.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_48, timeoutTicks = 200)
+    public static void slabsOnAStairJointAcrossAChunkBorder(GameTestHelper helper) {
+        ServerLevel level = helper.getLevel();
+        StructureTemplateManager templates = level.getStructureManager();
+        BlockPos origin = helper.absolutePos(BlockPos.ZERO);
+        int bed = origin.getY() + 4;
+        int border = Math.floorDiv(origin.getZ() + 10 + 15, 16) * 16;
+        int firstColumn = Math.floorDiv(origin.getX() + 1 + 15, 16) * 16;
+        BlockState stone = Blocks.STONE.defaultBlockState();
+        for (int x = firstColumn - 1; x <= firstColumn + 28; x++) {
+            for (int z = border - 11; z <= border + 10; z++) {
+                for (int y = origin.getY() + 1; y <= bed; y++) level.setBlock(new BlockPos(x, y, z), stone, Block.UPDATE_CLIENTS);
+            }
+        }
+        List<String> problems = new ArrayList<>();
+        for (boolean stairFirst : new boolean[] {true, false}) {
+            int x = firstColumn + (stairFirst ? 2 : 18);
+            List<StructurePiece> pieces = stairJoint(level, x, bed, border);
+            ChunkPos stairChunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(border - 1));
+            ChunkPos pathChunk = new ChunkPos(SectionPos.blockToSectionCoord(x), SectionPos.blockToSectionCoord(border));
+            for (ChunkPos chunk : stairFirst ? List.of(stairChunk, pathChunk) : List.of(pathChunk, stairChunk)) {
+                BoundingBox box = new BoundingBox(chunk.getMinBlockX(), level.getMinBuildHeight(), chunk.getMinBlockZ(),
+                        chunk.getMaxBlockX(), level.getMaxBuildHeight(), chunk.getMaxBlockZ());
+                for (StructurePiece piece : pieces) {
+                    piece.postProcess(level, level.structureManager(), level.getChunkSource().getGenerator(), level.getRandom(), box, chunk,
+                            ((PoolElementStructurePiece) piece).getPosition());
+                }
+                TrailSlabs.place(level, box, pieces, templates, PortKind.PIRATE_ISLAND);
+            }
+            String order = stairFirst ? "the stair's chunk first" : "the path's chunk first";
+            List<TrailSlabs.Step> steps = TrailSlabs.steps(pieces, templates, 1);
+            if (steps.size() != 1 || steps.get(0).cells().stream().anyMatch(c -> c.getZ() != border)) {
+                problems.add(order + ": not one joint on the border row: " + steps.size());
+                continue;
+            }
+            List<String> bare = new ArrayList<>();
+            int[] counts = slabSteps(level, pieces, templates, bare);
+            if (!bare.isEmpty()) problems.add(order + ": " + bare.size() + " step cells without a slab: " + bare);
+            if (counts[1] < 3) problems.add(order + ": only " + counts[1] + " slabs on the joint");
+        }
+        helper.assertTrue(problems.isEmpty(), String.join("; ", problems));
+        helper.succeed();
+    }
+
+    /**
+     * A pirate island's {@code path_stairs_2} rising toward +z with its south-west corner at ({@code x}, {@code border - 7})
+     * on bed row {@code bed}, and a {@code path} hung from its high connector one row lower, starting on row
+     * {@code border}: the stair's high end walks on {@code bed + 2}, the path on {@code bed + 1}.
+     */
+    static List<StructurePiece> stairJoint(ServerLevel level, int x, int bed, int border) {
+        StructureTemplateManager templates = level.getStructureManager();
+        net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList> processors =
+                level.registryAccess().registryOrThrow(Registries.PROCESSOR_LIST).getHolderOrThrow(IslandKeys.TRAIL_LEVEL_PROCESSORS);
+        PoolElementStructurePiece stair = trailPiece(templates, processors, "pirate_island/path_stairs_2", new BlockPos(x, bed + 1, border - 7));
+        PoolElementStructurePiece path = trailPiece(templates, processors, "pirate_island/path", new BlockPos(x, bed + 2, border));
+        // the stair's high connector (its template's 3, 2, 6) faces south onto the path's in connector
+        path.addJunction(new net.minecraft.world.level.levelgen.structure.pools.JigsawJunction(x + 3, bed + 3, border - 1, 0,
+                StructureTemplatePool.Projection.TERRAIN_MATCHING));
+        return new ArrayList<>(List.of(stair, path));
+    }
+
+    private static PoolElementStructurePiece trailPiece(StructureTemplateManager templates,
+            net.minecraft.core.Holder<net.minecraft.world.level.levelgen.structure.templatesystem.StructureProcessorList> processors,
+            String path, BlockPos position) {
+        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(Constants.MOD_ID, path);
+        BoundingBox box = templates.getOrCreate(id).getBoundingBox(new StructurePlaceSettings(), position);
+        return new PoolElementStructurePiece(templates,
+                StructurePoolElement.single(id.toString(), processors).apply(StructureTemplatePool.Projection.TERRAIN_MATCHING), position, 1,
+                Rotation.NONE, box, LiquidSettings.APPLY_WATERLOGGING);
+    }
+
     // --- whole ports on a bumpy, snowy shore --------------------------------------------------------------------
 
     @ModGameTest(template = GameTestTemplates.EMPTY_160_DEEP, timeoutTicks = 600, batch = "pirates_n_ships_port_terrain")

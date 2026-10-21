@@ -3,7 +3,7 @@
 Usage (from the repository root, needs ffmpeg on the PATH or in /opt/homebrew/bin; when that ffmpeg is built
 without libvorbis, as Homebrew's ffmpeg 8 is, oggenc from vorbis-tools encodes instead: brew install vorbis-tools):
 
-    python3 tools/convert_sounds.py [RAW_DIR] [--force]
+    python3 tools/convert_sounds.py [RAW_DIR] [--force] [--only TEXT]
 
 RAW_DIR defaults to raw_sound/ (git-ignored; the human drops the downloaded mp3 files there).
 Output: common/src/main/resources/assets/pirates_n_ships/sounds/<target> for every manifest entry.
@@ -23,6 +23,17 @@ Optional loop field (seconds, with start and duration): the cut becomes a seamle
 The script reads loop seconds more than duration and crossfades that tail into the head with equal-power curves, so
 the end of the file runs on into its start without a click or a gap; no fade in or out. Loops are normalised with a
 fixed gain from a first measuring pass (two-pass loudnorm, linear), so the level at the seam does not jump.
+
+Optional lufs and true_peak fields (numbers) replace the integrated-loudness target and the true-peak ceiling of the
+kind for one entry (AUD3: a bed that must sit under another sound, a loop whose peaks cap its gain). They only apply
+on a re-conversion, so run with --force after changing them.
+
+Optional limit field (dBFS, loops only): the loop gets the plain gain that lifts its measured loudness to the lufs target
+(loudnorm's linear mode stops short when the true-peak ceiling is hit), then a brick-wall limiter at this level takes
+the few peaks above it.
+
+Optional compress field (loops only): acompressor options (for example "threshold=0.03:ratio=4:makeup=1") applied
+before the loudness step, for a bed whose peaks are far above its body.
 
 Optional pending field (true): a sound the mod already plays but whose source the human still has to download. While
 the source is missing the entry is skipped (no error); its event stays silent. The credits list it under "Still to
@@ -130,11 +141,12 @@ def convert(ff, oggenc, entry, raw_dir, force):
         print(f"skip     {entry['target']} (up to date)")
         return
     music = entry["kind"] == "music"
-    lufs = MUSIC_LUFS if music else EFFECT_LUFS
-    filters = f"loudnorm=I={lufs}:TP={TRUE_PEAK}:LRA=11"
+    lufs = float(entry.get("lufs", MUSIC_LUFS if music else EFFECT_LUFS))
+    peak = float(entry.get("true_peak", TRUE_PEAK))
+    filters = f"loudnorm=I={lufs}:TP={peak}:LRA=11"
     cut = []
     if "loop" in entry:
-        convert_loop(ff, oggenc, entry, src, dst, lufs, music)
+        convert_loop(ff, oggenc, entry, src, dst, lufs, peak, music)
         return
     if "start" in entry:
         start, duration = float(entry["start"]), float(entry["duration"])
@@ -169,10 +181,15 @@ def loop_graph(start, duration, loop):
             f"[head][tail]amix=inputs=2:duration=first:normalize=0")
 
 
-def convert_loop(ff, oggenc, entry, src, dst, lufs, music):
+def convert_loop(ff, oggenc, entry, src, dst, lufs, peak, music):
     start, duration, loop = float(entry["start"]), float(entry["duration"]), float(entry["loop"])
     graph = loop_graph(start, duration, loop)
-    norm = f"loudnorm=I={lufs}:TP={TRUE_PEAK}:LRA=11"
+    if entry.get("compress"):  # acompressor options: tames the crest of a peaky bed so it can reach its loudness
+        graph += f",acompressor={entry['compress']}"
+    if entry.get("limit") is not None and not music:  # measure the mono mix that is shipped, not the stereo source
+        graph += ",pan=mono|c0=0.5*c0+0.5*c1"
+    norm = f"loudnorm=I={lufs}:TP={peak}:LRA=11"
+    limit = entry.get("limit")  # dBFS: a final brick-wall limiter so a peaky loop can still reach its loudness target
     probe = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(src), "-vn", "-filter_complex",
                             f"{graph},{norm}:print_format=json", "-f", "null", "-"],
                            capture_output=True, text=True, check=True).stderr
@@ -180,6 +197,9 @@ def convert_loop(ff, oggenc, entry, src, dst, lufs, music):
     linear = (f"{norm}:linear=true:measured_I={measured['input_i']}:measured_TP={measured['input_tp']}"
               f":measured_LRA={measured['input_lra']}:measured_thresh={measured['input_thresh']}"
               f":offset={measured['target_offset']}")
+    if limit is not None:  # a plain gain to the target, the limiter takes the peaks above the ceiling
+        gain = lufs - float(measured["input_i"])
+        linear = f"volume={gain:.2f}dB,alimiter=limit={10 ** (float(limit) / 20):.4f}:level=disabled"
     decode = [ff, "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-vn", "-map_metadata", "-1",
               "-filter_complex", f"{graph},{linear}", "-ar", str(SAMPLE_RATE), "-ac", "2" if music else "1"]
     encode(oggenc, decode, src, dst)
@@ -234,13 +254,15 @@ def write_credits(entries):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("raw_dir", nargs="?", default=str(ROOT / "raw_sound"), help="folder with the source files")
+    parser.add_argument("--only", help="convert only the entries whose target contains this text")
     parser.add_argument("--force", action="store_true", help="convert even when the target is up to date")
     args = parser.parse_args()
     entries = load_manifest()
     ff, oggenc = encoder()
     raw_dir = Path(args.raw_dir).resolve()
     for e in entries:
-        convert(ff, oggenc, e, raw_dir, args.force)
+        if args.only is None or args.only in e["target"]:
+            convert(ff, oggenc, e, raw_dir, args.force)
     write_credits(entries)
 
 

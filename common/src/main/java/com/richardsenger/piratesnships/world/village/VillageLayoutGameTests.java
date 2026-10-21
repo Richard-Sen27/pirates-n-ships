@@ -157,7 +157,7 @@ public final class VillageLayoutGameTests {
         for (long seed : VILLAGE_SEEDS) {
             // STR7: the pier's extension sections follow the water, not the layout on land
             StructureLayout layout = StructureLayout.of(PierExtensions.landward(planVillage(helper, level, seaY, seed)));
-            BoundingBox pier = single(helper, layout, "pier", seed);
+            BoundingBox pier = dockPier(helper, layout, seed);
             boolean waterEnd = pier.minZ() < PLAN_SHORE_Z;
             write(layout.lines(VillageKeys.SEAFARER_VILLAGE.location().toString(), seed, buildings, waterEnd),
                     "village-layout-" + seed + ".txt");
@@ -204,7 +204,7 @@ public final class VillageLayoutGameTests {
             List<StructurePiece> pieces = planVillage(helper, level, seaY, seed);
             Beardifier beard = beardOf(pieces, village.terrainAdaptation());
             StructureLayout layout = StructureLayout.of(pieces);
-            BoundingBox pier = single(helper, layout, "pier", seed);
+            BoundingBox pier = dockPier(helper, layout, seed);
             // planned with the sea to the north: the pier runs north from the quay, its far end is its minZ row
             helper.assertValueEqual(pier.getXSpan(), PIER_WIDTH, "seed " + seed + ": the pier runs north");
             double seaward = 0;
@@ -266,7 +266,7 @@ public final class VillageLayoutGameTests {
             }
             helper.assertTrue(layout.pieces().size() >= village, "seed " + seed + ": the town (" + layout.pieces().size()
                     + ") keeps at least the village's pieces (" + village + ")");
-            BoundingBox pier = single(helper, layout, "pier", seed);
+            BoundingBox pier = dockPier(helper, layout, seed);
             boolean waterEnd = pier.minZ() < PLAN_SHORE_Z;
             write(layout.lines(VillageKeys.SEAFARER_VILLAGE.location().toString() + " (town)", seed, buildings, waterEnd),
                     "town-layout-" + seed + ".txt");
@@ -286,7 +286,9 @@ public final class VillageLayoutGameTests {
             helper.assertTrue(waterEnd, "seed " + seed + ": the pier's far end is over the water");
             // a town that starts with a dock fork has its customs house beside it, near the quay
             boolean dockFork = layout.pieces().stream().anyMatch(p -> p.name().startsWith("street_fork_dock"));
+            // STR15: or on the harbour front's quay, which takes its place; one customs house either way
             if (dockFork) helper.assertValueEqual(layout.named("customs_house").size(), 1, "seed " + seed + ": the customs house at the dock fork");
+            helper.assertTrue(layout.named("customs_house").size() <= 1, "seed " + seed + ": one customs house at most");
             assertOneLighthouse(helper, layout, seed, true, seaY);
         }
         // STR10b: the town hall at weight 2 (it is large and fits in about a quarter of the scanned towns: at least two of
@@ -470,7 +472,7 @@ public final class VillageLayoutGameTests {
      * none) with its dock head in the middle of the shore, checks the pier, streets, port and harbor master and writes
      * the region as {@code <prefix><seed>.schem}; returns the start.
      */
-    private static StructureStart place(GameTestHelper helper, long seed, Double score, int size, String prefix) {
+    static StructureStart place(GameTestHelper helper, long seed, Double score, int size, String prefix) {
         long t0 = System.nanoTime();
         ServerLevel level = helper.getLevel();
         PortStructure village = village(level);
@@ -498,7 +500,7 @@ public final class VillageLayoutGameTests {
         long placed = System.nanoTime();
 
         // the pier's far end stands in water
-        BoundingBox pier = single(helper, layout, "pier", seed);
+        BoundingBox pier = dockPier(helper, layout, seed);
         int water = 0;
         for (int x = pier.minX(); x <= pier.maxX(); x++) {
             if (level.getBlockState(new BlockPos(x, seaY, pier.minZ())).getFluidState().isSource()) water++;
@@ -528,9 +530,10 @@ public final class VillageLayoutGameTests {
         helper.assertTrue(port != null, "seed " + seed + ": the port is registered");
         // STR7: the plan's terrain puts the pier's end in four blocks of water (shallower than the depth rule), so the
         // pier runs on by two extension sections with two berths each
-        int sections = layout.named("pier_extension").size();
+        int sections = sectionsOf(layout, pier).size();
         helper.assertValueEqual(sections, PierExtensions.MAX_SECTIONS, "seed " + seed + ": pier extension sections");
-        helper.assertValueEqual(port.berths().size(), 2 + 2 * sections, "seed " + seed + ": berths");
+        // STR15: two on the dock head's pier and each section, two on every harbour front pier and its sections
+        helper.assertValueEqual(port.berths().size(), berthsOf(layout), "seed " + seed + ": berths");
         for (Berth berth : port.berths()) {
             helper.assertTrue(level.getBlockState(berth.pos()).is(Blocks.WATER), "seed " + seed + ": berth " + berth.pos().toShortString()
                     + " is water");
@@ -586,6 +589,16 @@ public final class VillageLayoutGameTests {
      */
     static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score,
                                             PortStructure.Terrain terrain) {
+        return planVillage(helper, level, seaY, seed, score, terrain, null);
+    }
+
+    /**
+     * STR20: as {@link #planVillage(GameTestHelper, ServerLevel, int, long, Double, PortStructure.Terrain)} with the plan's
+     * water map ({@code water}; null: the beach generator's, the sea only).
+     */
+    static List<StructurePiece> planVillage(GameTestHelper helper, ServerLevel level, int seaY, long seed, Double score,
+                                            PortStructure.Terrain terrain,
+                                            com.richardsenger.piratesnships.world.structure.PondRule.@org.jetbrains.annotations.Nullable Water water) {
         PortStructure village = village(level);
         BlockPos site = new BlockPos(PLAN_X, seaY, PLAN_SHORE_Z + SITE_Z - SHORE_Z);
         ChunkGenerator beach = StructureLayoutGameTests.beachGenerator(helper, level, seaY + 2);
@@ -593,7 +606,7 @@ public final class VillageLayoutGameTests {
                 level.getChunkSource().randomState(), level.getStructureManager(), seed, new ChunkPos(site), level, b -> true);
         SiteCandidate candidate = score == null ? null
                 : new SiteCandidate(site.getX(), site.getZ(), 0, 0, score, net.minecraft.core.Direction.NORTH, 1.0, 1.0, 1.0, 1.0);
-        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth(), candidate);
+        Optional<Structure.GenerationStub> stub = village.plan(context, site, seaY, terrain, village.maxDepth(), candidate, water);
         helper.assertTrue(stub.isPresent(), "seed " + seed + ": the shore gives a generation point");
         return new ArrayList<>(stub.get().getPiecesBuilder().build().pieces());
     }
@@ -616,6 +629,33 @@ public final class VillageLayoutGameTests {
             junctions.addAll(p.getJunctions());
         }
         return new Beardifier(rigids.iterator(), junctions.iterator());
+    }
+
+    /** STR15: the pieces that carry two berths each (every pier, jetty and extension section of the village set). */
+    static final Set<String> BERTHED = Set.of("pier", "pier_extension", "pier_stone", "jetty_small");
+
+    /** STR15: the berths the layout's pieces carry. */
+    static int berthsOf(StructureLayout layout) {
+        return 2 * (int) layout.pieces().stream().filter(p -> BERTHED.contains(p.name())).count();
+    }
+
+    /**
+     * STR15: the dock head's pier (the harbour front may add more): the pier whose landward end touches the dock head's
+     * box, the one hung from its {@code pier_out}.
+     */
+    static BoundingBox dockPier(GameTestHelper helper, StructureLayout layout, long seed) {
+        BoundingBox dock = single(helper, layout, "dock_head", seed);
+        List<StructureLayout.Piece> found = layout.named("pier").stream().filter(p -> p.box().inflatedBy(1).intersects(dock)).toList();
+        helper.assertValueEqual(found.size(), 1, "seed " + seed + ": the dock head's pier");
+        return found.get(0).box();
+    }
+
+    /** STR15: the extension sections in line with {@code pier} along its run (a harbour front pier may carry its own). */
+    static List<StructureLayout.Piece> sectionsOf(StructureLayout layout, BoundingBox pier) {
+        boolean alongZ = pier.getZSpan() > pier.getXSpan();
+        return layout.named("pier_extension").stream().filter(p -> alongZ
+                ? p.box().minX() == pier.minX() && p.box().maxX() == pier.maxX()
+                : p.box().minZ() == pier.minZ() && p.box().maxZ() == pier.maxZ()).toList();
     }
 
     private static BoundingBox single(GameTestHelper helper, StructureLayout layout, String name, long seed) {

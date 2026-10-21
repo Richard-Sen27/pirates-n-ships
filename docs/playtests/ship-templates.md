@@ -283,3 +283,28 @@ Prepare: creative, a flat stretch of open sea at least 8 deep, daytime, `/pirate
 
 Report: screenshots from the quarter, the bow, of the hold and the cabin, of a net with the sail set, the speeds seen
 in step 4 (the ship HUD), and `latest.log`.
+
+## SHIP5: every ship shows her jib
+
+Setup: creative world, `/pirates wind set 90 6` (wind from the east, moderate), stand on a shore facing north.
+
+1. **Every ship shows her triangular sails:** place each with `/pirates ship place <name> assemble`
+   (`starter_sloop`, `starter_sloop_basic`, `navy_sloop_armed`, `brig`, `navy_brig_armed`, `cutter`, `navy_cutter_armed`,
+   `merchant_cog`) and set all sails at the winch.
+   - **Expected:** every ship shows a jib from the mast to the bowsprit, drawn with its stay, beside her square sails;
+     the cutters also their boomed mainsail, the cutter's jib now reaching the bowsprit's tip; the cog's square sail is
+     larger (her upper yard two rows higher and the full beam).
+2. **Set and furl at the winch:** cycle the winch through furled, half and full.
+   - **Expected:** every sail, the jibs included, follows; a furled jib bundles along its stay.
+3. **Faster on a reach:** sail the starter sloop and the brig with the wind on the beam; read the speed on the ship HUD.
+   - **Expected:** both clearly faster than before (the jib draws on a reach where the square sails barely do; numbers in
+     docs/audit/sail-plans.md); the sloop heels a little more, never alarmingly.
+4. **Nothing clips:** look along the jib and the square sail with both set, on either tack, and at the nets of the
+   armed sloop, the armed brig and the cog.
+   - **Expected:** the jib and the square sail never run through each other; no net through a sail.
+5. **The guns still fire clear:** on `navy_sloop_armed` and `navy_brig_armed`, fire a broadside at each elevation.
+   - **Expected:** every shot leaves through its port.
+6. **The cog's order:** at a seafarer village's harbour desk, Orders tab.
+   - **Expected:** "Merchant Cog" for 625 doubloons, 22 wool now (two yard blocks more).
+
+Report: screenshots of every ship with all sail set (bow quarter), the HUD speeds of step 3, and `latest.log`.

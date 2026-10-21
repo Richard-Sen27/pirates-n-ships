@@ -35,14 +35,14 @@ class VillageSoundsResourcesTest {
     private static final Path SOUNDS = Path.of("src/main/resources/assets/" + NS + "/sounds");
     private static final Path VILLAGE_MANIFEST = Path.of("../tools/sounds/village.json");
     private static final int VARIANTS = 3;
-    /** Cries cut from the gull recording ({@code VillageSounds.SEAGULL_CRIES}; that class needs the registry). */
+    /** Cries cut from the gull recording ({@code SeagullSounds.CRIES}; that class needs the registry). */
     private static final int CRIES = 4;
 
     /** Event path to the files its variants would have (empty: fixed files checked elsewhere). */
     private static Map<String, List<String>> events() {
         Map<String, List<String>> m = new LinkedHashMap<>();
-        m.put("ambience.seagulls", List.of());
-        m.put("ambience.seagull_cry", List.of());
+        m.put("seagull.flock", List.of()); // MOB8: the gull events moved to the seagull
+        m.put("seagull.call", List.of());
         m.put("ambience.tavern", List.of());
         for (VoiceSet set : VoiceSet.values()) {
             for (Voice v : Voice.values()) {
@@ -142,11 +142,11 @@ class VillageSoundsResourcesTest {
     @Test
     void theLoopsStream() throws IOException {
         JsonObject sounds = json(SOUNDS_JSON);
-        for (String loop : List.of("ambience.seagulls", "ambience.tavern")) {
+        for (String loop : List.of("seagull.flock", "ambience.tavern")) {
             for (JsonElement s : sounds.getAsJsonObject(loop).getAsJsonArray("sounds")) {
                 assertTrue(s.isJsonObject() && s.getAsJsonObject().get("stream").getAsBoolean(), loop + " must stream: " + s);
             }
         }
-        assertEquals(CRIES, files(sounds.getAsJsonObject("ambience.seagull_cry")).size(), "four cries");
+        assertEquals(CRIES, files(sounds.getAsJsonObject("seagull.call")).size(), "four cries");
     }
 }

@@ -28,17 +28,12 @@ public final class AudioConfig {
     public static final ConfigValue<Double> AMBIENCE_VOLUME = S.doubleRange("ambience_volume", 1.0, 0.0, 1.0,
             "Volume of the mod's sea ambience such as creaking hulls, wind and waves (0 to 1)");
 
-    // AUD2: the coast's gulls and the tavern's murmur (client side; audio.ambience.SeagullRules, TavernRoom)
-    private static final ConfigSection AMBIENCE = S.section("ambience", "Seagulls on the coast and the murmur of the tavern");
+    // AUD2: the gulls' and the tavern's volume (client side; TavernRoom). MOB8: the gulls are birds now; whether they
+    // exist (and so are heard) is the server's mobs.seagulls.enabled, this is only how loud their cries are
+    private static final ConfigSection AMBIENCE = S.section("ambience", "The seagulls' cries and the murmur of the tavern");
 
-    public static final ConfigValue<Boolean> SEAGULLS = AMBIENCE.bool("seagulls", true,
-            "By day gulls call over the water near ports, around a ship at sea and near wrecks (quiet in rain, silent in "
-                    + "storms and at night)");
-    public static final ConfigValue<Double> SEAGULL_VOLUME = AMBIENCE.doubleRange("seagull_volume", 1.0, 0.0, 1.0,
-            "Volume of the gulls (0 to 1), on top of the ambience volume and the game's ambient slider");
-    public static final ConfigValue<Integer> SEAGULL_RANGE = AMBIENCE.intRange("seagull_range", 48, 8,
-            com.richardsenger.piratesnships.audio.ambience.SeagullRules.MAX_RANGE,
-            "How far from the open sea the gulls are still heard, in blocks");
+    public static final ConfigValue<Double> SEAGULL_VOLUME = AMBIENCE.doubleRange("seagull_volume", 0.35, 0.0, 1.0,
+            "Volume of the seagulls' cries and of a flock around you (0 to 1), on top of the ambience volume and the game's ambient slider");
     public static final ConfigValue<Boolean> TAVERN = AMBIENCE.bool("tavern", true,
             "Inside a village tavern or inn the guests' chatter and laughter play while villagers are in (muffled just "
                     + "outside the door)");

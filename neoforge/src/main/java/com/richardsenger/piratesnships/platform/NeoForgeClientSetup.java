@@ -25,6 +25,10 @@ import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RegisterColorHandlersEvent;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.SelectMusicEvent;
 import net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent;
@@ -67,6 +71,7 @@ public final class NeoForgeClientSetup {
         // enqueueWork: on the main thread after parallel setup (PAL requires its layer factories to be registered here)
         modBus.addListener(FMLClientSetupEvent.class, e -> e.enqueueWork(() -> ClientEvents.CLIENT_SETUP.invoker().onSetup()));
         modBus.addListener(RegisterKeyMappingsEvent.class, e -> ClientEvents.keyMappings().forEach(e::register));
+        modBus.addListener(RegisterMenuScreensEvent.class, e -> ClientEvents.menuScreens().forEach(s -> registerMenuScreen(e, s)));
         modBus.addListener(RegisterGuiLayersEvent.class, NeoForgeClientSetup::registerHudLayers);
         modBus.addListener(EntityRenderersEvent.RegisterRenderers.class, e -> {
             ClientEvents.entityRenderers().forEach(r -> registerEntity(e, r));
@@ -115,6 +120,13 @@ public final class NeoForgeClientSetup {
             }
         });
         NeoForge.EVENT_BUS.addListener(PlayStreamingSourceEvent.class, e -> ClientEvents.SOUND_STREAM_STARTED.invoker().onStarted(e.getSound(), e.getChannel()));
+    }
+
+    /** CARGO3b: the screen of a menu type of ours. */
+    private static <M extends AbstractContainerMenu, S extends Screen & MenuAccess<M>> void registerMenuScreen(
+            RegisterMenuScreensEvent e, ClientEvents.MenuScreen<M, S> s) {
+        ClientEvents.MenuScreenFactory<M, S> factory = s.factory();
+        e.register(s.type().get(), factory::create);
     }
 
     @SuppressWarnings("unchecked")

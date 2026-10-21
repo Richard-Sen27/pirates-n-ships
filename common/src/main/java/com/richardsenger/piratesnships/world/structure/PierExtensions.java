@@ -133,7 +133,10 @@ public final class PierExtensions {
     }
 
     /** The landward connectors of the pier, the jetty and the quay (ST1–ST3), which lie in line with their seaward end. */
-    public static final List<ResourceLocation> PIER_INS = List.of(Constants.id("pier_in"), Constants.id("jetty_in"), Constants.id("quay_in"));
+    /** STR15: the piers that carry {@code pier_in} but are never extended (the harbour front's stone pier, small jetty). */
+    public static final java.util.Set<String> NOT_EXTENDED = java.util.Set.of("pier_stone", "jetty_small");
+
+    public static final List<ResourceLocation> PIER_INS =List.of(Constants.id("pier_in"), Constants.id("jetty_in"), Constants.id("quay_in"));
 
     /**
      * Where a section hangs from {@code piece}: a section's own {@value #END}; for the pier, jetty or quay, the deck
@@ -142,6 +145,8 @@ public final class PierExtensions {
      * layout of every port generated after the update.
      */
     static Optional<Connector> seawardEnd(PoolElementStructurePiece piece, StructureTemplateManager templates) {
+        // STR15: the harbour front's stone pier and small jetty are never extended (the timber sections would not match)
+        if (NOT_EXTENDED.contains(StructureLayout.templateName(piece.getElement().toString()))) return Optional.empty();
         Optional<Connector> end = connector(piece.getElement(), templates, piece.getPosition(), piece.getRotation(), END);
         if (end.isPresent()) return end;
         for (ResourceLocation name : PIER_INS) {

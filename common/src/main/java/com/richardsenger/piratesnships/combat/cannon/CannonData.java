@@ -39,6 +39,9 @@ import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
  */
 public final class CannonData {
 
+    /** CAN5: the subtitle of the carriage's wheels. */
+    static final String WHEELS_SUBTITLE = "subtitles." + com.richardsenger.piratesnships.Constants.MOD_ID + ".cannon.wheels";
+
     static final String IRON = "minecraft:block/anvil";
     /** The carriage of an empty gun (the master's block model) and with the rammer (powder and loaded), WOOD4 parents. */
     static final ResourceLocation CARRIAGE_MODEL = Constants.id("block/cannon_carriage");
@@ -57,7 +60,12 @@ public final class CannonData {
 
     public static void gather(DataContributions data) {
         WoodFamily<CannonBlock> cannons = CannonContent.CANNONS;
+        // CAN5: the wheels while a gun is moved; vanilla wood steps as a placeholder, played low
+        data.sounds(s -> s.event(CannonContent.WHEELS).subtitle(WHEELS_SUBTITLE)
+                .sounds("minecraft:step/wood1", "minecraft:step/wood2", "minecraft:step/wood3", "minecraft:step/wood4",
+                        "minecraft:step/wood5", "minecraft:step/wood6"));
         data.lang(lang -> {
+            lang.add(WHEELS_SUBTITLE, "Gun carriage rumbles");
             cannons.lang(lang, "Cannon"); // WOOD4: "Dark Oak Cannon" (the legacy cannon), "Cherry Cannon", ...
             lang.add(CannonContent.CANNONBALL.get().getDescriptionId(), "Cannonball")
                     .item(CannonContent.CHAIN_SHOT, "Chain Shot")
@@ -77,12 +85,22 @@ public final class CannonData {
                     case DISABLED -> "Cannons are disabled on this server";
                     case NOT_A_CANNON -> "That is not a cannon";
                     case SHOT_DISABLED -> "This shot is disabled on this server";
-                    case NOT_RUN_OUT -> "The gun has not run out";
+                    case NOT_RUN_OUT -> "The gun has not been run out";
                     case PORT_CLOSED -> "The gun port is closed";
                     case LASHED -> "The gun is lashed";
                     case ALREADY_LASHED -> "The gun is already lashed";
                     case UNLASHED -> "Lashing cast off";
                     case NOT_LASHED -> "No rope on this gun";
+                    case TRAINED_LEFT -> "Trained %s° to the left";
+                    case TRAINED_RIGHT -> "Trained %s° to the right";
+                    case CENTRED -> "Trained straight out";
+                    case TRAVERSE_LIMIT -> "The gun cannot turn further";
+                    case SHOT_BLOCKED -> "The shot would hit the hull";
+                    case HOLDING -> "Walk to move the gun";
+                    case HELD_FAST -> "The gun is lashed";
+                    case RUN_OUT -> "The gun is run out";
+                    case BREECHING_OFF -> "Breeching cast off";
+                    case HANDLING_OFF -> "Guns cannot be moved by hand here";
                 });
             }
             // CAN4a: the captain's gun port order (whistle and helm screen)

@@ -36,6 +36,9 @@ per AT line, in the same order (`BlockEntityType$BlockEntitySupplier`, `Intrinsi
 - `SpawnPlacements.register`: `IRegistryHelper#registerSpawnPlacement` (NeoForge has `RegisterSpawnPlacementsEvent`;
   Fabric API widens the method for itself only).
 - `GameTestRegistry.TEST_FUNCTIONS` and `TEST_CLASS_NAMES`: see "GameTests".
+- `MenuType`'s constructor and `MenuType$MenuSupplier`: `IRegistryHelper#menuType` (CARGO3b); `MenuScreens.register`
+  and `MenuScreens$ScreenConstructor`: `ClientEvents.registerMenuScreen`. NeoForge widens all four itself; Fabric API
+  widens them for itself only.
 
 Fabric API also widens some vanilla methods transitively; common code that overrides them must not narrow them. FAB1
 made `ModBlockLoot#generate` and the recipe provider's `buildRecipes` in `ModDataGenerator` `public` (they were
@@ -119,6 +122,7 @@ Port loads the client config the moment it is registered, so it is loaded by the
 | `COMPUTE_CAMERA_ROLL` | **mixin** `client.MixinCamera` (wraps the first two `setRotation` calls of `setup`, rolls `setRotation`'s quaternion) | none: same roll, mirrored for the reversed third-person view, none while sleeping |
 | `RENDER_AFTER_TRANSLUCENT` | `WorldRenderEvents.AFTER_TRANSLUCENT` | fires after the particles (NeoForge: right after the translucent block layer, inside `renderSectionLayer`), with the main target bound under Fabulous (NeoForge: the translucent target). The flood surface uses `translucentMovingBlock()`, which binds its own target, so it draws into the same target on both. Chosen over a mixin into `renderSectionLayer` because Sodium replaces that method but keeps Fabric's event. |
 | `registerKeyMapping` | `KeyBindingHelper.registerKeyBinding` | none |
+| `registerMenuScreen` | vanilla's `MenuScreens.register` at client init (access-widened) | none (NeoForge: `RegisterMenuScreensEvent`) |
 | `registerHudLayer` | `HudRenderCallback` (after vanilla's HUD) | above all vanilla layers like `registerAboveAll`, one `Z_SEPARATION` apart in registration order; the depth buffer is cleared first (vanilla clears it right after the HUD anyway); drawn with F1 too, as on NeoForge |
 | `registerEntityRenderer` | `EntityRendererRegistry.register` | none |
 | `registerBlockEntityRenderer` | `BlockEntityRenderers.register` (widened by Fabric's transitive access wideners) | none |

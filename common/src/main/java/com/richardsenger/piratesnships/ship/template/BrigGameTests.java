@@ -228,7 +228,7 @@ public final class BrigGameTests {
         ShipBody ship = SableShips.byId(h.getLevel(), a.shipId());
         h.runAtTickTime(20, () -> {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
-            h.assertTrue(rt != null && rt.sailCount() == 4, "square sails " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 5, "four square sails and the jib " + (rt == null ? "-" : rt.sailPositions()));
             h.succeed();
         });
     }
@@ -264,7 +264,18 @@ public final class BrigGameTests {
         h.assertTrue(latches == 6 && held == 6, "latches " + latches + ", holding a net " + held);
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CannonBlock && CannonBlock.isMaster(s)) == 8, "guns");
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CrowsNestBlock) == 1, "no nest");
-        h.succeed();
+        // CAN4b: once their ropes have settled, every gun is held by its two-high port alone
+        h.runAfterDelay(3, () -> {
+            for (BlockPos p : ship.plotBlocks()) {
+                if (!CannonBlock.isMaster(level.getBlockState(p))) continue;
+                h.assertTrue(com.richardsenger.piratesnships.combat.cannon.CannonWheels.heldByItsPort(level, p),
+                        "the gun at " + p + " is not held by its port alone");
+                h.assertTrue(level.getBlockState(p.relative(level.getBlockState(p).getValue(CannonBlock.FACING)).above())
+                        .getBlock() instanceof com.richardsenger.piratesnships.ship.decor.railing.BulwarkPortBlock,
+                        "the port of the gun at " + p + " is one block high");
+            }
+            h.succeed();
+        });
     }
 
     // ------------------------------------------------------------------ afloat
@@ -773,7 +784,7 @@ public final class BrigGameTests {
             ShipBody body = SableShips.byId(level, id);
             h.assertTrue(body != null, "the body is gone");
             SailingRuntime rt = SailingRuntimes.getOrCreate(body);
-            h.assertTrue(rt != null && rt.sailCount() == 4, "sails after the reload " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 5, "sails after the reload " + (rt == null ? "-" : rt.sailPositions()));
             HullRuntime hull = HullRuntimes.get(level, id);
             if (hull == null) hull = HullRuntimes.onAssembled(body);
             hull.reanalyseNow(body);

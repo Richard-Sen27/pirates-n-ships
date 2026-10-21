@@ -34,5 +34,21 @@ public final class CannonClient {
         WoodModels.register(CannonContent.CANNONS, QUOIN_MODEL);
         ClientEvents.registerBlockEntityRenderer(CannonContent.CANNON_ENTITY, CannonBarrelRenderer::new);
         SwivelAimClient.init();
+        CannonHandleClient.init(); // CAN5: holding a carriage gun and walking it
+        // CAN4b: the handspike key (sprint) goes to the server whenever it changes
+        ClientEvents.CLIENT_TICK_END.register(CannonClient::sendHandspike);
+        ClientEvents.CLIENT_DISCONNECT.register(mc -> handspikeSent = false);
+    }
+
+    private static boolean handspikeSent;
+
+    private static void sendHandspike(net.minecraft.client.Minecraft mc) {
+        if (mc.player == null || mc.getConnection() == null) return;
+        boolean held = mc.options.keySprint.isDown();
+        if (held != handspikeSent) {
+            handspikeSent = held;
+            com.richardsenger.piratesnships.platform.Services.NETWORK.sendToServer(
+                    new com.richardsenger.piratesnships.combat.cannon.HandspikePayload(held));
+        }
     }
 }

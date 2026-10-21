@@ -46,12 +46,21 @@ public final class CannonService {
     public enum Outcome {
         POWDER_IN, BALL_IN, NEEDS_POWDER_FIRST, ALREADY_POWDERED, ALREADY_LOADED, RELOADING,
         AIMED, FIRED, NOT_LOADED, DISABLED, NOT_A_CANNON, SHOT_DISABLED,
-        /** CAN4a: the gun has not run out to its port again since its last shot (or since its port opened). */
+        /** CAN4a, CAN5: the gun has not been run out again since its last shot. */
         NOT_RUN_OUT,
         /** CAN4a: the gun port in front of the gun is shut. */
         PORT_CLOSED,
         /** CAN4a: a rope lashed the gun, it already had one, the rope was cast off, there was none to cast off. */
-        LASHED, ALREADY_LASHED, UNLASHED, NOT_LASHED;
+        LASHED, ALREADY_LASHED, UNLASHED, NOT_LASHED,
+        /** CAN4b: trained left or right (the angle), straight out again, or refused. */
+        TRAINED_LEFT, TRAINED_RIGHT, CENTRED, TRAVERSE_LIMIT,
+        /** CAN4b: an elevation or traverse whose shot would strike the gun's own hull. */
+        SHOT_BLOCKED,
+        /**
+         * CAN5: the player took hold of the gun; the gun is made fast and will not move; it came home, run out; the
+         * breeching was cast off; handling is off on the server.
+         */
+        HOLDING, HELD_FAST, RUN_OUT, BREECHING_OFF, HANDLING_OFF;
 
         public String key() {
             return KEY_PREFIX + name().toLowerCase(Locale.ROOT);
@@ -144,17 +153,104 @@ public final class CannonService {
 
     // ---- aiming ---------------------------------------------------------------------------------------------------
 
-    /** One elevation step up or down (clamped); the message names the new elevation. */
+    /**
+     * One elevation step up or down (clamped); the message names the new elevation. CAN4b: a step whose shot would
+     * strike the gun's own hull within {@code cannons.port_clear_blocks}, or whose barrel would run into a block, is
+     * refused ("The shot would hit the hull") unless the gun is already so blocked ({@link GunClearance#mayMove}).
+     */
     public static Use aim(ServerLevel level, BlockPos pos, boolean up) {
         pos = master(level, pos);
         CannonBlockEntity be = cannon(level, pos);
         if (be == null) return Use.of(Outcome.NOT_A_CANNON);
         if (!CannonConfig.ENABLED.get()) return Use.of(Outcome.DISABLED);
         int step = CannonRules.stepElevation(be.elevationStep(), CannonConfig.ELEVATION_STEPS.get(), up);
+        if (step == be.elevationStep()) return Use.of(Outcome.AIMED, degrees(CannonConfig.elevationDegrees(step)));
+        Direction facing = level.getBlockState(pos).getValue(CannonBlock.FACING);
+        int traverse = be.traverseStep();
+        Clear now = clear(level, pos, facing, be.elevationStep(), traverse);
+        Clear next = clear(level, pos, facing, step, traverse);
+        if (!GunClearance.mayMove(now.barrel(), now.shot(), next.barrel(), next.shot())) return Use.of(Outcome.SHOT_BLOCKED);
         be.setElevationStep(step);
         Vec3 at = worldPoint(level, pos, Vec3.atCenterOf(pos));
         level.playSound(null, at.x, at.y, at.z, SoundEvents.WOOD_HIT, SoundSource.BLOCKS, 0.6f, up ? 1.1f : 0.9f);
         return Use.of(Outcome.AIMED, degrees(CannonConfig.elevationDegrees(step)));
+    }
+
+    // ---- traverse (CAN4b) -----------------------------------------------------------------------------------------
+
+    /** Whether the barrel and the shot of a gun aimed at the given steps run free ({@link GunClearance}). */
+    public record Clear(boolean barrel, boolean shot) {
+        public boolean both() {
+            return barrel && shot;
+        }
+    }
+
+    /** The clearance of the gun at {@code master} aimed at elevation step {@code elevation} and traverse step {@code traverse}. */
+    public static Clear clear(ServerLevel level, BlockPos master, Direction facing, int elevation, int traverse) {
+        GunClearance.Cells cells = GunClearance.of(level);
+        double e = CannonConfig.elevationDegrees(elevation);
+        double t = CannonConfig.traverseDegrees(traverse);
+        return new Clear(GunClearance.barrelClear(master, facing, e, t, cells, GunClearance.openingAhead(level, master, facing)),
+                GunClearance.shotClear(master, facing, e, t, CannonConfig.PORT_CLEAR_BLOCKS.get(), cells));
+    }
+
+    /**
+     * Trains the gun toward {@code side} (+1 right, −1 left as a gunner behind it sees it) by {@code count} steps of
+     * {@code cannons.traverse_step_degrees}, within {@code traverse_max_degrees}; it stops before a step that would swing
+     * the barrel into a block beside it ("The gun cannot turn further") or put its shot into the hull ("The shot would hit
+     * the hull").
+     */
+    public static Use traverse(ServerLevel level, BlockPos pos, int side, int count) {
+        pos = master(level, pos);
+        CannonBlockEntity be = cannon(level, pos);
+        if (be == null) return Use.of(Outcome.NOT_A_CANNON);
+        if (!CannonConfig.ENABLED.get()) return Use.of(Outcome.DISABLED);
+        int max = CannonConfig.traverseMaxStep();
+        if (max == 0) return Use.of(Outcome.TRAVERSE_LIMIT);
+        BlockPos master = pos;
+        Direction facing = level.getBlockState(pos).getValue(CannonBlock.FACING);
+        int elevation = be.elevationStep();
+        int from = be.traverseStep();
+        Outcome[] refusal = {Outcome.TRAVERSE_LIMIT};
+        Clear[] at = {clear(level, master, facing, elevation, from)};
+        int to = CannonTraverse.push(from, side, count, max, next -> {
+            Clear c = clear(level, master, facing, elevation, next);
+            if (!GunClearance.mayMove(at[0].barrel(), at[0].shot(), c.barrel(), c.shot())) {
+                refusal[0] = c.barrel() || !at[0].barrel() ? Outcome.SHOT_BLOCKED : Outcome.TRAVERSE_LIMIT;
+                return false;
+            }
+            at[0] = c;
+            return true;
+        });
+        if (to == from) return Use.of(refusal[0]);
+        be.setTraverseStep(to);
+        traverseSound(level, pos);
+        return trained(to);
+    }
+
+    /** Trains the gun straight out again (a sneak-use on the rear of a trained gun); always allowed. */
+    public static Use centre(ServerLevel level, BlockPos pos) {
+        pos = master(level, pos);
+        CannonBlockEntity be = cannon(level, pos);
+        if (be == null) return Use.of(Outcome.NOT_A_CANNON);
+        if (!CannonConfig.ENABLED.get()) return Use.of(Outcome.DISABLED);
+        if (be.traverseStep() != 0) {
+            be.setTraverseStep(0);
+            traverseSound(level, pos);
+        }
+        return Use.of(Outcome.CENTRED);
+    }
+
+    /** The message for a gun trained to {@code step}. */
+    static Use trained(int step) {
+        if (step == 0) return Use.of(Outcome.CENTRED);
+        String deg = String.format(Locale.ROOT, "%.0f", Math.abs(CannonConfig.traverseDegrees(step)));
+        return Use.of(step > 0 ? Outcome.TRAINED_RIGHT : Outcome.TRAINED_LEFT, deg);
+    }
+
+    private static void traverseSound(ServerLevel level, BlockPos pos) {
+        Vec3 at = worldPoint(level, pos, Vec3.atCenterOf(pos));
+        level.playSound(null, at.x, at.y, at.z, SoundEvents.WOOD_STEP, SoundSource.BLOCKS, 0.8f, 0.7f);
     }
 
     // ---- firing ---------------------------------------------------------------------------------------------------
@@ -164,7 +260,12 @@ public final class CannonService {
     }
 
     public static Barrel barrel(BlockPos pos, Direction facing, double elevationDegrees) {
-        Vec3 dir = CannonRules.muzzleDirection(facing.getStepX(), facing.getStepZ(), elevationDegrees);
+        return barrel(pos, facing, elevationDegrees, 0.0);
+    }
+
+    /** CAN4b: the barrel trained by {@code traverseDegrees} (positive clockwise from above). */
+    public static Barrel barrel(BlockPos pos, Direction facing, double elevationDegrees, double traverseDegrees) {
+        Vec3 dir = CannonRules.muzzleDirection(facing.getStepX(), facing.getStepZ(), elevationDegrees, traverseDegrees);
         return new Barrel(CannonRules.muzzle(pos.getX(), pos.getY(), pos.getZ(), dir), dir);
     }
 
@@ -205,7 +306,8 @@ public final class CannonService {
         pos = master(level, pos);
         CannonBlockEntity be = cannon(level, pos);
         if (be == null) return null;
-        return barrel(pos, level.getBlockState(pos).getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()));
+        return barrel(pos, level.getBlockState(pos).getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()),
+                CannonConfig.traverseDegrees(be.traverseStep()));
     }
 
     /**
@@ -233,10 +335,11 @@ public final class CannonService {
         if (!CannonRules.canFire(state.getValue(CannonBlock.LOAD))) {
             return status(level, pos, be);
         }
-        // CAN4a: only a shut lid or a gun still running out holds a loaded gun back, in any weather
+        // CAN4a: only a shut lid or a gun not run out holds a loaded gun back, in any weather
         if (GunPorts.closedAhead(level, pos, state.getValue(CannonBlock.FACING))) return Use.of(Outcome.PORT_CLOSED);
-        if (!CannonCarriage.ready(be.runOut(level.getGameTime(), false))) return Use.of(Outcome.NOT_RUN_OUT);
-        Barrel local = barrel(pos, state.getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()));
+        if (CannonConfig.HANDLING.get() && !be.isRunOut()) return Use.of(Outcome.NOT_RUN_OUT); // CAN5
+        Barrel local = barrel(pos, state.getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()),
+                CannonConfig.traverseDegrees(be.traverseStep()));
         ShipBody ship = SableShips.containing(level, pos);
         Vec3 muzzle = local.muzzle();
         Vec3 direction = local.direction();
@@ -265,8 +368,9 @@ public final class CannonService {
         level.setBlock(pos, state.setValue(CannonBlock.LOAD, CannonLoad.EMPTY).setValue(CannonBlock.SHOT, ShotKind.BALL),
                 Block.UPDATE_ALL);
         be.setReloadUntil(level.getGameTime() + CannonConfig.RELOAD_TICKS.get());
-        // CAN4a: the carriage jumps back on its wheels and runs out again
-        be.startRunOut(level.getGameTime(), GunPorts.runOutTicks(level, pos), true);
+        // CAN4a, CAN5: the carriage jumps back on its wheels where it has room and stays there until it is run out
+        Direction facing = state.getValue(CannonBlock.FACING);
+        be.recoil(level.getGameTime(), CannonWheels.open(level, CannonRules.rearOf(pos, facing).relative(facing.getOpposite())));
 
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, CombatSounds.CANNON_SHOT.get(), SoundSource.BLOCKS,
                 4.0f, 0.9f + level.getRandom().nextFloat() * 0.2f);

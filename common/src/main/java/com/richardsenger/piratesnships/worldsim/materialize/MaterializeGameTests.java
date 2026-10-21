@@ -459,14 +459,14 @@ public final class MaterializeGameTests {
         });
         h.runAtTickTime(15, () -> {
             Materializer.update(server, v.id());
-            VoyageShips.containers(ship[0]).stream().filter(c -> c.count() >= 15).findFirst().orElseThrow().extract(10);
+            VoyageShips.containers(ship[0]).stream().filter(c -> c.count() >= 15).findFirst().orElseThrow().remove(s -> true, 10);
             Materializer.update(server, v.id());
             List<VoyageEndings.Ending> e = ENDINGS.getOrDefault(v.id(), List.of());
             h.assertTrue(e.size() == 1 && e.get(0).outcome() == VoyageEndings.Outcome.PLUNDERED
                     && e.get(0).deed() == VoyageDeed.PLUNDER_MERCHANT && e.get(0).player().equals(Optional.of(p[0].getUUID())), "endings " + e);
             Voyage r = Voyages.get(server, v.id()).orElseThrow();
             h.assertTrue(r.cargoUnits() == 96 - 10 && r.state() == Voyage.State.MATERIALISED, "record " + r.cargo() + " " + r.state());
-            VoyageShips.containers(ship[0]).stream().filter(c -> c.count() >= 5).findFirst().orElseThrow().extract(5);
+            VoyageShips.containers(ship[0]).stream().filter(c -> c.count() >= 5).findFirst().orElseThrow().remove(s -> true, 5);
             Materializer.update(server, v.id());
             h.assertTrue(ENDINGS.getOrDefault(v.id(), List.of()).size() == 1, "a second plunder deed");
             h.assertTrue(Voyages.get(server, v.id()).orElseThrow().cargoUnits() == 96 - 15, "record after the second take");
@@ -593,7 +593,7 @@ public final class MaterializeGameTests {
         });
         h.runAtTickTime(15, () -> {
             Materializer.update(server, v.id());
-            VoyageShips.containers(ship[0]).forEach(c -> c.extract(c.count()));
+            VoyageShips.containers(ship[0]).forEach(c -> c.remove(s -> true, c.count()));
             Materializer.update(server, v.id());
             h.assertTrue(ENDINGS.getOrDefault(v.id(), List.of()).stream().anyMatch(e -> e.outcome() == VoyageEndings.Outcome.PLUNDERED),
                     "not plundered: " + ENDINGS.get(v.id()));

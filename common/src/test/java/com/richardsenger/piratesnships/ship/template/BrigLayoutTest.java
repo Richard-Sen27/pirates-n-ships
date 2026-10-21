@@ -90,7 +90,7 @@ class BrigLayoutTest {
     }
 
     private static String port(String facing, boolean open) {
-        return "pirates_n_ships:dark_oak_bulwark_port[facing=" + facing + ",open=" + open + ",propped=false,waterlogged=false]";
+        return "pirates_n_ships:dark_oak_bulwark_port[facing=" + facing + ",height=lower,open=" + open + ",propped=false,shut=false,waterlogged=false]";
     }
 
     /** The armed brig's changes against the orderable brig: new cell -> state. */
@@ -153,6 +153,9 @@ class BrigLayoutTest {
             BlockPos rear = west ? g.east() : g.west();
             BlockPos crew = west ? rear.east() : rear.west();
             assertEquals(port(west ? "west" : "east", true), armed.get(ahead), "no open gun port ahead of " + g);
+            // CAN4b: the port is two high, its upper cell where the hull side's plank was
+            assertEquals(port(west ? "west" : "east", true).replace("height=lower", "height=upper"), armed.get(ahead.above()),
+                    "no upper port cell over the port ahead of " + g);
             assertTrue(armed.get(rear).startsWith(CANNON) && armed.get(rear).contains("part=rear"), "no rear behind " + g);
             assertEquals(DECK, armed.get(g.below()), "gun " + g + " is not on the gun deck");
             assertEquals(DECK, armed.get(rear.below()), "rear of " + g + " is not on the gun deck");
@@ -404,6 +407,9 @@ class BrigLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
+        // SHIP5: the template definition rigs it on placement
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack)), ShipTemplates.BRIG_STAYS,
+                "the brig's stays");
     }
 
     /**

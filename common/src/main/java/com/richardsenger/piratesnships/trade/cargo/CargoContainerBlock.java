@@ -4,15 +4,10 @@ import com.richardsenger.piratesnships.ship.decor.wood.ShipWood;
 import com.richardsenger.piratesnships.ship.decor.wood.WoodBlock;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import com.richardsenger.piratesnships.trade.plunder.PlunderMark;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.world.InteractionHand;
+import net.minecraft.world.Containers;
 import net.minecraft.world.InteractionResult;
-import net.minecraft.world.ItemInteractionResult;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -26,14 +21,9 @@ import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.phys.BlockHitResult;
 
 /**
- * Cargo crate or barrel: holds one kind of item in bulk ({@link CargoContainerBlockEntity}). No screen:
- * <ul>
- *   <li>use with a stack: put the stack in;</li>
- *   <li>use with an empty hand: take one stack out;</li>
- *   <li>sneak-use with an empty hand: put in everything of the held kind from the inventory (vanilla skips the
- *       block when a sneaking player holds an item, so this is the only sneak interaction that reaches it).</li>
- * </ul>
- * Every interaction shows the content on the action bar. Breaking keeps the cargo in the dropped item. The models are
+ * Cargo crate or barrel (CARGO3, design.md §4.9): a container with slots like a chest's ({@link CargoContainerBlockEntity},
+ * nine by default). Using it opens its screen ({@link CargoMenu}, the block's name as the title); breaking it spills the
+ * contents like a chest; a comparator reads how full it is; hoppers and pipes fill and empty it. The models are
  * hand-made in Blockbench (art/models/cargo_crate.bbmodel, cargo_barrel.bbmodel, design.md §4.8) and do not change with
  * the load; the blocks are registered with {@code noOcclusion} in {@code ShipDecor}. {@link CargoLoad#LOAD} carries the
  * content's weight as Sable mass (CW1, physics only).
@@ -97,59 +87,10 @@ public class CargoContainerBlock extends BaseEntityBlock implements WoodBlock {
     }
 
     @Override
-    protected ItemInteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
-                                              InteractionHand hand, BlockHitResult hit) {
-        if (stack.isEmpty()) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
-        if (level.isClientSide) return ItemInteractionResult.SUCCESS;
-        if (!(level.getBlockEntity(pos) instanceof CargoContainerBlockEntity be)) return ItemInteractionResult.FAIL;
-        BulkStore.Refusal refusal = be.check(stack);
-        if (refusal != BulkStore.Refusal.NONE) {
-            player.displayClientMessage(Component.translatable(refusal.translationKey(), stack.getHoverName(), describe(be)), true);
-            return ItemInteractionResult.CONSUME;
-        }
-        be.insert(stack);
-        player.displayClientMessage(describe(be), true);
-        return ItemInteractionResult.CONSUME;
-    }
-
-    @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (!(level.getBlockEntity(pos) instanceof CargoContainerBlockEntity be)) return InteractionResult.FAIL;
-        if (player.isSecondaryUseActive()) {
-            insertAllFrom(player.getInventory(), be);
-        } else {
-            ItemStack kindStack = be.heldKind();
-            if (!kindStack.isEmpty()) {
-                ItemStack out = be.extract(kindStack.getMaxStackSize());
-                player.getInventory().placeItemBackInInventory(out);
-            }
-        }
-        player.displayClientMessage(describe(be), true);
+        if (level.getBlockEntity(pos) instanceof CargoContainerBlockEntity be) player.openMenu(be);
         return InteractionResult.CONSUME;
-    }
-
-    /** Moves every stack of the container's kind from {@code inv} in (nothing if the container is empty). */
-    public static int insertAllFrom(Inventory inv, CargoContainerBlockEntity be) {
-        int moved = 0;
-        if (be.heldKind().isEmpty()) return 0;
-        for (int i = 0; i < inv.getContainerSize(); i++) {
-            ItemStack s = inv.getItem(i);
-            if (!s.isEmpty() && be.check(s) == BulkStore.Refusal.NONE) {
-                moved += be.insert(s);
-                inv.setChanged();
-            }
-        }
-        return moved;
-    }
-
-    /** "Cargo Crate: 1,234 / 2,048 Sugar (plundered)" or "Cargo Crate: empty". */
-    public static Component describe(CargoContainerBlockEntity be) {
-        Component name = be.getBlockState().getBlock().getName();
-        ItemStack kindStack = be.heldKind();
-        if (kindStack.isEmpty()) return Component.translatable(CargoText.EMPTY, name);
-        String key = PlunderMark.isPlundered(kindStack) ? CargoText.HOLDS_PLUNDERED : CargoText.HOLDS;
-        return Component.translatable(key, name, be.count(), be.capacity(), kindStack.getHoverName());
     }
 
     @Override
@@ -165,8 +106,9 @@ public class CargoContainerBlock extends BaseEntityBlock implements WoodBlock {
     @Override
     protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean movedByPiston) {
         if (!state.is(newState.getBlock()) && level.getBlockEntity(pos) instanceof CargoContainerBlockEntity be) {
-            be.dropResidue();
+            be.dropOverflow();
         }
+        Containers.dropContentsOnDestroy(state, newState, level, pos);
         super.onRemove(state, level, pos, newState, movedByPiston);
     }
 }

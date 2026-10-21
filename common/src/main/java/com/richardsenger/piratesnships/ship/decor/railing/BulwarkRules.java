@@ -44,14 +44,18 @@ public final class BulwarkRules {
     public static final double STANCHION_TOP = 18.0;
     /** Top of the gun port's sill, in pixels (the railing port's). */
     public static final double SILL_TOP = RailingRules.SILL_TOP;
-    /** The gun port's notch, from its left (west, looking outboard north) jamb to its right one, in pixels. */
-    public static final double OPENING_LEFT = 3.0;
-    public static final double OPENING_RIGHT = 13.0;
     /**
-     * Width of a gun port's jambs in its open collision, in pixels: 2 px like the railing port's posts, so a player
-     * (9.6 px wide, widened 0.8 px on each side by Sable's step-up test) walks out over the sill onto a gangway.
+     * The gun port's notch, from its left (west, looking outboard north) jamb to its right one, in pixels. CAN4b widened
+     * it from 3..13 to 2..14 so a gun trained 15 degrees still shows its muzzle in the opening.
      */
-    public static final double COLLISION_JAMB = RailingRules.PORT_COLLISION_POST;
+    public static final double OPENING_LEFT = 2.0;
+    public static final double OPENING_RIGHT = 14.0;
+    /**
+     * Width of a gun port's jambs in its open collision, in pixels: 1.5 px (CAN4b; it was the railing port's 2 px), so the
+     * shot of a gun trained 15 degrees, which leaves the muzzle 6.2 px off the port's middle, misses the jamb, and a
+     * player (9.6 px wide, widened 0.8 px on each side by Sable's step-up test) still walks out over the sill.
+     */
+    public static final double COLLISION_JAMB = 1.5;
 
     private BulwarkRules() {
     }
@@ -123,6 +127,55 @@ public final class BulwarkRules {
      * whole wall up to {@code top} (the lid holds like the bulwark beside it).
      */
     public static List<double[]> portBoxes(Direction facing, boolean open, boolean collision, double top) {
+        return portBoxes(facing, open, collision, top, PortHeight.SINGLE);
+    }
+
+    /**
+     * CAN4b: which cell of its opening a gun port is: the upper of a two-high port when a gun port facing the same way
+     * stands below it, the lower when one stands above it (and none below), else a one-block port.
+     */
+    public static PortHeight portHeight(boolean samePortBelow, boolean samePortAbove) {
+        if (samePortBelow) return PortHeight.UPPER;
+        return samePortAbove ? PortHeight.LOWER : PortHeight.SINGLE;
+    }
+
+    /**
+     * CAN4b: the boxes of one cell of a gun port (the one-block port as {@link #portBoxes(Direction, boolean, boolean,
+     * double)}). The lower cell of a two-high port has full-height jambs with no cap ends and the sill; the upper cell
+     * has the jambs up to the cap and the cap rail across the whole opening (outline only, so a player still walks out
+     * under it), no sill. Collision: closed, the whole wall; open, the jambs (the sill only below). The closed lid fills
+     * the notch of each cell (the two leaves of the tall lid).
+     */
+    public static List<double[]> portBoxes(Direction facing, boolean open, boolean collision, double top, PortHeight height) {
+        if (height == PortHeight.SINGLE) return singlePortBoxes(facing, open, collision, top);
+        List<double[]> out = new ArrayList<>();
+        boolean upper = height == PortHeight.UPPER;
+        if (collision) {
+            if (!open) {
+                out.add(RailingRules.rotate(new double[]{0, 0, 0, 16, top, WALL_DEPTH}, facing));
+                return out;
+            }
+            out.add(RailingRules.rotate(new double[]{0, 0, 0, COLLISION_JAMB, top, WALL_DEPTH}, facing));
+            out.add(RailingRules.rotate(new double[]{16 - COLLISION_JAMB, 0, 0, 16, top, WALL_DEPTH}, facing));
+            if (!upper) {
+                out.add(RailingRules.rotate(new double[]{COLLISION_JAMB, 0, 0, 16 - COLLISION_JAMB, SILL_TOP, WALL_DEPTH}, facing));
+            }
+            return out;
+        }
+        double jambTop = upper ? CAP_BOTTOM : WALL_TOP;
+        out.add(RailingRules.rotate(new double[]{0, 0, 0, OPENING_LEFT, jambTop, WALL_DEPTH}, facing));
+        out.add(RailingRules.rotate(new double[]{OPENING_RIGHT, 0, 0, 16, jambTop, WALL_DEPTH}, facing));
+        if (upper) {
+            out.add(RailingRules.rotate(new double[]{0, CAP_BOTTOM, 0, 16, WALL_TOP, CAP_DEPTH}, facing));
+            if (!open) out.add(RailingRules.rotate(new double[]{OPENING_LEFT, 0, 0, OPENING_RIGHT, CAP_BOTTOM, 1.0}, facing));
+        } else {
+            out.add(RailingRules.rotate(new double[]{OPENING_LEFT, 0, 0, OPENING_RIGHT, SILL_TOP, WALL_DEPTH}, facing));
+            if (!open) out.add(RailingRules.rotate(new double[]{OPENING_LEFT, SILL_TOP, 0, OPENING_RIGHT, WALL_TOP, 1.0}, facing));
+        }
+        return out;
+    }
+
+    private static List<double[]> singlePortBoxes(Direction facing, boolean open, boolean collision, double top) {
         List<double[]> out = new ArrayList<>();
         if (collision) {
             if (!open) {

@@ -26,7 +26,11 @@ public final class PlanReport {
         /** STR13: kept as a stair piece; the side pieces it has no connector for are lost against it. */
         STAIRS,
         /** STR12a: a lighthouse beside one nearer the sea (a port keeps one). */
-        LIGHTHOUSE
+        LIGHTHOUSE,
+        /** STR20: a street over water that ends it (a lake, a river, the sea's shallows), or a building in a lake. */
+        WATER,
+        /** STR20: a turning place at the village's edge, replaced by a road end (not counted as dropped). */
+        ROAD_END
     }
 
     private static final Map<PortKind, PlanReport> LATEST = new ConcurrentHashMap<>();
@@ -49,6 +53,11 @@ public final class PlanReport {
     public int rerooted;
     /** STR13: trail pieces laid as stair pieces. */
     public int stairs;
+    /** STR20: pieces left out over water, ponds filled, road ends laid (with their fades) and turning places they replaced. */
+    public int water;
+    public int ponds;
+    public int roadEnds;
+    public int replacedEnds;
     /** Children lost, by the reason their dropped ancestor was dropped for (indexed by {@link Reason#ordinal}). */
     public final int[] childrenOf = new int[Reason.values().length];
     /** The pieces dropped for a reason of their own, with how many pieces hung from them (for the tests' logs). */
@@ -59,6 +68,8 @@ public final class PlanReport {
     public boolean town;
     /** STR12c: where the lighthouse went and why ({@link LighthousePlanner}); null when the plan had none to place. */
     public @org.jetbrains.annotations.Nullable LighthousePlanner.Result lighthouseSite;
+    /** STR15: the harbour front built ({@link HarbourPlanner}); null when the plan got none. */
+    public @org.jetbrains.annotations.Nullable HarbourPlanner.Result harbour;
 
     public PlanReport(PortKind kind, int x, int z) {
         this.kind = kind;
@@ -78,6 +89,8 @@ public final class PlanReport {
             case STAIRS -> {
             }
             case LIGHTHOUSE -> lighthouse++;
+            case WATER -> water++;
+            case ROAD_END -> replacedEnds++;
         }
     }
 
@@ -88,7 +101,7 @@ public final class PlanReport {
     }
 
     public int dropped() {
-        return trail + land + corners + wall + children + overlap + lighthouse;
+        return trail + land + corners + wall + children + overlap + lighthouse + water;
     }
 
     /** Records this report as the latest of its kind (the tests read it after a plan). */
@@ -107,14 +120,17 @@ public final class PlanReport {
         return "STR9: " + kind.getSerializedName() + (town ? " (STR11 town)" : "") + " at " + x + " " + z + ": planned " + planned + ", kept " + kept
                 + ", dropped: trail " + trail + " (bed off its ground), land " + land + " (samples over water), corners " + corners
                 + " (a building's corner over water), wall " + wall + " (run over water), children of dropped " + children + " (of trail " + childrenOf[0] + ", land " + childrenOf[1]
-                + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + ", stairs " + childrenOf[6] + "), overlap " + overlap + " (of " + childrenOf[5] + "), lighthouse " + lighthouse + " (one is kept)"
+                + ", corners " + childrenOf[2] + ", wall " + childrenOf[3] + ", stairs " + childrenOf[6] + ", water " + childrenOf[8] + "), overlap " + overlap + " (of " + childrenOf[5] + "), lighthouse " + lighthouse + " (one is kept)"
+                + ", water " + water + " (a street over water, a building in a lake)"
                 + "; saved: ramps " + ramps + ", shifted " + shifted + ", swapped " + swapped + ", rerooted " + rerooted + ", stairs " + stairs
+                + "; STR20 ponds filled " + ponds + ", road ends " + roadEnds + " (turning places replaced " + replacedEnds + ")"
                 + (site == null ? "" : "; STR10 site score " + com.richardsenger.piratesnships.core.text.Num.two(site.score())
                         + " offset " + site.dx() + " " + site.dz() + " (sea " + com.richardsenger.piratesnships.core.text.Num.two(site.seaRun())
                         + ", berth " + com.richardsenger.piratesnships.core.text.Num.two(site.berth())
                         + ", land " + com.richardsenger.piratesnships.core.text.Num.two(site.land())
                         + ", flat " + com.richardsenger.piratesnships.core.text.Num.two(site.flat()) + ")")
-                + (lighthouseSite == null ? "" : "; STR12c lighthouse " + lighthouseSite);
+                + (lighthouseSite == null ? "" : "; STR12c lighthouse " + lighthouseSite)
+                + (harbour == null ? "" : "; STR15 " + harbour);
     }
 
     @Override

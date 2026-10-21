@@ -88,6 +88,17 @@ public final class VillageData {
     public static final Map<String, Integer> MOLES = weights("mole_8", 1, "mole_11", 1, "mole_14", 1);
 
     /**
+     * STR15 (design.md §10.1 "Harbour fronts"): the pools {@code HarbourPlanner} reads (the jigsaw never draws them): the
+     * quay runs and their end cap; the piers a run hangs seaward (the village pier, the stone pier, the small jetty; a
+     * village draws the jetty only); the buildings a town's run hangs landward, their doors to the quay. The planner
+     * draws the piers and buildings by these weights.
+     */
+    public static final Map<String, Integer> QUAY_RUNS = weights("quay_run", 4, "quay_crane", 1, "quay_stairs", 1, "quay_end", 1);
+    public static final Map<String, Integer> QUAY_PIERS = weights("pier_stone", 3, "pier", 2, "jetty_small", 1);
+    public static final Map<String, Integer> QUAY_BUILDINGS = weights("warehouse", 2, "warehouse_large", 2, "chandlery", 1,
+            "customs_house", 1, "fish_market", 2, "boathouse", 2);
+
+    /**
      * Weights of the streets pool (STR3): straights are 5 of 16 draws, and a street piece leads on to 1.3 street
      * pieces on average (forks two, the crossroads three, the market square none), so a village of size 7 branches two
      * or three times and never runs in one line; the ends are only the fallback.
@@ -119,6 +130,16 @@ public final class VillageData {
 
     /** The streets' ends (the fallback once the depth runs out): ST1's turning place, a green, a loop. */
     public static final Map<String, Integer> TERMINATORS = weights("street_end", 1, "street_end_green", 1, "street_end_loop", 1);
+
+    /**
+     * STR20 (design.md §10.1 "Streets never over water, road ends that go somewhere"): the fades, one per
+     * {@code roads.fade_blocks} (6 to 10 rows from cobbles through gravel to a dirt path), and the road ends
+     * {@code RoadEnds} hangs on a street's outer end, drawn by these weights; the jigsaw never draws them.
+     */
+    public static final Map<String, Integer> ROAD_FADES = weights("road_fade_6", 1, "road_fade_7", 1, "road_fade_8", 1,
+            "road_fade_9", 1, "road_fade_10", 1);
+    public static final Map<String, Integer> ROAD_ENDS = weights("road_end_signpost", 3, "road_end_field", 2, "road_end_bench", 2,
+            "road_end_shrine", 2, "road_end_woodpile", 2, "road_end_cart", 2);
 
     /** The decoration pool (STR3): barrels and flowers are the most common filler (the small lantern post fits anywhere). */
     public static final Map<String, Integer> DECORATIONS = weights(
@@ -238,6 +259,15 @@ public final class VillageData {
         PortStructureData.pool(data, VillageKeys.SHORE_PATHS, GROUP, "minecraft:empty", "terrain_matching",
                 VillageKeys.STREET_LEVEL_PROCESSORS, SHORE_PATHS);
         PortStructureData.pool(data, VillageKeys.MOLES, GROUP, "minecraft:empty", "rigid", MOLES);
+        // STR15: the harbour planner's pools
+        PortStructureData.pool(data, VillageKeys.QUAY_RUNS, GROUP, "minecraft:empty", "rigid", QUAY_RUNS);
+        PortStructureData.pool(data, VillageKeys.QUAY_PIERS, GROUP, "minecraft:empty", "rigid", QUAY_PIERS);
+        PortStructureData.pool(data, VillageKeys.QUAY_BUILDINGS, GROUP, "minecraft:empty", "rigid", QUAY_BUILDINGS);
+        // STR20: the road planner's pools (terrain matching, on the streets' processors)
+        PortStructureData.pool(data, VillageKeys.ROAD_FADES, GROUP, "minecraft:empty", "terrain_matching",
+                VillageKeys.STREET_LEVEL_PROCESSORS, ROAD_FADES);
+        PortStructureData.pool(data, VillageKeys.ROAD_ENDS, GROUP, "minecraft:empty", "terrain_matching",
+                VillageKeys.STREET_LEVEL_PROCESSORS, ROAD_ENDS);
         // the STR3 list stays: the streets of villages planned before STR8 name it and keep their look
         data.json(PackOutput.Target.DATA_PACK, "worldgen/processor_list", VillageKeys.STREET_PROCESSORS.location(),
                 VillageData::streetProcessors);

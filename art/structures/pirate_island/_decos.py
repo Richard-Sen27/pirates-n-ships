@@ -124,13 +124,13 @@ def skull_post_():
 
 
 def jolly_roger():
-    p = _piece("jolly_roger", "Jolly Roger Flagpole", (3, 8, 3))
+    p = _piece("jolly_roger", "Jolly Roger Flagpole", (3, 11, 3))
     p.put(1, 0, 1, "mossy")
     for x, z in ((0, 1), (2, 1), (1, 2)):
         p.put(x, 0, z, "cobble")
-    flagpole(p, 1, 1, 1, 6, "east")
+    flagpole(p, 1, 2, 1, 8, "east")   # FLG5: on a pedestal at (1, 1, 1)
     p.put(0, 1, 2, "minecraft:cobblestone_slab[type=bottom]")
-    return p, "a flagpole flying the Jolly Roger on a footing of mossy stones"
+    return p, "a tall flagpole flying the Jolly Roger on a pedestal over a footing of mossy stones"
 
 
 def palm_():

@@ -813,8 +813,21 @@
         "key": "pirates_n_ships.almanac.ships.p20.text5"
        },
        {
+        "type": "list",
+        "items": [
+         "pirates_n_ships.almanac.ships.p20.list1_1",
+         "pirates_n_ships.almanac.ships.p20.list1_2",
+         "pirates_n_ships.almanac.ships.p20.list1_3",
+         "pirates_n_ships.almanac.ships.p20.list1_4"
+        ]
+       },
+       {
         "type": "text",
         "key": "pirates_n_ships.almanac.ships.p20.text6"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.ships.p20.text7"
        }
       ]
      },
@@ -1371,6 +1384,10 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.sailing.p20.text2"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.sailing.p20.text3"
        }
       ]
      },
@@ -2981,6 +2998,14 @@
         "key": "pirates_n_ships.almanac.combat.p10.text3"
        },
        {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p10.text4"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p10.text5"
+       },
+       {
         "type": "recipe",
         "recipe": "pirates_n_ships:cannonball"
        }
@@ -3014,7 +3039,15 @@
        },
        {
         "type": "text",
-        "key": "pirates_n_ships.almanac.combat.p12.text3",
+        "key": "pirates_n_ships.almanac.combat.p12.text3"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p12.text4"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p12.text5",
         "color": "#9a1c14"
        }
       ]
@@ -3032,6 +3065,10 @@
        {
         "type": "text",
         "key": "pirates_n_ships.almanac.combat.p13.text2"
+       },
+       {
+        "type": "text",
+        "key": "pirates_n_ships.almanac.combat.p13.text3"
        }
       ]
      },
@@ -4227,8 +4264,13 @@
   "pirates_n_ships.almanac.ships.p20.text2": "**1.** Bring the doubloons and materials and press **Order** for a {item:pirates_n_ships:ship_receipt}**ship receipt** that counts the days.",
   "pirates_n_ships.almanac.ships.p20.text3": "**2.** When it reads \"Ready for pickup\", use the desk with the receipt in hand.",
   "pirates_n_ships.almanac.ships.p20.text4": "**3.** She waits at a berth by the pier, or in the nearest deep water off it when the berth is shallow or taken. Never on the sand: with no deep water near, the harbour master says so and keeps your receipt.",
-  "pirates_n_ships.almanac.ships.p20.text5": "The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit, both rigged when she is built. Her boom swings out to leeward by itself, so she sails on either tack; use the boom to sheet it by hand.",
-  "pirates_n_ships.almanac.ships.p20.text6": "Armed sloops, brigs and cutters are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).",
+  "pirates_n_ships.almanac.ships.p20.text5": "Every ship comes with all her sails rigged; set and furl them at the sail winch.",
+  "pirates_n_ships.almanac.ships.p20.list1_1": "The **sloop** and the **basic sloop** carry a square sail on the mast and a jib to the bowsprit.",
+  "pirates_n_ships.almanac.ships.p20.list1_2": "The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit's tip.",
+  "pirates_n_ships.almanac.ships.p20.list1_3": "The **brig** sets a course and a topsail on each of her two masts and a jib to the bowsprit.",
+  "pirates_n_ships.almanac.ships.p20.list1_4": "The **merchant cog** has one great square sail and a small jib.",
+  "pirates_n_ships.almanac.ships.p20.text6": "A boom swings out to leeward by itself, so a boomed sail draws on either tack; use the boom to sheet it by hand.",
+  "pirates_n_ships.almanac.ships.p20.text7": "Armed sloops, brigs and cutters are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).",
   "pirates_n_ships.almanac.ships.p21.heading": "Limits to know",
   "pirates_n_ships.almanac.ships.p21.list1_1": "Keep near the middle of the world: very far out, ships stop moving true.",
   "pirates_n_ships.almanac.ships.p21.list1_2": "A ship floats only on water beneath her own hull.",
@@ -4315,6 +4357,7 @@
   "pirates_n_ships.almanac.sailing.p20.list1_2": "**Land,** the nearest coast.",
   "pirates_n_ships.almanac.sailing.p20.list1_3": "Sharks, and the kraken.",
   "pirates_n_ships.almanac.sailing.p20.text2": "Each call rings a small bell and lights a diamond on your compass: white for land, red for a pirate, blue for the navy.",
+  "pirates_n_ships.almanac.sailing.p20.text3": "Gulls are a sign too: by day they circle over harbours and wrecks and trail a ship out to sea, and when you heave to they settle on the mastheads and the crow's nest. Where you hear them crying, people or wreckage are near.",
   "pirates_n_ships.almanac.sailing.p21.heading": "The ship's panels",
   "pirates_n_ships.almanac.sailing.p21.text1": "While you are aboard, two panels watch over her:",
   "pirates_n_ships.almanac.sailing.p21.list1_1": "**The compass,** bottom left: heading, wind, speed in knots and rudder angle.",
@@ -4432,16 +4475,16 @@
   "pirates_n_ships.almanac.trade.p1.text1": "Buy cheap, carry it where it is wanted, and sell it dear. That is the whole of honest trade.",
   "pirates_n_ships.almanac.trade.p2.heading": "Crates and barrels",
   "pirates_n_ships.almanac.trade.p2.show_me1": "Show me: stowing cargo",
-  "pirates_n_ships.almanac.trade.p2.text1": "Bulk cargo goes in containers that hold great amounts of **one kind of item**.",
-  "pirates_n_ships.almanac.trade.p2.list1_1": "{item:pirates_n_ships:cargo_crate}**Cargo crate:** 32 stacks.",
-  "pirates_n_ships.almanac.trade.p2.list1_2": "{item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 1536 items, whatever their stack size; best for rum.",
+  "pirates_n_ships.almanac.trade.p2.text1": "Cargo goes in crates and barrels that hold it like a small chest: **nine slots** each, any items you like, never more than a chest of the same size. Under the slots the crate tells you its weight against a full one's: nine stacks of iron, ore or shot fill it, a crate full of sugar weighs a quarter of that.",
+  "pirates_n_ships.almanac.trade.p2.list1_1": "{item:pirates_n_ships:cargo_crate}**Cargo crate:** 9 slots.",
+  "pirates_n_ships.almanac.trade.p2.list1_2": "{item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 9 slots, for rum, food and drink as much as anything.",
   "pirates_n_ships.almanac.trade.p3.heading": "Stowing",
-  "pirates_n_ships.almanac.trade.p3.list1_1": "Use with a stack to put it in, with an empty hand to take a stack out.",
-  "pirates_n_ships.almanac.trade.p3.list1_2": "Sneak-use with an empty hand to put in everything of that kind you carry.",
-  "pirates_n_ships.almanac.trade.p3.list1_3": "A broken container keeps its cargo, and hoppers work on it.",
-  "pirates_n_ships.almanac.trade.p3.text1": "Items that do not stack are refused, and stolen and clean goods never share a container.",
+  "pirates_n_ships.almanac.trade.p3.list1_1": "Use a crate or a barrel to open it, and move stacks in and out as in a chest. Shift-click works.",
+  "pirates_n_ships.almanac.trade.p3.list1_2": "Hoppers and pipes fill and empty it, and a comparator reads how full it is.",
+  "pirates_n_ships.almanac.trade.p3.list1_3": "Break it and its cargo spills out like a chest's; the crate itself is empty.",
+  "pirates_n_ships.almanac.trade.p3.text1": "Stolen goods keep their mark in a crate, and a market buys them only as stolen goods.",
   "pirates_n_ships.almanac.trade.p4.heading": "Weight and trim",
-  "pirates_n_ships.almanac.trade.p4.text1": "Cargo weighs: containers grow heavier as they fill, and a chest presses down where it stands.",
+  "pirates_n_ships.almanac.trade.p4.text1": "Cargo weighs by the stack: a full stack of most things weighs the same, whatever its size, and **heavy cargo** (ingots, ore, metal blocks, anvils and cannonballs) weighs four times as much. Trade goods weigh what their kind weighs. Crates and barrels grow heavier as they fill, and a chest presses down where it stands.",
   "pirates_n_ships.almanac.trade.p4.text2": "Keep heavy cargo low, spread and amidships. A laden ship sits deeper, floods sooner and is slower to turn.",
   "pirates_n_ships.almanac.trade.p4.text3": "The ship screen at the helm reads her load, from Light to Overloaded.",
   "pirates_n_ships.almanac.trade.p5.heading": "The sea chest",
@@ -4573,20 +4616,25 @@
   "pirates_n_ships.almanac.combat.p9.heading": "The cannon",
   "pirates_n_ships.almanac.combat.p9.show_me1": "Show me: loading a cannon",
   "pirates_n_ships.almanac.combat.p9.text1": "Click the deck where the **front** of the carriage should stand, by the rail: the barrel overhangs one block ahead. Both halves need a block beneath them.",
-  "pirates_n_ships.almanac.combat.p9.text2": "A cannon cannot turn sideways. Lay your ship so her broadside bears.",
+  "pirates_n_ships.almanac.combat.p9.text2": "A cannon turns only 30° either way. Lay your ship so her broadside bears.",
   "pirates_n_ships.almanac.combat.p10.heading": "Working the gun",
   "pirates_n_ships.almanac.combat.p10.text1": "**1.** **Load:** gunpowder first, then a {item:pirates_n_ships:cannonball}**cannonball**.",
   "pirates_n_ships.almanac.combat.p10.text2": "**2.** **Aim:** sneak and use it with an empty hand. The upper half raises the barrel, the lower half lowers it.",
-  "pirates_n_ships.almanac.combat.p10.text3": "**3.** **Fire:** use it with an empty hand.",
+  "pirates_n_ships.almanac.combat.p10.text3": "**3.** **Train:** use its rear with an empty hand on the left or right side and it turns that way. Hold sprint for three steps at once; sneak and use the rear to turn it straight out again.",
+  "pirates_n_ships.almanac.combat.p10.text4": "**4.** **Fire:** use its front with an empty hand.",
+  "pirates_n_ships.almanac.combat.p10.text5": "The barrel will not rise or fall to an angle whose shot would strike your own hull, nor turn into a block beside it.",
   "pirates_n_ships.almanac.combat.p11.heading": "Shot and holes",
   "pirates_n_ships.almanac.combat.p11.text1": "The barrel needs five seconds to cool. A ball smashes the wood it strikes, and a hole below the waterline lets the sea in. Hit square; a grazing ball glances off.",
   "pirates_n_ships.almanac.combat.p12.heading": "Guns on wheels",
-  "pirates_n_ships.almanac.combat.p12.text1": "Each shot throws the carriage back. The gun must run out to its port before it fires again: four seconds, under two with a gunner at it.",
-  "pirates_n_ships.almanac.combat.p12.text2": "A gun stands fast when a bulwark, gun port or railing is right in front of its muzzle, or when you use a {item:pirates_n_ships:rope}**rope** on it. Sneak and use its rear with an empty hand to take the rope back.",
-  "pirates_n_ships.almanac.combat.p12.text3": "A loose gun rolls when the deck heels or when it fires. It crushes whoever is in its way and goes over an open side.",
+  "pirates_n_ships.almanac.combat.p12.text1": "Each shot throws the carriage back, and there it stays. The gun fires again only once it is run out to its port.",
+  "pirates_n_ships.almanac.combat.p12.text2": "**Take hold** of a gun with an empty hand: hold right click on either side of its front half, or on the end of its trail. Walk while you hold it and the gun rolls with you, slowly, for it is heavy: forward, back, or sideways at half the pace. Each friend on the same gun makes it quicker. Push it home against its port and its breeching is made fast again.",
+  "pirates_n_ships.almanac.combat.p12.text3": "A gunner at the gun runs it out for you before he loads or fires.",
+  "pirates_n_ships.almanac.combat.p12.text4": "A gun stands fast when a bulwark, gun port or railing is right in front of its muzzle, or when you use a {item:pirates_n_ships:rope}**rope** on it. A gun made fast will not move. Sneak and use its rear with an empty hand to take the rope back, or to cast off the breeching at a port.",
+  "pirates_n_ships.almanac.combat.p12.text5": "A loose gun rolls when the deck heels or when it fires. It crushes whoever is in its way and goes over an open side.",
   "pirates_n_ships.almanac.combat.p13.heading": "Gun ports",
-  "pirates_n_ships.almanac.combat.p13.text1": "Use a gun port's lid to close it over the gun behind it: the gun runs in and cannot fire. Open it and the gun runs out again.",
-  "pirates_n_ships.almanac.combat.p13.text2": "In a storm the crew closes the ports once. Open them whenever you like: by hand, with the whistle's **Gun ports**, or with **Fire!** and **Fire at will**.",
+  "pirates_n_ships.almanac.combat.p13.text1": "Use a gun port's lid to close it over the gun behind it: the gun cannot fire. Open it and the gun is ready again.",
+  "pirates_n_ships.almanac.combat.p13.text2": "Stack two gun ports and they make one port two blocks high: a raised gun fires clear of the wall above it.",
+  "pirates_n_ships.almanac.combat.p13.text3": "In a storm the crew closes the ports once. Open them whenever you like: by hand, with the whistle's **Gun ports**, or with **Fire!** and **Fire at will**.",
   "pirates_n_ships.almanac.combat.p14.heading": "Chain shot and grapeshot",
   "pirates_n_ships.almanac.combat.p14.text1": "Both load like a ball, after the powder. {item:pirates_n_ships:chain_shot}**Chain shot** breaks no hull but tears sails, cuts ropes and breaks ratlines. Torn cloth mends slowly by itself.",
   "pirates_n_ships.almanac.combat.p14.text2": "{item:pirates_n_ships:grapeshot}**Grapeshot** bursts into a cone of pellets that hurt men and break nothing. Sweep a crowded deck before you board.",
@@ -4723,8 +4771,8 @@
   "pirates_n_ships.almanac.inventory.p3.heading": "Stores and cargo",
   "pirates_n_ships.almanac.inventory.p3.list1_1": "{item:pirates_n_ships:pantry}**Pantry:** the food store. [[pirates_n_ships:provisions|Provisions]]",
   "pirates_n_ships.almanac.inventory.p3.list1_2": "{item:pirates_n_ships:water_barrel}**Water barrel:** 16 rations of fresh water.",
-  "pirates_n_ships.almanac.inventory.p3.list1_3": "{item:pirates_n_ships:cargo_crate}**Cargo crate:** 32 stacks of one item. [[pirates_n_ships:trade|Cargo and trade]]",
-  "pirates_n_ships.almanac.inventory.p3.list1_4": "{item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 1536 items of one kind.",
+  "pirates_n_ships.almanac.inventory.p3.list1_3": "{item:pirates_n_ships:cargo_crate}**Cargo crate:** 9 slots, like a small chest. [[pirates_n_ships:trade|Cargo and trade]]",
+  "pirates_n_ships.almanac.inventory.p3.list1_4": "{item:pirates_n_ships:cargo_barrel}**Cargo barrel:** 9 slots, like a small chest.",
   "pirates_n_ships.almanac.inventory.p3.list1_5": "{item:pirates_n_ships:sea_chest}**Sea chest:** 54 stacks that float.",
   "pirates_n_ships.almanac.inventory.p3.list1_6": "{item:pirates_n_ships:paddle}**Paddle:** rows a floating sea chest.",
   "pirates_n_ships.almanac.inventory.p3.list1_7": "{item:pirates_n_ships:hardtack}**Hardtack,** {item:pirates_n_ships:salted_fish}**salted fish,** {item:pirates_n_ships:salt_pork}**salt pork:** food that never spoils.",

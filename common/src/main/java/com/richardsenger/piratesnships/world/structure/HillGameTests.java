@@ -58,7 +58,9 @@ import java.util.Set;
  *     a block (the cell beyond each of its open connectors, and beyond a dead end's far side, rises at most a block over
  *     its row); <b>every cut taller than a block is walled</b> (no column of bare natural ground two rows or more over a
  *     trail's floor or a pad's cut beside it, within {@code max_cut}); <b>every building's door is reached</b> from its
- *     street by steps of at most a block (a walk over the placed blocks from the joint to a door); the port registers.</li>
+ *     street by steps of at most a block (a walk over the placed blocks from the joint to a door); the port registers;
+ *     STR21: <b>no stone mass</b> (no 3×3×3 volume of the wall's stone outside the pieces) and <b>no wall away from a
+ *     cut</b> (every wall column beside a worked column, or a terrace's upper wall), {@link WallChecks}.</li>
  *     <li>{@link #theHillIsCutAwayWithoutTheHillRules}: the village on the same hill with {@code world.structures.hills.*}
  *     off places no stair piece and leaves bare faces (the comparison, logged).</li>
  * </ul>
@@ -173,6 +175,8 @@ public final class HillGameTests {
         List<String> bare = bareFaces(level, pieces, templates);
         List<String> doors = unreachableDoors(level, pieces, templates);
         List<String> blocked = DoorAccess.blockedDoors(level, start.getBoundingBox());
+        WallChecks.Measure walls = WallChecks.measure(level, pieces, templates, PortTerrainGameTests.MARGIN);
+        Constants.LOG.info("STR21 {} on the hill: {}", name, walls.line());
         Port port = PortRegistry.get(level.getServer()).index()
                 .byId(PortService.portId(kind, PortService.centreOf(new PiecesContainer(pieces)))).orElse(null);
         Constants.LOG.info("STR13 {} on the hill: {} pieces, {} stair pieces, {} ends against a face, {} bare faces, {} doors not "
@@ -186,6 +190,9 @@ public final class HillGameTests {
             helper.assertTrue(bare.isEmpty(), name + ": " + bare.size() + " cut faces without a wall: " + first(bare));
             helper.assertTrue(doors.isEmpty(), name + ": " + doors.size() + " doors not reached from the street: " + first(doors));
             helper.assertTrue(blocked.isEmpty(), name + ": " + blocked.size() + " blocked doors: " + first(blocked));
+            helper.assertTrue(walls.masses().isEmpty(), name + ": " + walls.masses().size() + " solid stone volumes outside the pieces: "
+                    + first(walls.masses()));
+            helper.assertTrue(walls.far().isEmpty(), name + ": " + walls.far().size() + " wall columns away from every cut: " + first(walls.far()));
         }
         return new Found(stairs, bare.size());
     }
@@ -284,17 +291,19 @@ public final class HillGameTests {
     }
 
     /**
-     * Cut faces without a wall: a column outside every piece's box beside a trail's floor ({@link TrailStairs#floors}) or a
-     * pad's cut ring column, whose natural ground stands two rows or more over that floor within {@code max_cut} rows.
+     * Cut faces without a wall: a natural column (outside every piece's box, not worked itself) beside a trail's floor
+     * ({@link TrailStairs#floors}, not a stair street's, whose own walls hold its sides) or a pad's cut ring column, whose
+     * natural ground stands two rows or more over that floor within {@code wall_max_rows} rows (STR21).
      */
     static List<String> bareFaces(BlockGetter level, List<StructurePiece> pieces, StructureTemplateManager templates) {
         List<String> out = new ArrayList<>();
-        int cap = WorldConfig.TERRAFORM_MAX_CUT.get();
+        int cap = WorldConfig.TERRAFORM_WALL_MAX_ROWS.get();
         BoundingBox all = null;
         for (StructurePiece p : pieces) all = all == null ? p.getBoundingBox() : BoundingBox.encapsulatingBoxes(List.of(all, p.getBoundingBox())).orElse(all);
         if (all == null) return out;
         BoundingBox around = new BoundingBox(all.minX() - 4, all.minY(), all.minZ() - 4, all.maxX() + 4, all.maxY(), all.maxZ() + 4);
-        Map<Long, Integer> floors = RetainingWalls.floors(level, around, pieces, templates);
+        Map<Long, Integer> worked = RetainingWalls.floors(level, around, pieces, templates);
+        Map<Long, Integer> floors = RetainingWalls.sources(level, around, pieces, templates);
         Set<Long> seen = new HashSet<>();
         for (Map.Entry<Long, Integer> e : floors.entrySet()) {
             int cx = (int) (e.getKey() >> 32);
@@ -303,7 +312,7 @@ public final class HillGameTests {
             for (Direction side : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
                 int x = cx + side.getStepX();
                 int z = cz + side.getStepZ();
-                if (insideAny(pieces, x, z) || !seen.add(TrailStairs.column(x, z) ^ ((long) floor << 20))) continue;
+                if (insideAny(pieces, x, z) || worked.containsKey(TrailStairs.column(x, z)) || !seen.add(TrailStairs.column(x, z) ^ ((long) floor << 20))) continue;
                 int natural = 0;
                 // a face only where it is open: the worked column is free on that row (not walled or built up itself)
                 while (natural < cap && RetainingWalls.solidGround(level.getBlockState(new BlockPos(x, floor + 1 + natural, z)))

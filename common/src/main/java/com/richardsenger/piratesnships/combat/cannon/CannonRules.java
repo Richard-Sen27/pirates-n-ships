@@ -118,7 +118,8 @@ public final class CannonRules {
 
     /**
      * Elevation of step {@code index} in degrees: {@code steps} angles evenly from {@code min} to {@code max}
-     * (6 steps from −5° to 20° are −5, 0, 5, 10, 15, 20). One step means {@code max}. The index is clamped.
+     * (6 steps from −5° to 20° are −5, 0, 5, 10, 15, 20; CAN4b's default, 9 steps from −20° to 20°, every 5°). One
+     * step means {@code max}. The index is clamped.
      */
     public static double elevationDegrees(int index, int steps, double min, double max) {
         if (steps <= 1 || max <= min) return max;
@@ -149,6 +150,15 @@ public final class CannonRules {
         double a = Math.toRadians(elevationDegrees);
         double h = Math.cos(a);
         return new Vec3(dx * h, Math.sin(a), dz * h);
+    }
+
+    /**
+     * CAN4b: {@link #muzzleDirection(int, int, double)} trained by {@code traverseDegrees} about the vertical axis
+     * (positive clockwise seen from above, {@link CannonTraverse#turn}); the elevation stays the barrel's angle to the
+     * horizontal.
+     */
+    public static Vec3 muzzleDirection(int dx, int dz, double elevationDegrees, double traverseDegrees) {
+        return CannonTraverse.turn(muzzleDirection(dx, dz, elevationDegrees), traverseDegrees);
     }
 
     /** The pivot of the barrel of the cannon whose master block is at {@code (x, y, z)}, in the block frame. */

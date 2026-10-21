@@ -8,7 +8,6 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import com.richardsenger.piratesnships.Constants;
 import com.richardsenger.piratesnships.core.datagen.LangBuilder;
-import com.richardsenger.piratesnships.trade.cargo.CargoContainerBlock;
 import com.richardsenger.piratesnships.trade.cargo.CargoContainerBlockEntity;
 import com.richardsenger.piratesnships.trade.cargo.CargoWeighing;
 import com.richardsenger.piratesnships.trade.coin.Wallet;
@@ -177,7 +176,7 @@ public final class TradeCommands {
         if (useContainer) {
             CargoContainerBlockEntity be = lookedAt(player);
             holder = MarketTransactions.Holder.of(be);
-            plundered = PlunderMark.isPlundered(be.heldKind());
+            plundered = be.count(PlunderMark::isPlundered) > 0 && be.count(s -> !PlunderMark.isPlundered(s)) == 0;
         }
         TransactionResult r = buy ? MarketTransactions.buy(player, id, good, qty, holder)
                 : MarketTransactions.sell(player, id, good, qty, plundered, holder);
@@ -252,7 +251,7 @@ public final class TradeCommands {
         ServerPlayer player = c.getSource().getPlayerOrException();
         BlockPos pos = lookedAtPos(player);
         double w = CargoWeighing.weigh(player.level(), List.of(pos));
-        Component what = player.level().getBlockEntity(pos) instanceof CargoContainerBlockEntity be ? CargoContainerBlock.describe(be)
+        Component what = player.level().getBlockEntity(pos) instanceof CargoContainerBlockEntity be ? be.getName()
                 : player.level().getBlockState(pos).getBlock().getName();
         c.getSource().sendSuccess(() -> Component.translatable(KEY + "weight", what, String.format(Locale.ROOT, "%.2f", w)), false);
         return (int) Math.round(w);

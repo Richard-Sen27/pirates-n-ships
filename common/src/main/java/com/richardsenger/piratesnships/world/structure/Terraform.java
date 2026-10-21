@@ -94,6 +94,8 @@ public final class Terraform {
         // STR12c: but not the tower on a mole's tip, which stands over the water on the mole's footings, nor the mole
         if (ShoreBuildings.isShoreBuilding(piece)) return !ShoreBuildings.onMole(piece, pieces);
         if (ShoreBuildings.isMole(piece)) return false;
+        // STR15: a building on the harbour front's quay stands on its own pad like a building on a street
+        if (HarbourPlanner.isQuayBuilding(piece)) return true;
         return i == 0 || PortStructure.sinksIntoTerrain(piece);
     }
 

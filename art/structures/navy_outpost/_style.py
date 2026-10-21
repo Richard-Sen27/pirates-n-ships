@@ -177,10 +177,12 @@ def pole_part(i: int, height: int) -> str:
     return "bottom" if i == 0 else "top" if i == height - 1 else "middle"
 
 
-def flagpole(piece, x, y, z, height=3, flies="east"):
-    """A pole of ``height`` stacked flagpoles on (x, y - 1, z); the top one flies the navy flag toward ``flies`` (its
+def flagpole(piece, x, y, z, height=7, flies="east"):
+    """A pole of ``height`` stacked flagpoles (FLG5: 7 to 10 rows) on a flag pedestal at (x, y - 1, z); the top one flies
+    the navy flag toward ``flies`` (its
     block entity holds the hoisted flag as FlagpoleBlockEntity saves it: ``flagpole.kind`` and ``flagpole.item``).
     Every block stores the part of the pole it shows (``pole_part``), so the pole looks right before its first tick."""
+    piece.put(x, y - 1, z, f"{MOD}:flag_pedestal[pole=true,waterlogged=false]")
     for dy in range(height - 1):
         piece.put(x, y + dy, z, f"{MOD}:flagpole[facing={flies},flag=none,part={pole_part(dy, height)}]")
     top = (x, y + height - 1, z)

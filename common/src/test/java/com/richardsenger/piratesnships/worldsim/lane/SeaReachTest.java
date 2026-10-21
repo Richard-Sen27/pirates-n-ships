@@ -106,6 +106,46 @@ class SeaReachTest {
         assertEquals(SeaReach.Verdict.CLOSED, r.verdict());
     }
 
+    /** A lake 400 by 400 at x 0..400, a strip of land 20 wide, then the sea from x 420, open from x 1000. */
+    static int strip(int x, int z) {
+        if (x >= 420) return DEEP;
+        return x >= 0 && x < 400 && Math.abs(z) < 200 ? DEEP : LAND;
+    }
+
+    private static SeaReach stripReach(boolean local) {
+        DepthProbe probe = new DepthProbe(SeaReachTest::strip, null, SEA_LEVEL, 2, 1 << 20);
+        TerrainSeaGrid coarse = new TerrainSeaGrid(64, probe, TerrainSeaGrid.Rule.ANY, 1 << 20);
+        TerrainSeaGrid fine = new TerrainSeaGrid(8, probe, TerrainSeaGrid.Rule.ALL, 1 << 20);
+        SeaReach.Local phase = local ? new SeaReach.Local(fine, (cx, cz) -> fine.centreOf(cx) >= 1000, 8, 20_000, null) : null;
+        return new SeaReach(coarse, (cx, cz) -> coarse.centreOf(cx) >= 1000, 2, 48, 4000, null, phase);
+    }
+
+    @Test
+    void theLocalSearchSettlesALakeTheCoarseCellsBridge() {
+        // a 64-block cell is sea when any of its five points is: the cell over the strip has the lake on one corner and
+        // the sea on the other, so the coarse survey alone joins them
+        assertEquals(SeaReach.Verdict.OPEN, stripReach(false).check(200, 0).verdict(), "the coarse cells bridge the strip");
+        SeaReach.Result r = stripReach(true).check(200, 0);
+        assertEquals(SeaReach.Verdict.CLOSED, r.verdict(), "the fine cells see the lake closed");
+        assertTrue(r.local());
+        SeaReach.Result coast = stripReach(true).check(600, 0);
+        assertEquals(SeaReach.Verdict.OPEN, coast.verdict(), "the sea side reaches open water");
+        assertTrue(coast.local());
+    }
+
+    @Test
+    void aLocalBudgetRunOutGoesOnToTheCoarseSurvey() {
+        DepthProbe probe = new DepthProbe(SeaReachTest::floor, null, SEA_LEVEL, 2, 1 << 20);
+        TerrainSeaGrid coarse = new TerrainSeaGrid(64, probe, TerrainSeaGrid.Rule.ANY, 1 << 20);
+        TerrainSeaGrid fine = new TerrainSeaGrid(8, probe, TerrainSeaGrid.Rule.ALL, 1 << 20);
+        SeaReach reach = new SeaReach(coarse, (cx, cz) -> coarse.centreOf(cx) >= COAST_X, 2, 48, 4000, null,
+                new SeaReach.Local(fine, (cx, cz) -> fine.centreOf(cx) >= COAST_X, 8, 100, null));
+        SeaReach.Result strait = reach.check(300, -2000);
+        assertEquals(SeaReach.Verdict.OPEN, strait.verdict(), "the strait lake is bigger than 100 fine cells");
+        assertFalse(strait.local(), "settled by the coarse survey");
+        assertTrue(strait.expanded() > 100);
+    }
+
     @Test
     void theStartRadiusFollowsTheLanes() {
         assertEquals(2, SeaReach.startRadius(8), "8 fine cells of 8 blocks: one coarse cell, plus one");

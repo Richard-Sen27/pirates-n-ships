@@ -170,8 +170,9 @@ public final class LaneAuditGameTests {
         Constants.LOG.info("WG8 audit: survey without the check {} s, with it {} s", (t1 - t0) / 1_000_000_000, (t2 - t1) / 1_000_000_000);
         TerrainLaneGameTests.Seed seed = TerrainLaneGameTests.Seed.of(h.getLevel().getServer());
         LaneGrids terrain = seed.terrain(2);
-        SeaReach reach = SeaReach.onNoise(seed.generator(), seed.biomes(), seed.random(), 2, SeaReach.startRadius(8), 48, 4000,
-                new SeaReach.Verdicts(1 << 20), 1 << 20);
+        // the game's check (local phase, then the coarse survey)
+        SeaReach reach = SeaReach.onNoise(seed.generator(), seed.biomes(), seed.random(), 2, 8, 20_000, 48, 4000,
+                new SeaReach.Verdicts(1 << 20), new SeaReach.Verdicts(1 << 20), 1 << 20);
         java.util.Map<String, LanePathfinder.Result> lanes = new java.util.HashMap<>();
         StringBuilder portsCsv = new StringBuilder("run,kind,x,z,end_x,end_z,verdict\n");
         StringBuilder pairsCsv = new StringBuilder("run,from_x,from_z,to_x,to_z,straight,status,coarse,lane\n");

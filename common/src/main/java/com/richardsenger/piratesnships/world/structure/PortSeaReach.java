@@ -16,10 +16,11 @@ import java.util.WeakHashMap;
 
 /**
  * WG8 (design.md §10 "Ports only on water that reaches the sea"): the site search's {@link SiteScore.OpenSea} in world
- * generation. A port's water must connect to the open sea by LANE2's coarse survey ({@link SeaReach}: 64-block height
- * cells at {@code voyages.lane_min_depth} on the generator's noise, open sea where the biome map is ocean all round),
- * within {@code world.ports.sea_reach_cells} steps; a check that expands {@code sea_check_budget} cells counts as
- * connected. Nothing is loaded or generated.
+ * generation. A port's water must connect to the open sea as a lane search would see it ({@link SeaReach}): first the
+ * lanes' local search on the 8-block cells with {@code lanes.min_cells} (a closed water ends there, as a lane between
+ * two ports on it would), then LANE2's coarse survey (64-block height cells at {@code voyages.lane_min_depth} on the
+ * generator's noise, open sea where the biome map is ocean all round) within {@code world.ports.sea_reach_cells}
+ * steps; a coarse flood that expands {@code sea_check_budget} cells counts as connected. Nothing is loaded or generated.
  *
  * <p>Structure starts are searched on several worker threads at once: each thread keeps its own grids (their caches
  * are not thread-safe, bounded at {@link #MAX_ENTRIES} entries each), and the verdicts per coarse cell are shared by all
@@ -38,7 +39,11 @@ public final class PortSeaReach implements SiteScore.OpenSea {
         NoiseBasedChunkGenerator noise();
     }
 
-    private record Settings(int minDepth, int startRadius, int reach, int budget) {
+    private record Settings(int minDepth, int endpointRadius, int localBudget, int reach, int budget) {
+    }
+
+    /** The coarse and the local phase's shared verdicts of one generator and settings. */
+    private record Shared(SeaReach.Verdicts coarse, SeaReach.Verdicts local) {
     }
 
     /** One thread's check: the generator state and settings it was built for. */
@@ -46,7 +51,7 @@ public final class PortSeaReach implements SiteScore.OpenSea {
     }
 
     private static final ThreadLocal<Local> LOCAL = new ThreadLocal<>();
-    private static final Map<RandomState, Map<Settings, SeaReach.Verdicts>> SHARED = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<RandomState, Map<Settings, Shared>> SHARED = Collections.synchronizedMap(new WeakHashMap<>());
 
     private final SeaReach reach;
     private int rejected;
@@ -63,19 +68,19 @@ public final class PortSeaReach implements SiteScore.OpenSea {
         NoiseBasedChunkGenerator noise = generator instanceof NoiseBasedChunkGenerator n ? n
                 : generator instanceof NoiseBacked b ? b.noise() : null;
         if (noise == null) return ANY;
-        Settings settings = new Settings(VoyageConfig.LANE_MIN_DEPTH.get(), SeaReach.startRadius(VoyageConfig.ENDPOINT_RADIUS_CELLS.get()),
-                WorldConfig.PORTS_SEA_REACH_CELLS.get(), WorldConfig.PORTS_SEA_CHECK_BUDGET.get());
+        Settings settings = new Settings(VoyageConfig.LANE_MIN_DEPTH.get(), VoyageConfig.ENDPOINT_RADIUS_CELLS.get(),
+                VoyageConfig.MIN_CELLS.get(), WorldConfig.PORTS_SEA_REACH_CELLS.get(), WorldConfig.PORTS_SEA_CHECK_BUDGET.get());
         RandomState random = context.randomState();
         Local local = LOCAL.get();
         if (local == null || local.random() != random || local.generator() != generator || local.biomes() != context.biomeSource()
                 || !local.settings().equals(settings)) {
-            SeaReach.Verdicts verdicts;
+            Shared shared;
             synchronized (SHARED) {
-                verdicts = SHARED.computeIfAbsent(random, r -> new HashMap<>())
-                        .computeIfAbsent(settings, s -> new SeaReach.Verdicts(MAX_ENTRIES));
+                shared = SHARED.computeIfAbsent(random, r -> new HashMap<>())
+                        .computeIfAbsent(settings, s -> new Shared(new SeaReach.Verdicts(MAX_ENTRIES), new SeaReach.Verdicts(MAX_ENTRIES)));
             }
-            SeaReach check = SeaReach.onNoise(noise, context.biomeSource(), random, settings.minDepth(), settings.startRadius(),
-                    settings.reach(), settings.budget(), verdicts, MAX_ENTRIES);
+            SeaReach check = SeaReach.onNoise(noise, context.biomeSource(), random, settings.minDepth(), settings.endpointRadius(),
+                    settings.localBudget(), settings.reach(), settings.budget(), shared.coarse(), shared.local(), MAX_ENTRIES);
             local = new Local(random, generator, context.biomeSource(), settings, check);
             LOCAL.set(local);
         }

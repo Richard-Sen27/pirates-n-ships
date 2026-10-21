@@ -5267,7 +5267,7 @@ as a pond), else **large**. In a village's plan (after the land rule, before the
 sampled column (every second block and the edges) in a large body is left out with what hangs from it (reason
 `WATER`): the street ends before a lake, a river or the harbour's shallows, never on boards across them. A building
 whose footprint or apron stands in a large body above the sea is left out too (the sea's shallows stay the land rule's:
-a pad may reclaim them). Every pond under a kept street or under a building's footprint and apron becomes a
+a pad may reclaim them). Only the roadway counts (the box less its one-block verge ring), and a street over water is first swapped for a straight on the same connector that stays dry (`PlanRepair.swapTrail`, as the land rule re-sites one) before it is cut. Shallow sea behind the harbour (a lagoon arm at most `terraform.max_fill_depth` deep, farther than `ports.basin_slope` from every berth's basin and pier front) does not end a street: it is reclaimed under the street's whole box by a fill of its own (without it a village on STR10's lagoon coast lost its network to the first street over the lagoon). Every pond under a kept street or under a building's footprint and apron becomes a
 `GroundFillPiece` (piece type `pirates_n_ships:ground_fill`, saved with the start), placed right after the start so the
 trail bed and the pads find ground: each column's water, water plants and ice from its water top down to the floor
 become the biome's ground (`GroundPalette` by the biome, the top level with the old water surface, a snow layer where it

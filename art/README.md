@@ -3218,10 +3218,10 @@ z 25, so the hold was open to the sea); the generator now puts a bottom plank un
 | `brig` | `brig.py` | two-masted brig (SHIP1, reworked in SHIP2): ballast stones in the bottom, hold three rows deep in three compartments, a lower gun deck with eight guns and four shot lockers, the great cabin aft, weather deck, quarterdeck one row over it, 1231 blocks | shipwright (1250), merchant convoys |
 | `navy_brig_armed` | `navy_brig_armed.py` | the brig (her guns and lockers included) with a crow's nest, mast hoops and railing latches on the quarterdeck rails (six ratline nets strung on placement) and two swivel guns on the taffrail, 1242 blocks | navy patrols (not sold) |
 | `pirate_brig_armed` | `pirate_brig_armed.py` | the same blocks and nets as `navy_brig_armed` | pirate raiders, pirate captains' voyages (not sold) |
-| `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail and jib rigged on placement, crow's nest and nets, cabin aft, 449 blocks | shipwright (250) |
+| `cutter` | `cutter.py` | single-mast cutter (SHIP4a): boomed mainsail, jib and (SHIP5) staysail rigged on placement, crow's nest and nets, cabin aft, 456 blocks | shipwright (275) |
 | `navy_cutter_armed` | `navy_cutter_armed.py` | the cutter with a gun a side behind open bulwark ports, a shot locker and two swivels, 455 blocks | navy patrols (not sold) |
 | `pirate_cutter_armed` | `pirate_cutter_armed.py` | the same blocks as `navy_cutter_armed` | pirate raiders, pirate captains' voyages (not sold) |
-| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib, a crow's nest with six ratline nets, no guns, 1051 blocks | shipwright (625), merchant convoys |
+| `merchant_cog` | `merchant_cog.py` | merchant cog (SHIP4b): 11 wide, a hold four rows deep in two compartments stowed with crates and barrels, forecastle, sterncastle with the cabin and the helm, one square sail and a small jib (rigged on placement since SHIP5), a crow's nest with six ratline nets, no guns, 1053 blocks | shipwright (625), merchant convoys |
 
 **Armed sloops (WS4c):** `navy_sloop_armed.py` and `pirate_sloop_armed.py` import `armed_spec` from
 `starter_sloop.py`, which adds to the starter sloop's cells and changes nothing else: two cannons a side in the waist
@@ -3587,6 +3587,58 @@ and the brig, the same `fit()` rule (a free cell only, mirrored pairs or the cen
   before SHIP4b keep basins carved for 9.
 - **Renders:** the lab preview `art/renders/ships/merchant_cog.png`, `tools/iso_render.py` at scale 16:
   `merchant_cog_{se,ne,nw,sw}.png` and `merchant_cog_cut_{se,nw}.png` (cut above y 5: the hold with its cargo).
+
+**Sail plans (SHIP5).** The human (2026-10-20): "equip the ships with larger sails ... i also didn't see any
+triangular sails yet on any boat." design.md §4.1 "Fuller sail plans on every template, with jibs".
+
+- **Why no triangular sail showed:** a template cannot carry a rigged rope (its ends live in the cleats' block entities,
+  which the lab does not write), so a triangular sail exists on a placed ship only when its template definition names
+  the stay (`ShipTemplate.stays`, SHIP4a) and `ShipTemplatePlacer.rigStays` rigs it. Only the three cutters named any.
+  The sloops (TPL3), the brigs (SHIP1) and the cog (SHIP4b) carried a jib's three cleats but no stay, so every one of
+  them put to sea with bare cleats and no jib; `ArmedShipGameTests` rigged the sloop's jib by hand, which hid it. The
+  cutter's sails did show (the human never sailed one). Fix: every template names its stays (`SLOOP_STAYS`,
+  `SLOOP_BASIC_STAYS`, `BRIG_STAYS`, `CUTTER_STAYS`, `MERCHANT_COG_STAYS`); `SailPlanGameTests` checks on every placed
+  template that each named stay heads a sail in the sailing runtime and that its head cleat holds the cloth the
+  renderer draws, and `ShipTemplateCodecTest` that no shipped template lacks stays.
+- **The plans** (template coordinates, areas in blocks², the yard rule kept everywhere):
+  - **Sloops** (`starter_sloop`, both armed, `starter_sloop.py`): square sail between yards at y 9 and y 17, both the
+    full beam (9 long), z 12: 72 (48); jib head [4, 18, 12], clew [4, 8, 12], tack [4, 7, 1] on the bowsprit: 55;
+    boomed mainsail abaft the mast (SAIL5): head [4, 18, 14] and boom [4, 10, 14] on the mast's after face, tack
+    [4, 10, 27] on a two-block stripped log post in the taffrail, the foot level over the helmsman: 52. The armed
+    sloops' ensign staff moved off the centre line to [2, 9..10, 27]. 709 → 715 blocks (armed 735); the price stays 400
+    (the sloop is the rate other prices are made from).
+  - **Basic sloop** (the human's own schematic, patched by `starter_sloop_basic_rig.py`, idempotent): her square sail
+    unchanged (9 and 7 long, 6 apart: 48), a jib from the head above her upper yard [4, 17, 12], clew [4, 9, 12], tack
+    [4, 7, 1]: 44. 682 → 685 blocks, 300 doubloons.
+  - **Brigs** (`brig.py`): fore yards y 11, 17, 22 (9, 9, 7 long), main y 11, 18, 24 (9, 9, 7): fore course 54 and
+    topsail 40, main course 63 and topsail 48 (SHIP1/2: 40, 24, 48, 30); jib head [4, 23, 10] on the fore masthead,
+    clew [4, 10, 10], tack [4, 10, 1]: 58.5; spanker (boomed) head [4, 24, 20] and boom [4, 12, 20] on the main mast's
+    after face, tack [4, 12, 30] on a two-block post in the taffrail: 60. The flag pedestal and staff on the
+    quarterdeck stood in the boom's path: the flag flies from a one-block pole on the fore masthead [4, 24, 11]. 1240 →
+    1249 blocks, price 1250 unchanged.
+  - **Cutters** (`cutter.py`): boomed mainsail head [3, 20, 9] (the masthead block), boom [3, 10, 9], tack [3, 10, 21]
+    on a two-block boomkin over the transom ([3, 9, 20..21], from a two-block post in the taffrail): 60 (45); jib head
+    [3, 20, 7], clew [3, 7, 7], tack on the bowsprit's tip [3, 7, 0]: 45.5 (36); staysail on the mast's port face, head
+    [2, 18, 8], clew [2, 7, 8], tack [2, 7, 4] on a post on the bow's port bulwark: 22. 449 → 456 blocks (the hull 21 →
+    23 long over all with the boomkin), 250 → 275 doubloons.
+  - **Cog** (`merchant_cog.py`): square sail between yards at y 11 and y 19, both 11 long: 88 (60); her small jib head
+    [5, 20, 11], clew [5, 10, 11], tack [5, 9, 1]: 50. 1051 → 1053 blocks, 625 doubloons.
+- **What did not fit, and why:** a second headsail on the brigs. F5b puts a triangular sail's vertical edge (head over
+  clew) in one column, and the fore mast's only column forward of the yards is the yards' own column z 10, where a
+  cleat between the yards breaks the square sails and a cleat between the jib's head and clew becomes the jib's clew;
+  any other column (the mast's side faces) lies abaft z 10, so its cloth runs through the fore yards. The cutter has no
+  yards, so her staysail stands on the mast's port face one block beside the jib's plane. A stay sail whose luff is the
+  stay itself (as on a real ship) needs a sail rule change, which is SAIL7's ground.
+- **Clearances:** every boom's foot is at least y 10 over a quarterdeck (heads reach 9.8 on the sloop and cutter, 11.8
+  on the brig's quarterdeck under a boom at 12); the nets keep out of the sails' planes and the square cloth's envelope
+  (`ArmedSloopLayoutTest`, `BrigLayoutTest`, `CutterLayoutTest`, `MerchantCogLayoutTest`); a boom swung far out lays its
+  sail against the lee nets, as the cutter's always did (drawn only). The guns, ports, nests, nets and gangways are
+  untouched (`GunPortClearanceTest`).
+- **Renders:** `art/renders/ships/<template>_before_{se,nw}.png` and `<template>_after_{se,nw}.png` by
+  `tools/render_ship_sails.py` (new: `mc_render` plus every sail at full trim as flat cloth, square sails from the
+  yards by F5a, triangular ones from the definition's stays by F5b) for the starter, basic and navy sloops, the brig and
+  the navy brig, the cutter and the navy cutter, and the cog; the lab previews `<template>.png` are rebuilt.
+- **Speeds and heel:** docs/audit/sail-plans.md (`SailPlanGameTests`).
 
 Keep templates under the ship block limit (2048 by default), keep every block connected to the helm (the assembler
 gathers only connected blocks), and leave no loose terrain blocks (dirt, sand, stone) in the selection: they never

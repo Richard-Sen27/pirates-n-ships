@@ -198,7 +198,7 @@ public final class MerchantCogGameTests {
         h.assertTrue(count(ship, level, s -> s.getBlock() instanceof CargoContainerBlock) == 48 + 3, "cargo containers");
         h.runAtTickTime(20, () -> {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
-            h.assertTrue(rt != null && rt.sailCount() == 1, "square sails " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 2, "the square sail and the jib " + (rt == null ? "-" : rt.sailPositions()));
             h.succeed();
         });
     }

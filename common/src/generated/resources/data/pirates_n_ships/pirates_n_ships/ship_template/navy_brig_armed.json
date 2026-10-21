@@ -80,6 +80,32 @@
     }
   ],
   "orderable": false,
+  "stays": [
+    {
+      "head": [
+        4,
+        23,
+        10
+      ],
+      "tack": [
+        4,
+        10,
+        1
+      ]
+    },
+    {
+      "head": [
+        4,
+        24,
+        20
+      ],
+      "tack": [
+        4,
+        12,
+        30
+      ]
+    }
+  ],
   "structure": "pirates_n_ships:ships/navy_brig_armed",
   "waterline": 4
 }

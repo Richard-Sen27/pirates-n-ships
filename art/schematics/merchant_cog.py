@@ -7,8 +7,8 @@ four rows: two deeper than the sloop's, in two watertight compartments either si
 deck (y 6) under a high bulwark (y 7), a forecastle one row up forward (floor y 7, the capstan), and aft the
 sterncastle: the cabin on the main deck (y 7..8) under the castle deck (floor y 9, rails y 10) with the helm.
 
-One mast amidships (z 12) with one large square sail between two yards (11 and 9 long, y 11 and 17, one block forward
-of the mast: the yard rule, PND3/TPL3) and a small jib to the bowsprit; a crow's nest on the masthead with ratline nets
+One mast amidships (z 12) with one large square sail between two yards (both 11 long, y 11 and 19 since SHIP5, one
+block forward of the mast: the yard rule, PND3/TPL3) and a small jib to the bowsprit; a crow's nest on the masthead with ratline nets
 from railing latches on the castle's side rails to mast hoops under the nest (SHIP3's way: the nets are strung when
 the template is placed, from the ``nets`` list of its definition, see ``NETS``). No guns: merchants carry armed sailors.
 The hold is stowed with empty cargo crates and barrels, which a materialised convoy fills (WS3b). SHIP3's detail set:
@@ -44,7 +44,9 @@ BODY = {KEEL: (3, 2, 19), BOTTOM: (2, 1, 20), 2: (1, 0, 21)}
 MZ = 12                      # the mast
 YZ = MZ - 1                  # the yards' column (one block forward of the mast)
 MAST_TOP = 21
-LOWER_YARD, UPPER_YARD = 11, 17
+# SHIP5: the upper yard two rows higher (8 over the lower, the most F5a allows) and the full beam like the lower:
+# 11 x 8 = 88 blocks² (SHIP4b's 10 x 6 = 60)
+LOWER_YARD, UPPER_YARD = 11, 19
 NEST = (CX, MAST_TOP + 1, MZ)
 HOOPS = [(CX - 1, MAST_TOP, MZ, "west"), (CX + 1, MAST_TOP, MZ, "east")]
 LATCH_ZS = (18, 20, 22)      # two apart: a strand leaves its latch's cell through the north face (SHIP2)
@@ -174,17 +176,21 @@ for y in range(BOTTOM, MAST_TOP + 1):
     put(CX, y, MZ, "mast")
 for x in range(W):
     put(x, LOWER_YARD, YZ, "yard")
-for x in range(1, W - 1):
+for x in range(W):
     put(x, UPPER_YARD, YZ, "yard")
 
 # the jib (TPL3): head cleat right above the upper yard, clew cleat right below the lower one, both on the mast's fore
-# face in the yards' column; the tack on the bowsprit one block in from its tip. 0.5 x 8 x 10 = 40 blocks².
+# face in the yards' column; the tack on the bowsprit one block in from its tip. SHIP5: the template rigs the stay on
+# placement (STAYS; the cleats stood bare before, so the cog never showed her jib), its head two rows higher with the
+# upper yard: 0.5 x 10 x 10 = 50 blocks² (40 before).
 JIB_HEAD = (CX, UPPER_YARD + 1, YZ)
 JIB_CLEW = (CX, LOWER_YARD - 1, YZ)
 JIB_TACK = (CX, 9, 1)
 fit(*JIB_HEAD, "cleat_mast")
 fit(*JIB_CLEW, "cleat_mast")
 fit(*JIB_TACK, "cleat_floor")
+# the stays the template rigs on placement (head, tack): ShipTemplates.MERCHANT_COG_STAYS
+STAYS = [(JIB_HEAD, JIB_TACK)]
 
 # ---------------------------------------------------------------- hatches, stations, gear
 
@@ -430,8 +436,9 @@ def spec(cells, pal, spec_id, name, style, notes):
 NOTES = ["Bow toward -Z. Helm on the castle deck at [5, 10, 21], facing south.",
          "Decks: ballast stones at y=0..1, hold y=2..5 (bulkhead at z=14: fore hold, aft hold), main deck y=6 under a "
          "high bulwark (y=7), forecastle floor y=7 forward of z=9, cabin y=7..8 aft of z=17 under the castle deck y=9.",
-         "Mast z=12 (top y=21), yards at z=11, y=11 (11 long) and y=17 (9 long).",
-         "Jib: rope on the head cleat [5, 18, 11], then on the bowsprit cleat [5, 9, 1]; clew cleat [5, 10, 11].",
+         "Mast z=12 (top y=21), yards at z=11, y=11 and y=19 (both 11 long).",
+         "Jib: the template rigs a rope from the head cleat [5, 20, 11] to the bowsprit cleat [5, 9, 1]; clew cleat "
+         "[5, 10, 11].",
          "Cargo: crates two high and barrels along both sides of each hold room (empty; convoys fill them).",
          "Crow's nest on the masthead at [5, 22, 12]; mast hoops at [4|6, 21, 12]; railing latches at "
          "[0|10, 11, 18|20|22] on the castle rails: the template strings a net from every latch to its side's hoop "

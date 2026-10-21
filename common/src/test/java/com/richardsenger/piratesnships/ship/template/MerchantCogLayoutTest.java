@@ -47,13 +47,13 @@ class MerchantCogLayoutTest {
     private static final String MAST = "minecraft:spruce_log[axis=y]";
     private static final String DECK = "minecraft:spruce_planks";
     private static final String BALLAST = "minecraft:cobbled_deepslate";
-    private static final int CX = 5, BEAM = 11, MAST_Z = 12, MAST_TOP = 21, YARD_Z = MAST_Z - 1, LOWER_YARD = 11, UPPER_YARD = 17;
+    private static final int CX = 5, BEAM = 11, MAST_Z = 12, MAST_TOP = 21, YARD_Z = MAST_Z - 1, LOWER_YARD = 11, UPPER_YARD = 19;
     private static final int BULKHEAD = 14;
     private static final BlockPos NEST = new BlockPos(CX, MAST_TOP + 1, MAST_Z);
     private static final BlockPoint JIB_HEAD = new BlockPoint(CX, UPPER_YARD + 1, YARD_Z), JIB_CLEW = new BlockPoint(CX, LOWER_YARD - 1, YARD_Z),
             JIB_TACK = new BlockPoint(CX, 9, 1);
-    /** The jib: 0.5 x 8 (head to clew) x 10 (clew to tack): small beside the sloop's 44. */
-    private static final double JIB_AREA = 40.0;
+    /** The jib: 0.5 x 10 (head to clew) x 10 (clew to tack) since SHIP5 (40 before): small beside the sloop's 55. */
+    private static final double JIB_AREA = 50.0;
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults (as in BrigLayoutTest). */
     private static final double NET_MAX_LENGTH = 32.0, NET_MIN_PITCH = 30.0, NET_MAX_SPREAD = 6.0;
     private static final float MAX_BELLY = 0.6f, FLUTTER = 0.15f;
@@ -273,7 +273,7 @@ class MerchantCogLayoutTest {
                 yards.add(new int[] {p.getX(), p.getY(), p.getZ()});
             }
         });
-        assertEquals(11 + 9, yards.size(), "yard blocks");
+        assertEquals(11 + 11, yards.size(), "yard blocks");
         YardLookup yardCells = (x, y, z) -> {
             String s = at(x, y, z);
             if (s == null) return YardLookup.Cell.AIR;
@@ -305,6 +305,9 @@ class MerchantCogLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
+        // SHIP5: the definition rigs it on placement
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack)),
+                ShipTemplates.MERCHANT_COG.stays(), "the cog's stays");
     }
 
     /**
@@ -361,7 +364,7 @@ class MerchantCogLayoutTest {
     @Test
     void netsKeepClearOfTheClothAndTheJib() {
         int drop = UPPER_YARD - LOWER_YARD;
-        ClothGeometry cloth = new ClothGeometry(true, 4.5f, 4.5f, 5.5f, 5.5f, drop);
+        ClothGeometry cloth = new ClothGeometry(true, 5.5f, 5.5f, 5.5f, 5.5f, drop);
         float reach = SailShape.cap(drop, MAX_BELLY) * (1f + SailShape.BREATH) + FLUTTER * 1.5f;
         double axisZ = YARD_Z + 0.5;
         for (BrigLayoutTest.Side s : BrigLayoutTest.sides(ship, ShipTemplates.MERCHANT_COG_NETS).values()) {

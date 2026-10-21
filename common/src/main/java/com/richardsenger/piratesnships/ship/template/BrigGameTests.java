@@ -228,7 +228,7 @@ public final class BrigGameTests {
         ShipBody ship = SableShips.byId(h.getLevel(), a.shipId());
         h.runAtTickTime(20, () -> {
             SailingRuntime rt = SailingRuntimes.getOrCreate(ship);
-            h.assertTrue(rt != null && rt.sailCount() == 4, "square sails " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 6, "four square sails, the jib and the spanker " + (rt == null ? "-" : rt.sailPositions()));
             h.succeed();
         });
     }
@@ -784,7 +784,7 @@ public final class BrigGameTests {
             ShipBody body = SableShips.byId(level, id);
             h.assertTrue(body != null, "the body is gone");
             SailingRuntime rt = SailingRuntimes.getOrCreate(body);
-            h.assertTrue(rt != null && rt.sailCount() == 4, "sails after the reload " + (rt == null ? "-" : rt.sailPositions()));
+            h.assertTrue(rt != null && rt.sailCount() == 6, "sails after the reload " + (rt == null ? "-" : rt.sailPositions()));
             HullRuntime hull = HullRuntimes.get(level, id);
             if (hull == null) hull = HullRuntimes.onAssembled(body);
             hull.reanalyseNow(body);

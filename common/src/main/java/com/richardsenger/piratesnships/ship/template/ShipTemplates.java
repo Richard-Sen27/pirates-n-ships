@@ -21,11 +21,30 @@ public final class ShipTemplates {
     public static final ResourceLocation STARTER_SLOOP_ID = Constants.id("starter_sloop");
 
     /**
+     * The generated sloops' triangular sails, rigged on placement (SHIP5, art/schematics/starter_sloop.py): the jib from the
+     * head cleat above the upper yard [4, 18, 12] to the bowsprit cleat [4, 7, 1] (its clew below the lower yard
+     * [4, 8, 12], 55 blocks²) and the boomed mainsail from the head cleat on the mast's after face [4, 18, 14] to the tack
+     * cleat on the taffrail post [4, 10, 27] (its boom at [4, 10, 14], 52 blocks²). Before SHIP5 no sloop named a stay, so
+     * her jib's cleats stood bare and no sloop ever showed a triangular sail.
+     */
+    public static final List<ShipTemplate.Stay> SLOOP_STAYS = List.of(
+            new ShipTemplate.Stay(new BlockPos(4, 18, 12), new BlockPos(4, 7, 1)),
+            new ShipTemplate.Stay(new BlockPos(4, 18, 14), new BlockPos(4, 10, 27)));
+
+    /**
+     * The basic sloop's jib (SHIP5, art/schematics/starter_sloop_basic_rig.py): head cleat above the upper yard
+     * [4, 17, 12], clew below the lower [4, 9, 12], tack on the bowsprit [4, 7, 1], 44 blocks².
+     */
+    public static final List<ShipTemplate.Stay> SLOOP_BASIC_STAYS = List.of(
+            new ShipTemplate.Stay(new BlockPos(4, 17, 12), new BlockPos(4, 7, 1)));
+
+    /**
      * The human's starter sloop (art/schematics/starter_sloop.schem): 9×21×29, bow to the north, helm on the
      * quarterdeck. Waterline row 2: keel (0) and bottom (1) and the lowest hold row under water, the wale (3) above.
      */
     public static final ShipTemplate STARTER_SLOOP = new ShipTemplate(Constants.id("ships/starter_sloop"),
-            nameKey(STARTER_SLOOP_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 400);
+            nameKey(STARTER_SLOOP_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 400, true, List.of(),
+            ShipTemplates.SLOOP_STAYS);
 
     public static final ResourceLocation STARTER_SLOOP_BASIC_ID = Constants.id("starter_sloop_basic");
 
@@ -35,7 +54,8 @@ public final class ShipTemplates {
      * cheaper. Same hull rows, so the same waterline row 2.
      */
     public static final ShipTemplate STARTER_SLOOP_BASIC = new ShipTemplate(Constants.id("ships/starter_sloop_basic"),
-            nameKey(STARTER_SLOOP_BASIC_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 300);
+            nameKey(STARTER_SLOOP_BASIC_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 300, true, List.of(),
+            ShipTemplates.SLOOP_BASIC_STAYS);
 
     /**
      * The armed sloops' ratline nets (SHIP3, art/schematics/starter_sloop.py): a fan of three strands on each side, from
@@ -58,14 +78,14 @@ public final class ShipTemplates {
      */
     public static final ShipTemplate NAVY_SLOOP_ARMED = new ShipTemplate(Constants.id("ships/navy_sloop_armed"),
             nameKey(NAVY_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false,
-            SLOOP_NETS);
+            SLOOP_NETS, SLOOP_STAYS);
 
     public static final ResourceLocation PIRATE_SLOOP_ARMED_ID = Constants.id("pirate_sloop_armed");
 
     /** The pirate raiders' sloop (WS4c): the same hull, guns and nets as {@link #NAVY_SLOOP_ARMED}. Not sold at the shipwright. */
     public static final ShipTemplate PIRATE_SLOOP_ARMED = new ShipTemplate(Constants.id("ships/pirate_sloop_armed"),
             nameKey(PIRATE_SLOOP_ARMED_ID), Optional.of(new BlockPos(4, 8, 22)), Optional.of(2), Direction.NORTH, 0, false,
-            SLOOP_NETS);
+            SLOOP_NETS, SLOOP_STAYS);
 
     /** The brig's helm on the quarterdeck (SHIP1, art/schematics/brig.py; SHIP2 lowered the quarterdeck to y 9). */
     public static final BlockPos BRIG_HELM = new BlockPos(4, 10, 27);
@@ -79,13 +99,24 @@ public final class ShipTemplates {
     public static final ResourceLocation BRIG_ID = Constants.id("brig");
 
     /**
+     * The brigs' triangular sails, rigged on placement (SHIP5, art/schematics/brig.py): the jib from the head cleat on the
+     * fore masthead [4, 23, 10] to the bowsprit cleat [4, 10, 1] (its clew [4, 10, 10], 58.5 blocks²) and the boomed
+     * spanker from the head cleat on the main mast's after face [4, 24, 20] to the tack cleat on the taffrail post
+     * [4, 12, 30] (its boom at [4, 12, 20], 60 blocks²).
+     */
+    public static final List<ShipTemplate.Stay> BRIG_STAYS = List.of(
+            new ShipTemplate.Stay(new BlockPos(4, 23, 10), new BlockPos(4, 10, 1)),
+            new ShipTemplate.Stay(new BlockPos(4, 24, 20), new BlockPos(4, 12, 30)));
+
+    /**
      * The brig (SHIP1, reworked in SHIP2, art/schematics/brig.py): two masts with two square sails each and a jib,
      * 9×28×32, bow to the north; ballast stones in the bottom, a hold three rows deep in three watertight compartments,
      * a lower gun deck with eight guns and four shot lockers, the great cabin aft under a quarterdeck one row over the
      * weather deck. Sold at the shipwright for {@link #BRIG_PRICE} doubloons.
      */
     public static final ShipTemplate BRIG = new ShipTemplate(Constants.id("ships/brig"), nameKey(BRIG_ID),
-            Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, ShipOrderMath.brigPrice());
+            Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, ShipOrderMath.brigPrice(), true, List.of(),
+            BRIG_STAYS);
 
     /**
      * The armed brig's ratline nets (SHIP1, SHIP2): a fan of three strands on each side, from the railing latches on the
@@ -104,14 +135,14 @@ public final class ShipTemplates {
      */
     public static final ShipTemplate NAVY_BRIG_ARMED = new ShipTemplate(Constants.id("ships/navy_brig_armed"),
             nameKey(NAVY_BRIG_ARMED_ID), Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, 0, false,
-            BRIG_NETS);
+            BRIG_NETS, BRIG_STAYS);
 
     public static final ResourceLocation PIRATE_BRIG_ARMED_ID = Constants.id("pirate_brig_armed");
 
     /** The pirate raiders' brig (SHIP1): the same blocks and nets as {@link #NAVY_BRIG_ARMED}. Not sold. */
     public static final ShipTemplate PIRATE_BRIG_ARMED = new ShipTemplate(Constants.id("ships/pirate_brig_armed"),
             nameKey(PIRATE_BRIG_ARMED_ID), Optional.of(BRIG_HELM), Optional.of(BRIG_WATERLINE), Direction.NORTH, 0, false,
-            BRIG_NETS);
+            BRIG_NETS, BRIG_STAYS);
 
     /** The cutter's helm on the quarterdeck (SHIP4a, art/schematics/cutter.py). */
     public static final BlockPos CUTTER_HELM = new BlockPos(3, 8, 16);
@@ -131,13 +162,16 @@ public final class ShipTemplates {
             new BlockPos(0, 20, 8));
 
     /**
-     * The cutter's two triangular sails, rigged on placement (SHIP4a): the boomed mainsail from the head cleat on the
-     * mast's after face [3, 19, 9] to the tack cleat on the taffrail post [3, 9, 19] (its boom at [3, 10, 9]), and the jib
-     * from the head cleat on the mast's fore face [3, 19, 7] to the bowsprit cleat [3, 7, 1] (its clew cleat at [3, 7, 7]).
+     * The cutter's triangular sails, rigged on placement (SHIP4a, SHIP5): the boomed mainsail from the head cleat on the
+     * mast's after face [3, 20, 9] to the tack cleat on the boomkin [3, 10, 21] (its boom at [3, 10, 9], 60 blocks²), the
+     * jib from the head cleat on the mast's fore face [3, 20, 7] to the bowsprit's tip [3, 7, 0] (its clew cleat at
+     * [3, 7, 7], 45.5 blocks²), and the staysail from the head cleat on the mast's port face [2, 18, 8] to the cleat on the
+     * bow's port bulwark post [2, 7, 4] (its clew [2, 7, 8], 22 blocks²).
      */
     public static final List<ShipTemplate.Stay> CUTTER_STAYS = List.of(
-            new ShipTemplate.Stay(new BlockPos(3, 19, 9), new BlockPos(3, 9, 19)),
-            new ShipTemplate.Stay(new BlockPos(3, 19, 7), new BlockPos(3, 7, 1)));
+            new ShipTemplate.Stay(new BlockPos(3, 20, 9), new BlockPos(3, 10, 21)),
+            new ShipTemplate.Stay(new BlockPos(3, 20, 7), new BlockPos(3, 7, 0)),
+            new ShipTemplate.Stay(new BlockPos(2, 18, 8), new BlockPos(2, 7, 4)));
 
     public static final ResourceLocation CUTTER_ID = Constants.id("cutter");
 
@@ -188,6 +222,13 @@ public final class ShipTemplates {
     public static final ResourceLocation MERCHANT_COG_ID = Constants.id("merchant_cog");
 
     /**
+     * The merchant cog's jib, rigged on placement (SHIP5, art/schematics/merchant_cog.py): from the head cleat above the
+     * upper yard [5, 20, 11] to the bowsprit cleat [5, 9, 1], its clew below the lower yard [5, 10, 11], 50 blocks².
+     */
+    public static final List<ShipTemplate.Stay> MERCHANT_COG_STAYS = List.of(
+            new ShipTemplate.Stay(new BlockPos(5, 20, 11), new BlockPos(5, 9, 1)));
+
+    /**
      * The merchant cog (SHIP4b, art/schematics/merchant_cog.py): 11×23×26, bow to the north, a beamy, high-sided round
      * hull with ballast in the bottom, a hold four rows deep in two watertight compartments stowed with empty cargo
      * crates and barrels, a forecastle with the capstan, the cabin under a sterncastle with the helm, one mast with one
@@ -197,7 +238,7 @@ public final class ShipTemplates {
      */
     public static final ShipTemplate MERCHANT_COG = new ShipTemplate(Constants.id("ships/merchant_cog"),
             nameKey(MERCHANT_COG_ID), Optional.of(MERCHANT_COG_HELM), Optional.of(MERCHANT_COG_WATERLINE), Direction.NORTH,
-            ShipOrderMath.merchantCogPrice(), true, MERCHANT_COG_NETS);
+            ShipOrderMath.merchantCogPrice(), true, MERCHANT_COG_NETS, MERCHANT_COG_STAYS);
 
     public static final Map<ResourceLocation, ShipTemplate> DEFAULTS = Map.ofEntries(Map.entry(STARTER_SLOOP_ID, STARTER_SLOOP),
             Map.entry(STARTER_SLOOP_BASIC_ID, STARTER_SLOOP_BASIC), Map.entry(NAVY_SLOOP_ARMED_ID, NAVY_SLOOP_ARMED),

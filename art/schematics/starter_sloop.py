@@ -146,30 +146,50 @@ for zs in range(0, OFF):
     put(CX, 6, zs, "sprit")
 put(CX, 4, OFF - 1, "figure")
 
-# mast with the square sail (lower yard 9, upper yard 7, 6 apart). Yard rule (PND3, TPL3): the yards stand one block
-# forward of the mast, in the column in front of it (z 12), never in the mast's own column.
+# mast with the square sail. Yard rule (PND3, TPL3): the yards stand one block forward of the mast, in the column in
+# front of it (z 12), never in the mast's own column. SHIP5: both yards the full beam (9 long) and 8 apart, the most
+# F5a allows (sailing.sails.yard_max_gap): 9 x 8 = 72 blocks² (TPL3's 7 and 9 long, 6 apart: 48).
 MZ = 13
 YZ = MZ - 1
-LOWER_YARD, UPPER_YARD = 10, 16
+LOWER_YARD, UPPER_YARD = 9, 17
 for y in range(1, 20):
     put(CX, y, MZ, "mast")
 for x in range(0, 9):
     put(x, LOWER_YARD, YZ, "yard")
-for x in range(1, 8):
+for x in range(0, 9):
     put(x, UPPER_YARD, YZ, "yard")
 put(CX, 20, MZ, "flag")
 
 # jib (TPL3): the head (A) cleat right above the upper yard's middle and the foot (C) cleat right below the lower
 # yard's middle, both in the yards' column on the mast's fore face; the clew search from the head down passes the
 # yard blocks (F5b), while the square sail keeps only air between its yards' middles (F5a). The tack (B) sits on the
-# bowsprit one block in from its tip, so the jib keeps its size: 0.5 x 8 (head to clew) x 11 (clew to tack) = 44
-# blocks², before TPL3 0.5 x 7 x 12 = 42.
+# bowsprit one block in from its tip: 0.5 x 10 (head to clew) x 11 (clew to tack) = 55 blocks² since SHIP5 (TPL3's
+# 44, before TPL3 0.5 x 7 x 12 = 42). SHIP5: the template rigs the stay on placement (STAYS, ShipTemplates.SLOOP_STAYS);
+# before, the cleats stood bare and no sloop ever showed her jib.
 JIB_HEAD = (CX, UPPER_YARD + 1, YZ)
 JIB_CLEW = (CX, LOWER_YARD - 1, YZ)
 JIB_TACK = (CX, 7, 1)
 put(*JIB_HEAD, "cleat_mast")
 put(*JIB_CLEW, "cleat_mast")
 put(*JIB_TACK, "cleat_floor")
+
+# SHIP5: a boomed fore-and-aft mainsail abaft the mast (SAIL5, the cutter's way): the head cleat high on the mast's
+# after face, the boom on the same face at y 10 (over the heads of the crew on the quarterdeck, floor y 7), the tack
+# cleat on a two-block stripped log post in the middle of the taffrail at the same height, so the foot runs level over
+# the helmsman: 0.5 x 8 (head to boom) x 13 (boom to tack) = 52 blocks². The quarterdeck's rail cell there becomes the
+# post's foot (the rails either side end on posts).
+MAIN_HEAD = (CX, UPPER_YARD + 1, MZ + 1)
+BOOM = (CX, 10, MZ + 1)
+TACK_POST = [(CX, 8, STERN), (CX, 9, STERN)]
+MAIN_TACK = (CX, 10, STERN)
+put(*MAIN_HEAD, "cleat_aft")
+put(*BOOM, "boom")
+assert blocks.get(TACK_POST[0]) == "rail" and TACK_POST[1] not in blocks
+for cell in TACK_POST:
+    put(*cell, "post")
+put(*MAIN_TACK, "cleat_floor")
+# the stays the template rigs on placement (head, tack): ShipTemplates.SLOOP_STAYS
+STAYS = [(JIB_HEAD, JIB_TACK), (MAIN_HEAD, MAIN_TACK)]
 
 # hatch with a ladder down the mast into the hold
 put(CX, 4, MZ - 1, "hatch")
@@ -323,6 +343,9 @@ palette = {
     "flag": "pirates_n_ships:flagpole",
     "cleat_mast": "pirates_n_ships:cleat[face=wall,facing=north]",
     "cleat_floor": "pirates_n_ships:cleat[face=floor,facing=north]",
+    "cleat_aft": "pirates_n_ships:cleat[face=wall,facing=south]",
+    "boom": "pirates_n_ships:boom[facing=south,sheet=4,waterlogged=false]",
+    "post": "minecraft:stripped_dark_oak_log[axis=y]",
     "figure": "pirates_n_ships:figurehead_lion[facing=north]",
     "winch": "pirates_n_ships:sail_winch[facing=south]",
     "capstan": "pirates_n_ships:capstan",
@@ -405,7 +428,8 @@ def armed(base):
 # the sail and the stay stay untouched. A climber steps from the quarterdeck onto the rail by a latch, climbs the net to
 # the hoop and over the top into the nest.
 NEST = (CX, 20, MZ)
-ENSIGN = [(CX, 9, STERN), (CX, 10, STERN)]   # on the taffrail rail (CX, 8, STERN)
+# on the taffrail rail (CX - 2, 8, STERN), clear of the mainsail's tack post (SHIP5: the staff stood on the centre line)
+ENSIGN = [(CX - 2, 9, STERN), (CX - 2, 10, STERN)]
 HOOPS = [(CX - 1, 19, MZ, "west"), (CX + 1, 19, MZ, "east")]
 LATCH_ZS = (19, 21, 23)
 LATCH_Y = 9                                  # over the quarterdeck's side rail (y 8)
@@ -475,9 +499,11 @@ def spec(cells, pal, spec_id, name, style, notes):
 
 
 NOTES = ["Bow toward -Z. Helm faces south.",
-         "Square sail: yards at y=10 (9 long) and y=16 (7 long) at z=12, one block forward of the mast at z=13.",
-         "Jib: use a rope on the head cleat above the upper yard [4, 17, 12], then on the bowsprit cleat [4, 7, 1]; "
-         "the clew cleat sits below the lower yard [4, 9, 12].",
+         "Square sail: yards at y=9 and y=17 (both 9 long) at z=12, one block forward of the mast at z=13.",
+         "Jib: the template rigs a rope from the head cleat above the upper yard [4, 18, 12] to the bowsprit cleat "
+         "[4, 7, 1]; the clew cleat sits below the lower yard [4, 8, 12].",
+         "Mainsail (boomed): the template rigs a rope from the head cleat on the mast's after face [4, 18, 14] to the "
+         "tack cleat on the taffrail post [4, 10, 27]; the boom is on the mast's after face [4, 10, 14].",
          "Fittings (SHIP3): dark oak railings on the forecastle and quarterdeck, ship's lanterns on the rails' end "
          "posts, the ship's bell on the mast's fore face [4, 7, 12], rope coils on the forecastle, mooring rings on "
          "the bulwark and the stem head, a cargo hatch [4, 4, 17]; cabin: two hammocks, chart table, pantry, sea chest, "
@@ -487,7 +513,7 @@ ARMED_NOTES = NOTES + ["Guns: two a side in the waist at z=13 and z=15, muzzles 
                        "Crow's nest on the mast top at [4, 20, 13]; mast hoops at [3|5, 19, 13]; railing latches at "
                        "[0|8, 9, 19|21|23] on the quarterdeck rails: the template strings a net from every latch to "
                        "its side's hoop when it is placed. The flag on an ensign staff on the taffrail at "
-                       "[4, 9..10, 27]."]
+                       "[2, 9..10, 27]."]
 
 
 def armed_spec(spec_id, name):

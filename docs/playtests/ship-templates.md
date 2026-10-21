@@ -283,3 +283,29 @@ Prepare: creative, a flat stretch of open sea at least 8 deep, daytime, `/pirate
 
 Report: screenshots from the quarter, the bow, of the hold and the cabin, of a net with the sail set, the speeds seen
 in step 4 (the ship HUD), and `latest.log`.
+
+## SHIP5: fuller sail plans, jibs and booms on every ship
+
+Setup: creative world, `/pirates wind set 90 6` (wind from the east, moderate), stand on a shore facing north.
+
+1. **Every ship shows her triangular sails:** place each with `/pirates ship place <name> assemble`
+   (`starter_sloop`, `starter_sloop_basic`, `navy_sloop_armed`, `brig`, `navy_brig_armed`, `cutter`, `navy_cutter_armed`,
+   `merchant_cog`) and set all sails at the winch.
+   - **Expected:** the sloops show the square sail, a jib to the bowsprit and a boomed mainsail abaft the mast; the
+     basic sloop the square sail and a jib; the brigs four square sails, a jib and a boomed spanker aft, the flag on the
+     foremast head; the cutters a boomed mainsail to the boomkin over the transom, a jib to the bowsprit's tip and a
+     staysail just to port of the jib; the cog her square sail and a jib. Each stay is drawn as a rope from head to tack.
+2. **Set and furl at the winch:** cycle the winch through furled, half and full.
+   - **Expected:** every sail, the triangular ones included, follows; furled jibs bundle along the stay.
+3. **Faster on a reach:** sail the starter sloop and the cutter with the wind on the beam; read the speed on the ship HUD.
+   - **Expected:** the sloop clearly faster than before SHIP5 (see docs/audit/sail-plans.md for the measured
+     numbers); the boom swings out to leeward on its own on either tack.
+4. **Nothing clips:** walk the quarterdeck under each boom, look along the nets with the sails set.
+   - **Expected:** no boom or foot of a sail through a head on the quarterdeck or through the helmsman; the jib and the
+     square sail never run through each other; the cutter's staysail and jib do not cut through each other on either
+     tack (report a screenshot if they do, they stand one block apart); with a boom far out to leeward its sail may lie
+     against the lee nets (as the cutter's always did).
+5. **The guns still fire clear:** on `navy_sloop_armed` and `navy_brig_armed`, fire a broadside at each elevation.
+   - **Expected:** every shot leaves through its port; no ball hits the rigging blocks.
+
+Report: screenshots of every ship with all sail set (bow quarter), the HUD speeds of step 3, and `latest.log`.

@@ -174,7 +174,14 @@ Seafarer villages build ships to order. The **Orders** tab of the harbour master
 2. When it reads "Ready for pickup", use the desk with the receipt in hand.
 3. She waits at a berth by the pier, or in the nearest deep water off it when the berth is shallow or taken. Never on the sand: with no deep water near, the harbour master says so and keeps your receipt.
 
-The **cutter** is the cheapest and quickest: 21 blocks long and 7 wide, one mast well forward with a boomed mainsail abaft it and a jib to the bowsprit, both rigged when she is built. Her boom swings out to leeward by itself, so she sails on either tack; use the boom to sheet it by hand.
+Every ship comes with all her sails rigged; set and furl them at the sail winch.
+
+- The **sloop** carries a big square sail on her mast, a jib to the bowsprit and a boomed mainsail abaft the mast; the **basic sloop** a square sail and a jib.
+- The **cutter** is the cheapest and quickest: 23 blocks long with her boomkin and 7 wide, one mast well forward with a boomed mainsail abaft it, a jib to the bowsprit and a staysail inside it.
+- The **brig** sets a course and a topsail on each of her two masts, a jib and a boomed spanker aft; her flag flies from the foremast head.
+- The **merchant cog** has one great square sail and a small jib.
+
+A boom swings out to leeward by itself, so a boomed sail draws on either tack; use the boom to sheet it by hand.
 
 Armed sloops, brigs and cutters are never for sale: earn one by rank or take one at sea ([[pirates_n_ships:law|Law]], [[pirates_n_ships:combat|Weapons and combat]]).
 

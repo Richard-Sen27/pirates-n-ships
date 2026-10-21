@@ -511,8 +511,21 @@
           "key": "pirates_n_ships.almanac.ships.p20.text5"
         },
         {
+          "type": "list",
+          "items": [
+            "pirates_n_ships.almanac.ships.p20.list1_1",
+            "pirates_n_ships.almanac.ships.p20.list1_2",
+            "pirates_n_ships.almanac.ships.p20.list1_3",
+            "pirates_n_ships.almanac.ships.p20.list1_4"
+          ]
+        },
+        {
           "type": "text",
           "key": "pirates_n_ships.almanac.ships.p20.text6"
+        },
+        {
+          "type": "text",
+          "key": "pirates_n_ships.almanac.ships.p20.text7"
         }
       ]
     },

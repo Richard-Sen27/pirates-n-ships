@@ -55,9 +55,12 @@ KEEL_RED = 3
 
 FMZ, MMZ = 11, 19            # fore and main mast
 FORE_TOP, MAIN_TOP = 23, 25  # mast heads
-# yards (yard rule, PND3/TPL3): one block forward of the mast; (y, half length) from the lowest
-FORE_YARDS = ((12, 4), (17, 3), (21, 2))
-MAIN_YARDS = ((12, 4), (18, 3), (23, 2))
+# yards (yard rule, PND3/TPL3): one block forward of the mast; (y, half length) from the lowest. SHIP5: the courses'
+# yards a row lower (y 11, still over the heads on the weather deck), the topsail yards higher, the courses square (the
+# lower topsail yard the full beam) and the topmost yards wider: fore 9 x 6 + 8 x 5 = 94 blocks², main 9 x 7 + 8 x 6 =
+# 111 (SHIP1's 40 + 24 and 48 + 30)
+FORE_YARDS = ((11, 4), (17, 4), (22, 3))
+MAIN_YARDS = ((11, 4), (18, 4), (24, 3))
 
 GUN_ZS = (13, 17, 21, 25)    # gun deck guns, both sides
 GUN_Y = 6
@@ -304,13 +307,34 @@ for top, mz, yards in ((FORE_TOP, FMZ, FORE_YARDS), (MAIN_TOP, MMZ, MAIN_YARDS))
         for x in range(CX - half, CX + half + 1):
             put(x, y, mz - 1, "yard")
 
-# jib on the fore mast (TPL3): head above the upper fore yard, clew below the lower, tack on the bowsprit
+# jib on the fore mast (TPL3): head above the upper fore yard, clew below the lower, tack on the bowsprit. SHIP5: the
+# template rigs the stay on placement (STAYS; the cleats stood bare before, so no brig ever showed her jib), and the new
+# yards move the head to the fore masthead and the clew a row down: 0.5 x 13 x 9 = 58.5 blocks² (49.5 before)
 JIB_HEAD = (CX, FORE_YARDS[-1][0] + 1, FMZ - 1)
 JIB_CLEW = (CX, FORE_YARDS[0][0] - 1, FMZ - 1)
 JIB_TACK = (CX, DECK + 2, 1)
 fit(*JIB_HEAD, "cleat_mast")
 fit(*JIB_CLEW, "cleat_mast")
 fit(*JIB_TACK, "cleat_floor")
+
+# SHIP5: the spanker, a boomed fore-and-aft sail abaft the main mast (SAIL5): the head cleat on the main mast's after
+# face under the masthead, the boom on the same face at y 12 (over the heads on the quarterdeck, floor y 9), the tack
+# cleat on a two-block stripped log post in the middle of the taffrail, level with the boom: 0.5 x 12 x 10 = 60 blocks².
+# The flag pedestal stood in the boom's path on the centre line (z 29); the flag flies from the fore masthead instead.
+SPANKER_HEAD = (CX, MAIN_TOP - 1, MMZ + 1)
+SPANKER_BOOM = (CX, 12, MMZ + 1)
+SPANKER_POST = [(CX, QD_FLOOR + 1, STERN), (CX, QD_FLOOR + 2, STERN)]
+SPANKER_TACK = (CX, 12, STERN)
+fit(*SPANKER_HEAD, "cleat_aft")
+fit(*SPANKER_BOOM, "boom")
+assert RAILS.pop(SPANKER_POST[0])[0] == "rail", "the spanker's post stands in the taffrail"
+for cell in SPANKER_POST:
+    fit(*cell, "tack_post")
+fit(*SPANKER_TACK, "cleat_floor")
+FLAG = (CX, FORE_TOP + 1, FMZ)
+fit(*FLAG, "flag")
+# the stays the template rigs on placement (head, tack): ShipTemplates.BRIG_STAYS
+STAYS = [(JIB_HEAD, JIB_TACK), (SPANKER_HEAD, SPANKER_TACK)]
 
 # ---------------------------------------------------------------- stations, crew and gear
 
@@ -322,10 +346,6 @@ fit(CX, 9, FMZ + 2, "winch")
 fit(CX, 9, MMZ + 1, "winch")
 fit(7, 6, MMZ, "pump")                     # gun deck, against the starboard side over the main hold: its intake reaches the hold
 fit(CX, QD_FLOOR + 1, 27, "helm")
-fit(CX, QD_FLOOR + 1, 29, "pedestal")
-fit(CX, QD_FLOOR + 2, 29, "pole_bottom")
-fit(CX, QD_FLOOR + 3, 29, "pole_middle")
-fit(CX, QD_FLOOR + 4, 29, "pole_top")
 fit(CX, 11, FMZ + 1, "bell_s")             # on the fore mast's after face, over the winch hand's head
 # on the masts' after faces over the winches (SHIP2: the break lanterns went, the break being a step)
 fit(CX, 12, FMZ + 1, "lantern_s")
@@ -388,7 +408,7 @@ for x in (3, 4, 5):
     fit(x, 6, STERN + 1, "plate_%d" % x)
 
 # SHIP3, the detail pass: a ship's lantern on the after bulkhead of each hold room, in the hold's top row above head
-# height on the centre line beside the ladders; rope coils on the quarterdeck either side of the flag pedestal (abaft
+# height on the centre line beside the ladders; rope coils on the quarterdeck either side of the centre line (abaft
 # the helmsman, inboard of the swivel gunners); mooring rings beside the knighthead for the bow lines and on the
 # taffrail's quarters for the stern lines. All on the centre line or in pairs, so the rest roll stays 0.
 fit(CX, 4, BULKHEADS[0] - 1, "lantern_n")
@@ -516,6 +536,10 @@ palette = {
     "yard": "pirates_n_ships:yard[axis=x]",
     "cleat_mast": "pirates_n_ships:cleat[face=wall,facing=north]",
     "cleat_floor": "pirates_n_ships:cleat[face=floor,facing=north]",
+    "cleat_aft": "pirates_n_ships:cleat[face=wall,facing=south]",
+    "boom": "pirates_n_ships:boom[facing=south,sheet=4,waterlogged=false]",
+    "tack_post": "minecraft:stripped_dark_oak_log[axis=y]",
+    "flag": "pirates_n_ships:flagpole[facing=north,flag=none,part=single]",
     "figure": "pirates_n_ships:figurehead_lion[facing=north]",
     "winch": "pirates_n_ships:sail_winch[facing=south]",
     "capstan": "pirates_n_ships:capstan",
@@ -528,10 +552,6 @@ palette = {
     "chest": "pirates_n_ships:sea_chest[facing=north]",
     "chart_table": "pirates_n_ships:chart_table[facing=north]",
     "stern_window": "pirates_n_ships:stern_window[facing=south,shutters=false]",
-    "pedestal": "pirates_n_ships:flag_pedestal[pole=true,waterlogged=false]",
-    "pole_bottom": "pirates_n_ships:flagpole[facing=north,flag=none,part=bottom]",
-    "pole_middle": "pirates_n_ships:flagpole[facing=north,flag=none,part=middle]",
-    "pole_top": "pirates_n_ships:flagpole[facing=north,flag=none,part=top]",
     "bell_s": "pirates_n_ships:ships_bell[face=wall,facing=south]",
     "lantern_s": "pirates_n_ships:ship_lantern[face=wall,facing=south]",
     "lantern_e": "pirates_n_ships:ship_lantern[face=wall,facing=east]",
@@ -630,10 +650,14 @@ NOTES = ["Bow toward -Z. Helm on the quarterdeck at [4, 10, 27], facing south.",
          "quarterdeck y=9 from z=25.",
          "Guns: four a side on the lower gun deck at z=13, 17, 21, 25, muzzles at x=1 (west) and x=7 (east) behind open "
          "gun ports; shot lockers (barrels) at [1|7, 6, 15] and [1|7, 6, 23].",
-         "Fore mast z=11 (top y=23), yards at z=10, y=12/17/21; main mast z=19 (top y=25), yards at z=18, y=12/18/23.",
-         "Jib: rope on the head cleat [4, 22, 10], then on the bowsprit cleat [4, 10, 1]; clew cleat [4, 11, 10].",
-         "Fittings (SHIP3): ship's lanterns on the hold bulkheads [4, 4, 13|22|25], rope coils beside the flag "
-         "pedestal [3|5, 10, 29], mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail [2|6, 9, 31]."]
+         "Fore mast z=11 (top y=23), yards at z=10, y=11/17/22; main mast z=19 (top y=25), yards at z=18, y=11/18/24.",
+         "Jib: the template rigs a rope from the head cleat [4, 23, 10] to the bowsprit cleat [4, 10, 1]; clew cleat "
+         "[4, 10, 10].",
+         "Spanker (boomed): the template rigs a rope from the head cleat on the main mast's after face [4, 24, 20] to "
+         "the tack cleat on the taffrail post [4, 12, 30]; the boom is on the main mast's after face [4, 12, 20]. The "
+         "flag flies from the fore masthead [4, 24, 11].",
+         "Fittings (SHIP3): ship's lanterns on the hold bulkheads [4, 4, 13|22|25], rope coils abaft the helm "
+         "[3|5, 10, 29], mooring rings beside the knighthead [3|5, 10, 4] and on the taffrail [2|6, 9, 31]."]
 ARMED_NOTES = NOTES + [
     "Crow's nest on the main mast top at [4, 26, 19]; mast hoops at [3|5, 25, 19]; railing latches at "
     "[1|7, 11, 25..27] on the quarterdeck rails: the template strings a net from every latch to its side's hoop when "

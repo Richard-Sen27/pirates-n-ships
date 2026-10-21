@@ -80,6 +80,20 @@
     }
   ],
   "price": 625,
+  "stays": [
+    {
+      "head": [
+        5,
+        20,
+        11
+      ],
+      "tack": [
+        5,
+        9,
+        1
+      ]
+    }
+  ],
   "structure": "pirates_n_ships:ships/merchant_cog",
   "waterline": 4
 }

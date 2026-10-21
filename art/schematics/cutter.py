@@ -1,10 +1,10 @@
 """Generates the cutter BuildSpec (SHIP4a; bow toward -Z) and prints it as JSON.
 
-A cutter: a small, fast single-masted ship, 7 wide and 21 long over all (hull 17, bowsprit 3, the name boards one
-more), dark oak and spruce like the sloop. One mast stepped well forward (z 8) carries a boomed fore-and-aft mainsail
+A cutter: a small, fast single-masted ship, 7 wide and 23 long over all (hull 17, bowsprit 3, the name boards one
+more; SHIP5: a two-block boomkin over the transom), dark oak and spruce like the sloop. One mast stepped well forward (z 8) carries a boomed fore-and-aft mainsail
 abaft it (SAIL5: the head cleat high on the mast's after face, the boom on the same face over the quarterdeck's heads,
 the tack cleat on a post at the taffrail) and a jib forward of it (head and clew cleats on the mast's fore face, the
-tack on the bowsprit); a crow's nest on the masthead with mast hoops under it and, on each side, a fan of three ratline
+tack on the bowsprit) and, since SHIP5, a staysail inside the jib on the mast's port face; a crow's nest on the masthead with mast hoops under it and, on each side, a fan of three ratline
 nets from railing latches on the quarterdeck's side rail (SHIP3's way; the nets and the two sails' stays are named by
 the ship template definition and rigged when the template is placed: ``NETS``, ``STAYS``). Decks from the keel up: the
 keel (y 0), the bottom (y 1), the hold (y 2..3), the main deck (y 4) with a one-block bulwark (y 5), and aft a small
@@ -42,17 +42,29 @@ MAST_TOP = 20
 NEST = (CX, MAST_TOP + 1, MZ)
 
 # the mainsail (SAIL5): head on the mast's after face, the boom on the same face at y 10 (over the heads of the crew on
-# the quarterdeck), the tack cleat on a post at the middle of the taffrail
-MAIN_HEAD = (CX, MAST_TOP - 1, MZ + 1)
+# the quarterdeck), the tack cleat aft. SHIP5: the head on the masthead block, the tack on the end of a two-block
+# boomkin over the transom (from a two-block post in the middle of the taffrail), level with the boom: 0.5 x 10 x 12 =
+# 60 blocks² (SHIP4a's 45, the tack on a one-block post on the taffrail)
+MAIN_HEAD = (CX, MAST_TOP, MZ + 1)
 BOOM = (CX, 10, MZ + 1)
-TACK_POST = [(CX, 8, STERN)]
-MAIN_TACK = (CX, 9, STERN)
-# the jib: head and clew on the mast's fore face, the tack on the bowsprit one block in from its tip
-JIB_HEAD = (CX, MAST_TOP - 1, MZ - 1)
+TACK_POST = [(CX, 8, STERN), (CX, 9, STERN)]
+BOOMKIN = [(CX, 9, STERN + 1), (CX, 9, STERN + 2)]
+MAIN_TACK = (CX, 10, STERN + 2)
+# the jib: head and clew on the mast's fore face, the tack on the bowsprit. SHIP5: the head on the masthead block, the
+# tack on the bowsprit's tip: 0.5 x 13 x 7 = 45.5 blocks² (SHIP4a's 36)
+JIB_HEAD = (CX, MAST_TOP, MZ - 1)
 JIB_CLEW = (CX, 7, MZ - 1)
-JIB_TACK = (CX, 7, 1)
-# the stays the template rigs on placement (the head first): the mainsail and the jib
-STAYS = [(MAIN_HEAD, MAIN_TACK), (JIB_HEAD, JIB_TACK)]
+JIB_TACK = (CX, 7, 0)
+# SHIP5: the staysail inside the jib. Its head and clew stand on the mast's port face: the jib's column on the fore face
+# holds one sail only (a cleat between the jib's head and clew would be the jib's clew). The tack is on a post on the
+# bow's port bulwark, so the staysail lies one block to port of the jib's plane and parallel to it; its head two below
+# the masthead, out of the port net's cells under the hoop: 0.5 x 11 x 4 = 22 blocks²
+STAY_HEAD = (CX - 1, MAST_TOP - 2, MZ)
+STAY_CLEW = (CX - 1, 7, MZ)
+STAY_POST = (CX - 1, 6, OFF + 1)
+STAY_TACK = (CX - 1, 7, OFF + 1)
+# the stays the template rigs on placement (the head first): the mainsail, the jib and the staysail
+STAYS = [(MAIN_HEAD, MAIN_TACK), (JIB_HEAD, JIB_TACK), (STAY_HEAD, STAY_TACK)]
 
 # armed: one carriage cannon a side in the waist, a shot locker in the hold under the deck's middle, two swivels aft
 GUN_Z = 10
@@ -178,17 +190,26 @@ for y in range(1, MAST_TOP + 1):
     put(CX, y, MZ, "mast")
 fit(*NEST, "nest")
 
-# the mainsail: head cleat, boom, the tack on a stripped log post in the middle of the taffrail
+# the mainsail: head cleat, boom, the tack on the boomkin, which stands on a stripped log post in the middle of the
+# taffrail
 fit(*MAIN_HEAD, "cleat_aft")
 fit(*BOOM, "boom")
-for cell in TACK_POST:
-    assert blocks.get(cell) == "rail", cell
-    put(*cell, "post")
+assert blocks.get(TACK_POST[0]) == "rail", TACK_POST
+put(*TACK_POST[0], "post")
+fit(*TACK_POST[1], "post")
+for cell in BOOMKIN:
+    fit(*cell, "boomkin")
 fit(*MAIN_TACK, "cleat_floor")
 # the jib
 fit(*JIB_HEAD, "cleat_mast")
 fit(*JIB_CLEW, "cleat_mast")
 fit(*JIB_TACK, "cleat_floor")
+# the staysail
+assert blocks.get((STAY_POST[0], STAY_POST[1] - 1, STAY_POST[2])) == "top", "the staysail's post stands on the bulwark"
+fit(*STAY_HEAD, "cleat_port")
+fit(*STAY_CLEW, "cleat_port")
+fit(*STAY_POST, "post")
+fit(*STAY_TACK, "cleat_floor")
 
 # hatch with a ladder down the mast into the hold, forward of the mast
 put(CX, DECK, MZ - 1, "hatch")
@@ -335,6 +356,8 @@ palette = {
     "cleat_aft": "pirates_n_ships:cleat[face=wall,facing=south]",
     "cleat_floor": "pirates_n_ships:cleat[face=floor,facing=north]",
     "boom": "pirates_n_ships:boom[facing=south,sheet=4,waterlogged=false]",
+    "cleat_port": "pirates_n_ships:cleat[face=wall,facing=west]",
+    "boomkin": "minecraft:stripped_dark_oak_log[axis=z]",
     "figure": "pirates_n_ships:figurehead_lion[facing=north]",
     "winch": "pirates_n_ships:sail_winch[facing=south]",
     "capstan": "pirates_n_ships:capstan",
@@ -434,7 +457,7 @@ def spec(cells, pal, spec_id, name, style, notes):
         "id": spec_id,
         "name": name,
         "minecraftVersion": "1.21.1",
-        "size": {"x": W, "y": NEST[1] + 1, "z": STERN + 2},
+        "size": {"x": W, "y": NEST[1] + 1, "z": STERN + 3},
         "palette": {k: v for k, v in pal.items() if k in used},
         "operations": ops,
         "metadata": {"style": style, "notes": notes},
@@ -442,10 +465,12 @@ def spec(cells, pal, spec_id, name, style, notes):
 
 
 NOTES = ["Bow toward -Z. Helm [3, 8, 16] faces south.",
-         "Mainsail (boomed): head cleat [3, 19, 9] and boom [3, 10, 9] on the mast's after face, tack cleat [3, 9, 19] "
-         "on the taffrail post; the template rigs the stay from the head to the tack.",
-         "Jib: head cleat [3, 19, 7] and clew cleat [3, 7, 7] on the mast's fore face, tack cleat [3, 7, 1] on the "
-         "bowsprit; the template rigs the stay from the head to the tack.",
+         "Mainsail (boomed): head cleat [3, 20, 9] and boom [3, 10, 9] on the mast's after face, tack cleat "
+         "[3, 10, 21] on the boomkin over the transom; the template rigs the stay from the head to the tack.",
+         "Jib: head cleat [3, 20, 7] and clew cleat [3, 7, 7] on the mast's fore face, tack cleat [3, 7, 0] on the "
+         "bowsprit's tip; the template rigs the stay from the head to the tack.",
+         "Staysail: head cleat [2, 18, 8] and clew cleat [2, 7, 8] on the mast's port face, tack cleat [2, 7, 4] on a "
+         "post on the bow's port bulwark; the template rigs the stay from the head to the tack.",
          "Crow's nest on the masthead [3, 21, 8]; mast hoops at [2|4, 20, 8]; railing latches at [0|6, 9, 14|16|18] on "
          "the quarterdeck rails: the template strings a net from every latch to its side's hoop when it is placed.",
          "Fittings: dark oak railings round the quarterdeck, ship's lanterns, the bell [3, 7, 9], rope coils, mooring "
@@ -458,10 +483,10 @@ ARMED_NOTES = NOTES + ["Guns: one a side in the waist at z=10, muzzles at x=1 (w
 
 def armed_spec(spec_id, name):
     return spec(cutter_cells(True), {**palette, **ARMED_PALETTE}, spec_id, name,
-                "single-mast cutter with a boomed mainsail and a jib, a gun a side, swivels aft, a crow's nest",
+                "single-mast cutter with a boomed mainsail, a jib and a staysail, a gun a side, swivels aft, a crow's nest",
                 ARMED_NOTES)
 
 
 if __name__ == "__main__":
     print(json.dumps(spec(cutter_cells(False), palette, "pns_cutter", "Cutter",
-                          "single-mast cutter with a boomed mainsail and a jib, a crow's nest", NOTES)))
+                          "single-mast cutter with a boomed mainsail, a jib and a staysail, a crow's nest", NOTES)))

@@ -80,6 +80,32 @@
     }
   ],
   "orderable": false,
+  "stays": [
+    {
+      "head": [
+        4,
+        18,
+        12
+      ],
+      "tack": [
+        4,
+        7,
+        1
+      ]
+    },
+    {
+      "head": [
+        4,
+        18,
+        14
+      ],
+      "tack": [
+        4,
+        10,
+        27
+      ]
+    }
+  ],
   "structure": "pirates_n_ships:ships/pirate_sloop_armed",
   "waterline": 2
 }

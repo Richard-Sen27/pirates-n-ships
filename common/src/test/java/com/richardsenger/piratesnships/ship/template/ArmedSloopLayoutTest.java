@@ -59,20 +59,25 @@ class ArmedSloopLayoutTest {
     /** The mast column (x, z) and its top block; the nest sits on it. */
     private static final int MAST_X = 4, MAST_Z = 13, MAST_TOP = 19;
     private static final BlockPos NEST = new BlockPos(MAST_X, MAST_TOP + 1, MAST_Z);
-    /** The ensign staff on the taffrail rail (4, 8, 27). */
-    private static final BlockPos ENSIGN = new BlockPos(4, 9, 27);
+    /** The ensign staff on the taffrail rail (2, 8, 27); SHIP5 moved it off the centre line, where the mainsail's tack post stands. */
+    private static final BlockPos ENSIGN = new BlockPos(2, 9, 27);
     /** rigging.net_max_length, net_min_pitch and net_max_spread at their defaults (as in BrigLayoutTest). */
     private static final double NET_MAX_LENGTH = 32.0, NET_MIN_PITCH = 30.0, NET_MAX_SPREAD = 6.0;
     /**
-     * The square sail: yards along x at z 12, one block forward of the mast (the yard rule, TPL3), the lower at y 10
-     * (x 0..8), the upper at y 16 (x 1..7).
+     * The square sail: yards along x at z 12, one block forward of the mast (the yard rule, TPL3); SHIP5: the lower at y 9,
+     * the upper at y 17, both x 0..8 (TPL3's y 10 and 16, the upper x 1..7).
      */
-    private static final int YARD_Z = MAST_Z - 1, LOWER_YARD = 10, UPPER_YARD = 16;
+    private static final int YARD_Z = MAST_Z - 1, LOWER_YARD = 9, UPPER_YARD = 17;
     /** The jib (TPL3): head above the upper yard, clew below the lower yard, both in the yards' column; tack on the bowsprit. */
     private static final BlockPoint JIB_HEAD = new BlockPoint(MAST_X, UPPER_YARD + 1, YARD_Z),
             JIB_CLEW = new BlockPoint(MAST_X, LOWER_YARD - 1, YARD_Z), JIB_TACK = new BlockPoint(MAST_X, 7, 1);
-    /** The jib's area: 0.5 x 8 (head to clew) x 11 (clew to tack); 42 before TPL3 (0.5 x 7 x 12). */
-    private static final double JIB_AREA = 44.0;
+    /** The jib's area: 0.5 x 10 (head to clew) x 11 (clew to tack) since SHIP5; 44 with TPL3's yards, 42 before TPL3. */
+    private static final double JIB_AREA = 55.0;
+    /** SHIP5: the boomed mainsail abaft the mast: head on its after face, the boom under it, the tack on the taffrail post. */
+    private static final BlockPoint MAIN_HEAD = new BlockPoint(MAST_X, UPPER_YARD + 1, MAST_Z + 1),
+            MAIN_BOOM = new BlockPoint(MAST_X, 10, MAST_Z + 1), MAIN_TACK = new BlockPoint(MAST_X, 10, 27);
+    /** 0.5 x 8 (head to boom) x 13 (boom to tack). */
+    private static final double MAIN_AREA = 52.0;
     /** sail_visuals.max_belly and flutter_amplitude at their defaults (SailVisualsConfig). */
     private static final float MAX_BELLY = 0.6f, FLUTTER = 0.15f;
 
@@ -304,7 +309,7 @@ class ArmedSloopLayoutTest {
     void netsKeepClearOfTheClothAndTheJib() throws IOException {
         Map<BlockPos, String> armed = blocks("navy_sloop_armed");
         int drop = UPPER_YARD - LOWER_YARD;
-        ClothGeometry cloth = new ClothGeometry(true, 3.5f, 3.5f, 4.5f, 4.5f, drop);
+        ClothGeometry cloth = new ClothGeometry(true, 4.5f, 4.5f, 4.5f, 4.5f, drop);
         float reach = SailShape.cap(drop, MAX_BELLY) * (1f + SailShape.BREATH) + FLUTTER * 1.5f;
         double axisZ = YARD_Z + 0.5;
         for (BrigLayoutTest.Side s : BrigLayoutTest.sides(armed, ShipTemplates.SLOOP_NETS).values()) {
@@ -365,7 +370,7 @@ class ArmedSloopLayoutTest {
                 yards.add(new int[] {p.getX(), p.getY(), p.getZ()});
             }
         });
-        assertEquals(9 + 7, yards.size(), "yard blocks");
+        assertEquals(9 + 9, yards.size(), "yard blocks");
         YardLookup yardCells = (x, y, z) -> {
             String s = ship.get(new BlockPos(x, y, z));
             if (s == null) return YardLookup.Cell.AIR;
@@ -383,9 +388,11 @@ class ArmedSloopLayoutTest {
             if (s == null) return CleatLookup.Cell.AIR;
             if (s.startsWith("pirates_n_ships:cleat")) return CleatLookup.Cell.CLEAT;
             if (s.startsWith("pirates_n_ships:yard")) return CleatLookup.Cell.YARD;
+            if (s.startsWith("pirates_n_ships:boom")) return CleatLookup.Cell.BOOM;
             return s.equals("minecraft:spruce_log[axis=y]") ? CleatLookup.Cell.MAST : CleatLookup.Cell.OTHER;
         };
-        assertEquals(3, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(), "three cleats");
+        assertEquals(5, ship.values().stream().filter(s -> s.startsWith("pirates_n_ships:cleat")).count(),
+                "five cleats: the jib's three, the mainsail's head and tack");
         for (BlockPoint c : List.of(JIB_HEAD, JIB_CLEW)) {
             BlockPos at = new BlockPos(c.x(), c.y(), c.z());
             assertEquals("pirates_n_ships:cleat[face=wall,facing=north]", ship.get(at), "no wall cleat at " + at);
@@ -398,5 +405,44 @@ class ArmedSloopLayoutTest {
         TriangularSail jib = StayLinker.sail(cleatCells, JIB_HEAD, JIB_TACK, StayRules.DEFAULTS);
         assertNotNull(jib, "no jib between the head and the bowsprit cleat");
         assertEquals(JIB_AREA, jib.area(), 1e-9);
+        // SHIP5: the boomed mainsail abaft the mast
+        BlockPos mainHead = new BlockPos(MAIN_HEAD.x(), MAIN_HEAD.y(), MAIN_HEAD.z());
+        assertEquals("pirates_n_ships:cleat[face=wall,facing=south]", ship.get(mainHead), "no head cleat on the mast's after face");
+        assertEquals("minecraft:spruce_log[axis=y]", ship.get(mainHead.north()), "the mainsail's head is not on the mast");
+        BlockPos mainTack = new BlockPos(MAIN_TACK.x(), MAIN_TACK.y(), MAIN_TACK.z());
+        assertEquals("minecraft:stripped_dark_oak_log[axis=y]", ship.get(mainTack.below()), "the mainsail's tack is not on its post");
+        TriangularSail main = StayLinker.sail(cleatCells, MAIN_HEAD, MAIN_TACK, StayRules.DEFAULTS);
+        assertNotNull(main, "no mainsail between its head and the taffrail cleat");
+        assertTrue(main.boomed(), "the mainsail has no boom");
+        assertEquals(MAIN_BOOM, main.clew(), "the mainsail's clew is not its boom");
+        assertEquals(MAIN_AREA, main.area(), 1e-9);
+        // the template definition rigs exactly these two stays
+        assertEquals(List.of(new ShipTemplate.Stay(new BlockPos(JIB_HEAD.x(), JIB_HEAD.y(), JIB_HEAD.z()), tack),
+                new ShipTemplate.Stay(mainHead, mainTack)), ShipTemplates.SLOOP_STAYS, "the sloops' stays");
+    }
+
+    /**
+     * SHIP5: the basic sloop (the human's own schematic, patched by art/schematics/starter_sloop_basic_rig.py) keeps her
+     * square sail and gets a jib: the head above her upper yard, the clew below her lower one, the tack on the bowsprit,
+     * 44 blocks², the stay her definition names.
+     */
+    @Test
+    void theBasicSloopSetsAJib() throws IOException {
+        Map<BlockPos, String> ship = blocks("starter_sloop_basic");
+        CleatLookup cleatCells = (x, y, z) -> {
+            String s = ship.get(new BlockPos(x, y, z));
+            if (s == null) return CleatLookup.Cell.AIR;
+            if (s.startsWith("pirates_n_ships:cleat")) return CleatLookup.Cell.CLEAT;
+            if (s.startsWith("pirates_n_ships:yard")) return CleatLookup.Cell.YARD;
+            return s.equals("minecraft:spruce_log[axis=y]") ? CleatLookup.Cell.MAST : CleatLookup.Cell.OTHER;
+        };
+        ShipTemplate.Stay stay = ShipTemplates.SLOOP_BASIC_STAYS.get(0);
+        BlockPoint head = new BlockPoint(stay.head().getX(), stay.head().getY(), stay.head().getZ());
+        BlockPoint tack = new BlockPoint(stay.tack().getX(), stay.tack().getY(), stay.tack().getZ());
+        TriangularSail jib = StayLinker.sail(cleatCells, head, tack, StayRules.DEFAULTS);
+        assertNotNull(jib, "no jib on the basic sloop");
+        assertEquals(new BlockPoint(4, 9, 12), jib.clew(), "the basic sloop's clew");
+        assertEquals(44.0, jib.area(), 1e-9);
+        assertEquals("minecraft:spruce_log[axis=z]", ship.get(stay.tack().below()), "the tack is not on the bowsprit");
     }
 }

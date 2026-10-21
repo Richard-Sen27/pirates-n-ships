@@ -6,6 +6,32 @@
   ],
   "name": "ship_template.pirates_n_ships.starter_sloop",
   "price": 400,
+  "stays": [
+    {
+      "head": [
+        4,
+        18,
+        12
+      ],
+      "tack": [
+        4,
+        7,
+        1
+      ]
+    },
+    {
+      "head": [
+        4,
+        18,
+        14
+      ],
+      "tack": [
+        4,
+        10,
+        27
+      ]
+    }
+  ],
   "structure": "pirates_n_ships:ships/starter_sloop",
   "waterline": 2
 }

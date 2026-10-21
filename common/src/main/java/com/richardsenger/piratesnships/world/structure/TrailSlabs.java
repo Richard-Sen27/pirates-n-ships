@@ -56,6 +56,14 @@ import java.util.Map;
  * chunks every neighbour reads as generated), and a slab written over natural ground before the lower piece is placed
  * survives that placement (the bed processor cuts only natural ground; the trail templates carry no air). The template
  * read gives the same slabs whichever chunk is placed first, and writes nothing outside the chunk being placed.
+ * <p><b>Natural ground in the higher piece's box (STR9d).</b> A joint's cells run across both pieces' boxes, but a
+ * narrowing piece (the village's road fades, STR20) lays and cuts only part of its box: beside its narrow end lie
+ * columns its template neither fills nor cuts, where the natural ground stays, and where that ground is level with the
+ * piece's bed {@link #slabAt} sees a step the template read could not (the village on the bumpy snowy shore, a fade's
+ * last row on a chunk border, batch 13). The template read now also returns the columns the piece touches at all (its
+ * blocks on any row and its bed's one-block margin, {@link Columns#touched}); a higher cell outside them is judged on
+ * the world as it stands, which in worldgen is the neighbour chunk's natural ground and stays so when that chunk is
+ * placed.
  */
 public final class TrailSlabs {
 
@@ -100,16 +108,20 @@ public final class TrailSlabs {
                             PortKind kind) {
         int placed = 0;
         for (Step step : steps(pieces, templates, 1)) {
-            java.util.Set<Long> higher = null;
+            Columns higher = null;
             for (BlockPos cell : step.cells()) {
                 if (!chunk.isInside(cell)) continue;
                 BlockState slab;
                 if (chunk.isInside(cell.relative(step.up()))) {
                     slab = slabAt(level, cell, step.row(), step.up(), kind);
                 } else {
-                    // the higher piece's cell lies in a chunk not placed yet: read it from its template
+                    // the higher piece's cell may lie in a chunk not placed yet: read it from its template where the piece
+                    // lays or cuts anything, from the world (its natural ground, which the piece leaves alone) elsewhere
                     if (higher == null) higher = walkable(step.higher(), step.row() + 1, templates);
-                    slab = higher.contains(column(cell.relative(step.up()))) ? slabOn(level, cell, step.row(), kind) : null;
+                    long beyond = column(cell.relative(step.up()));
+                    if (higher.walkable().contains(beyond)) slab = slabOn(level, cell, step.row(), kind);
+                    else if (!higher.touched().contains(beyond)) slab = slabAt(level, cell, step.row(), step.up(), kind);
+                    else slab = null;
                 }
                 if (slab == null) continue;
                 level.setBlock(cell.atY(step.row() + 1), slab, Block.UPDATE_CLIENTS);
@@ -148,10 +160,11 @@ public final class TrailSlabs {
      * block (the bed's filled margin); and the row above holds nothing a walker cannot stand in. The template's blocks
      * are judged as {@link #slabAt} judges the world's.
      */
-    static java.util.Set<Long> walkable(PoolElementStructurePiece piece, int walkRow, StructureTemplateManager templates) {
+    static Columns walkable(PoolElementStructurePiece piece, int walkRow, StructureTemplateManager templates) {
         java.util.Set<Long> out = new java.util.HashSet<>();
+        java.util.Set<Long> touched = new java.util.HashSet<>();
         StructureTemplate template = DoorClearing.template(piece, templates).orElse(null);
-        if (template == null) return out;
+        if (template == null) return new Columns(out, touched);
         // a trail's template row 0 lies on its bed row, one below its position (STR8); the start's on its position
         int row = walkRow - (isTrail(piece) ? piece.getPosition().getY() - 1 : piece.getPosition().getY());
         net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings settings =
@@ -166,32 +179,40 @@ public final class TrailSlabs {
             net.minecraft.nbt.CompoundTag block = blocks.getCompound(i);
             net.minecraft.nbt.ListTag pos = block.getList("pos", net.minecraft.nbt.Tag.TAG_INT);
             int y = pos.getInt(1);
-            if (y != 0 && y != row && y != row + 1) continue;
             BlockState state = placedState(palette.getCompound(block.getInt("state")), block.getCompound("nbt"));
             if (state.isAir() || state.is(Blocks.STRUCTURE_VOID)) continue;
             long column = column(StructureTemplate.calculateRelativePosition(settings, new BlockPos(pos.getInt(0), 0, pos.getInt(2)))
                     .offset(piece.getPosition()));
+            touched.add(column);
             if (y == 0) bed.add(column);
             if (y == row && state.getFluidState().isEmpty()
                     && fullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, BlockPos.ZERO, state)) solid.add(column);
             if (y == row + 1 && !state.canBeReplaced()) covered.add(column);
         }
         out.addAll(solid);
-        if (row == 0) {
-            // the bed processor fills the bed row within one block of the bed with ground as well
-            for (Long c : bed) {
-                int x = (int) (c >> 32);
-                int z = (int) (long) c;
-                for (int dx = -1; dx <= 1; dx++) {
-                    for (int dz = -1; dz <= 1; dz++) {
-                        long n = column(new BlockPos(x + dx, 0, z + dz));
-                        if (!bed.contains(n)) out.add(n);
-                    }
+        // the bed processor fills the bed row within one block of the bed with ground as well, and cuts the natural
+        // ground above it there
+        for (Long c : bed) {
+            int x = (int) (c >> 32);
+            int z = (int) (long) c;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dz = -1; dz <= 1; dz++) {
+                    long n = column(new BlockPos(x + dx, 0, z + dz));
+                    touched.add(n);
+                    if (row == 0 && !bed.contains(n)) out.add(n);
                 }
             }
         }
         out.removeAll(covered);
-        return out;
+        return new Columns(out, touched);
+    }
+
+    /**
+     * A higher piece's columns at a joint's walk row (STR9c, STR9d): those its template makes walkable, and those it
+     * lays, fills or cuts anything in at all (its blocks and its bed's margin). A column outside {@code touched} keeps
+     * the ground it has.
+     */
+    record Columns(java.util.Set<Long> walkable, java.util.Set<Long> touched) {
     }
 
     /** A template block's state as placed: a jigsaw becomes its final state (air when that cannot be read). */

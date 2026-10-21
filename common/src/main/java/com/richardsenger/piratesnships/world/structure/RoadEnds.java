@@ -80,8 +80,12 @@ public final class RoadEnds {
 
     /** Whether {@code piece} is a fade or a road end. */
     public static boolean isRoadPiece(StructurePiece piece) {
-        String name = ShoreBuildings.name(piece);
-        return name.startsWith(FADE_PREFIX) || name.startsWith(END_PREFIX);
+        return isRoadPiece(ShoreBuildings.name(piece));
+    }
+
+    /** Whether a template name ({@code road_fade_8}, {@code road_end_bench}) is a fade's or a road end's. */
+    public static boolean isRoadPiece(String templateName) {
+        return templateName.startsWith(FADE_PREFIX) || templateName.startsWith(END_PREFIX);
     }
 
     /** Whether {@code piece} is a road end (not its fade). */

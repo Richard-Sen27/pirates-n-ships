@@ -139,12 +139,15 @@ public final class WorldGameTests {
         helper.assertTrue(names.stream().allMatch(n -> n.equals("dock_head") || n.equals("pier") || n.equals("pier_extension")
                 || VillageData.STREETHEADS.containsKey(n)
                 || VillageData.TERMINATORS.containsKey(n)
+                // STR20: a street's open end fades into a path and ends at a road end
+                || com.richardsenger.piratesnships.world.structure.RoadEnds.isRoadPiece(n)
                 // STR12a, STR12c: the lighthouse on the shore connector, and the shore path or mole it may stand on
                 || com.richardsenger.piratesnships.world.structure.ShoreBuildings.isLighthouse(n) || n.startsWith("shore_path")
                 || n.startsWith(com.richardsenger.piratesnships.world.structure.ShoreBuildings.MOLE_PREFIX)
                 // STR15: a village's harbour front, a quay run a side and perhaps a small jetty
                 || com.richardsenger.piratesnships.world.structure.HarbourPlanner.QUAY_PIECES.contains(n) || n.equals("jetty_small")),
-                "only the dock head, the pier, the street and its ends, the lighthouse and its way, the quays: " + names);
+                "only the dock head, the pier, the street and its ends (turning places, road fades and road ends), the lighthouse "
+                        + "and its way, the quays: " + names);
         helper.assertTrue(names.stream().filter(com.richardsenger.piratesnships.world.structure.ShoreBuildings::isLighthouse).count() <= 1L,
                 "at most one lighthouse: " + names);
         List<StructurePiece> inside = planned.stream().filter(p -> insideXZ(area, p.getBoundingBox())).toList();

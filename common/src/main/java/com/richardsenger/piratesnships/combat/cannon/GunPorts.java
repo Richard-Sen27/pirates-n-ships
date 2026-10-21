@@ -23,8 +23,8 @@ import org.jetbrains.annotations.Nullable;
 
 /**
  * Gun port lids and the guns behind them (CAN4a, docs/design.md "Guns on wheels"). A lid shut over a carriage gun
- * ({@link BulwarkPortBlock#SHUT}) runs the gun in: it cannot fire ("The gun port is closed") and is drawn run in;
- * opened, it runs out again over {@code cannons.runout_ticks} ({@code crew_runout_ticks} while manned).
+ * ({@link BulwarkPortBlock#SHUT}) holds the gun in: it cannot fire ("The gun port is closed") and is drawn run in;
+ * opened, it stands where it stood (CAN5: no gun runs out by itself any more).
  *
  * <p>The crew: when the sea state of a level becomes {@link SeaState#STORM} ({@code cannons.ports_close_in_storm}), every
  * gun port of every ship there is shut once; nothing keeps them shut. The captain's order ({@link #toggle}, the
@@ -61,27 +61,12 @@ public final class GunPorts {
         return p != null && !level.getBlockState(p).getValue(BulwarkPortBlock.OPEN);
     }
 
-    /** The run-out time of the gun at {@code master} now: shorter while a gunner mans it. */
-    static int runOutTicks(ServerLevel level, BlockPos master) {
-        ShipBody ship = SableShips.containing(level, master);
-        boolean manned = ship != null && Stations.isManned(new StationRef(ship.id(), master));
-        return CannonCarriage.runOutTicks(manned, CannonConfig.RUNOUT_TICKS.get(), CannonConfig.CREW_RUNOUT_TICKS.get());
-    }
-
     /**
-     * The lid of the gun port at {@code port} moved over the gun inboard of it (called by the port): opened, the gun
-     * runs out from now; shut, it is drawn run in (the renderer reads the lid) and the clients are told.
+     * The lid of the gun port at {@code port} moved over the gun inboard of it (called by the port). CAN5: the gun keeps
+     * its place either way (the renderer draws it run in behind the shut lid, reading the lid); nothing to do here.
      */
     public static void lidMoved(ServerLevel level, BlockPos port, boolean open) {
-        BlockState s = level.getBlockState(port);
-        if (!(s.getBlock() instanceof BulwarkPortBlock)) return;
-        BlockPos master = port.relative(s.getValue(BulwarkPortBlock.FACING).getOpposite());
-        if (!(level.getBlockEntity(master) instanceof CannonBlockEntity be)) return;
-        if (open) {
-            be.startRunOut(level.getGameTime(), runOutTicks(level, master), false);
-        } else {
-            be.startRunOut(level.getGameTime(), 0, false); // drawn run in by the lid; ready the moment it opens again
-        }
+        // CAN4a started a run-out here; CAN5 runs guns out only by hand or by their gunner
     }
 
     /** Opens the port in front of the gun at {@code master} if it is shut (a crew's "Fire!"); true when it did. */

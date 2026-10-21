@@ -33,7 +33,8 @@ public final class CannonLoadingText {
         AIM("Sneak and use the upper half of the gun to raise the barrel, the lower half to lower it"),
         TRAVERSE("Use the back of the carriage on its left or right side to turn the gun that way; sneak and use it to turn the gun straight out again"),
         FIRE("Use the cannon with an empty hand to fire"),
-        RECOIL("The recoil pushes your ship back, and the barrel needs a moment before it can be loaded again");
+        RECOIL("The recoil throws the gun back and pushes your ship; the barrel needs a moment before it can be loaded again"),
+        RUN_OUT("The gun stays back until it is run out: hold use on the side of its front or the end of its trail and walk it to the port, or let its gunner push it home");
 
         private final String english;
 

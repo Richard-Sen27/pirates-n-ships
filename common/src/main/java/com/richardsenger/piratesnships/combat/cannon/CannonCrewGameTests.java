@@ -356,6 +356,36 @@ public final class CannonCrewGameTests {
     }
 
     /**
+     * CAN5: a gun standing back from its shot is run out by its gunner as part of "Fire!": the order takes the run-out
+     * ({@code cannons.crew_runout_ticks}) on top of the fuse, the carriage moves home while the gunner pushes, and the
+     * shot leaves from the run-out gun.
+     */
+    @ModGameTest(template = GameTestTemplates.EMPTY_24, timeoutTicks = 200, batch = BATCH)
+    public static void theGunnerRunsTheGunOutBeforeFiring(GameTestHelper h) {
+        Ship s = ship(h);
+        ServerLevel level = h.getLevel();
+        CrewMember gunner = manned(h, s.cannon());
+        loadByHand(h, s);
+        CannonBlockEntity be = (CannonBlockEntity) level.getBlockEntity(s.cannon());
+        be.setOffset(-CannonConfig.RECOIL_BLOCKS.get(), 0); // as a shot leaves it
+        h.assertTrue(CannonService.fire(level, s.cannon(), null).outcome() == CannonService.Outcome.NOT_RUN_OUT,
+                "fired without running out");
+        h.assertTrue(CrewStations.order(level, gunner, CannonOrder.FIRE) == Stations.OrderResult.STARTED, "fire was refused");
+        int fuse = CannonStation.FUSE_TICKS;
+        int runOut = CannonConfig.CREW_RUNOUT_TICKS.get();
+        h.runAfterDelay(runOut / 2, () -> {
+            double along = be.along();
+            h.assertTrue(along > -CannonConfig.RECOIL_BLOCKS.get() + 0.05 && along < -0.05, "half way the gun stands at " + along);
+            h.assertTrue(cannonLoad(h, s) == CannonLoad.LOADED, "fired before running out");
+        });
+        h.runAfterDelay(runOut + fuse + 3, () -> {
+            h.assertTrue(cannonLoad(h, s) == CannonLoad.EMPTY && shotAt(h, s) > 0, "the shot did not leave");
+            cleanup(h, gunner);
+            h.succeed();
+        });
+    }
+
+    /**
      * ART7: the gunner stands at an idle gun in the ordinary pose and looks around; "Fire!" shows the linstock lunge
      * ({@code cannon_fire}) for the fuse, facing the gun, and the reload after the shot shows the ramming
      * ({@code cannon_load}).

@@ -73,9 +73,12 @@ import java.util.List;
  *       trained gun trains it straight out again;</li>
  *   <li>CAN4a: use with a rope: lash the gun; sneak-use with an empty hand on the rear of a roped gun (straight out):
  *       cast the rope off and take it back (on an unroped gun's rear it aims as on the front).</li>
+ *   <li>CAN5: hold use with an empty hand on either side of the front half or on the end of the trail (the rear's back
+ *       face): take hold of the gun and walk it ({@link CannonHands}); sneak-use on the rear of a gun whose breeching
+ *       holds it to the bulwark, port or railing ahead casts the breeching off.</li>
  * </ul>
  * CAN4a, the gun on wheels ({@link CannonCarriage}, {@link CannonWheels}, {@link GunPorts}): a shot throws the carriage
- * back and the gun runs out again before it may fire; a gun neither roped nor made fast to the bulwark, port or railing
+ * back and (CAN5) it must be run out again by hand or by its gunner before it may fire; a gun neither roped nor made fast to the bulwark, port or railing
  * in front of its muzzle rolls about a heeling deck.
  * Any other item in hand does its own thing. Each use works on either half and acts on the master. It is also a crew
  * station ({@link CannonStation}).
@@ -335,8 +338,13 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
         if (level instanceof ServerLevel server) {
             CannonService.Use use;
             boolean rear = !state.getValue(PART).isMaster();
-            CannonBlockEntity gun = level.getBlockEntity(masterPos(state, pos)) instanceof CannonBlockEntity be ? be : null;
-            if (rear && !player.isSecondaryUseActive()) {
+            BlockPos masterAt = masterPos(state, pos);
+            CannonBlockEntity gun = level.getBlockEntity(masterAt) instanceof CannonBlockEntity be ? be : null;
+            Direction facing0 = state.getValue(FACING);
+            if (!player.isSecondaryUseActive() && CannonCarriage.grips(!rear, facing0, hit.getDirection())) {
+                // CAN5: a hand on the side of the front half or on the trail's end takes hold of the gun
+                use = CannonHands.take(server, pos, player);
+            } else if (rear && !player.isSecondaryUseActive()) {
                 // CAN4b: the handspike at the trail: the muzzle trains toward the side of the axis the hit is on
                 Direction facing = state.getValue(FACING);
                 Vec3 at = hit.getLocation();
@@ -346,6 +354,9 @@ public class CannonBlock extends Block implements EntityBlock, StationBlock, Sim
                 use = CannonService.centre(server, pos); // CAN4b: sneak-use at the rear of a trained gun centres it
             } else if (rear && gun != null && gun.roped()) {
                 use = CannonWheels.unlash(server, pos, player); // CAN4a: sneak-use at the rear casts off the rope
+            } else if (rear && gun != null && CannonWheels.breechingHolds(server, masterAt, facing0, gun)) {
+                gun.setSlipped(true); // CAN5: sneak-use at the rear casts off the breeching, so the gun can be moved
+                use = CannonService.Use.of(CannonService.Outcome.BREECHING_OFF);
             } else if (player.isSecondaryUseActive()) {
                 // the hit is in plot space on a ship, so the click height works unchanged there (sable-notes §9.0e)
                 boolean up = hit.getLocation().y - pos.getY() >= 0.5;

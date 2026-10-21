@@ -86,6 +86,10 @@ public final class CannonContent {
      */
     public static final TagKey<Block> LASHINGS = TagKey.create(Registries.BLOCK, Constants.id("cannon_lashings"));
 
+    /** CAN5: the carriage's wheels rumbling while the gun is moved by hand or run out by its gunner. */
+    public static final RegistryEntry<net.minecraft.sounds.SoundEvent, net.minecraft.sounds.SoundEvent> WHEELS =
+            ModRegistry.sound("cannon.wheels");
+
     private CannonContent() {
     }
 

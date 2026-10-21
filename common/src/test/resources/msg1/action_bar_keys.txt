@@ -66,6 +66,11 @@ message.pirates_n_ships.cannon.trained_right
 message.pirates_n_ships.cannon.centred
 message.pirates_n_ships.cannon.traverse_limit
 message.pirates_n_ships.cannon.shot_blocked
+message.pirates_n_ships.cannon.holding
+message.pirates_n_ships.cannon.held_fast
+message.pirates_n_ships.cannon.run_out
+message.pirates_n_ships.cannon.breeching_off
+message.pirates_n_ships.cannon.handling_off
 message.pirates_n_ships.captain.duel.busy
 message.pirates_n_ships.captain.duel.disabled
 message.pirates_n_ships.captain.duel.exempt

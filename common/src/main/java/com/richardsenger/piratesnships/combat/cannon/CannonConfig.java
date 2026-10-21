@@ -52,11 +52,23 @@ public final class CannonConfig {
     // ---- guns on wheels (CAN4a) ------------------------------------------------------------------------------------
 
     public static final ConfigValue<Double> RECOIL_BLOCKS = S.doubleRange("recoil_blocks", 0.6, 0.0, 1.5,
-            "How far a carriage gun jumps back on its wheels when it fires or its port is closed, in blocks (drawn only)");
-    public static final ConfigValue<Integer> RUNOUT_TICKS = S.intRange("runout_ticks", 80, 0, 6000,
-            "Ticks a gun takes to run out to its port again after a shot or after its port opens; it cannot fire before");
+            "How far a carriage gun jumps back on its wheels when it fires, in blocks (at most 0.95). It stays there until "
+                    + "it is run out again by hand or by its gunner");
+    // CAN5: runout_ticks (the automatic run-out) is gone; an old config keeps the line, which is ignored
     public static final ConfigValue<Integer> CREW_RUNOUT_TICKS = S.intRange("crew_runout_ticks", 30, 0, 6000,
-            "The same while a gunner mans the gun");
+            "Ticks a gunner manning a gun takes to run it out again after a shot, before loading or firing it");
+    public static final ConfigValue<Boolean> HANDLING = S.bool("handling", true,
+            "A carriage gun stays where its recoil threw it until it is run out again, and a player can take hold of a gun "
+                    + "and walk it across the deck. Off = guns stand ready at once after a shot and cannot be moved by hand");
+    public static final ConfigValue<Double> HANDLING_SPEED = S.doubleRange("handling_speed", 0.4, 0.0, 10.0,
+            "How fast one pair of hands moves a carriage gun along its barrel, in blocks per second (sideways at half that)");
+    public static final ConfigValue<Double> HAND_BONUS = S.doubleRange("hand_bonus", 0.5, 0.0, 10.0,
+            "Each further player or gunner on the same gun adds this share of the speed");
+    public static final ConfigValue<Integer> MAX_HANDS = S.intRange("max_hands", 4, 1, 16,
+            "Most hands that count on one gun");
+    public static final ConfigValue<Double> RUNOUT_TOLERANCE = S.doubleRange("runout_tolerance", 0.15, 0.0, 0.5,
+            "A gun fires only within this many blocks of its run-out position (against its port, or the middle of its "
+                    + "block when it stands loose)");
     public static final ConfigValue<Boolean> LOOSE_GUNS = S.bool("loose_guns", true,
             "A gun that is not lashed (no rope on it and no bulwark, gun port or railing in front of its muzzle) rolls "
                     + "on its wheels aboard a ship: downhill when the deck tilts along its barrel, backwards after it fires. "

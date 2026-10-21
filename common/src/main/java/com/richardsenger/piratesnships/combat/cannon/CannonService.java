@@ -46,7 +46,7 @@ public final class CannonService {
     public enum Outcome {
         POWDER_IN, BALL_IN, NEEDS_POWDER_FIRST, ALREADY_POWDERED, ALREADY_LOADED, RELOADING,
         AIMED, FIRED, NOT_LOADED, DISABLED, NOT_A_CANNON, SHOT_DISABLED,
-        /** CAN4a: the gun has not run out to its port again since its last shot (or since its port opened). */
+        /** CAN4a, CAN5: the gun has not been run out again since its last shot. */
         NOT_RUN_OUT,
         /** CAN4a: the gun port in front of the gun is shut. */
         PORT_CLOSED,
@@ -55,7 +55,12 @@ public final class CannonService {
         /** CAN4b: trained left or right (the angle), straight out again, or refused. */
         TRAINED_LEFT, TRAINED_RIGHT, CENTRED, TRAVERSE_LIMIT,
         /** CAN4b: an elevation or traverse whose shot would strike the gun's own hull. */
-        SHOT_BLOCKED;
+        SHOT_BLOCKED,
+        /**
+         * CAN5: the player took hold of the gun; the gun is made fast and will not move; it came home, run out; the
+         * breeching was cast off; handling is off on the server.
+         */
+        HOLDING, HELD_FAST, RUN_OUT, BREECHING_OFF, HANDLING_OFF;
 
         public String key() {
             return KEY_PREFIX + name().toLowerCase(Locale.ROOT);
@@ -330,9 +335,9 @@ public final class CannonService {
         if (!CannonRules.canFire(state.getValue(CannonBlock.LOAD))) {
             return status(level, pos, be);
         }
-        // CAN4a: only a shut lid or a gun still running out holds a loaded gun back, in any weather
+        // CAN4a: only a shut lid or a gun not run out holds a loaded gun back, in any weather
         if (GunPorts.closedAhead(level, pos, state.getValue(CannonBlock.FACING))) return Use.of(Outcome.PORT_CLOSED);
-        if (!CannonCarriage.ready(be.runOut(level.getGameTime(), false))) return Use.of(Outcome.NOT_RUN_OUT);
+        if (CannonConfig.HANDLING.get() && !be.isRunOut()) return Use.of(Outcome.NOT_RUN_OUT); // CAN5
         Barrel local = barrel(pos, state.getValue(CannonBlock.FACING), CannonConfig.elevationDegrees(be.elevationStep()),
                 CannonConfig.traverseDegrees(be.traverseStep()));
         ShipBody ship = SableShips.containing(level, pos);
@@ -363,8 +368,9 @@ public final class CannonService {
         level.setBlock(pos, state.setValue(CannonBlock.LOAD, CannonLoad.EMPTY).setValue(CannonBlock.SHOT, ShotKind.BALL),
                 Block.UPDATE_ALL);
         be.setReloadUntil(level.getGameTime() + CannonConfig.RELOAD_TICKS.get());
-        // CAN4a: the carriage jumps back on its wheels and runs out again
-        be.startRunOut(level.getGameTime(), GunPorts.runOutTicks(level, pos), true);
+        // CAN4a, CAN5: the carriage jumps back on its wheels where it has room and stays there until it is run out
+        Direction facing = state.getValue(CannonBlock.FACING);
+        be.recoil(level.getGameTime(), CannonWheels.open(level, CannonRules.rearOf(pos, facing).relative(facing.getOpposite())));
 
         level.playSound(null, muzzle.x, muzzle.y, muzzle.z, CombatSounds.CANNON_SHOT.get(), SoundSource.BLOCKS,
                 4.0f, 0.9f + level.getRandom().nextFloat() * 0.2f);

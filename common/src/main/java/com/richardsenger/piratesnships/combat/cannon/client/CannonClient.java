@@ -34,6 +34,7 @@ public final class CannonClient {
         WoodModels.register(CannonContent.CANNONS, QUOIN_MODEL);
         ClientEvents.registerBlockEntityRenderer(CannonContent.CANNON_ENTITY, CannonBarrelRenderer::new);
         SwivelAimClient.init();
+        CannonHandleClient.init(); // CAN5: holding a carriage gun and walking it
         // CAN4b: the handspike key (sprint) goes to the server whenever it changes
         ClientEvents.CLIENT_TICK_END.register(CannonClient::sendHandspike);
         ClientEvents.CLIENT_DISCONNECT.register(mc -> handspikeSent = false);

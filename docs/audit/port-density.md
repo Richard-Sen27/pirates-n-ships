@@ -111,3 +111,19 @@ STR17 left it and are kept as recorded; the WG7b column is the same grids with t
   names. The candidates that cost a real search (a beach in reach) are 39 before and 83 within 4,000 blocks after, also
   2.1 times. No coast-aware grid is needed at these numbers; if a later change pushes the ratio past three, the next step
   is a grid that only offers cells with coast in them (the placement could ask the biome source first).
+
+## WG8: only water that reaches the sea
+
+With `world.ports.sea_connected_only` on (the default since WG8), a site counts only when its water connects to the
+open sea as a lane search sees it (`docs/audit/lanes.md`, section WG8, for the method and the lanes). On the WG7b grid
+within 4,000 blocks of spawn (`LaneAuditGameTests#wg7bPortLanes`):
+
+| | villages | outposts | islands | all | pairs within 3,000 with a lane |
+|---|---|---|---|---|---|
+| check off | 33 of 67 candidates | 9 of 22 | 9 of 13 | 51 | 157 of 543 |
+| check on | 20 of 67 | 5 of 22 | 5 of 13 | 30 | 147 of 180 |
+
+The check costs 13 of 33 villages (39 %), more than the third the brief allowed; the next lever is in `lanes.md`. The
+search time per candidate does not rise (223 s for all candidates with the check against 261 s without: rejected sites
+skip the jigsaw). This file's `PortDensityGameTests` runs with the check on, so its WG6 and WG7b columns from now on
+count only sea-connected ports.

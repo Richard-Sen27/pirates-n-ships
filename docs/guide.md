@@ -799,10 +799,12 @@ config `world.ports` (`ship_clearance`, `berth_depth`, `ship_spot_search`, `pier
 and the water in front of them already lie over the sea: the dock head must face `pier_sea_run` (40) blocks of open
 water, the outer half of it no more than `max_basin_cut` rows too shallow, and dry land is never dug out for a harbour;
 a site without such water moves to the next spot round it or gets no port (`natural_water_only`, `pier_sea_run`).
-Since WG8 that water must also lead to the open sea: from the water in front of the pier, the same quick survey the sea
-lanes use (64-block patches at least 2 blocks deep, `voyages.lane_min_depth`) must reach open ocean within
-`sea_reach_cells` (48) patches, about 3,000 blocks, so no port stands on a lake or on a bay that only a shallow or narrow
-river joins to the sea, and convoys can sail from every port. A check that has looked at `sea_check_budget` (4000)
+Since WG8 that water must also lead to the open sea, as a sea lane sees it: from the water in front of the pier, the
+lanes' first local search (8-block cells at least 2 blocks deep, `voyages.lane_min_depth`, up to `lanes.min_cells`
+cells) must not find the water closed, and then the quick survey on 64-block patches must reach open ocean within
+`sea_reach_cells` (48) patches, about 3,000 blocks. So no port stands on a lake, an enclosed sea or a bay that only a
+shallow or narrow river joins to the sea, and convoys can sail from every port; on the smoke seed this leaves about 60 %
+of the ports near spawn, and 82 % of the pairs within 3,000 blocks get a lane (`docs/audit/lanes.md`). A check that has looked at `sea_check_budget` (4000)
 patches without an answer lets the port be built (a huge sea never turns a site down). Server config `world.ports`
 (`sea_connected_only`, `sea_reach_cells`, `sea_check_budget`); the server log names each site turned down for it
 (`... rejected: no side faces water that reaches the open sea`).

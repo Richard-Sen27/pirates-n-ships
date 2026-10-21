@@ -87,3 +87,39 @@ A first search over a big closed sea costs 10 to 60 s of CPU on this machine (th
 columns sampled), spread over `millis_per_check` slices (5 ms a second), so it takes a while of game time; the columns
 stay cached (up to 1,000,000 per dimension), and later searches on the same sea take milliseconds. Most of a column's
 cost is the 2D terrain terms (continents, erosion, the splines), computed once per column.
+
+## WG8: ports only on water that reaches the sea (2026-10-21)
+
+`LaneAuditGameTests#wg7bPortLanes` (same command as above; writes `wg8_ports.csv` and `wg8_pairs.csv`): every WG7b
+candidate within 4,000 blocks of spawn searched as the game does (`PortDensityGameTests#wg7bPorts`), once with
+`world.ports.sea_connected_only` off and once on, then every pair of the ports found searched on height cells. Each
+port's lane endpoint is the nearest fine water cell within 256 blocks of its start; the "port water" column is WG8's
+check at that endpoint.
+
+| | before (check off) | coarse survey only (first build) | after (local search, then the coarse survey) |
+|---|---|---|---|
+| ports within 4,000 blocks, villages / outposts / islands | 33 / 9 / 9 (of 67 / 22 / 13 candidates) | 32 / 9 / 7 | **20 / 5 / 5** |
+| ports whose water does not reach the sea (check at the endpoint) | 22 of 51 (13 villages, 4 outposts, 5 islands) | 0 of 48 (by the coarse survey) | 1 of 30 (an island, the endpoint is not the berth the search checked) |
+| pairs 200..6,000 blocks | 1142 | 996 | 370 |
+| lanes found | 162 | 162 | 152 |
+| separate seas (NO_PATH) / budget ran out | 787 / 193 | 688 / 146 | 99 / 119 |
+| pairs 200..3,000 blocks | 543 | 463 | 180 |
+| lanes among them | 157 (29 %) | 157 (34 %) | **147 (82 %)** |
+| separate seas / budget ran out among them | 349 / 37 | 290 / 16 | 33 / 0 |
+| survey time (both searches, all candidates, loaded machine) | 261 s | | 223 s |
+
+- **The coarse survey alone is too lenient.** A 64-block cell is water when any of its five points is, so two waters
+  a few blocks apart share a cell, and the smoke seed has seas of ocean biome that are closed (the lanes' local search
+  floods them within 20,000 fine cells). With the coarse survey alone the filter dropped only one village and two
+  islands, and 290 of the 463 near pairs were still separate seas, 198 of them between two ports the survey called
+  open. The check therefore runs the lanes' local phase first: a flood over the 8-block cells (`lanes.min_cells`,
+  20,000) without any open sea; a water it floods whole is closed, only a larger one goes on to the coarse survey.
+- **Target met for the lanes, not for the villages.** 82 % of the pairs within 3,000 blocks get a lane (the target was
+  half), and no port near spawn stands on a closed lake by the check. But 13 of 33 villages (39 %), 4 of 9 outposts and
+  4 of 9 islands within 4,000 blocks are gone: more than the third the brief allows. Ten lanes were lost with them
+  (ports sharing a small sea whose lanes did not leave it).
+- **Next lever (not built):** the ports lost stood on small closed waters, so a larger `sea_reach_cells` does not bring
+  them back. What would: denser grids or more candidates per cell on coasts that reach the sea (a placement that asks
+  the check before choosing its chunk, i.e. a connectivity-aware grid that offers only cells whose coast reaches open
+  sea), or a lower `lanes.min_cells` for the check (smaller enclosed seas would then count as sea, and their convoys
+  would stay inside them).

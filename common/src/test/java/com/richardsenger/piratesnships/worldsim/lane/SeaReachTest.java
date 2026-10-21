@@ -134,6 +134,25 @@ class SeaReachTest {
     }
 
     @Test
+    void aSmallSeaOfOceanBiomeIsClosedWhenTheLocalPhaseHasNoOpenSea() {
+        // the game's local phase never stops at open sea: an enclosed sea whose biome is ocean is closed, the real sea
+        // (larger than the local budget) goes on to the coarse survey
+        DepthProbe probe = new DepthProbe(SeaReachTest::strip, null, SEA_LEVEL, 2, 1 << 20);
+        TerrainSeaGrid coarse = new TerrainSeaGrid(64, probe, TerrainSeaGrid.Rule.ANY, 1 << 20);
+        TerrainSeaGrid fine = new TerrainSeaGrid(8, probe, TerrainSeaGrid.Rule.ALL, 1 << 20);
+        SeaReach.Verdicts local = new SeaReach.Verdicts(1 << 20);
+        SeaReach reach = new SeaReach(coarse, (cx, cz) -> true, 2, 48, 4000, null,
+                new SeaReach.Local(fine, (cx, cz) -> false, 8, 5_000, local));
+        assertEquals(SeaReach.Verdict.CLOSED, reach.check(200, 0).verdict(), "the lake, though every coarse cell is 'open'");
+        SeaReach.Result sea = reach.check(600, 0);
+        assertEquals(SeaReach.Verdict.OPEN, sea.verdict());
+        assertFalse(sea.local(), "the sea outgrew the local budget");
+        SeaReach.Result again = reach.check(700, 50);
+        assertEquals(SeaReach.Verdict.OPEN, again.verdict());
+        assertTrue(again.expanded() < 5_000, "the big water's cells were marked: " + again.expanded());
+    }
+
+    @Test
     void aLocalBudgetRunOutGoesOnToTheCoarseSurvey() {
         DepthProbe probe = new DepthProbe(SeaReachTest::floor, null, SEA_LEVEL, 2, 1 << 20);
         TerrainSeaGrid coarse = new TerrainSeaGrid(64, probe, TerrainSeaGrid.Rule.ANY, 1 << 20);

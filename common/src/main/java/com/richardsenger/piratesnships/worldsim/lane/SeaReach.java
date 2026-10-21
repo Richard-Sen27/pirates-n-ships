@@ -17,8 +17,9 @@ import java.util.concurrent.ConcurrentHashMap;
  * <ol>
  *   <li><b>Local</b> (optional, {@link Local}): a flood over the fine lane cells (LANE2's 8-block cells,
  *       {@link TerrainSeaGrid.Rule#ALL}) from the nearest fine sea cell, with the lane search's local budget
- *       ({@code lanes.min_cells}). It settles a small closed water (a lake, a bay behind a sandbar: CLOSED) or a coast on
- *       open sea (OPEN) the way the lanes would; only a flood that runs out of cells goes on.</li>
+ *       ({@code lanes.min_cells}). It settles a small closed water (a lake, a bay behind a sandbar, an enclosed sea:
+ *       CLOSED) the way the lanes' local phase would; only a flood that runs out of cells goes on. In the game its
+ *       {@code open} never holds ({@link #onNoise}): the smoke seed has seas of ocean biome closed within that budget.</li>
  *   <li><b>Coarse</b>: a breadth-first flood over the coarse cells (64-block height cells, {@link TerrainSeaGrid.Rule#ANY}
  *       at {@code lane_min_depth}: the cells the lanes' coarse survey passes) from the nearest sea cell within
  *       {@code startRadius} cells.</li>
@@ -38,8 +39,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * </ul>
  *
  * Verdicts are kept in {@link Verdicts} caches that threads may share (each with its own grids): an OPEN flood marks
- * every cell it reached open (they all connect to that sea), a CLOSED one every cell closed (it saw the whole water),
- * FAR and BUDGET only their start cell.
+ * every cell it reached open (they all connect to that sea), a CLOSED one every cell closed (it saw the whole water), a
+ * BUDGET one every cell it reached (a water larger than the budget), FAR only its start cell.
  */
 public final class SeaReach {
 
@@ -149,7 +150,9 @@ public final class SeaReach {
         Local local = null;
         if (localBudget > 0) {
             TerrainSeaGrid fine = new TerrainSeaGrid(LaneGrids.FINE_BLOCKS, probe, TerrainSeaGrid.Rule.ALL, maxEntries);
-            local = new Local(fine, openByBiome(fine, prefilter), endpointRadius, localBudget, localVerdicts);
+            // no open sea in the local phase: the smoke seed has ocean-biome seas closed within the lanes' local budget
+            // (enclosed seas); a water passes it only by being larger than the budget, as a lane search would see it
+            local = new Local(fine, (cx, cz) -> false, endpointRadius, localBudget, localVerdicts);
         }
         return new SeaReach(coarse, openByBiome(coarse, prefilter), startRadius(endpointRadius), reach, budget, verdicts, local);
     }
@@ -219,7 +222,7 @@ public final class SeaReach {
             }
             if (verdicts != null && c != start) {
                 Verdict known = verdicts.get(c);
-                if (known == Verdict.OPEN || known == Verdict.CLOSED) {
+                if (known == Verdict.OPEN || known == Verdict.CLOSED || known == Verdict.BUDGET) {
                     verdict = known;
                     break;
                 }
@@ -245,9 +248,9 @@ public final class SeaReach {
         }
         if (verdict == null) verdict = cutOff ? Verdict.FAR : Verdict.CLOSED;
         if (verdicts != null) {
-            if (verdict == Verdict.OPEN || verdict == Verdict.CLOSED) {
-                // every cell the flood reached is on the same water: OPEN (it reaches that sea) or CLOSED (a found
-                // CLOSED cell, or the whole water flooded)
+            if (verdict != Verdict.FAR) {
+                // every cell the flood reached is on the same water: OPEN (it reaches that sea), CLOSED (a found CLOSED
+                // cell, or the whole water flooded) or BUDGET (a water larger than the budget)
                 for (long k : steps.keySet()) verdicts.put(k, verdict);
             } else {
                 verdicts.put(start, verdict);
